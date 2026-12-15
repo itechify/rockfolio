@@ -1,0 +1,78 @@
+import { BarChart3 } from 'lucide-react'
+import { groupBy, type Climb } from './catalog'
+import { extendGrade, gradeLabel, isBoulderGrade, matchesGrade } from './view'
+import { Dropdown } from './ui'
+
+const plural = (n: number) => n.toLocaleString('en-US') + (n === 1 ? ' climb' : ' climbs')
+/** `items` are the climbs that pass every other filter, so each bar shows what it would list. */
+export function GradeFilter({
+  grades,
+  items,
+  grade,
+  choose,
+}: {
+  grades: string[]
+  items: Climb[]
+  grade: string
+  choose: (grade: string) => void
+}) {
+  const counts = new Map(
+    groupBy(
+      items.flatMap((c) => c.filters),
+      (g) => g,
+    ).map(([g, list]) => [g, list.length]),
+  )
+  const count = (g: string) => counts.get(g) ?? 0
+  const bars = grades.filter(isBoulderGrade)
+  const others = grades.filter((g) => !isBoulderGrade(g) && (count(g) || g === grade))
+  const tallest = Math.max(1, ...bars.map(count))
+  const covered = (g: string) => !!grade && matchesGrade({ filters: [g] } as Climb, grade)
+  return (
+    <Dropdown
+      stay
+      active={!!grade}
+      kind="grade-filter"
+      label={
+        <>
+          <BarChart3 />
+          {gradeLabel(grade) || 'Grade'}
+        </>
+      }
+    >
+      <div className="grade-head">
+        <strong>{gradeLabel(grade) || 'Any grade'}</strong>
+        <span aria-live="polite">{plural(items.filter((c) => matchesGrade(c, grade)).length)}</span>
+        {grade && <button onClick={() => choose('')}>Any grade</button>}
+      </div>
+      <div className="bars" role="group" aria-label="Boulder grades">
+        {bars.map((g) => (
+          <button
+            key={g}
+            disabled={!count(g) && !covered(g)}
+            aria-pressed={covered(g)}
+            aria-label={g + ', ' + plural(count(g))}
+            title={plural(count(g))}
+            onClick={() => choose(extendGrade(grade, g))}
+          >
+            <i style={{ height: Math.round((count(g) / tallest) * 70) }} />
+            <span>{g === 'V-Easy' ? 'Easy' : g}</span>
+          </button>
+        ))}
+      </div>
+      <p className="grade-hint">Choose one grade, or two for a range.</p>
+      {others.length > 0 && (
+        <div className="chips" role="group" aria-label="Other grades">
+          {others.map((g) => (
+            <button key={g} aria-pressed={g === grade} onClick={() => choose(extendGrade(grade, g))}>
+              {g}{' '}
+              <small>
+                {count(g)}
+                <span className="sr"> climbs</span>
+              </small>
+            </button>
+          ))}
+        </div>
+      )}
+    </Dropdown>
+  )
+}

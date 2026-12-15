@@ -1,0 +1,20 @@
+{
+  "name": "Rockfolio",
+  "short_name": "Rockfolio",
+  "description": "A climbing atlas that pairs terrain with video from the crag.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Saved climbs", "url": "./?page=saved" },
+    { "name": "Areas", "url": "./?page=areas" }
+  ]
+}

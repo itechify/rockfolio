@@ -1,30 +1,25 @@
 import { createRoot } from 'react-dom/client'
-import { useState, useEffect, useMemo, useRef, lazy, Suspense, type ReactNode } from 'react'
+import { useState, useDeferredValue, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
 import {
   ArrowDownWideNarrow,
-  ArrowUpRight,
   Bookmark,
   Check,
-  ChevronDown,
-  ChevronLeft,
   ChevronRight,
+  Columns2,
   Compass,
+  Download,
   ExternalLink,
   Link2,
-  MapPin,
+  List,
+  ListFilter,
+  Map as MapIcon,
   MapPinned,
   Mountain,
-  Play,
   Search,
+  Share2,
   Shuffle,
   Star,
   X,
-  ListFilter,
-  Map as MapIcon,
-  List,
-  BarChart3,
-  CirclePlay,
-  Columns2,
 } from 'lucide-react'
 import {
   type Climb,
@@ -34,43 +29,47 @@ import {
   channels,
   portfolios,
   otherBeta,
-  locationName,
   ratingName,
-  normalize,
-  duration,
   groupBy,
   regions,
 } from './catalog'
-import { type Cluster } from './geo'
+import { distance, distanceLabel, type Cluster } from './geo'
+import {
+  blank,
+  filterClimbs,
+  gradeOrder,
+  isFiltered,
+  pages,
+  readView,
+  scopeOf,
+  sorts,
+  suggest,
+  writeView,
+  type Page,
+  type View,
+} from './view'
+import { metric, useHere } from './here'
+import { useForecast, weekendRain } from './forecast'
+import { Credit, Week, Weekend } from './Weather'
+import { download, gpx, pageLink, share, sharesNatively } from './share'
+import { Dropdown, Options, Rating } from './ui'
+import { Row, type RowActions } from './Row'
+import { GradeFilter } from './GradeFilter'
+import { Compare } from './Compare'
+import { Watch } from './Watch'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/manrope'
-import { Compare } from './Compare'
 import './app.css'
 import './compare.css'
 
 const MapView = lazy(() => import('./MapView').then((module) => ({ default: module.MapView })))
 
-document.title = 'Rockfolio · ' + channel.name
-const pages = ['Explore', 'Areas', 'Compare', 'Saved'] as const
-type Page = (typeof pages)[number]
-const compare: Record<string, (a: Climb, b: Climb) => number> = {
-  Featured: (a, b) => a.rank - b.rank,
-  Newest: (a, b) => a.position - b.position,
-  'Highest rated': (a, b) => (b.rating ?? -1) - (a.rating ?? -1),
-  Hardest: (a, b) => (b.difficulty ?? -2) - (a.difficulty ?? -2),
-  Easiest: (a, b) => (a.difficulty ?? 99) - (b.difficulty ?? 99),
-  'Name (A–Z)': (a, b) => a.name.localeCompare(b.name),
-}
-const sorts = Object.keys(compare)
-const grades = [...new Set(climbs.flatMap((c) => c.filters))].sort((a, b) => {
-  const kind = (v: string) =>
-    v === 'V-Easy' ? 0 : /^V\d/.test(v) ? 1 : v.startsWith('V-') ? 2 : v === 'Ungraded' ? 4 : 3
-  return kind(a) - kind(b) || a.localeCompare(b, 'en', { numeric: true })
-})
+const grades = gradeOrder(climbs)
 const types = [...new Set(climbs.map((c) => c.type))].sort()
 const allRatings = [-1, 4, 3, 2, 1, 0, null].filter(
   (n) => n === -1 || climbs.some((c) => c.rating === n),
 )
+const matches = climbs.filter(otherBeta)
 const storageKey = 'rockfolio:' + channel.handle
 const getSaved = (): string[] => {
   try {
@@ -81,306 +80,31 @@ const getSaved = (): string[] => {
   }
   return []
 }
-function Rating({ value }: { value: number | null }) {
-  if (value === null) return <span className="unrated">Unrated</span>
-  if (value === 4)
-    return (
-      <span className="classic">
-        <span aria-hidden="true">🌟</span> Classic
-      </span>
-    )
-  if (value === 0) return <span className="unrated">No stars</span>
-  return (
-    <span className="stars" aria-label={ratingName(value)}>
-      {Array.from({ length: value }, (_, i) => (
-        <Star key={i} size={15} fill="currentColor" strokeWidth={1.5} />
-      ))}
-    </span>
-  )
-}
-function Dropdown({
-  label,
-  children,
-  kind = '',
-  active = false,
-}: {
-  label: ReactNode
-  children: ReactNode
-  kind?: string
-  active?: boolean
-}) {
-  const [open, set] = useState(false)
-  const btn = useRef<HTMLButtonElement>(null)
-  return (
-    <div
-      className={'dropdown ' + kind}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') {
-          set(false)
-          btn.current?.focus()
-        }
-      }}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) set(false)
-      }}
-    >
-      <button
-        ref={btn}
-        aria-label={kind === 'profile' ? 'Switch Rockfolio, current channel ' + channel.name : undefined}
-        className={'toggle ' + (active ? 'applied' : '')}
-        aria-expanded={open}
-        onClick={() => set(!open)}
-      >
-        {label}
-        <ChevronDown size={15} />
-      </button>
-      {open && (
-        <div
-          className="popover"
-          onClick={(e) => {
-            if ((e.target as Element).closest('button,a')) set(false)
-          }}
-        >
-          {children}
-        </div>
-      )}
-    </div>
-  )
-}
-function Options({
-  values,
-  selected,
-  choose,
-}: {
-  values: string[]
-  selected: string
-  choose: (s: string) => void
-}) {
-  return values.map((label, i) => (
-    <button
-      key={label}
-      aria-pressed={selected === label}
-      onClick={() => choose(i === 0 && label.startsWith('All ') ? '' : label)}
-    >
-      {label}
-      {selected === label && <Check size={16} />}
-    </button>
-  ))
-}
-
-type SaveProps = { saved: boolean; toggle: () => void }
-function SaveButton({ c, saved, toggle, large = false }: SaveProps & { c: Climb; large?: boolean }) {
-  return (
-    <button
-      className={'save ' + (saved ? 'marked' : '')}
-      aria-label={(saved ? 'Unsave ' : 'Save ') + c.name}
-      title={saved ? 'Remove from saved' : 'Save climb'}
-      aria-pressed={saved}
-      onClick={toggle}
-    >
-      <Bookmark size={19} fill={saved ? 'currentColor' : 'none'} />
-      {large && (saved ? 'Saved' : 'Save')}
-    </button>
-  )
-}
-function Watch({
-  c,
-  saved,
-  toggle,
-  close,
-  step,
-  total,
-  locate,
-  comparePair,
-}: SaveProps & {
-  c: Climb
-  close: () => void
-  step: (by: number) => void
-  total: number
-  locate: () => void
-  comparePair: () => void
-}) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const [shared, setShared] = useState(false)
-  const [manual, setManual] = useState(false)
-  useEffect(() => {
-    const el = ref.current!
-    el.showModal()
-    return () => el.close()
-  }, [])
-  useEffect(() => {
-    setShared(false)
-    setManual(false)
-  }, [c])
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(location.href)
-      setShared(true)
-    } catch {
-      setManual(true)
-    }
-  }
-  const alternate = otherBeta(c)
-  const guide = c.guide.includes('openbeta.io')
-    ? 'OpenBeta'
-    : c.guide.includes('mountainproject')
-      ? 'Mountain Project'
-      : c.guide.includes('kaya')
-        ? 'KAYA'
-        : 'theCrag'
-  return (
-    <dialog
-      aria-label={c.name + ' beta video'}
-      ref={ref}
-      className={c.short ? 'short' : 'landscape'}
-      onCancel={(e) => {
-        e.preventDefault()
-        close()
-      }}
-      onClick={(e) => {
-        if (e.target === ref.current) close()
-      }}
-      onKeyDown={(e) => {
-        if (total < 2) return
-        if (e.key === 'ArrowRight') step(1)
-        if (e.key === 'ArrowLeft') step(-1)
-      }}
-    >
-      <div className="watch">
-        <button className="close" onClick={close} aria-label="Close video">
-          <X />
-        </button>
-        <div className="player">
-          <iframe
-            key={c.id}
-            title={c.title}
-            src={
-              'https://www.youtube-nocookie.com/embed/' + c.videoId + '?autoplay=1&playsinline=1&rel=0'
-            }
-            referrerPolicy="strict-origin-when-cross-origin"
-            allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-            allowFullScreen
-          />
-        </div>
-        <div className="details">
-          <div className="author">
-            <img src={channel.avatar} alt="" />
-            {channel.name}
-          </div>
-          <h1>{c.name}</h1>
-          <div className="meta">
-            {c.grade && (
-              <span className="grade" title={c.guideGrade ? 'Grade from climbing guide' : undefined}>
-                {c.grade}
-              </span>
-            )}
-            <Rating value={c.rating} />
-            <span className="discipline">
-              {c.type}
-              {c.guideGrade ? ' · Grade from ' + guide : ''}
-            </span>
-          </div>
-          {alternate && (
-            <button className="compare-link" onClick={comparePair}>
-              <Columns2 size={18} />
-              Compare with {alternate.channel.name}
-              <ChevronRight size={16} />
-            </button>
-          )}
-          <button className="location" onClick={locate} disabled={!c.point}>
-            <MapPin size={18} />
-            <span>
-              {locationName(c)}
-              <small>
-                {[
-                  c.sector,
-                  c.crag,
-                  c.creatorPoint
-                    ? 'Channel coordinates'
-                    : c.point
-                      ? c.precise
-                        ? 'Guide location'
-                        : 'Approximate area'
-                      : 'No map location',
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </small>
-            </span>
-            {c.point && <ChevronRight size={16} />}
-          </button>
-          <div className="actions">
-            <SaveButton c={c} saved={saved} toggle={toggle} large />
-            <button onClick={copy}>
-              {shared ? <Check size={17} /> : <Link2 size={17} />}
-              {shared ? 'Copied' : 'Copy link'}
-            </button>
-          </div>
-          {manual && (
-            <input
-              aria-label="Climb link"
-              readOnly
-              value={location.href}
-              onFocus={(e) => e.target.select()}
-            />
-          )}
-          <a href={'https://www.youtube.com/watch?v=' + c.videoId} target="_blank" rel="noreferrer">
-            <CirclePlay size={17} />
-            Watch on YouTube
-            <ArrowUpRight size={15} />
-          </a>
-          {c.guide && (
-            <a href={c.guide} target="_blank" rel="noreferrer">
-              <Mountain size={17} />
-              {guide}
-              <ArrowUpRight size={15} />
-            </a>
-          )}
-          {alternate && (
-            <a
-              className="other-beta"
-              href={'?channel=' + alternate.channel.key + '#climb/' + alternate.climb.id}
-            >
-              <img src={alternate.channel.avatar} alt="" />
-              <span>
-                Also filmed by <b>{alternate.channel.name}</b>
-              </span>
-              <ChevronRight size={15} />
-            </a>
-          )}
-          <div className="next">
-            <button disabled={total < 2} onClick={() => step(-1)}>
-              <ChevronLeft size={17} />
-              Previous
-            </button>
-            <button disabled={total < 2} onClick={() => step(1)}>
-              Next climb
-              <ChevronRight size={17} />
-            </button>
-          </div>
-        </div>
-      </div>
-    </dialog>
-  )
-}
 function linked() {
   const [mode, id] = location.hash.split('/')
   if (mode !== '#climb' && mode !== '#compare') return
   return climbs.find((c) => c.id === id)
 }
-function pairLink() {
-  return location.hash === '#compare' || location.hash.startsWith('#compare/')
+/** A link can name a climb without its channel. Open the channel that filmed it. */
+function rightChannel() {
+  const [, id] = location.hash.split('/')
+  if (!id || climbs.some((c) => c.id === id)) return true
+  const owner = channels.find((profile) => portfolios[profile.key].some((c) => c.id === id))
+  if (!owner) return true
+  location.replace('?channel=' + owner.key + location.hash)
+  return false
 }
+const pairLink = () => location.hash === '#compare' || location.hash.startsWith('#compare/')
+const currentView = () => readView(location.search, location.hash, climbs)
+const address = (view: View) =>
+  location.pathname + writeView(view, location.search) + (view.page === 'Compare' ? '#compare' : '')
+const identity = (view: View) => view.page + writeView(view, '')
+
 function App() {
   const [home, recenter] = useState(0)
-  const [page, setPage] = useState<Page>(pairLink() ? 'Compare' : 'Explore')
-  const [q, query] = useState('')
-  const [grade, gradeSet] = useState('')
-  const [rating, rate] = useState<number | null>(-1)
+  const [view, setView] = useState(currentView)
+  const { page, q, grade, rating, type, sort, scope, list: shared } = view
   const [limit, setLimit] = useState(150)
-  const [type, kind] = useState('')
-  const [sort, order] = useState(sorts[0])
-  const [scope, scopeSet] = useState<Pick<Cluster, 'label' | 'items'> | null>(null)
   const [hover, setHover] = useState('')
   const [saved, save] = useState(getSaved)
   const [now, watch] = useState(linked)
@@ -389,80 +113,138 @@ function App() {
   const [wide, expand] = useState(false)
   const [fullList, listOnly] = useState(false)
   const [temporary, temp] = useState(false)
+  const [toast, setToast] = useState('')
+  const { here, locating, problem, locate: findMe, dismiss } = useHere()
+  // Orders that depend on the visitor or the weather stay out of shared links.
+  const [live, setLive] = useState<'' | 'Nearest' | 'Driest weekend'>('')
+  const nearest = live === 'Nearest' && !!here
+  const { forecasts, pending } = useForecast(page === 'Areas' || scope?.kind === 'area', metric)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
-  const reset = () => {
-    query('')
-    gradeSet('')
-    rate(-1)
-    kind('')
-    scopeSet(null)
+  const stepped = useRef<Climb | null>(null)
+
+  // Filters rewrite the current history entry. Moving to another page or place adds one.
+  function show(next: View, mode: 'push' | 'replace' = 'replace') {
+    setView(next)
+    const url = address(next)
+    try {
+      if (mode === 'replace') history.replaceState(null, '', url)
+      else if (url !== location.pathname + location.search + location.hash)
+        history.pushState(null, '', url)
+    } catch {
+      /* Safari limits how often the address can change. The view still applies. */
+    }
   }
-  function navigate(p: Page) {
-    if (!linked())
-      history.replaceState(
-        null,
-        '',
-        location.pathname + location.search + (p === 'Compare' ? '#compare' : ''),
-      )
-    reset()
+  const update = (patch: Partial<View>) => show({ ...view, ...patch })
+  const reset = () => show({ ...blank, page, sort, list: shared })
+  function navigate(to: Page, patch: Partial<View> = {}, mode: 'push' | 'replace' = 'push') {
+    show({ ...blank, sort, page: to, ...patch }, mode)
     recenter((x) => x + 1)
-    setPage(p)
     expand(false)
     listOnly(false)
     setHover('')
   }
-  const filtered = !!(grade || type || q || rating !== -1 || scope)
+  const filtered = isFiltered(view)
+  // Keep typing responsive on a large catalog. The list and map catch up between keystrokes.
+  const typed = useDeferredValue(q)
+  const filter = { ...view, q: typed }
+  const filterKey = identity({ ...filter, sort: blank.sort })
+  const onSaved = page === 'Saved' ? saved : null
+  const eligible = (c: Climb) => !paired || !!otherBeta(c)
+  // Sorting and saving leave this list alone, so neither moves the map.
+  const listed = useMemo(
+    () => filterClimbs(climbs, filter, saved).filter(eligible),
+    [filterKey, onSaved],
+  )
+  const anyGrade = useMemo(
+    () => filterClimbs(climbs, filter, saved, 'grade').filter(eligible),
+    [filterKey, onSaved],
+  )
   const results = useMemo(() => {
-    const words = normalize(q).split(/\s+/)
-    return (scope?.items ?? climbs)
-      .filter(
-        (c) =>
-          (page !== 'Saved' || saved.includes(c.id)) &&
-          (!paired || otherBeta(c)) &&
-          (!grade || c.filters.includes(grade)) &&
-          (rating === -1 || c.rating === rating) &&
-          (!type || c.type === type) &&
-          words.every((w) => c.search.includes(w)),
-      )
-      .sort((a, b) => compare[sort](a, b) || a.rank - b.rank)
-  }, [page, scope, grade, rating, type, q, sort, saved])
-  const matches = useMemo(() => climbs.filter(otherBeta), [])
+    const away = (c: Climb) => (here && c.point ? distance(here, c.point) : Infinity)
+    if (nearest) {
+      const distances = new Map(listed.map((c) => [c, away(c)]))
+      return [...listed].sort((a, b) => distances.get(a)! - distances.get(b)! || a.rank - b.rank)
+    }
+    return [...listed].sort((a, b) => sorts[sort](a, b) || a.rank - b.rank)
+  }, [listed, sort, nearest, here])
   const pairs = useMemo(() => results.filter(otherBeta), [results])
-  const byArea = groupBy(results, (c) => c.area).sort((a, b) => b[1].length - a[1].length)
+  const byArea = groupBy(results, (c) => c.area)
+  const driest = live === 'Driest weekend' && !!forecasts
+  if (!nearest) byArea.sort((a, b) => b[1].length - a[1].length)
+  if (driest) byArea.sort((a, b) => weekendRain(forecasts[a[0]]) - weekendRain(forecasts[b[0]]))
   const focus = useMemo(() => {
-    if (!results.length) return null
-    if (scope?.label === 'Map view') return null
-    if (scope || page === 'Saved' || (filtered && new Set(results.map((c) => c.area)).size <= 4))
-      return results
+    if (!listed.length || scope?.kind === 'map') return null
+    if (scope || page === 'Saved' || (filtered && new Set(listed.map((c) => c.area)).size <= 4))
+      return listed
     return null
-  }, [scope, page, filtered, results])
+  }, [listed])
+  const correction = useMemo(() => {
+    if (results.length || !typed) return ''
+    const ids = shared ?? saved
+    const pool = page === 'Saved' ? climbs.filter((c) => ids.includes(c.id)) : paired ? matches : climbs
+    return suggest(typed, pool)
+  }, [results])
+
   useEffect(() => {
     setLimit(150)
     list.current?.scrollTo(0, 0)
-  }, [q, grade, rating, type, page, scope, sort])
+  }, [filterKey, sort, live])
+  useEffect(() => {
+    document.title = [now?.name ?? scope?.label, channel.name, 'Rockfolio'].filter(Boolean).join(' · ')
+  }, [now, scope])
+  useEffect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => setToast(''), 3500)
+    return () => clearTimeout(timer)
+  }, [toast])
+  useEffect(() => {
+    if (problem) setToast(problem)
+    dismiss()
+  }, [problem])
+  // After stepping through videos, return to the last one instead of where the list was left.
+  useEffect(() => {
+    if (now || !stepped.current) return
+    const index = results.indexOf(stepped.current)
+    const { id } = stepped.current
+    stepped.current = null
+    if (index < 0) return
+    setLimit((n) => Math.max(n, index + 20))
+    requestAnimationFrame(() => {
+      const row = list.current?.querySelector<HTMLElement>('[data-id="' + id + '"] .row')
+      row?.scrollIntoView({ block: 'center' })
+      row?.focus({ preventScroll: true })
+    })
+  }, [now])
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
-      if (e.key === '/' && !linked() && document.activeElement !== input.current) {
+      const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement
+      if (e.key === '/' && !linked() && !typing) {
         e.preventDefault()
         expand(false)
         listOnly(true)
         input.current?.focus()
       }
-      if (e.key === 'Escape' && !linked() && document.activeElement === input.current) {
-        query('')
-        input.current?.blur()
-      }
     }
     const change = () => {
+      if (!rightChannel()) return
+      const next = currentView()
+      setView((prev) => (identity(prev) === identity(next) ? prev : next))
       watch(linked())
       setComparing(pairLink())
     }
+    const store = (e: StorageEvent) => {
+      if (e.key === storageKey) save(getSaved())
+    }
     window.addEventListener('keydown', keys)
+    window.addEventListener('popstate', change)
     window.addEventListener('hashchange', change)
+    window.addEventListener('storage', store)
     return () => {
       window.removeEventListener('keydown', keys)
+      window.removeEventListener('popstate', change)
       window.removeEventListener('hashchange', change)
+      window.removeEventListener('storage', store)
     }
   }, [])
   function play(c: Climb, replace = false, pair = paired) {
@@ -475,50 +257,67 @@ function App() {
   function step(items: Climb[], n: number, pair: boolean) {
     const index = items.indexOf(now!)
     const next = index < 0 ? (n > 0 ? 0 : items.length - 1) : (index + n + items.length) % items.length
-    if (items[next]) play(items[next], true, pair)
+    if (!items[next]) return
+    stepped.current = items[next]
+    play(items[next], true, pair)
   }
   function close() {
     if (history.state?.video) history.back()
-    else history.replaceState(null, '', location.pathname + location.search + (paired ? '#compare' : ''))
+    else history.replaceState(null, '', address(view))
     watch(undefined)
   }
-  function toggle(c: Climb) {
-    const next = saved.includes(c.id) ? saved.filter((id) => id !== c.id) : [...saved, c.id]
+  function keep(next: string[]) {
     save(next)
     try {
       localStorage.setItem(storageKey, JSON.stringify(next))
+      // Ask the browser not to clear saves when it runs short of space.
+      if (next.length) navigator.storage?.persist?.().catch(() => {})
     } catch {
       temp(true)
     }
   }
-  function select(group: Pick<Cluster, 'label' | 'items'>, force = false) {
+  const toggle = (c: Climb) =>
+    keep(saved.includes(c.id) ? saved.filter((id) => id !== c.id) : [...saved, c.id])
+  function select(group: Pick<Cluster, 'label' | 'items'>, zoom: number) {
     setHover('')
-    if (group.items.length === 1 && !force) {
+    // Choosing a pin again once it is the whole list starts its first video.
+    if (group.items.length === 1 || (scope && results.length === group.items.length)) {
       play(group.items[0])
       return
     }
-    if (page === 'Areas') setPage('Explore')
-    if (scope && scope.items.length === group.items.length && !force) {
-      play(group.items[0])
-      return
-    }
-    const grouped = !force && group.items.some((c) => c.area !== group.label)
-    const areaItems = climbs.filter((c) => (grouped ? c.group === group.label : c.area === group.label))
-    scopeSet(
-      (force || !scope) && areaItems.length && group.items.every((c) => areaItems.includes(c))
-        ? { ...group, items: areaItems }
-        : group,
+    show(
+      {
+        ...view,
+        page: page === 'Areas' ? 'Explore' : page,
+        scope: scopeOf(group.label, group.items, listed, zoom),
+      },
+      'push',
     )
     expand(false)
     listOnly(false)
   }
   function locate(c: Climb) {
-    close()
-    navigate('Explore')
-    scopeSet({ label: c.name, items: [c] })
+    stepped.current = null
+    watch(undefined)
+    navigate('Explore', { scope: { kind: 'climb', label: c.name, id: c.id } }, 'replace')
   }
+  async function shareList() {
+    const ids = results.map((c) => c.id)
+    const link = pageLink(writeView({ ...blank, page: 'Saved', list: ids }, '').replace('?', '&'))
+    if (!(await share(link, ids.length + ' climbs on Rockfolio'))) prompt('Copy this link', link)
+    else if (!sharesNatively())
+      setToast('Link to ' + ids.length + (ids.length === 1 ? ' climb' : ' climbs') + ' copied')
+  }
+  const actions = useRef<RowActions>(null!)
+  actions.current = { play, toggle, hover: setHover }
   const isAreas = page === 'Areas'
-  const random = () => play(results[Math.floor(Math.random() * results.length)])
+  const order = nearest ? 'Nearest' : isAreas ? (driest ? 'Driest weekend' : 'Most climbs') : sort
+  const week = scope?.kind === 'area' && !isAreas ? forecasts?.[scope.label] : undefined
+  const unsaved = shared?.filter((id) => !saved.includes(id)) ?? []
+  function random() {
+    const others = results.filter((c) => c !== now)
+    play(others[Math.floor(Math.random() * others.length)] ?? results[0])
+  }
   const count = isAreas ? byArea.length : results.length
   const name = isAreas ? 'area' : paired ? 'pair' : 'climb'
   return (
@@ -552,6 +351,7 @@ function App() {
         </button>
         <Dropdown
           kind="profile"
+          name={'Switch Rockfolio, current channel ' + channel.name}
           label={
             <>
               <img src={channel.avatar} alt="" />
@@ -587,8 +387,7 @@ function App() {
           </a>
           <button
             onClick={() => {
-              navigate('Explore')
-              rate(4)
+              navigate('Explore', { rating: 4 })
             }}
           >
             🌟 View {climbs.filter((c) => c.rating === 4).length} Classics
@@ -636,13 +435,19 @@ function App() {
                 value={q}
                 ref={input}
                 onChange={(e) => {
-                  query(e.target.value)
-                  scopeSet(null)
+                  update({ q: e.target.value, scope: null })
                 }}
                 onFocus={() => listOnly(true)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    update({ q: '' })
+                    e.currentTarget.blur()
+                  }
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur()
+                }}
               />
               {q ? (
-                <button aria-label="Clear search" onClick={() => query('')}>
+                <button aria-label="Clear search" onClick={() => update({ q: '' })}>
                   <X size={16} />
                 </button>
               ) : (
@@ -650,27 +455,12 @@ function App() {
               )}
             </div>
             <div className="buttons">
-              <Dropdown
-                active={!!grade}
-                kind="grade-filter"
-                label={
-                  <>
-                    <BarChart3 />
-                    {grade || 'Grade'}
-                  </>
-                }
-              >
-                <div className="grades">
-                  <Options
-                    values={[
-                      'All grades',
-                      ...grades.filter((g) => !paired || matches.some((c) => c.filters.includes(g))),
-                    ]}
-                    selected={grade || 'All grades'}
-                    choose={gradeSet}
-                  />
-                </div>
-              </Dropdown>
+              <GradeFilter
+                grades={grades}
+                items={anyGrade}
+                grade={grade}
+                choose={(next) => update({ grade: next })}
+              />
               <Dropdown
                 active={rating !== -1}
                 kind="rating-filter"
@@ -688,7 +478,7 @@ function App() {
                       key={String(n)}
                       aria-label={n === -1 ? 'All ratings' : ratingName(n)}
                       aria-pressed={rating === n}
-                      onClick={() => rate(n)}
+                      onClick={() => update({ rating: n })}
                     >
                       {n === -1 ? 'All ratings' : <Rating value={n} />}
                       {n === rating && <Check size={16} />}
@@ -712,7 +502,7 @@ function App() {
                       ...types.filter((t) => !paired || matches.some((c) => c.type === t)),
                     ]}
                     selected={type || 'All types'}
-                    choose={kind}
+                    choose={(next) => update({ type: next })}
                   />
                 </Dropdown>
               )}
@@ -720,7 +510,7 @@ function App() {
             {filtered && (
               <div className="reset">
                 {scope && (
-                  <button onClick={() => scopeSet(null)}>
+                  <button onClick={() => update({ scope: null })}>
                     {scope.label}
                     <X size={14} />
                   </button>
@@ -730,28 +520,73 @@ function App() {
             )}
           </div>
           <div className="summary">
-            <h2 aria-live="polite">
-              {count.toLocaleString('en-US')} {page === 'Saved' ? 'saved ' : ''}
+            <h1 aria-live="polite">
+              {count.toLocaleString('en-US')} {shared ? 'shared ' : page === 'Saved' ? 'saved ' : ''}
               {name}
               {count === 1 ? '' : 's'}
-            </h2>
-            {!isAreas ? (
-              <Dropdown
-                kind="sort"
-                label={
-                  <>
-                    <ArrowDownWideNarrow size={17} />
-                    {sort}
-                  </>
-                }
-              >
-                <Options values={sorts} selected={sort} choose={order} />
-              </Dropdown>
-            ) : (
-              <span>Most climbs first</span>
-            )}
+            </h1>
+            <Dropdown
+              kind="sort"
+              label={
+                <>
+                  <ArrowDownWideNarrow size={17} />
+                  {locating ? 'Locating…' : order}
+                </>
+              }
+            >
+              <Options
+                values={[
+                  ...(isAreas
+                    ? ['Most climbs', ...(forecasts ? ['Driest weekend'] : [])]
+                    : Object.keys(sorts)),
+                  'Nearest',
+                ]}
+                selected={order}
+                choose={(next) => {
+                  if (next === 'Nearest') return findMe(() => setLive('Nearest'))
+                  setLive(next === 'Driest weekend' ? next : '')
+                  if (!isAreas) update({ sort: next })
+                }}
+              />
+            </Dropdown>
           </div>
           {temporary && <div className="notice">Saved for this session only. Storage is disabled.</div>}
+          {page === 'Saved' && results.length > 0 && (
+            <div className="list-tools">
+              {shared && unsaved.length > 0 && (
+                <button onClick={() => keep([...saved, ...unsaved])}>
+                  <Bookmark size={16} />
+                  Save {unsaved.length === shared.length ? 'all' : unsaved.length + ' more'}
+                </button>
+              )}
+              {shared ? (
+                <button onClick={() => navigate('Saved')}>
+                  <List size={16} />
+                  My saved climbs
+                </button>
+              ) : (
+                <button onClick={shareList}>
+                  {sharesNatively() ? <Share2 size={16} /> : <Link2 size={16} />}
+                  Share list
+                </button>
+              )}
+              {results.some((c) => c.point) && (
+                <button
+                  title="Waypoints for Gaia GPS, onX and other map apps"
+                  onClick={() =>
+                    download(
+                      gpx(results, 'Rockfolio · ' + channel.name),
+                      'rockfolio-' + channel.key + '.gpx',
+                      'application/gpx+xml',
+                    )
+                  }
+                >
+                  <Download size={16} />
+                  GPX
+                </button>
+              )}
+            </div>
+          )}
           <div
             ref={list}
             className="results"
@@ -761,9 +596,10 @@ function App() {
                 setLimit((n) => n + 100)
             }}
           >
+            {week && <Week days={week} />}
             {!count && (
               <div className="empty">
-                {page === 'Saved' && !saved.length ? (
+                {page === 'Saved' && !saved.length && !shared ? (
                   <>
                     <Bookmark />
                     <h3>Save your next climb</h3>
@@ -774,7 +610,14 @@ function App() {
                   <>
                     <ListFilter />
                     <h3>No matching climbs</h3>
-                    <p>Try a different area, name or grade.</p>
+                    {correction ? (
+                      <p>
+                        Did you mean{' '}
+                        <button onClick={() => update({ q: correction })}>{correction}</button>?
+                      </p>
+                    ) : (
+                      <p>Try a different area, name or grade.</p>
+                    )}
                     <button onClick={reset}>Clear filters</button>
                   </>
                 )}
@@ -787,9 +630,11 @@ function App() {
                     <button
                       key={area}
                       className="area"
-                      onMouseEnter={() => setHover(items[0].id)}
+                      onMouseEnter={() => setHover('area-' + items[0].id)}
                       onMouseLeave={() => setHover('')}
-                      onClick={() => select({ label: area, items }, true)}
+                      onClick={() =>
+                        show({ ...view, page: 'Explore', scope: { kind: 'area', label: area } }, 'push')
+                      }
                     >
                       <img src={items[0].thumb} style={{ objectPosition: items[0].crop }} alt="" />
                       <span>
@@ -798,6 +643,9 @@ function App() {
                           {items[0].region && (regions[items[0].region] || items[0].region) + ' · '}
                           {items.length} climb
                           {items.length === 1 ? '' : 's'}
+                          {here &&
+                            items[0].point &&
+                            ' · ' + distanceLabel(distance(here, items[0].point), metric)}
                         </small>
                         {(range || classics > 0) && (
                           <span className="area-stats">
@@ -809,75 +657,30 @@ function App() {
                             )}
                           </span>
                         )}
+                        {forecasts?.[area] ? (
+                          <Weekend days={forecasts[area]} />
+                        ) : (
+                          pending && items[0].point && <span className="weekend" />
+                        )}
                       </span>
                       <ChevronRight size={18} />
                     </button>
                   )
                 })
-              : results.slice(0, limit).map((c) => (
-                  <article
-                    key={c.id}
-                    className={hover === c.id || hover === 'pin-' + c.id ? 'over' : ''}
-                    onMouseEnter={() => setHover(c.id)}
-                    onMouseLeave={() => setHover('')}
-                  >
-                    <button
-                      className="row"
-                      onClick={() => play(c)}
-                      aria-label={
-                        (paired ? 'Compare ' : 'Watch ') + c.name + ' ' + c.grade + ' in ' + c.area
-                      }
-                    >
-                      <span className={'thumbnail' + (paired ? ' split' : '')}>
-                        <img src={c.thumb} style={{ objectPosition: c.crop }} alt="" loading="lazy" />
-                        {paired ? (
-                          <img
-                            src={otherBeta(c)!.climb.thumb}
-                            style={{ objectPosition: otherBeta(c)!.climb.crop }}
-                            alt=""
-                            loading="lazy"
-                          />
-                        ) : (
-                          <span>
-                            <Play size={10} fill="white" />
-                            {duration(c.seconds)}
-                          </span>
-                        )}
-                      </span>
-                      <span className="info">
-                        <strong>{c.name}</strong>
-                        <span className="place">
-                          <MapPin size={14} />
-                          {locationName(c)}
-                        </span>
-                        <span className="meta">
-                          {c.grade ? (
-                            <span
-                              className="grade"
-                              title={c.guideGrade ? 'Grade from climbing guide' : undefined}
-                            >
-                              {c.grade}
-                            </span>
-                          ) : (
-                            <span className="discipline">{c.type}</span>
-                          )}
-                          <Rating value={c.rating} />
-                        </span>
-                      </span>
-                    </button>
-                    <SaveButton c={c} saved={saved.includes(c.id)} toggle={() => toggle(c)} />
-                    {!paired && otherBeta(c) && (
-                      <button
-                        className="compare-row"
-                        title="Compare both videos"
-                        aria-label={'Compare beta for ' + c.name}
-                        onClick={() => play(c, false, true)}
-                      >
-                        <Columns2 size={18} />
-                      </button>
-                    )}
-                  </article>
-                ))}
+              : results
+                  .slice(0, limit)
+                  .map((c) => (
+                    <Row
+                      key={c.id}
+                      c={c}
+                      saved={saved.includes(c.id)}
+                      over={hover === c.id || hover === 'pin-' + c.id}
+                      paired={paired}
+                      away={here && c.point ? distanceLabel(distance(here, c.point), metric) : ''}
+                      actions={actions}
+                    />
+                  ))}
+            {isAreas && forecasts && count > 0 && <Credit />}
             {!isAreas && limit < results.length && (
               <button className="more" onClick={() => setLimit((n) => n + 100)}>
                 Show more climbs
@@ -903,12 +706,15 @@ function App() {
             home={home}
             items={results}
             paired={paired}
-            searchView={(items) => {
-              scopeSet({ label: 'Map view', items })
+            searchView={(box) => {
+              show({ ...view, scope: { kind: 'map', label: 'Map view', box } }, 'push')
               expand(false)
               setHover('')
             }}
-            keepView={scope?.label === 'Map view'}
+            box={scope?.kind === 'map' ? scope.box : null}
+            here={here}
+            findMe={findMe}
+            locating={locating}
             focus={focus}
             hovered={hover}
             setHover={setHover}
@@ -945,12 +751,22 @@ function App() {
             saved={saved.includes(now.id)}
             toggle={() => toggle(now)}
             locate={() => locate(now)}
+            here={here}
+            watch={(c) => {
+              stepped.current = c
+              play(c, true, false)
+            }}
             comparePair={() => play(now, true, true)}
             step={(n) => step(results, n, false)}
           />
         ))}
+      <div role="status">{toast && <div className="toast">{toast}</div>}</div>
     </>
   )
 }
 
-createRoot(document.getElementById('root')!).render(<App />)
+if (rightChannel()) createRoot(document.getElementById('root')!).render(<App />)
+if (import.meta.env.PROD && 'serviceWorker' in navigator)
+  navigator.serviceWorker.register('./sw.js').catch(() => {
+    /* The site works without offline support. */
+  })

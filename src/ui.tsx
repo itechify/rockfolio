@@ -1,0 +1,117 @@
+import { useRef, useState, type ReactNode } from 'react'
+import { Bookmark, Check, ChevronDown, Star } from 'lucide-react'
+import { ratingName, type Climb } from './catalog'
+
+export function Rating({ value }: { value: number | null }) {
+  if (value === null) return <span className="unrated">Unrated</span>
+  if (value === 4)
+    return (
+      <span className="classic">
+        <span aria-hidden="true">🌟</span> Classic
+      </span>
+    )
+  if (value === 0) return <span className="unrated">No stars</span>
+  return (
+    <span className="stars" role="img" aria-label={ratingName(value)}>
+      {Array.from({ length: value }, (_, i) => (
+        <Star key={i} size={15} fill="currentColor" strokeWidth={1.5} />
+      ))}
+    </span>
+  )
+}
+export function Dropdown({
+  label,
+  name,
+  children,
+  kind = '',
+  active = false,
+  stay = false,
+}: {
+  label: ReactNode
+  name?: string
+  children: ReactNode
+  kind?: string
+  active?: boolean
+  /** Keep the menu open after a choice. */
+  stay?: boolean
+}) {
+  const [open, set] = useState(false)
+  const btn = useRef<HTMLButtonElement>(null)
+  return (
+    <div
+      className={'dropdown ' + kind}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && open) {
+          e.stopPropagation()
+          set(false)
+          btn.current?.focus()
+        }
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) set(false)
+      }}
+    >
+      <button
+        ref={btn}
+        aria-label={name}
+        className={'toggle ' + (active ? 'applied' : '')}
+        aria-expanded={open}
+        onClick={() => set(!open)}
+      >
+        {label}
+        <ChevronDown size={15} />
+      </button>
+      {open && (
+        <div
+          className="popover"
+          tabIndex={-1}
+          onClick={(e) => {
+            if (!stay && (e.target as Element).closest('button,a')) set(false)
+          }}
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  )
+}
+export function Options({
+  values,
+  selected,
+  choose,
+}: {
+  values: string[]
+  selected: string
+  choose: (s: string) => void
+}) {
+  return values.map((label, i) => (
+    <button
+      key={label}
+      aria-pressed={selected === label}
+      onClick={() => choose(i === 0 && label.startsWith('All ') ? '' : label)}
+    >
+      {label}
+      {selected === label && <Check size={16} />}
+    </button>
+  ))
+}
+export type SaveProps = { saved: boolean; toggle: () => void }
+export function SaveButton({
+  c,
+  saved,
+  toggle,
+  large = false,
+}: SaveProps & { c: Climb; large?: boolean }) {
+  return (
+    <button
+      className={'save ' + (saved ? 'marked' : '')}
+      aria-label={(saved ? 'Unsave ' : 'Save ') + c.name}
+      title={saved ? 'Remove from saved' : 'Save climb'}
+      aria-pressed={saved}
+      onClick={toggle}
+    >
+      <Bookmark size={19} fill={saved ? 'currentColor' : 'none'} />
+      {large && (saved ? 'Saved' : 'Save')}
+    </button>
+  )
+}

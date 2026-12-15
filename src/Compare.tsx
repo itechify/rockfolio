@@ -15,6 +15,7 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { channel, duration, locationName, otherBeta, type Climb } from './catalog'
+import { pageLink, share, sharesNatively } from './share'
 
 declare global {
   interface Window {
@@ -169,12 +170,8 @@ export function Compare({ c, close, solo, step, total }: Props) {
     if (reset) players.current.forEach((p) => p.seekTo(0, true))
   }
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(location.href)
-      setShared(true)
-    } catch {
-      setManual(true)
-    }
+    if (await share(pageLink(location.hash), c.name + ' · Compare beta')) setShared(!sharesNatively())
+    else setManual(true)
   }
   return (
     <dialog
@@ -210,11 +207,13 @@ export function Compare({ c, close, solo, step, total }: Props) {
           </div>
           <button
             className="copy-pair"
-            aria-label={shared ? 'Link copied' : 'Copy comparison link'}
+            aria-label={
+              shared ? 'Copied link' : (sharesNatively() ? 'Share' : 'Copy link') + ' to this comparison'
+            }
             onClick={copy}
           >
             {shared ? <Check size={18} /> : <Link2 size={18} />}
-            <span>{shared ? 'Copied' : 'Copy link'}</span>
+            <span>{shared ? 'Copied' : sharesNatively() ? 'Share' : 'Copy link'}</span>
           </button>
           <button className="dismiss" onClick={close} aria-label="Close comparison">
             <X size={21} />
@@ -224,7 +223,7 @@ export function Compare({ c, close, solo, step, total }: Props) {
           <input
             readOnly
             aria-label="Comparison link"
-            value={location.href}
+            value={pageLink(location.hash)}
             onFocus={(e) => e.target.select()}
           />
         )}

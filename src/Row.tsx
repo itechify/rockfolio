@@ -1,0 +1,85 @@
+import { memo, type RefObject } from 'react'
+import { Columns2, MapPin, Play } from 'lucide-react'
+import { duration, locationName, otherBeta, type Climb } from './catalog'
+import { Rating, SaveButton } from './ui'
+
+export type RowActions = {
+  play: (c: Climb, replace?: boolean, pair?: boolean) => void
+  toggle: (c: Climb) => void
+  hover: (id: string) => void
+}
+/** Memoized, since typing or moving between rows would otherwise draw every result again. */
+export const Row = memo(function Row({
+  c,
+  saved,
+  over,
+  paired,
+  away,
+  actions,
+}: {
+  c: Climb
+  saved: boolean
+  over: boolean
+  paired: boolean
+  /** Distance from the visitor, once known. */
+  away: string
+  actions: RefObject<RowActions>
+}) {
+  const other = otherBeta(c)
+  return (
+    <article
+      data-id={c.id}
+      className={over ? 'over' : ''}
+      onMouseEnter={() => actions.current.hover(c.id)}
+      onMouseLeave={() => actions.current.hover('')}
+    >
+      <button className="row" onClick={() => actions.current.play(c)}>
+        <span className={'thumbnail' + (paired ? ' split' : '')}>
+          <img src={c.thumb} style={{ objectPosition: c.crop }} alt="" loading="lazy" />
+          {paired && other ? (
+            <img
+              src={other.climb.thumb}
+              style={{ objectPosition: other.climb.crop }}
+              alt=""
+              loading="lazy"
+            />
+          ) : (
+            <span aria-hidden="true">
+              <Play size={10} fill="white" />
+              {duration(c.seconds)}
+            </span>
+          )}
+        </span>
+        <span className="info">
+          <strong>{c.name}</strong>{' '}
+          <span className="place">
+            <MapPin size={14} />
+            {locationName(c)}
+            {away && ' · ' + away}
+          </span>{' '}
+          <span className="meta">
+            {c.grade ? (
+              <span className="grade" title={c.guideGrade ? 'Grade from climbing guide' : undefined}>
+                {c.grade}
+              </span>
+            ) : (
+              <span className="discipline">{c.type}</span>
+            )}{' '}
+            <Rating value={c.rating} />
+          </span>
+        </span>
+      </button>
+      <SaveButton c={c} saved={saved} toggle={() => actions.current.toggle(c)} />
+      {!paired && other && (
+        <button
+          className="compare-row"
+          title="Compare both videos"
+          aria-label={'Compare beta for ' + c.name}
+          onClick={() => actions.current.play(c, false, true)}
+        >
+          <Columns2 size={18} />
+        </button>
+      )}
+    </article>
+  )
+})

@@ -10,6 +10,21 @@ Open `#compare` for matching climbs. The left frame (top on phones) belongs to t
 
 Play both videos or use their individual controls. Scrub each to a move, choose **Set starts**, then use **Replay** to study it at full or reduced speed. Copy link includes the two start times in seconds. Try `#compare/JevxefOyzNc/4/10` on Beta by J for the MF Doom Memorial Problem. Both players start muted and use the YouTube IFrame API for joint controls. A one-time correction limits differences in initial buffering. Streaming, ads and device restrictions can still affect timing or simultaneous playback.
 
+## Find and plan
+
+- **Grade** shows how many climbs each grade has under the other filters. Choose one grade, or two for a range. Search reads `v3` and `v3-5` as grades and suggests a spelling when nothing matches.
+- The page, filters, sort and place are kept in the address. Reload, bookmark or share it, and use Back to return to the previous place. For example, `?area=Bishop&grade=V3-V5&rating=4`.
+- **Nearest** sorts by distance from you, and the target button shows you on the map. Your position is requested when you use either control and stays in the open tab.
+- **Areas** adds a weekend forecast and a **Driest weekend** order. Opening one area shows its next seven days. Forecasts come from [Open-Meteo](https://open-meteo.com/) for the area's center and elevation, and are requested only in those two places.
+- The video panel lists other filmed climbs within half a mile. It compares guide and creator coordinates only, never area centers.
+- **Saved** can share the list as a link or download it as GPX waypoints for a GPS app. Approximate positions are labeled in the file. A shared list opens separately from your own saves.
+
+## Offline and link previews
+
+The published site can be installed. The first visit stores the app and the whole catalog for use without a signal. Photographs and terrain map you view from then on are kept too, up to a limit that drops the oldest. Videos and satellite imagery need a connection. [src/sw.js](src/sw.js) holds the caching rules, and any change to the built files replaces the stored copy.
+
+**Copy link** on a climb uses `climb/<id>/`, a small page that shows the climb's name, grade and photograph in messages, then opens the app. The build writes one for every climb from [scripts/site.ts](scripts/site.ts). Previews need absolute addresses, taken from `homepage` in `package.json`. Set `SITE_URL` when publishing somewhere else.
+
 ## Explore terrain
 
 Hover or keyboard-focus a desktop pin for a preview. Areas includes the V-grade range and Classic count for the current results. Pan or zoom and choose **Search this area** to replace the location filter with a snapshot of the current map, keeping the other filters. The optional **3D** view uses Mapzen elevation at 1.35× vertical exaggeration and allows rotation on both terrain and satellite layers. Map positions are for discovery and can represent entire areas.
@@ -27,9 +42,9 @@ npm ci
 npm run dev
 ```
 
-Run `npm run build` for a static site in `dist/`. Serve the folder over HTTP or HTTPS so YouTube receives a referrer. Shared links use a hash and require no server rewrites. Saves live in browser storage on the current device, separately for each channel. Links include the channel selection and a stable climb ID. Some videos have multiple entries and use a suffix such as `~2` for the second climb.
+Run `npm run build` for a static site in `dist/`. Serve the folder over HTTP or HTTPS so YouTube receives a referrer. Links require no server rewrites. Saves live in browser storage on the current device, separately for each channel. Links include the channel selection and a stable climb ID. Some videos have multiple entries and use a suffix such as `~2` for the second climb.
 
-Run `npm test` for parsing and map grouping. For browser checks, install Chromium with `npx playwright install chromium` and run `npm run test:browser`. Set `CHROMIUM_PATH` to use an existing system binary.
+Run `npm test` for parsing, filters, map grouping and forecasts. For browser checks, install Chromium with `npx playwright install chromium` and run `npm run test:browser`, which also builds the site and tests it offline. Set `CHROMIUM_PATH` to use an existing system binary.
 
 ## Catalog and locations
 

@@ -5,6 +5,7 @@ import {
   Minimize,
   Plus,
   Minus,
+  Focus,
   LocateFixed,
   Layers,
   Globe2,
@@ -16,18 +17,22 @@ import {
 } from 'lucide-react'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { mapStyle, relief } from './style'
-import { channel, climbs, areaInfo, otherBeta, type Climb } from './catalog'
-import { clusters, arrange, mapRegion, type Cluster } from './geo'
+import { channel, climbs, areaInfo, otherBeta, type Climb, type Point } from './catalog'
+import { clusters, arrange, mapRegion, type Box, type Cluster } from './geo'
 
 type Props = {
   home: number
   paired: boolean
-  searchView: (items: Climb[]) => void
-  keepView: boolean
+  searchView: (box: Box) => void
+  /** Show exactly this part of the map. */
+  box: Box | null
+  here: Point | null
+  findMe: (then: (point: Point) => void) => void
+  locating: boolean
   items: Climb[]
   hovered: string
   setHover: (id: string) => void
-  select: (group: Cluster) => void
+  select: (group: Cluster, zoom: number) => void
   focus: Climb[] | null
   wide: boolean
   expand: () => void
@@ -50,8 +55,11 @@ function fit(map: GLMap, items: Climb[], instant = false) {
   for (const item of items) if (item.point) bounds.extend(item.point)
   if (bounds.isEmpty()) return
   const { clientHeight: h, clientWidth: w } = map.getContainer()
+  const inset = Math.min(110, w * 0.21, h * 0.24)
+  // Labels hang below their pins, so keep the lowest ones clear of the buttons on small maps.
+  const below = w < 650 ? Math.min(inset + 34, h * 0.34) : inset
   map.fitBounds(bounds, {
-    padding: Math.min(110, w * 0.21, h * 0.24),
+    padding: { top: inset, right: inset, bottom: below, left: inset },
     maxZoom: items.some((i) => !i.precise) ? 12 : 16,
     duration: instant ? 0 : 650,
   })
@@ -73,7 +81,10 @@ export function MapView({
   home,
   paired,
   searchView,
-  keepView,
+  box,
+  here,
+  findMe,
+  locating,
   items,
   hovered,
   setHover,
@@ -84,6 +95,7 @@ export function MapView({
 }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<GLMap | null>(null)
+  const searched = useRef('')
   const [, tick] = useState(0)
   const [loaded, setLoaded] = useState(false)
   const [tilted, setTilted] = useState(false)
@@ -161,7 +173,12 @@ export function MapView({
   useEffect(() => {
     if (!map.current) return
     setMoved(false)
-    if (keepView) return
+    if (box) {
+      if (box.join() !== searched.current)
+        map.current.fitBounds([box[0], box[1], box[2], box[3]], { duration: 0 })
+      setRegion('Regions')
+      return
+    }
     if (focus) {
       fit(map.current, focus)
       setRegion('Regions')
@@ -169,10 +186,12 @@ export function MapView({
       southwest(map.current)
       setRegion('Southwest')
     }
-  }, [focus, reload, home, keepView])
+  }, [focus, reload, home, box?.join()])
   const m = map.current
   const zoom = m?.getZoom() ?? 6
   const small = (container.current?.clientWidth ?? 800) < 650
+  // Hovering a climb names it on its pin. Hovering a pin or an area keeps the place name.
+  const target = hovered.replace(/^(?:pin|area)-/, '')
   const pins = m
     ? arrange(
         clusters(items, zoom).filter((pin) => {
@@ -230,8 +249,16 @@ export function MapView({
         </div>
       )}
       <div className="markers">
+        {here && m && (
+          <span
+            className="here"
+            role="img"
+            aria-label="Your location"
+            style={{ transform: 'translate(' + m.project(here).x + 'px,' + m.project(here).y + 'px)' }}
+          />
+        )}
         {pins.map(({ x, y, left, top, ...group }) => {
-          const active = group.items.find((c) => c.id === hovered || 'pin-' + c.id === hovered)
+          const active = group.items.find((c) => c.id === target)
           const item = active ?? group.items[0]
           const second = paired ? otherBeta(item)?.climb : null
           const dist = Math.hypot(y - top, x - left)
@@ -252,7 +279,7 @@ export function MapView({
                 onClick={() => {
                   setMenu(false)
                   setHover('')
-                  select(group)
+                  select(group, zoom)
                 }}
                 onFocus={(e) => {
                   if (e.currentTarget.matches(':focus-visible')) setHover('pin-' + item.id)
@@ -260,7 +287,6 @@ export function MapView({
                 onBlur={() => setHover('')}
                 onMouseEnter={() => setHover('pin-' + item.id)}
                 onMouseLeave={() => setHover('')}
-                aria-label={group.label + ', ' + group.items.length + ' climbs'}
               >
                 {second ? (
                   <span className="pin-photos">
@@ -270,9 +296,12 @@ export function MapView({
                 ) : (
                   <img src={item.thumb} alt="" style={{ objectPosition: item.crop }} />
                 )}
-                <span className="count">{group.items.length}</span>
                 <span className="pin-label">
-                  {hovered.startsWith('pin-') ? group.label : (active?.name ?? group.label)}
+                  {target === hovered ? (active?.name ?? group.label) : group.label}
+                </span>{' '}
+                <span className="count">
+                  {group.items.length}
+                  <span className="sr">{group.items.length === 1 ? ' climb' : ' climbs'}</span>
                 </span>
               </button>
               {active && hovered.startsWith('pin-') && !small && m && (
@@ -325,14 +354,15 @@ export function MapView({
         <button
           className="floating search-view"
           onClick={() => {
-            const { clientWidth, clientHeight } = m.getContainer()
-            searchView(
-              climbs.filter((c) => {
-                if (!c.point) return false
-                const p = m.project(c.point)
-                return p.x >= 0 && p.x <= clientWidth && p.y >= 0 && p.y <= clientHeight
-              }),
-            )
+            const bounds = m.getBounds()
+            const view: Box = [
+              Math.max(-180, bounds.getWest()),
+              bounds.getSouth(),
+              Math.min(180, bounds.getEast()),
+              bounds.getNorth(),
+            ]
+            searched.current = view.join()
+            searchView(view)
             setMoved(false)
           }}
         >
@@ -341,6 +371,21 @@ export function MapView({
         </button>
       )}
       <div className="map-tools">
+        <button
+          className={'floating ' + (here ? 'located' : '')}
+          title="Show my location"
+          aria-label="Show my location"
+          disabled={locating || !m}
+          onClick={() =>
+            findMe((point) => {
+              m?.easeTo({ center: point, zoom: Math.max(8.5, m.getZoom()), duration: 650 })
+              setRegion('Regions')
+              setMoved(true)
+            })
+          }
+        >
+          <LocateFixed />
+        </button>
         <button
           className="floating"
           title="Fit all results"
@@ -351,7 +396,7 @@ export function MapView({
             setRegion('Regions')
           }}
         >
-          <LocateFixed />
+          <Focus />
         </button>
         <div className="floating zoom">
           <button
@@ -380,13 +425,14 @@ export function MapView({
         <button
           className="floating layers"
           title="Change map layer"
+          aria-label={satellite ? 'Terrain' : 'Satellite'}
           onClick={() => {
             m?.setStyle(mapStyle(!satellite, tilted))
             setSatellite(!satellite)
           }}
         >
           {satellite ? <RotateCcw size={17} /> : <Layers size={17} />}
-          {satellite ? 'Terrain' : 'Satellite'}
+          <span>{satellite ? 'Terrain' : 'Satellite'}</span>
         </button>
         <button
           disabled={!loaded}

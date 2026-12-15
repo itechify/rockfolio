@@ -197,6 +197,34 @@ export function gradeFilters(grade: string) {
       .map((n) => 'V' + n)
   return [grade.replace(/[+-]$/, '')]
 }
+// One scale for sorting. Routes sit beside boulder grades of similar difficulty: 5.10 starts near V0.
+const ydsStart: Record<number, [number, number]> = {
+  10: [0, 0.25],
+  11: [1.5, 0.5],
+  12: [4, 0.75],
+  13: [7, 0.75],
+  14: [10, 1],
+  15: [14, 1],
+}
+export function difficulty(grade: string) {
+  if (grade === '6b+') return 4
+  if (/^V-easy$/i.test(grade)) return -1
+  const route = grade.match(/^5\.(\d+)([a-d])?(?:\/([a-d]))?/)
+  if (route) {
+    const number = Number(route[1])
+    if (number < 10) return (number - 10) / 2
+    const [start, step] = ydsStart[number] ?? ydsStart[15]
+    const letters = route.slice(2).filter(Boolean)
+    const steps = letters.map((l) => 'abcd'.indexOf(l))
+    return start + step * (steps.length ? steps.reduce((a, b) => a + b, 0) / steps.length : 1)
+  }
+  const numbers = gradeFilters(grade)
+    .filter((g) => /^V\d+$/.test(g))
+    .map((g) => Number(g.slice(1)))
+  if (!numbers.length) return null
+  const shade = /\d\+/.test(grade) ? 0.25 : /\d-(?!\d)/.test(grade) ? -0.25 : 0
+  return numbers.reduce((a, b) => a + b, 0) / numbers.length + shade
+}
 function makeClimb(
   video: Video,
   parsed: Parsed,
@@ -209,16 +237,6 @@ function makeClimb(
   const grade = parsed.grade || details.grade || ''
   const rating = parsed.rating ?? details.rating ?? null
   const filters = gradeFilters(grade)
-  const difficulty =
-    grade === '6b+'
-      ? 4
-      : filters[0] === 'V-Easy'
-        ? -1
-        : /^V\d/.test(filters[0])
-          ? Number(filters[0].slice(1))
-          : grade.startsWith('5.')
-            ? Number(grade.slice(2).match(/^\d+/)?.[0] ?? 0)
-            : null
   const { area, sector } = parsed
   const { region, center, group } = areas[area] ?? { region: '', center: null }
   const point = (details.point as Point | null) ?? center
@@ -243,7 +261,7 @@ function makeClimb(
     ...parsed,
     grade,
     rating,
-    difficulty,
+    difficulty: difficulty(grade),
     filters,
     position,
     id: video.id + (part ? '~' + (part + 1) : ''),

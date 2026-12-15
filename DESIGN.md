@@ -91,6 +91,9 @@ Crop results to gently rounded rectangles and pins to circles with a white rim. 
 - Underline the current page. Tint applied filters peach and mark selected options with a check.
 - Keep the bookmark separate from playback. Let the title wrap above location, grade and rating.
 - Highlight the matching pin when a result is hovered. Enlarge the focused pin and invert its label. Draw a leader when a pin moves away from its location.
+- Draw the grade filter as a bar for each grade. Fill the chosen range with vermilion and repeat it in words above the bars.
+- Mark the visitor's position and any notable chance of rain in blue, so neither reads as a climb or a rating.
+- Keep Previous and Next in reach when the video details scroll.
 - Suppress CSS transitions and the dialog entrance when reduced motion is requested.
 
 ## Do's and Don'ts

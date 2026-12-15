@@ -15,7 +15,7 @@ J and climbers looking for a particular problem, planning where to climb, or dis
 Find a climb or a place on a map and watch the corresponding Beta by J footage without losing the collection.
 
 ## Capabilities and Constraints
-Support @BetaByJ and @jaredsartini. Keep bookmarks and links scoped to the channel. Four asterisks indicate a Classic for Jared. Missing ratings for Jared are unrated. Preserve the channel's own names, grades and ratings from zero through three stars and 🌟 for Classic. Support routes as well as boulders. Keep the catalog replaceable for future channels. Distinguish verified climb locations, area estimates and missing location data.
+Support @BetaByJ and @jaredsartini. Keep bookmarks and links scoped to the channel. Four asterisks indicate a Classic for Jared. Missing ratings for Jared are unrated. Preserve the channel's own names, grades and ratings from zero through three stars and 🌟 for Classic. Support routes as well as boulders. Keep the catalog replaceable for future channels. Keep the catalog, seen photographs and visited map usable without a signal. Ask for the visitor's position only when a control needs it. Distinguish verified climb locations, area estimates and missing location data.
 
 ## Evidence on Hand
 Public YouTube titles, playlists and videos, with climbing directories as supplemental location sources.

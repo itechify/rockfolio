@@ -1,0 +1,256 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  ArrowUpRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CirclePlay,
+  Columns2,
+  Link2,
+  MapPin,
+  MapPinned,
+  Mountain,
+  Share2,
+  X,
+} from 'lucide-react'
+import { channel, climbs, locationName, otherBeta, type Climb, type Point } from './catalog'
+import { distance, distanceLabel, nearby } from './geo'
+import { metric, useOnline } from './here'
+import { climbLink, share, sharesNatively, youtube } from './share'
+import { Rating, SaveButton, type SaveProps } from './ui'
+
+export function Watch({
+  c,
+  saved,
+  toggle,
+  close,
+  step,
+  total,
+  locate,
+  comparePair,
+  watch,
+  here,
+}: SaveProps & {
+  c: Climb
+  close: () => void
+  step: (by: number) => void
+  total: number
+  locate: () => void
+  comparePair: () => void
+  watch: (c: Climb) => void
+  here: Point | null
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const online = useOnline()
+  // A dropped connection should not interrupt a video that is already loaded.
+  const loaded = useRef('')
+  if (online) loaded.current = c.id
+  const playable = loaded.current === c.id
+  const [shared, setShared] = useState(false)
+  const [manual, setManual] = useState(false)
+  useEffect(() => {
+    const el = ref.current!
+    el.showModal()
+    return () => el.close()
+  }, [])
+  useEffect(() => {
+    setShared(false)
+    setManual(false)
+    ref.current!.scrollTo(0, 0)
+  }, [c])
+  const link = climbLink(c)
+  async function copy() {
+    if (await share(link, c.name + ' · ' + channel.name)) setShared(!sharesNatively())
+    else setManual(true)
+  }
+  const alternate = otherBeta(c)
+  const neighbors = nearby(c, climbs)
+  const guide = c.guide.includes('openbeta.io')
+    ? 'OpenBeta'
+    : c.guide.includes('mountainproject')
+      ? 'Mountain Project'
+      : c.guide.includes('kaya')
+        ? 'KAYA'
+        : 'theCrag'
+  return (
+    <dialog
+      aria-label={c.name + ' beta video'}
+      ref={ref}
+      className={c.short ? 'short' : 'landscape'}
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) close()
+      }}
+      onKeyDown={(e) => {
+        if (total < 2 || e.target instanceof HTMLInputElement) return
+        if (e.key === 'ArrowRight') step(1)
+        if (e.key === 'ArrowLeft') step(-1)
+      }}
+    >
+      <div className="watch">
+        <button className="close" onClick={close} aria-label="Close video">
+          <X />
+        </button>
+        <div className="player">
+          {!playable && (
+            <div className="offline">
+              <img src={c.thumb} alt={'Climbing ' + c.name} />
+              <p role="status">You’re offline. The video plays when you reconnect.</p>
+            </div>
+          )}
+          {playable && (
+            <iframe
+              key={c.id}
+              title={c.title}
+              src={
+                'https://www.youtube-nocookie.com/embed/' + c.videoId + '?autoplay=1&playsinline=1&rel=0'
+              }
+              referrerPolicy="strict-origin-when-cross-origin"
+              allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+              allowFullScreen
+            />
+          )}
+        </div>
+        <div className="details">
+          <div className="author">
+            <img src={channel.avatar} alt="" />
+            {channel.name}
+          </div>
+          <h1>{c.name}</h1>
+          <div className="meta">
+            {c.grade && (
+              <span className="grade" title={c.guideGrade ? 'Grade from climbing guide' : undefined}>
+                {c.grade}
+              </span>
+            )}
+            <Rating value={c.rating} />
+            <span className="discipline">
+              {c.type}
+              {c.guideGrade ? ' · Grade from ' + guide : ''}
+            </span>
+          </div>
+          {alternate && (
+            <button className="compare-link" onClick={comparePair}>
+              <Columns2 size={18} />
+              Compare with {alternate.channel.name}
+              <ChevronRight size={16} />
+            </button>
+          )}
+          <button className="location" onClick={locate} disabled={!c.point}>
+            <MapPin size={18} />
+            <span>
+              {locationName(c)}
+              {here && c.point && (
+                <em>
+                  {c.precise ? '' : 'About '}
+                  {distanceLabel(distance(here, c.point), metric)}
+                </em>
+              )}
+              <small>
+                {[
+                  c.sector,
+                  c.crag,
+                  c.creatorPoint
+                    ? 'Channel coordinates'
+                    : c.point
+                      ? c.precise
+                        ? 'Guide location'
+                        : 'Approximate area'
+                      : 'No map location',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </small>
+            </span>
+            {c.point && <ChevronRight size={16} />}
+          </button>
+          <div className="actions">
+            <SaveButton c={c} saved={saved} toggle={toggle} large />
+            <button onClick={copy}>
+              {shared ? (
+                <Check size={17} />
+              ) : sharesNatively() ? (
+                <Share2 size={17} />
+              ) : (
+                <Link2 size={17} />
+              )}
+              {shared ? 'Copied' : sharesNatively() ? 'Share' : 'Copy link'}
+            </button>
+          </div>
+          {manual && (
+            <input aria-label="Climb link" readOnly value={link} onFocus={(e) => e.target.select()} />
+          )}
+          <a href={youtube(c)} target="_blank" rel="noreferrer">
+            <CirclePlay size={17} />
+            Watch on YouTube
+            <ArrowUpRight size={15} />
+          </a>
+          {c.guide && (
+            <a href={c.guide} target="_blank" rel="noreferrer">
+              <Mountain size={17} />
+              {guide}
+              <ArrowUpRight size={15} />
+            </a>
+          )}
+          {c.point && (
+            <a
+              href={'https://www.google.com/maps/search/?api=1&query=' + c.point[1] + ',' + c.point[0]}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <MapPinned size={17} />
+              {c.precise ? 'Google Maps' : 'Area in Google Maps'}
+              <ArrowUpRight size={15} />
+            </a>
+          )}
+          {alternate && (
+            <a
+              className="other-beta"
+              href={'?channel=' + alternate.channel.key + '#climb/' + alternate.climb.id}
+            >
+              <img src={alternate.channel.avatar} alt="" />
+              <span>
+                Also filmed by <b>{alternate.channel.name}</b>
+              </span>
+              <ChevronRight size={15} />
+            </a>
+          )}
+          {neighbors.length > 0 && (
+            <section className="neighbors" aria-label="Nearby climbs">
+              <h2>Nearby climbs</h2>
+              {neighbors.map(({ climb, meters }) => (
+                <button key={climb.id} onClick={() => watch(climb)}>
+                  <img src={climb.thumb} alt="" style={{ objectPosition: climb.crop }} />
+                  <span>
+                    <b>{climb.name}</b>
+                    <small>
+                      {[
+                        climb.grade,
+                        c.crag && climb.crag === c.crag ? climb.crag : distanceLabel(meters, metric),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
+                  </span>
+                </button>
+              ))}
+            </section>
+          )}
+          <div className="next">
+            <button disabled={total < 2} onClick={() => step(-1)}>
+              <ChevronLeft size={17} />
+              Previous
+            </button>
+            <button disabled={total < 2} onClick={() => step(1)}>
+              Next climb
+              <ChevronRight size={17} />
+            </button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  )
+}

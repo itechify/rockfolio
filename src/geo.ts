@@ -1,6 +1,8 @@
 import { groupBy, type Climb, type Point } from './catalog.ts'
 
 export type Cluster = { label: string; items: Climb[]; point: Point }
+/** West, south, east, north. */
+export type Box = [number, number, number, number]
 export function mapRegion(c: Climb) {
   if (c.region === 'HI') return 'Hawaii'
   if (c.region === 'CO') return 'Colorado'
@@ -108,4 +110,36 @@ export function arrange(
     placed.push({ x: left, y: top })
     return { ...marker, x, y, left, top }
   })
+}
+
+/** Great-circle distance in meters. */
+export function distance([lng1, lat1]: Point, [lng2, lat2]: Point) {
+  const rad = Math.PI / 180
+  const a =
+    Math.sin(((lat2 - lat1) * rad) / 2) ** 2 +
+    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lng2 - lng1) * rad) / 2) ** 2
+  return 12742000 * Math.asin(Math.sqrt(a))
+}
+export function distanceLabel(meters: number, metric = false) {
+  const unit = metric ? 1000 : 1609.344
+  const far = meters / unit
+  if (far >= 10) return Math.round(far).toLocaleString('en-US') + (metric ? ' km' : ' mi')
+  if (far >= 0.1) return far.toFixed(1) + (metric ? ' km' : ' mi')
+  // Coordinates are not precise enough to tell apart anything closer than this.
+  return metric ? 'Within 100 m' : 'Within 500 ft'
+}
+/** Other filmed climbs within a short walk. Area centers are too coarse to compare. */
+export function nearby(c: Climb, list: Climb[], limit = 3) {
+  if (!c.precise || !c.point) return []
+  const { point } = c
+  const seen = new Set([c.videoId])
+  return list
+    .filter(
+      (other) => other.precise && other.point && other.area === c.area && other.videoId !== c.videoId,
+    )
+    .map((other) => ({ climb: other, meters: distance(point, other.point!) }))
+    .filter(({ meters }) => meters < 800)
+    .sort((a, b) => a.meters - b.meters || a.climb.rank - b.climb.rank)
+    .filter(({ climb }) => !seen.has(climb.videoId) && seen.add(climb.videoId))
+    .slice(0, limit)
 }

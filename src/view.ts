@@ -1,0 +1,294 @@
+// What the index shows. A view lives in the query string so it can be shared, reloaded and
+// stepped through with the browser's Back button.
+import { groupBy, normalize, type Climb } from './catalog.ts'
+import { clusters, type Box } from './geo.ts'
+
+export const pages = ['Explore', 'Areas', 'Compare', 'Saved'] as const
+export type Page = (typeof pages)[number]
+// Areas and places are looked up by name. A spot is a pin drawn at boulder scale or the visible map.
+export type Scope =
+  | { kind: 'area'; label: string }
+  | { kind: 'place'; label: string; level: number }
+  | { kind: 'spot'; label: string; box: Box; area: string }
+  | { kind: 'map'; label: string; box: Box }
+  | { kind: 'climb'; label: string; id: string }
+export type View = {
+  page: Page
+  q: string
+  grade: string
+  /** -1 includes every rating. null is unrated. */
+  rating: number | null
+  type: string
+  sort: string
+  scope: Scope | null
+  /** Climbs in a list someone shared. */
+  list: string[] | null
+}
+
+const last = (n: number | null) => n ?? -Infinity
+export const sorts: Record<string, (a: Climb, b: Climb) => number> = {
+  Featured: (a, b) => a.rank - b.rank,
+  Newest: (a, b) => a.position - b.position,
+  'Highest rated': (a, b) => (b.rating ?? -1) - (a.rating ?? -1),
+  Hardest: (a, b) => (a.difficulty === b.difficulty ? 0 : last(b.difficulty) - last(a.difficulty)),
+  Easiest: (a, b) =>
+    a.difficulty === b.difficulty ? 0 : (a.difficulty ?? Infinity) - (b.difficulty ?? Infinity),
+  'Name (A–Z)': (a, b) => a.name.localeCompare(b.name),
+}
+export const blank: View = {
+  page: 'Explore',
+  q: '',
+  grade: '',
+  rating: -1,
+  type: '',
+  sort: 'Featured',
+  scope: null,
+  list: null,
+}
+
+const boulderGrade = (g: string) => (g === 'V-Easy' ? -1 : /^V\d+$/.test(g) ? Number(g.slice(1)) : null)
+export const isBoulderGrade = (g: string) => boulderGrade(g) !== null
+/** Both ends of "V3-V5". A single grade is a range of one. */
+export function gradeRange(grade: string): [number, number] | null {
+  const [, from, to] = grade.match(/^(V-Easy|V\d+)(?:-(V\d+))?$/) ?? []
+  if (!from) return null
+  const ends = [boulderGrade(from)!, boulderGrade(to ?? from)!]
+  return [Math.min(...ends), Math.max(...ends)]
+}
+export const gradeLabel = (grade: string) => grade.replace(/(?<=V-Easy|V\d+)-(?=V\d)/, '–')
+export function matchesGrade(c: Climb, grade: string) {
+  if (!grade) return true
+  const range = gradeRange(grade)
+  if (!range) return c.filters.includes(grade)
+  return c.filters.some((g) => {
+    const value = boulderGrade(g)
+    return value !== null && value >= range[0] && value <= range[1]
+  })
+}
+/** The first choice picks a grade, the second stretches it to a range, the third starts over. */
+export function extendGrade(current: string, next: string) {
+  const range = gradeRange(current)
+  if (current === next) return ''
+  if (!range || range[0] !== range[1] || !isBoulderGrade(next)) return next
+  const ends = [current, next].sort((a, b) => boulderGrade(a)! - boulderGrade(b)!)
+  return ends.join('-')
+}
+
+// "v3" means the grade itself, so it never matches V10 and up. Other words match anywhere.
+function wordTest(word: string): (c: Climb) => boolean {
+  const grade = word.match(/^v(\d+)(?:[-–]v?(\d+))?$/)
+  if (grade) {
+    const query = 'V' + grade[1] + (grade[2] ? '-V' + grade[2] : '')
+    return (c) => matchesGrade(c, query)
+  }
+  return (c) => c.search.includes(word)
+}
+export function searchTest(q: string) {
+  const tests = normalize(q).split(/\s+/).filter(Boolean).map(wordTest)
+  return (c: Climb) => tests.every((test) => test(c))
+}
+
+/** Edits needed to turn one word into another, giving up once past the limit. */
+function distance(a: string, b: string, limit: number) {
+  if (Math.abs(a.length - b.length) > limit) return limit + 1
+  let before: number[] = []
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) {
+      const swap =
+        i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? before[j - 2] + 1 : Infinity
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1), swap)
+    }
+    if (Math.min(...next) > limit) return limit + 1
+    before = row
+    row = next
+  }
+  return row[b.length]
+}
+const vocabularies = new WeakMap<Climb[], Map<string, number>>()
+function vocabulary(list: Climb[]) {
+  let words = vocabularies.get(list)
+  if (!words) {
+    words = new Map()
+    for (const c of list)
+      for (const word of new Set(c.search.match(/[\p{L}\d]{3,}/gu)))
+        words.set(word, (words.get(word) ?? 0) + 1)
+    vocabularies.set(list, words)
+  }
+  return words
+}
+/** A nearby spelling that has results, for a query that has none. */
+export function suggest(q: string, list: Climb[]) {
+  const words = vocabulary(list)
+  const fixed = normalize(q)
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => {
+      if (word.length < 4 || list.some((c) => c.search.includes(word))) return word
+      const limit = word.length < 8 ? 1 : 2
+      let best = word
+      let score = Infinity
+      for (const [candidate, uses] of words) {
+        const edits = distance(word, candidate, limit)
+        const value = edits - Math.min(uses, 99) / 100
+        if (edits <= limit && value < score) {
+          best = candidate
+          score = value
+        }
+      }
+      return best
+    })
+    .join(' ')
+  return fixed !== normalize(q) && list.some(searchTest(fixed)) ? fixed : ''
+}
+
+// Addresses round coordinates, so a climb on the very edge needs a meter of slack.
+const slack = 1e-5
+const inside = ([x, y]: number[], [west, south, east, north]: Box) =>
+  x >= west - slack && x <= east + slack && y >= south - slack && y <= north + slack
+/** Every climb in a scope, whatever the other filters are. */
+export function scopeItems(scope: Scope, list: Climb[]): Climb[] {
+  if (scope.kind === 'area') return list.filter((c) => c.area === scope.label)
+  if (scope.kind === 'climb') return list.filter((c) => c.id === scope.id)
+  if (scope.kind === 'map') return list.filter((c) => c.point && inside(c.point, scope.box))
+  if (scope.kind === 'spot')
+    return list.filter((c) => c.area === scope.area && c.point && inside(c.point, scope.box))
+  // Some names cover more ground when zoomed out, so start at the level where the pin was drawn.
+  for (const level of [scope.level, 7, 6, 5, 3]) {
+    const match = clusters(list, level).find((p) => p.label === scope.label)
+    if (match) return match.items
+  }
+  return []
+}
+/**
+ * Describe a pin by where it is, so that later filter changes apply to the whole place.
+ * `listed` holds the climbs that the pins were drawn from.
+ */
+export function scopeOf(label: string, items: Climb[], listed: Climb[], zoom: number): Scope {
+  const { area } = items[0]
+  if (items.some((c) => c.area !== area))
+    return { kind: 'place', label, level: zoom < 4 ? 3 : zoom < 5.5 ? 5 : zoom < 6.9 ? 6 : 7 }
+  if (listed.filter((c) => c.area === area && c.point).length === items.length)
+    return { kind: 'area', label: area }
+  const points = items.flatMap((c) => (c.point ? [c.point] : []))
+  const lng = points.map((p) => p[0])
+  const lat = points.map((p) => p[1])
+  return {
+    kind: 'spot',
+    label,
+    area,
+    box: [Math.min(...lng), Math.min(...lat), Math.max(...lng), Math.max(...lat)],
+  }
+}
+
+type Skip = 'grade' | 'rating' | 'type'
+/** Skip one filter to count what each of its options would show. */
+export function filterClimbs(list: Climb[], view: View, saved: string[], skip?: Skip) {
+  const only = view.page === 'Saved' ? new Set(view.list ?? saved) : null
+  const matches = searchTest(view.q)
+  return (view.scope ? scopeItems(view.scope, list) : list).filter(
+    (c) =>
+      (!only || only.has(c.id)) &&
+      (skip === 'grade' || matchesGrade(c, view.grade)) &&
+      (skip === 'rating' || view.rating === -1 || c.rating === view.rating) &&
+      (skip === 'type' || !view.type || c.type === view.type) &&
+      matches(c),
+  )
+}
+export const isFiltered = (v: View) => !!(v.grade || v.type || v.q || v.rating !== -1 || v.scope)
+
+const keys = [
+  'page',
+  'q',
+  'grade',
+  'rating',
+  'type',
+  'sort',
+  'area',
+  'place',
+  'level',
+  'spot',
+  'map',
+  'pin',
+  'list',
+]
+/** Write a view into the current query, leaving the channel and unrelated parameters alone. */
+export function writeView(view: View, query: string) {
+  const params = new URLSearchParams(query)
+  for (const key of keys) params.delete(key)
+  const set = (key: string, value: string) => value && params.set(key, value)
+  const { scope } = view
+  if (view.page === 'Areas' || view.page === 'Saved') set('page', view.page.toLowerCase())
+  set('q', view.q.trim())
+  set('grade', view.grade)
+  if (view.rating !== -1) set('rating', view.rating === null ? 'unrated' : String(view.rating))
+  set('type', view.type)
+  if (view.sort !== blank.sort) set('sort', view.sort)
+  if (scope?.kind === 'area') set('area', scope.label)
+  if (scope?.kind === 'place') {
+    set('place', scope.label)
+    set('level', String(scope.level))
+  }
+  if (scope?.kind === 'climb') set('pin', scope.id)
+  if (scope?.kind === 'spot') {
+    set('area', scope.area)
+    set('spot', scope.label)
+  }
+  if (scope && 'box' in scope) set('map', scope.box.map((n) => Number(n.toFixed(5))).join(','))
+  if (view.list) set('list', view.list.join('.'))
+  const text = params.toString().replaceAll('%2C', ',')
+  return text && '?' + text
+}
+/** Read a view back. Anything the catalog does not recognize is ignored. */
+export function readView(query: string, hash: string, list: Climb[]): View {
+  const params = new URLSearchParams(query)
+  const get = (key: string) => params.get(key) ?? ''
+  const named = pages.find((p) => p.toLowerCase() === get('page').toLowerCase())
+  const page = /^#compare(\/|$)/.test(hash) ? 'Compare' : (named ?? 'Explore')
+  const grade = get('grade')
+  const rating = get('rating')
+  const stars = rating === 'unrated' ? null : /^[0-4]$/.test(rating) ? Number(rating) : -1
+  const sort = Object.keys(sorts).find((s) => s === get('sort'))
+  const box = get('map').split(',').map(Number)
+  const boxed = get('map') && box.length === 4 && box.every(Number.isFinite) ? (box as Box) : null
+  const pin = list.find((c) => c.id === get('pin'))
+  let scope: Scope | null = null
+  if (pin) scope = { kind: 'climb', label: pin.name, id: pin.id }
+  else if (boxed && get('spot'))
+    scope = { kind: 'spot', label: get('spot'), area: get('area'), box: boxed }
+  else if (boxed) scope = { kind: 'map', label: 'Map view', box: boxed }
+  else if (get('area')) scope = { kind: 'area', label: get('area') }
+  else if (get('place')) scope = { kind: 'place', label: get('place'), level: Number(get('level')) || 7 }
+  if (scope && scope.kind !== 'map' && !scopeItems(scope, list).length) scope = null
+  const ids = new Set(list.map((c) => c.id))
+  const shared = get('list')
+    .split('.')
+    .filter((id) => ids.has(id))
+  return {
+    page: shared.length ? 'Saved' : page,
+    q: get('q'),
+    grade: gradeRange(grade) || list.some((c) => c.filters.includes(grade)) ? grade : '',
+    rating: stars,
+    type: list.some((c) => c.type === get('type')) ? get('type') : '',
+    sort: sort ?? blank.sort,
+    scope,
+    list: shared.length ? [...new Set(shared)] : null,
+  }
+}
+
+export const gradeOrder = (list: Climb[]) =>
+  groupBy(
+    list.flatMap((c) => c.filters),
+    (g) => g,
+  )
+    .map(([g]) => g)
+    .sort((a, b) => {
+      const kind = (v: string) =>
+        isBoulderGrade(v) ? 0 : v.startsWith('V-') ? 1 : v === 'Ungraded' ? 3 : 2
+      return (
+        kind(a) - kind(b) ||
+        (boulderGrade(a) ?? 0) - (boulderGrade(b) ?? 0) ||
+        a.localeCompare(b, 'en', { numeric: true })
+      )
+    })

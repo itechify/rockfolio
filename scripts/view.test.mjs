@@ -1,0 +1,199 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { climbs, difficulty, portfolios } from '../src/catalog.ts'
+import { clusters, distance, distanceLabel, nearby } from '../src/geo.ts'
+import {
+  blank,
+  extendGrade,
+  filterClimbs,
+  gradeLabel,
+  gradeOrder,
+  readView,
+  scopeItems,
+  scopeOf,
+  searchTest,
+  sorts,
+  suggest,
+  writeView,
+} from '../src/view.ts'
+import { gpx } from '../src/share.ts'
+import { dayName, readForecast, sky, weekend, weekendRain } from '../src/forecast.ts'
+
+const jared = portfolios.jaredsartini
+const names = (list) => list.map((c) => c.id).sort()
+const order = (list, sort) => [...list].sort(sorts[sort])
+
+test('routes and boulders sort on one difficulty scale', () => {
+  const rising = ['5.4', '5.9', 'V0', 'V1-2', 'V2', 'V3-', 'V3', 'V3+', 'V3/4', 'V4', 'V5', 'V10']
+  assert.deepEqual(
+    rising.map(difficulty),
+    rising.map(difficulty).sort((a, b) => a - b),
+  )
+  assert.ok(difficulty('5.10a/b') < difficulty('5.10b/c'))
+  assert.ok(difficulty('5.12a') > difficulty('5.11c'))
+  assert.equal(difficulty(''), null)
+  assert.equal(difficulty('V-Blue'), null)
+  assert.match(order(climbs, 'Hardest')[0].grade, /^V7/)
+  assert.match(order(jared, 'Hardest')[0].grade, /9/)
+})
+test('climbs without a difficulty come last in both directions', () => {
+  for (const sort of ['Hardest', 'Easiest']) {
+    const list = order(jared, sort).map((c) => c.difficulty === null)
+    assert.ok(list.indexOf(true) > 0)
+    assert.equal(list.lastIndexOf(false), list.indexOf(true) - 1, sort)
+  }
+})
+test('two grade choices make a range and a third starts over', () => {
+  assert.equal(extendGrade('', 'V3'), 'V3')
+  assert.equal(extendGrade('V5', 'V3'), 'V3-V5')
+  assert.equal(extendGrade('V2', 'V-Easy'), 'V-Easy-V2')
+  assert.equal(extendGrade('V3-V5', 'V7'), 'V7')
+  assert.equal(extendGrade('V3', 'V3'), '')
+  assert.equal(extendGrade('V3', '5.9'), '5.9')
+  assert.equal(extendGrade('Ungraded', 'V4'), 'V4')
+  assert.equal(gradeLabel('V-Easy-V2'), 'V-Easy–V2')
+  assert.equal(gradeLabel('V-Blue'), 'V-Blue')
+  const range = filterClimbs(climbs, { ...blank, grade: 'V3-V5' }, [])
+  const each = ['V3', 'V4', 'V5'].flatMap((grade) => filterClimbs(climbs, { ...blank, grade }, []))
+  assert.deepEqual(names(range), names(new Set(each).values().toArray()))
+  assert.ok(filterClimbs(climbs, { ...blank, grade: 'V-Easy-V0' }, []).length >= 6)
+  assert.deepEqual(gradeOrder(climbs).slice(0, 3), ['V-Easy', 'V0', 'V1'])
+})
+test('search reads grades as grades and suggests a spelling', () => {
+  const entry = (grade, search) => ({ filters: [grade], search })
+  assert.ok(searchTest('v1')(entry('V1', 'slab v1 bishop')))
+  assert.ok(!searchTest('v1')(entry('V10', 'roof v10 bishop')))
+  assert.ok(searchTest('v3-5 bishop')(entry('V4', 'face v4 bishop')))
+  assert.equal(suggest('huntsmen grafiti', climbs), 'huntsman graffiti')
+  assert.equal(suggest('bihsop', climbs), 'bishop')
+  assert.equal(suggest('xqzjwv', climbs), '')
+  assert.equal(suggest('bishop', climbs), '')
+})
+test('views survive a trip through the address', () => {
+  const map = { kind: 'map', label: 'Map view', box: [-118.5, 37.2, -118.1, 37.5] }
+  const boulder = clusters(climbs, 13).find((p) => p.items.length > 1 && p.label !== p.items[0].area)
+  const spot = scopeOf(boulder.label, boulder.items, climbs, 13)
+  assert.equal(spot.kind, 'spot')
+  const shared = [climbs[3].id, climbs[1].id]
+  for (const patch of [
+    {},
+    { page: 'Areas', grade: 'V3-V5' },
+    { q: 'black dot', rating: 3, type: 'Boulder', sort: 'Hardest' },
+    { grade: 'V-Easy-V2', scope: { kind: 'area', label: "Moe's Valley" } },
+    { scope: map },
+    { scope: { kind: 'place', label: 'SoCal', level: 5 } },
+    { scope: spot },
+    { scope: { kind: 'climb', label: climbs[0].name, id: climbs[0].id } },
+    { page: 'Saved', list: shared },
+  ]) {
+    const view = { ...blank, ...patch }
+    assert.deepEqual(readView(writeView(view, ''), '', climbs), view)
+  }
+  assert.equal(readView('?rating=unrated', '', jared).rating, null)
+  assert.equal(readView('', '#compare/abc', climbs).page, 'Compare')
+  assert.equal(writeView(blank, '?channel=jaredsartini&q=old'), '?channel=jaredsartini')
+})
+test('an address with unknown values falls back to the whole catalog', () => {
+  const query = '?page=nope&grade=V99x&rating=9&type=Ice&sort=Best&area=Nowhere&map=1,2,x,4&list=bad'
+  assert.deepEqual(readView(query, '', climbs), blank)
+})
+test('a pin scopes to its whole place even when chosen through a filter', () => {
+  for (const list of [climbs, jared])
+    for (const zoom of [3, 4.6, 6, 7.2, 9, 11, 13, 16]) {
+      const pins = clusters(list, zoom)
+      for (const pin of pins) {
+        if (pin.items.length < 2) continue
+        const scope = scopeOf(pin.label, pin.items, list, zoom)
+        const found = new Set(names(scopeItems(scope, list)))
+        assert.ok(
+          pin.items.every((c) => found.has(c.id)),
+          pin.label + ' at ' + zoom,
+        )
+        const { scope: restored } = readView(writeView({ ...blank, scope }, ''), '', list)
+        assert.deepEqual(names(scopeItems(restored, list)), [...found], pin.label + ' at ' + zoom)
+      }
+    }
+  const classics = climbs.filter((c) => c.rating === 4)
+  const bishop = clusters(classics, 9).find((p) => p.label === 'Bishop')
+  const scope = scopeOf(bishop.label, bishop.items, classics, 9)
+  assert.ok(scopeItems(scope, climbs).length > bishop.items.length)
+})
+test('distances and nearby climbs use verified points only', () => {
+  const bishop = [-118.39, 37.36]
+  const vegas = [-115.14, 36.17]
+  assert.ok(Math.abs(distance(bishop, vegas) / 1000 - 318) < 5)
+  assert.equal(distanceLabel(16093.44), '10 mi')
+  assert.equal(distanceLabel(1500, true), '1.5 km')
+  assert.equal(distanceLabel(20), 'Within 500 ft')
+  for (const c of jared) {
+    const near = nearby(c, jared)
+    if (!c.precise) assert.deepEqual(near, [])
+    for (const { climb, meters } of near) {
+      assert.ok(climb.precise && climb.area === c.area && climb.videoId !== c.videoId && meters < 800)
+    }
+  }
+  assert.ok(jared.filter((c) => nearby(c, jared).length).length > 300)
+})
+test('GPX has one escaped waypoint for each mapped climb', () => {
+  const file = gpx(jared, 'A & B')
+  assert.equal(file.match(/<wpt /g).length, jared.filter((c) => c.point).length)
+  assert.match(file, /<name>A &amp; B<\/name>/)
+  assert.doesNotMatch(file, /&(?!amp;|lt;|gt;|quot;)/)
+  assert.match(file, /Approximate area, not the climb itself/)
+})
+
+test('forecasts read in order, find the weekend and rank dry areas first', () => {
+  const daily = (time, rain) => ({
+    daily: {
+      time,
+      weather_code: time.map(() => 3),
+      temperature_2m_max: time.map((_, i) => 60.4 + i),
+      temperature_2m_min: time.map(() => 31.6),
+      precipitation_probability_max: rain,
+      wind_speed_10m_max: time.map(() => 5),
+    },
+  })
+  // 2026-12-19 is a Saturday.
+  const week = ['2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21']
+  const wet = daily(week, [90, 90, 10, 60, 90])
+  const dry = daily(week, [90, 90, 0, 5, 90])
+  const data = readForecast(['Wet', 'Dry', 'Missing'], [wet, dry])
+  assert.deepEqual(
+    weekend(data.Wet).map((d) => [dayName(data.Wet, d), d.high, d.rain]),
+    [
+      ['Sat', 62, 10],
+      ['Sun', 63, 60],
+    ],
+  )
+  assert.ok(weekendRain(data.Dry) < weekendRain(data.Wet))
+  assert.ok(weekendRain(data.Wet) < weekendRain(data.Missing))
+  // On a Sunday, today comes first and next Saturday follows.
+  const sunday = ['20', '21', '22', '23', '24', '25', '26', '27'].map((d) => '2026-12-' + d)
+  const { A } = readForecast(
+    ['A'],
+    [
+      daily(
+        sunday,
+        sunday.map(() => 0),
+      ),
+    ],
+  )
+  assert.deepEqual(
+    weekend(A).map((d) => dayName(A, d)),
+    ['Today', 'Sat'],
+  )
+  const gap = daily(week, [0, 0, 0, 0, 0])
+  gap.daily.temperature_2m_max[4] = null
+  assert.equal(readForecast(['A'], [gap]).A.length, 4)
+  assert.deepEqual([0, 2, 3, 45, 61, 75, 81, 86, 95].map(sky), [
+    'Clear',
+    'Partly cloudy',
+    'Cloudy',
+    'Fog',
+    'Rain',
+    'Snow',
+    'Rain',
+    'Snow',
+    'Thunderstorms',
+  ])
+})

@@ -1,0 +1,69 @@
+import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Sun } from 'lucide-react'
+import { metric } from './here'
+import { dayName, sky, weekend, type Day, type Sky } from './forecast'
+
+const icons: Record<Sky, typeof Sun> = {
+  Clear: Sun,
+  'Partly cloudy': CloudSun,
+  Cloudy: Cloud,
+  Fog: CloudFog,
+  Rain: CloudRain,
+  Snow: CloudSnow,
+  Thunderstorms: CloudLightning,
+}
+const windy = metric ? 40 : 25
+const describe = (days: Day[], day: Day) =>
+  [
+    dayName(days, day),
+    sky(day.code),
+    'high ' + day.high + '°',
+    'low ' + day.low + '°',
+    day.rain + '% chance of precipitation',
+    'wind ' + day.wind + (metric ? ' km/h' : ' mph'),
+  ].join(', ')
+function SkyIcon({ code, size }: { code: number; size: number }) {
+  const Icon = icons[sky(code)]
+  return <Icon size={size} role="img" aria-label={sky(code)} />
+}
+/** Two days on one line, for comparing areas. */
+export function Weekend({ days }: { days: Day[] }) {
+  return (
+    <span className="weekend">
+      {weekend(days).map((day) => (
+        <span key={day.date} title={describe(days, day)}>
+          <SkyIcon code={day.code} size={16} />
+          {dayName(days, day)} {day.high}°
+          {day.rain >= 20 ? <b>{day.rain}%</b> : day.wind >= windy ? <b>Windy</b> : null}
+        </span>
+      ))}
+    </span>
+  )
+}
+export function Week({ days }: { days: Day[] }) {
+  return (
+    <section className="week" aria-label="Forecast">
+      <ol>
+        {days.slice(0, 7).map((day) => (
+          <li key={day.date} title={describe(days, day)}>
+            <span>{dayName(days, day)}</span>
+            <SkyIcon code={day.code} size={19} />
+            <strong>{day.high}°</strong>
+            <small>{day.low}°</small>
+            <em className={day.rain >= 20 ? 'wet' : ''}>
+              {day.rain}%<span className="sr"> chance of rain or snow</span>
+            </em>
+          </li>
+        ))}
+      </ol>
+      <Credit />
+    </section>
+  )
+}
+export const Credit = () => (
+  <p className="credit-weather">
+    Area forecast with chance of rain or snow from{' '}
+    <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+      Open-Meteo
+    </a>
+  </p>
+)
