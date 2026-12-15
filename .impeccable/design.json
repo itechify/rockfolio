@@ -1,0 +1,390 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T21:35:43.459564Z",
+  "title": "Design System: Rockfolio",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Vermilion",
+        "tonalRamp": [
+          "oklch(15% 0.0480 36.3)",
+          "oklch(27% 0.0901 36.3)",
+          "oklch(38% 0.1401 36.3)",
+          "oklch(50% 0.1842 36.3)",
+          "oklch(61% 0.2002 36.3)",
+          "oklch(73% 0.1702 36.3)",
+          "oklch(84% 0.1101 36.3)",
+          "oklch(95% 0.0360 36.3)"
+        ]
+      },
+      "active": {
+        "role": "primary",
+        "displayName": "Fired clay",
+        "tonalRamp": [
+          "oklch(15% 0.0439 35.1)",
+          "oklch(27% 0.0823 35.1)",
+          "oklch(38% 0.1280 35.1)",
+          "oklch(50% 0.1682 35.1)",
+          "oklch(61% 0.1828 35.1)",
+          "oklch(73% 0.1554 35.1)",
+          "oklch(84% 0.1006 35.1)",
+          "oklch(95% 0.0329 35.1)"
+        ]
+      },
+      "count": {
+        "role": "primary",
+        "displayName": "Count red",
+        "tonalRamp": [
+          "oklch(15% 0.0464 35.5)",
+          "oklch(27% 0.0871 35.5)",
+          "oklch(38% 0.1355 35.5)",
+          "oklch(50% 0.1781 35.5)",
+          "oklch(61% 0.1935 35.5)",
+          "oklch(73% 0.1645 35.5)",
+          "oklch(84% 0.1064 35.5)",
+          "oklch(95% 0.0348 35.5)"
+        ]
+      },
+      "stars": {
+        "role": "secondary",
+        "displayName": "Rating gold",
+        "tonalRamp": [
+          "oklch(15% 0.0392 74.8)",
+          "oklch(27% 0.0734 74.8)",
+          "oklch(38% 0.1142 74.8)",
+          "oklch(50% 0.1501 74.8)",
+          "oklch(61% 0.1631 74.8)",
+          "oklch(73% 0.1387 74.8)",
+          "oklch(84% 0.0897 74.8)",
+          "oklch(95% 0.0294 74.8)"
+        ]
+      },
+      "land": {
+        "role": "tertiary",
+        "displayName": "Parchment",
+        "tonalRamp": [
+          "oklch(15% 0.0052 95.3)",
+          "oklch(27% 0.0097 95.3)",
+          "oklch(38% 0.0151 95.3)",
+          "oklch(50% 0.0199 95.3)",
+          "oklch(61% 0.0216 95.3)",
+          "oklch(73% 0.0184 95.3)",
+          "oklch(84% 0.0119 95.3)",
+          "oklch(95% 0.0039 95.3)"
+        ]
+      },
+      "wood": {
+        "role": "tertiary",
+        "displayName": "Dusty green",
+        "tonalRamp": [
+          "oklch(15% 0.0178 137.1)",
+          "oklch(27% 0.0334 137.1)",
+          "oklch(38% 0.0520 137.1)",
+          "oklch(50% 0.0684 137.1)",
+          "oklch(61% 0.0743 137.1)",
+          "oklch(73% 0.0632 137.1)",
+          "oklch(84% 0.0409 137.1)",
+          "oklch(95% 0.0134 137.1)"
+        ]
+      },
+      "water": {
+        "role": "tertiary",
+        "displayName": "Lake blue",
+        "tonalRamp": [
+          "oklch(15% 0.0125 219.8)",
+          "oklch(27% 0.0235 219.8)",
+          "oklch(38% 0.0365 219.8)",
+          "oklch(50% 0.0480 219.8)",
+          "oklch(61% 0.0522 219.8)",
+          "oklch(73% 0.0444 219.8)",
+          "oklch(84% 0.0287 219.8)",
+          "oklch(95% 0.0094 219.8)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Warm black",
+        "tonalRamp": [
+          "oklch(15% 0.0019 128.8)",
+          "oklch(27% 0.0036 128.8)",
+          "oklch(38% 0.0056 128.8)",
+          "oklch(50% 0.0073 128.8)",
+          "oklch(61% 0.0079 128.8)",
+          "oklch(73% 0.0067 128.8)",
+          "oklch(84% 0.0044 128.8)",
+          "oklch(95% 0.0014 128.8)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted olive",
+        "tonalRamp": [
+          "oklch(15% 0.0025 134.9)",
+          "oklch(27% 0.0047 134.9)",
+          "oklch(38% 0.0073 134.9)",
+          "oklch(50% 0.0096 134.9)",
+          "oklch(61% 0.0104 134.9)",
+          "oklch(73% 0.0089 134.9)",
+          "oklch(84% 0.0057 134.9)",
+          "oklch(95% 0.0019 134.9)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Divider",
+        "tonalRamp": [
+          "oklch(15% 0.0016 115.7)",
+          "oklch(27% 0.0030 115.7)",
+          "oklch(38% 0.0047 115.7)",
+          "oklch(50% 0.0062 115.7)",
+          "oklch(61% 0.0068 115.7)",
+          "oklch(73% 0.0057 115.7)",
+          "oklch(84% 0.0037 115.7)",
+          "oklch(95% 0.0012 115.7)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "White",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.0)",
+          "oklch(27% 0.0000 0.0)",
+          "oklch(38% 0.0000 0.0)",
+          "oklch(50% 0.0000 0.0)",
+          "oklch(61% 0.0000 0.0)",
+          "oklch(73% 0.0000 0.0)",
+          "oklch(84% 0.0000 0.0)",
+          "oklch(95% 0.0000 0.0)"
+        ]
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Search field",
+        "tonalRamp": [
+          "oklch(15% 0.0010 121.6)",
+          "oklch(27% 0.0018 121.6)",
+          "oklch(38% 0.0029 121.6)",
+          "oklch(50% 0.0038 121.6)",
+          "oklch(61% 0.0041 121.6)",
+          "oklch(73% 0.0035 121.6)",
+          "oklch(84% 0.0023 121.6)",
+          "oklch(95% 0.0007 121.6)"
+        ]
+      },
+      "grade": {
+        "role": "neutral",
+        "displayName": "Grade gray",
+        "tonalRamp": [
+          "oklch(15% 0.0013 117.9)",
+          "oklch(27% 0.0024 117.9)",
+          "oklch(38% 0.0038 117.9)",
+          "oklch(50% 0.0050 117.9)",
+          "oklch(61% 0.0054 117.9)",
+          "oklch(73% 0.0046 117.9)",
+          "oklch(84% 0.0030 117.9)",
+          "oklch(95% 0.0010 117.9)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Climb name in the player"
+      },
+      "summary": {
+        "displayName": "Summary",
+        "purpose": "Result count"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Climb and area names"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Search input"
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Map and video controls"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Grade chips"
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating",
+        "value": "0 2px 6px #2928171a,0 5px 18px #29281714",
+        "purpose": "Map controls"
+      },
+      {
+        "name": "pin",
+        "value": "0 2px 6px #2d291c4a,0 5px 13px #2d291c20",
+        "purpose": "Photo markers"
+      },
+      {
+        "name": "popover",
+        "value": "0 4px 12px #16191014,0 12px 40px #16191021",
+        "purpose": "Selection menus"
+      },
+      {
+        "name": "dialog",
+        "value": "0 15px 90px #0005",
+        "purpose": "Video player"
+      }
+    ],
+    "motion": [
+      {
+        "name": "button",
+        "value": "150ms ease",
+        "purpose": "Button foreground and fill"
+      },
+      {
+        "name": "pin",
+        "value": "200ms ease-out",
+        "purpose": "Pin enlargement"
+      },
+      {
+        "name": "thumbnail",
+        "value": "320ms ease-out",
+        "purpose": "Crop enlargement"
+      },
+      {
+        "name": "rise",
+        "value": "220ms ease-out",
+        "purpose": "Video dialog entrance"
+      },
+      {
+        "name": "fit",
+        "value": "650ms",
+        "purpose": "Fit selected results"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow-index",
+        "value": "1020px"
+      },
+      {
+        "name": "sheet",
+        "value": "780px"
+      },
+      {
+        "name": "stacked-player",
+        "value": "650px"
+      },
+      {
+        "name": "compact-header",
+        "value": "400px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Save",
+      "kind": "button",
+      "description": "Bookmark a climb from the player.",
+      "refersTo": "save",
+      "html": "<button class=\"ds-b ds-save\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\"></path></svg>Save</button>",
+      "css": ".ds-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;padding:0;background:none;color:var(--ink,#21231f);font:650 14px/1.25 \"DM Sans Variable\",sans-serif;cursor:pointer;transition:color .15s,background .15s}.ds-b:hover{color:#c73b14}.ds-b:focus-visible{outline:3px solid #db4b1e;outline-offset:2px}@media(prefers-reduced-motion:reduce){.ds-b{transition:none}}.ds-save{border-radius:9px;padding:10px;background:var(--ink,#21231f);color:white}"
+    },
+    {
+      "name": "Copy link",
+      "kind": "button",
+      "description": "Share a climb by URL.",
+      "refersTo": "copy",
+      "html": "<button class=\"ds-b ds-copy\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 17H7A5 5 0 0 1 7 7h2\"></path><path d=\"M15 7h2a5 5 0 1 1 0 10h-2\"></path><line x1=\"8\" x2=\"16\" y1=\"12\" y2=\"12\"></line></svg>Copy link</button>",
+      "css": ".ds-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;padding:0;background:none;color:var(--ink,#21231f);font:650 14px/1.25 \"DM Sans Variable\",sans-serif;cursor:pointer;transition:color .15s,background .15s}.ds-b:hover{color:#c73b14}.ds-b:focus-visible{outline:3px solid #db4b1e;outline-offset:2px}@media(prefers-reduced-motion:reduce){.ds-b{transition:none}}.ds-copy{border-radius:9px;padding:10px;background:#f1f2ee}"
+    },
+    {
+      "name": "Random climb",
+      "kind": "button",
+      "description": "Play a climb from the current results.",
+      "refersTo": "random",
+      "html": "<button class=\"ds-b ds-random\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m18 14 4 4-4 4\"></path><path d=\"m18 2 4 4-4 4\"></path><path d=\"M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22\"></path><path d=\"M2 6h1.972a4 4 0 0 1 3.6 2.2\"></path><path d=\"M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45\"></path></svg>Random climb</button>",
+      "css": ".ds-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;padding:0;background:none;color:var(--ink,#21231f);font:650 14px/1.25 \"DM Sans Variable\",sans-serif;cursor:pointer;transition:color .15s,background .15s}.ds-b:hover{color:#c73b14}.ds-b:focus-visible{outline:3px solid #db4b1e;outline-offset:2px}@media(prefers-reduced-motion:reduce){.ds-b{transition:none}}.ds-random{border:1px solid #dbded8;border-radius:10px;height:39px;padding:0 14px}.ds-random svg{color:var(--accent,#ed5122)}.ds-random:hover{background:#f7f6f2}"
+    },
+    {
+      "name": "Grade filter",
+      "kind": "button",
+      "description": "Open the grade options.",
+      "refersTo": "filter",
+      "html": "<button class=\"ds-b ds-filter\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 3v16a2 2 0 0 0 2 2h16\"></path><path d=\"M18 17V9\"></path><path d=\"M13 17V5\"></path><path d=\"M8 17v-3\"></path></svg>Grade<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"></path></svg></button>",
+      "css": ".ds-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;padding:0;background:none;color:var(--ink,#21231f);font:650 14px/1.25 \"DM Sans Variable\",sans-serif;cursor:pointer;transition:color .15s,background .15s}.ds-b:hover{color:#c73b14}.ds-b:focus-visible{outline:3px solid #db4b1e;outline-offset:2px}@media(prefers-reduced-motion:reduce){.ds-b{transition:none}}.ds-filter{min-height:38px;border:1px solid #dddfd9;border-radius:9px;padding:0 11px;font-weight:600;gap:7px}.ds-filter:active,.ds-filter[aria-expanded=true]{background:#fff2e9;border-color:#f89673;color:#bb3a12}"
+    },
+    {
+      "name": "Map layer",
+      "kind": "button",
+      "description": "Switch to satellite imagery.",
+      "refersTo": "map-tool",
+      "html": "<button class=\"ds-b ds-map-tool\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"></path><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"></path><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"></path></svg>Satellite</button>",
+      "css": ".ds-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;padding:0;background:none;color:var(--ink,#21231f);font:650 14px/1.25 \"DM Sans Variable\",sans-serif;cursor:pointer;transition:color .15s,background .15s}.ds-b:hover{color:#c73b14}.ds-b:focus-visible{outline:3px solid #db4b1e;outline-offset:2px}@media(prefers-reduced-motion:reduce){.ds-b{transition:none}}.ds-map-tool{height:42px;padding:0 14px;background:white;border-radius:10px;box-shadow:var(--shadow,0 2px 6px #2928171a,0 5px 18px #29281714)}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "description": "Underline the current section.",
+      "refersTo": "navigation",
+      "html": "<nav class=\"ds-nav\"><button class=\"ds-b\" aria-current=\"page\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z\"></path></svg>Explore</button><button class=\"ds-b\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 0 1-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0 1 12 0\"></path><path d=\"M4.474 15h-.197a1 1 0 0 0-.969.753l-1.097 4.35a1.5 1.5 0 0 0 1.444 1.898L20.344 22a1.5 1.5 0 0 0 1.446-1.897l-1.098-4.35a1 1 0 0 0-.969-.753h-.197\"></path><circle cx=\"12\" cy=\"8\" r=\"2\"></circle></svg>Areas</button><button class=\"ds-b\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\"></path></svg>Saved</button></nav>",
+      "css": ".ds-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;padding:0;background:none;color:var(--ink,#21231f);font:650 14px/1.25 \"DM Sans Variable\",sans-serif;cursor:pointer;transition:color .15s,background .15s}.ds-b:hover{color:#c73b14}.ds-b:focus-visible{outline:3px solid #db4b1e;outline-offset:2px}@media(prefers-reduced-motion:reduce){.ds-b{transition:none}}.ds-nav{display:flex;gap:30px;height:72px;border-bottom:1px solid var(--line,#e6e7e2);background:white}.ds-nav button{position:relative;color:#5c605a;font-size:15px;font-weight:600;padding:2px 3px 0}.ds-nav [aria-current]{color:#c73b14}.ds-nav [aria-current]::after{content:\"\";height:3px;position:absolute;inset:auto 0 -1px;background:var(--accent,#ed5122);border-radius:3px}"
+    },
+    {
+      "name": "Search",
+      "kind": "input",
+      "description": "Filter by climb or area.",
+      "refersTo": "search",
+      "html": "<label class=\"ds-search\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21 21-4.34-4.34\"></path><circle cx=\"11\" cy=\"11\" r=\"8\"></circle></svg><input type=\"search\" aria-label=\"Search climbs or areas\" placeholder=\"Search climbs or areas\"></label>",
+      "css": ".ds-search{display:flex;gap:11px;align-items:center;height:48px;background:#f6f7f4;padding:0 13px;border-radius:12px;border:1px solid #e4e5df;color:#666c63}.ds-search:focus-within{background:white;outline:2px solid #f57647;outline-offset:1px}.ds-search input{border:none;outline:none;min-width:0;background:none;flex:1;font:400 15px/1.25 \"DM Sans Variable\",sans-serif;color:var(--ink,#21231f);caret-color:var(--accent,#ed5122)}.ds-search input::placeholder{color:#6d716b}"
+    },
+    {
+      "name": "Grade",
+      "kind": "chip",
+      "description": "Keep the channel’s original grade.",
+      "refersTo": "grade",
+      "html": "<span class=\"ds-grade\">V2</span>",
+      "css": ".ds-grade{display:inline-block;background:#eff0ec;color:#363b33;border-radius:6px;padding:3px 8px;font:750 13px/1.25 \"DM Sans Variable\",sans-serif}"
+    },
+    {
+      "name": "Climb result",
+      "kind": "card",
+      "description": "Show the place and grade under a wrapping title.",
+      "refersTo": "result",
+      "html": "<article class=\"ds-row\"><button class=\"ds-b ds-watch\"><span class=\"ds-photo\"><span><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"></path></svg>0:32</span></span><span><strong>Joystick</strong><span class=\"ds-place\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"></path><circle cx=\"12\" cy=\"10\" r=\"3\"></circle></svg>Mt. Woodson, CA</span><span class=\"ds-meta\"><span class=\"ds-grade\">V2</span><span aria-label=\"3 stars\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\"></path></svg><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\"></path></svg><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\"></path></svg></span></span></span></button><button class=\"ds-b ds-mark\" aria-label=\"Save Joystick\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\"></path></svg></button></article>",
+      "css": ".ds-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;padding:0;background:none;color:var(--ink,#21231f);font:650 14px/1.25 \"DM Sans Variable\",sans-serif;cursor:pointer;transition:color .15s,background .15s}.ds-b:hover{color:#c73b14}.ds-b:focus-visible{outline:3px solid #db4b1e;outline-offset:2px}@media(prefers-reduced-motion:reduce){.ds-b{transition:none}}.ds-grade{display:inline-block;background:#eff0ec;color:#363b33;border-radius:6px;padding:3px 8px;font:750 13px/1.25 \"DM Sans Variable\",sans-serif}.ds-row{position:relative;border-bottom:1px solid var(--line,#e6e7e2);background:white}.ds-watch{justify-content:flex-start;width:100%;gap:16px;padding:17px 25px 17px 0;text-align:left}.ds-watch strong{font:800 17px/1.28 var(--head,\"Manrope Variable\",sans-serif);letter-spacing:-.025em}.ds-photo{position:relative;width:35%;flex-shrink:0;aspect-ratio:1.42;border-radius:10px;background:url(data:image/webp;base64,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) 50% 24%/cover}.ds-photo span{position:absolute;bottom:6px;right:6px;display:flex;align-items:center;gap:4px;background:#151612c9;color:white;font-weight:600;border-radius:5px;font-size:11px;font-variant-numeric:tabular-nums;padding:3px 5px}.ds-place{display:flex;align-items:center;gap:4px;margin-top:5px;color:var(--muted,#686c66);font-weight:475;font-size:13.5px}.ds-meta{display:flex;align-items:center;gap:10px;margin-top:11px}.ds-meta [aria-label]{display:flex;gap:1px;color:#f7a916}.ds-mark{position:absolute;right:-8px;top:15px;width:34px;height:37px;color:#838881}"
+    },
+    {
+      "name": "Photo marker",
+      "kind": "custom",
+      "description": "Link the chosen video frame to its map location.",
+      "refersTo": "pin",
+      "html": "<div class=\"ds-demo\"><button class=\"ds-b ds-pin\" aria-label=\"San Diego, 14 climbs\"><span class=\"ds-crop\"></span><span class=\"ds-count\">14</span><span class=\"ds-caption\">San Diego</span></button></div>",
+      "css": ".ds-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;padding:0;background:none;color:var(--ink,#21231f);font:650 14px/1.25 \"DM Sans Variable\",sans-serif;cursor:pointer;transition:color .15s,background .15s}.ds-b:hover{color:#c73b14}.ds-b:focus-visible{outline:3px solid #db4b1e;outline-offset:2px}@media(prefers-reduced-motion:reduce){.ds-b{transition:none}}.ds-demo{padding:12px 20px 40px}.ds-pin{position:relative;padding:3px;background:white;border-radius:50%;box-shadow:0 2px 6px #2d291c4a,0 5px 13px #2d291c20;transition:transform .2s ease-out,background .15s}.ds-crop{width:60px;height:60px;border-radius:50%;background:url(data:image/webp;base64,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) 50% 24%/cover}.ds-count{position:absolute;top:-4px;right:-7px;min-width:26px;padding:0 5px;line-height:22px;border-radius:20px;border:2px solid white;background:#d43e10;font-size:13px;font-weight:800;color:white;box-shadow:0 2px 4px #2d291c29}.ds-caption{position:absolute;top:calc(100% + 6px);border-radius:7px;white-space:nowrap;font-size:13px;font-weight:750;letter-spacing:-.01em;line-height:1.28;background:#fff;color:#24261f;padding:4px 9px;box-shadow:0 1px 4px #29281733}.ds-pin:is(:hover,:focus-visible){transform:scale(1.09);background:var(--accent,#ed5122)}.ds-pin:is(:hover,:focus-visible) .ds-caption{color:white;background:#272925}@media(prefers-reduced-motion:reduce){.ds-pin{transition:none}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "A working climbing atlas",
+    "overview": "The white index gives climbers a quick way to compare grades and locations. Shaded terrain gives those names a place.\n\nThe same frame from the channel appears in the index and on the map. Keep the climber visible in both crops so people can recognize a climb as they move between views.",
+    "keyCharacteristics": [
+      "Fine rules between results",
+      "Circular photographs over relief",
+      "Gold ratings beside neutral grades"
+    ],
+    "rules": [
+      {
+        "name": "Rating",
+        "body": "Reserve gold for the channel’s ratings. Show zero as “No stars” and label a Classic explicitly.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do keep a searchable text route to the climbs shown on the map.",
+      "Do identify approximate areas and missing locations in video details."
+    ],
+    "donts": [
+      "Don't use a generic landscape in place of a climb’s video frame.",
+      "Don't rely on color alone to indicate selection."
+    ]
+  }
+}

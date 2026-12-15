@@ -1,0 +1,1694 @@
+[
+  {
+    "id": "8mhLiVyk0Xs",
+    "title": "Meat Your Maker (V3) ⭐⭐⭐ - Culp Valley, CA",
+    "date": "2025-03-28",
+    "seconds": 40,
+    "short": false,
+    "guide": "https://www.mountainproject.com/area/118709359/the-allegory-boulder",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "9TWqTNhgS6k",
+    "title": "Black Dot (V3) ⭐⭐⭐ - Culp Valley, CA",
+    "date": "2024-03-09",
+    "seconds": 46,
+    "short": false,
+    "guide": "https://www.mountainproject.com/route/106596381/black-dot",
+    "point": [
+      -116.45557,
+      33.21361
+    ],
+    "crag": "Black Dot Boulder"
+  },
+  {
+    "id": "wjEYyWXA35Q",
+    "title": "Flight Attendant (V4) ⭐⭐⭐ - Joshua Tree, CA",
+    "date": "2024-03-09",
+    "seconds": 83,
+    "short": false,
+    "guide": "https://www.mountainproject.com/route/105725548/flight-attendant",
+    "point": [
+      -116.15544,
+      33.98306
+    ],
+    "crag": "Flight Attendant Rock"
+  },
+  {
+    "id": "nv7muJKeB0g",
+    "title": "Sloper Safari (V4) ⭐⭐⭐ - Joshua Tree, CA",
+    "date": "2024-03-09",
+    "seconds": 71,
+    "short": false,
+    "guide": "https://www.mountainproject.com/route/106329025/sloper-safari",
+    "point": [
+      -116.14301,
+      33.99418
+    ],
+    "crag": "Meadows Boulder"
+  },
+  {
+    "id": "Ng7rCFC5SH8",
+    "title": "White Flight (V3) 🌟 - Tramway, CA",
+    "date": "2024-03-09",
+    "seconds": 69,
+    "short": false,
+    "guide": "https://www.mountainproject.com/route/107674829/white-flight",
+    "point": [
+      -116.64963,
+      33.81366
+    ],
+    "crag": "White Flight Boulder"
+  },
+  {
+    "id": "mfuYPHOUjQQ",
+    "title": "Emerald City (V0) 🌟 - Tramway, CA",
+    "date": "2024-03-09",
+    "seconds": 66,
+    "short": false,
+    "guide": "https://www.mountainproject.com/route/107176656/emerald-city",
+    "point": [
+      -116.64934,
+      33.81759
+    ],
+    "crag": "Emerald City"
+  },
+  {
+    "id": "SpB2Kp0nkTU",
+    "title": "Grant's Christmas Present (V1) ⭐⭐⭐ - Bishop, CA (Happy Boulders)",
+    "date": "2024-03-09",
+    "seconds": 65,
+    "short": false,
+    "guide": "https://www.mountainproject.com/route/106131992/grants-christmas-present",
+    "point": [
+      -118.45103,
+      37.41724
+    ],
+    "crag": "More Water, Less Power Boulder"
+  },
+  {
+    "id": "5ox6d5X6AnM",
+    "title": "Which Road (V-Easy) ⭐⭐ - Bishop, CA (Happy Boulders)",
+    "date": "2024-03-09",
+    "seconds": 58,
+    "short": false,
+    "guide": "https://www.mountainproject.com/route/106093041/which-road",
+    "point": [
+      -118.45095,
+      37.41718
+    ],
+    "crag": "Heavenly Path Boulder"
+  },
+  {
+    "id": "VeIUhXWscTo",
+    "title": "NightCrawler (V4) ⭐⭐ - Mt. Woodson, CA",
+    "date": "2026-12-13",
+    "seconds": 31,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/111915745/nightcrawler",
+    "point": [
+      -116.96287,
+      33.01125
+    ],
+    "crag": "Hanging Garden area"
+  },
+  {
+    "id": "x_BOzKRKrIE",
+    "title": "Blasted Rock 3 (V5) ⭐⭐⭐ - Mt. Woodson, CA",
+    "date": "2026-12-06",
+    "seconds": 60,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/108039777/blasted-rock-3-center",
+    "point": [
+      -116.96811,
+      33.00713
+    ],
+    "crag": "Hamburger Crack Area"
+  },
+  {
+    "id": "LGYBrVtDCKQ",
+    "title": "Golden Prow (V2) ⭐⭐⭐ - Bear Ridge, CA",
+    "date": "2026-11-30",
+    "seconds": 48,
+    "short": true,
+    "guide": "https://kaya-app.kayaclimb.com/climb/Golden-Prow-v2-Bear-Ridge-17609888",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "GSOx_KqZ-Ek",
+    "title": "Floop is a Madman (V5) ⭐⭐ - Bear Ridge, CA",
+    "date": "2026-10-30",
+    "seconds": 31,
+    "short": true,
+    "guide": "https://kaya-app.kayaclimb.com/climb/Floop-is-a-Madman-v6-Bear-Ridge-17609804",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "2DFOvab05VQ",
+    "title": "Cruel World (V6) ⭐⭐⭐ - Bear Ridge, CA",
+    "date": "2026-10-30",
+    "seconds": 31,
+    "short": true,
+    "guide": "https://kaya-app.kayaclimb.com/climb/Cruel-World-v6-Bear-Ridge-17609805",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "qqbEprdoSts",
+    "title": "Dream My Dream (V5) ⭐⭐⭐ - Bear Ridge, CA",
+    "date": "2026-10-30",
+    "seconds": 35,
+    "short": true,
+    "guide": "https://kaya-app.kayaclimb.com/climb/Dream-My-Dream-v5-Bear-Ridge-17609801",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "b231xbN2Xrw",
+    "title": "Ninho de Cucos (6b+) 🌟 - Sintra, Portugal",
+    "date": "2026-10-09",
+    "seconds": 47,
+    "short": true,
+    "guide": "https://www.thecrag.com/en/climbing/portugal/sintra/route/1227302232",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "JbAFrkTAJPc",
+    "title": "The Big Freeze Arete (V4) ⭐⭐ - Black Mountain, CA",
+    "date": "2026-08-15",
+    "seconds": 47,
+    "short": true,
+    "guide": "https://kaya-app.kayaclimb.com/climb/The-Big-Freeze-Arete-v4-Black-Mountain-11192639",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "eeyUE1qTSnw",
+    "title": "Gypsy's Day Out (V3) ⭐⭐⭐ - Black Mountain, CA",
+    "date": "2026-08-15",
+    "seconds": 31,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/110431656/gypsys-day-out",
+    "point": [
+      -116.75527,
+      33.82878
+    ],
+    "crag": "Little Saigon Boulder"
+  },
+  {
+    "id": "pfmfYXJKu0k",
+    "title": "Buttermilk Face Right (V5) ⭐⭐ - Black Mountain, CA",
+    "date": "2026-08-15",
+    "seconds": 41,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/109195124/buttermilk-face-right",
+    "point": [
+      -116.75874,
+      33.82468
+    ],
+    "crag": "Buttermilk Boulder"
+  },
+  {
+    "id": "rRrUirRxpbE",
+    "title": "Fido Slab (V0) ⭐⭐ - North Bend, WA",
+    "date": "2026-07-29",
+    "seconds": 41,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/123180063/unknown",
+    "point": [
+      -121.50646,
+      47.54204
+    ],
+    "crag": "Man About Town Boulder"
+  },
+  {
+    "id": "JC6vAsz8BKE",
+    "title": "Zelda Rails (V4) ⭐⭐⭐ - Index, WA",
+    "date": "2026-07-28",
+    "seconds": 35,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/114417608/zelda-rails",
+    "point": [
+      -121.55947,
+      47.82262
+    ],
+    "crag": "Zelda"
+  },
+  {
+    "id": "c1PyWsVKRHU",
+    "title": "Zelda Rails Right (V5) ⭐⭐⭐ - Index, WA",
+    "date": "2026-07-28",
+    "seconds": 38,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/119486557/zelda-rails-right",
+    "point": [
+      -121.55947,
+      47.82262
+    ],
+    "crag": "Zelda"
+  },
+  {
+    "id": "L3hHNyFUloQ",
+    "title": "Zelda Dyno (V4) ⭐⭐ - Index, WA",
+    "date": "2026-07-28",
+    "seconds": 32,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/114588842/zelda-dyno",
+    "point": [
+      -121.55947,
+      47.82262
+    ],
+    "crag": "Z Dyno"
+  },
+  {
+    "id": "Oq8RxERiJmc",
+    "title": "Superstition Slab (V0) ⭐⭐ - Index, WA",
+    "date": "2026-07-28",
+    "seconds": 22,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/114588799/superstition-slab",
+    "point": [
+      -121.55947,
+      47.82262
+    ],
+    "crag": "Superstition"
+  },
+  {
+    "id": "WodaJYkEgzw",
+    "title": "Ok Problem (V4) ⭐⭐⭐ - Black Mountain, CA",
+    "date": "2026-07-04",
+    "seconds": 38,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106300862/ok-problem",
+    "point": [
+      -116.75309,
+      33.81528
+    ],
+    "crag": "H Boulder (aka Reed's Boulder)"
+  },
+  {
+    "id": "R_T7qO2kdZo",
+    "title": "Hueco Wall (V3) 🌟 - Black Mountain, CA",
+    "date": "2026-07-04",
+    "seconds": 45,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/107508449/hueco-wall",
+    "point": [
+      -116.75537,
+      33.81626
+    ],
+    "crag": "Morphic Boulder"
+  },
+  {
+    "id": "ONA73vMlVek",
+    "title": "Up Dog (V4/5) ⭐⭐⭐ - Black Mountain, CA",
+    "date": "2026-07-04",
+    "seconds": 29,
+    "short": true,
+    "guide": "https://kaya-app.kayaclimb.com/climb/Up-Dog-v4-Black-Mountain-109737",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "nCdc28-GtBU",
+    "title": "Boulder Basin Dyno (V5) ⭐⭐⭐ (attempts & send) - Black Mountain, CA",
+    "date": "2026-06-20",
+    "seconds": 49,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106008906/boulder-basin-dyno",
+    "point": [
+      -116.75357,
+      33.82593
+    ],
+    "crag": "Tulip Boulder"
+  },
+  {
+    "id": "ksJ9oCwQQO8",
+    "title": "Thunder Egg (V5) ⭐⭐ - Joshua Tree, CA",
+    "date": "2026-04-04",
+    "seconds": 31,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/120253954/thunder-egg",
+    "point": [
+      -116.1863,
+      34.04032
+    ],
+    "crag": "Thunder Egg Boulder"
+  },
+  {
+    "id": "BldSGz0k2a4",
+    "title": "Prince Hoi (V2) ⭐⭐ - Joshua Tree, CA",
+    "date": "2026-04-04",
+    "seconds": 41,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106059780/prince-hoi",
+    "point": [
+      -116.15936,
+      33.98601
+    ],
+    "crag": "Hoi Polloi Boulder"
+  },
+  {
+    "id": "LSR3ee6xHDs",
+    "title": "The Nose (V3) ⭐⭐ - Humber Park, CA",
+    "date": "2026-04-01",
+    "seconds": 54,
+    "short": true,
+    "guide": "",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "_o059Hk_DX0",
+    "title": "Spiral Tree Face (5.9) ⭐⭐⭐ - Humber Park, CA",
+    "date": "2026-03-21",
+    "seconds": 36,
+    "short": true,
+    "guide": "",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "itHNxW5JZKk",
+    "title": "Sentinel (V2) ⭐⭐⭐ - Moe's Valley, UT",
+    "date": "2026-03-08",
+    "seconds": 60,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/109947810/sentinel",
+    "point": [
+      -113.6274,
+      37.06927
+    ],
+    "crag": "Sentinel Boulder"
+  },
+  {
+    "id": "yd8O1ItFQKY",
+    "title": "Israil (V6-) 🌟 - Moe's Valley, UT",
+    "date": "2026-03-08",
+    "seconds": 50,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106707592/israil",
+    "point": [
+      -113.63155,
+      37.06494
+    ],
+    "crag": "South-West End/Pink Lady Area"
+  },
+  {
+    "id": "HTm22J8B7d8",
+    "title": "Charleston Syndrome (V3+) ⭐⭐ - Red Rock, NV (Kraft)",
+    "date": "2026-03-08",
+    "seconds": 53,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/107116919/charleston-syndrome",
+    "point": [
+      -115.41688,
+      36.15949
+    ],
+    "crag": "Warm-up Boulders Main"
+  },
+  {
+    "id": "BwGsfTnWuuI",
+    "title": "Welcome to Detroit (V4) ⭐⭐⭐ - Red Rock, NV (Kraft)",
+    "date": "2026-03-08",
+    "seconds": 24,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/116190245/welcome-to-detroit",
+    "point": [
+      -115.42416,
+      36.16095
+    ],
+    "crag": "Sorange Boulder"
+  },
+  {
+    "id": "bCrUH4wvuUs",
+    "title": "Glorified Gerbils (V1) ⭐⭐ - Moe's Valley, UT",
+    "date": "2026-03-08",
+    "seconds": 33,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/110504325/glorified-gerbils",
+    "point": [
+      -113.62741,
+      37.06941
+    ],
+    "crag": "Pack Rat Boulder"
+  },
+  {
+    "id": "NI8knbr4plI",
+    "title": "Bam (V4+) ⭐⭐ - Moe's Valley, UT",
+    "date": "2026-03-08",
+    "seconds": 36,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/110504343/bam",
+    "point": [
+      -113.62741,
+      37.06941
+    ],
+    "crag": "Pack Rat Boulder"
+  },
+  {
+    "id": "NGwaMvVSyHs",
+    "title": "Huntsman Graffiti (V5) 🌟 - Moe's Valley, UT",
+    "date": "2026-03-08",
+    "seconds": 54,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/108008529/huntsman-graffiti",
+    "point": [
+      -113.6274,
+      37.06927
+    ],
+    "crag": "Sentinel Boulder"
+  },
+  {
+    "id": "LsakfJ_XNKg",
+    "title": "False Tidal Wave (V3) ⭐⭐ - Joshua Tree, CA",
+    "date": "2026-02-07",
+    "seconds": 47,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/112454209/false-tidal-wave",
+    "point": [
+      -116.16511,
+      34.02068
+    ],
+    "crag": "Tidal Wave Boulder"
+  },
+  {
+    "id": "o2rO_Xt-Yj0",
+    "title": "Roof Romp (V4) ⭐⭐⭐ - Joshua Tree, CA",
+    "date": "2026-02-07",
+    "seconds": 64,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/105837898/roof-romp",
+    "point": [
+      -116.16332,
+      34.02174
+    ],
+    "crag": "Romp Roof"
+  },
+  {
+    "id": "t-6b2ZM2WiY",
+    "title": "Little Chucky (V4) ⭐⭐⭐ - Joshua Tree, CA",
+    "date": "2026-02-07",
+    "seconds": 27,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/107934846/little-chucky",
+    "point": [
+      -116.16505,
+      34.02064
+    ],
+    "crag": "Chuckawalla Boulder"
+  },
+  {
+    "id": "95X3VEtTomA",
+    "title": "Dining Room Squeezer (V4/5) ⭐⭐ - Mt. Woodson, CA",
+    "date": "2026-01-15",
+    "seconds": 60,
+    "short": true,
+    "guide": "https://kaya-app.kayaclimb.com/climb/Dining-Room-Squeezer-v5-Mount-Woodson-12949145",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "QicFXXedrD0",
+    "title": "Michelin Star (V2) ⭐ - Mt. Woodson, CA",
+    "date": "2026-01-15",
+    "seconds": 27,
+    "short": true,
+    "guide": "https://kaya-app.kayaclimb.com/climb/Michelin-Star-v2-Mount-Woodson-16211126",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "2u9bdmhLBkg",
+    "title": "Joystick (V2) ⭐⭐⭐ - Mt. Woodson, CA",
+    "date": "2026-01-15",
+    "seconds": 32,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/117888365/joystick",
+    "point": [
+      -116.9733,
+      32.99402
+    ],
+    "crag": "Joystick Boulder"
+  },
+  {
+    "id": "MZ8YyTK0Mck",
+    "title": "Space Monkey (V5) 🌟 - Squamish, BC",
+    "date": "2025-09-04",
+    "seconds": 66,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/114116542/space-monkey",
+    "point": [
+      -123.13367,
+      49.69406
+    ],
+    "crag": "Magic Kingdom"
+  },
+  {
+    "id": "QyBXft1fAA0",
+    "title": "Hydrogen (V2) ⭐⭐⭐ - Squamish, BC",
+    "date": "2025-09-04",
+    "seconds": 31,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/114340558/hydrogen",
+    "point": [
+      -123.11779,
+      49.70197
+    ],
+    "crag": "Clean Boulders"
+  },
+  {
+    "id": "3dKup6dJmn8",
+    "title": "Avoidance (V1) ⭐⭐⭐ - Squamish, BC",
+    "date": "2025-09-04",
+    "seconds": 22,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/126589879/avoidance",
+    "point": [
+      -123.11779,
+      49.70197
+    ],
+    "crag": "Clean Boulders"
+  },
+  {
+    "id": "TzLJq1ISdfY",
+    "title": "Japanese Cowboy (V5) 🌟 - Squamish, BC",
+    "date": "2025-09-04",
+    "seconds": 79,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/113249633/japanese-cowboy",
+    "point": [
+      -123.11779,
+      49.70197
+    ],
+    "crag": "Clean Boulders"
+  },
+  {
+    "id": "1eamHVx9GV4",
+    "title": "Detached Flake (V1) 🌟 - Squamish, BC",
+    "date": "2025-09-04",
+    "seconds": 28,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/108506331/detached-flake",
+    "point": [
+      -123.12676,
+      49.69408
+    ],
+    "crag": "Farm"
+  },
+  {
+    "id": "PMcsLJ-JMO8",
+    "title": "Nadia's Slab (V1) 🌟 - Squamish, BC",
+    "date": "2025-09-03",
+    "seconds": 42,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/124127762/nadias-slab",
+    "point": [
+      -123.12676,
+      49.69408
+    ],
+    "crag": "Farm"
+  },
+  {
+    "id": "VRWZs9LQIqI",
+    "title": "Summer Vacation (V0) 🌟 - Squamish, BC",
+    "date": "2025-09-03",
+    "seconds": 65,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/107772738/summer-vacation",
+    "point": [
+      -123.15165,
+      49.68113
+    ],
+    "crag": "Black Dyke"
+  },
+  {
+    "id": "Pj85P8-R-64",
+    "title": "Left Face / Unnamed (V3) ⭐⭐⭐ - Tramway, CA",
+    "date": "2025-07-20",
+    "seconds": 23,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/109290718/unnamed",
+    "point": [
+      -116.64355,
+      33.81228
+    ],
+    "crag": "Re-Animation Boulder"
+  },
+  {
+    "id": "GTbg0rT6yR4",
+    "title": "Tetrys Right (V2) ⭐⭐ - Tramway, CA",
+    "date": "2025-07-20",
+    "seconds": 34,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106499173/tetrys-right",
+    "point": [
+      -116.6519,
+      33.81464
+    ],
+    "crag": "Tetrys Boulder"
+  },
+  {
+    "id": "Jh5e19kSAFY",
+    "title": "Crack-O-Pop (V5) ⭐⭐⭐ - Tramway, CA",
+    "date": "2025-07-20",
+    "seconds": 58,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106504782/crack-o-pop",
+    "point": [
+      -116.65288,
+      33.81467
+    ],
+    "crag": "Iceberg 1"
+  },
+  {
+    "id": "xF-SjTu0G5U",
+    "title": "Moon Girl (6B+ / V4) | MoonBoard 2024 Benchmark",
+    "date": "2025-07-14",
+    "seconds": 26,
+    "short": true,
+    "guide": "",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "xa4elzBRF1g",
+    "title": "Birthday Cake Trail Mix (6B+ / V4) | MoonBoard 2024 Benchmark",
+    "date": "2025-07-14",
+    "seconds": 30,
+    "short": true,
+    "guide": "",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "lOVeAJF61qU",
+    "title": "Gatorade in a Wine Glass (6B+ / V4) | MoonBoard 2024 Benchmark",
+    "date": "2025-07-14",
+    "seconds": 34,
+    "short": true,
+    "guide": "",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "YQYTT9o4A4U",
+    "title": "Everything is 6B+ (6B+ / V4) | MoonBoard 2024 Benchmark",
+    "date": "2025-07-14",
+    "seconds": 29,
+    "short": true,
+    "guide": "",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "6cINx6KLU3w",
+    "title": "The Lion Sleeps Tonight (6B+ / V4) | MoonBoard 2024 Benchmark",
+    "date": "2025-07-14",
+    "seconds": 25,
+    "short": true,
+    "guide": "",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "PNrkHEwV0Ns",
+    "title": "Busta Move (V4) ⭐⭐ - Tramway, CA",
+    "date": "2025-06-30",
+    "seconds": 36,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106832031/busta-move",
+    "point": [
+      -116.64921,
+      33.81573
+    ],
+    "crag": "Swing Dance Boulder"
+  },
+  {
+    "id": "dH-aYpdyT1w",
+    "title": "Indecision (V3/4) ⭐⭐⭐ - Tramway, CA",
+    "date": "2025-06-17",
+    "seconds": 51,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/201169526/indecision",
+    "point": [
+      -116.65036,
+      33.80901
+    ],
+    "crag": "Indecision Boulder"
+  },
+  {
+    "id": "MYpdlU_d_sg",
+    "title": "Ebonic Woman (V3) ⭐⭐⭐ - Tramway, CA",
+    "date": "2025-05-26",
+    "seconds": 23,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/107776196/ebonic-woman",
+    "point": [
+      -116.64735,
+      33.80913
+    ],
+    "crag": "Ebonic Woman"
+  },
+  {
+    "id": "A1HsKpXkW4c",
+    "title": "Swing Dance (V7) 🌟 - Tramway, CA",
+    "date": "2025-05-12",
+    "seconds": 37,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106832048/swing-dance",
+    "point": [
+      -116.64921,
+      33.81573
+    ],
+    "crag": "Swing Dance Boulder"
+  },
+  {
+    "id": "1QOMqT8EN3g",
+    "title": "Don's Scoop Right (V2) ⭐⭐ - Culp Valley, CA",
+    "date": "2025-04-19",
+    "seconds": 32,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/200806038/dons-scoop-right",
+    "point": [
+      -116.4546,
+      33.21531
+    ],
+    "crag": "Seamster Boulder"
+  },
+  {
+    "id": "mGZUhkSSEF4",
+    "title": "Culpability (V4/5) ⭐⭐ - Culp Valley, CA",
+    "date": "2025-04-19",
+    "seconds": 31,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106596498/culpability",
+    "point": [
+      -116.45483,
+      33.21494
+    ],
+    "crag": "Blender Boulder"
+  },
+  {
+    "id": "3s-y2RKCGUE",
+    "title": "Solaire Sit (V6?) ⭐⭐ - Culp Valley, CA",
+    "date": "2025-03-17",
+    "seconds": 20,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/118351341/solaire-sit",
+    "point": [
+      -116.4547,
+      33.22812
+    ],
+    "crag": "Solaire Boulder"
+  },
+  {
+    "id": "2qskzqjWH1o",
+    "title": "Sally (V2) ⭐⭐⭐ - Blair Valley, CA",
+    "date": "2025-03-09",
+    "seconds": 28,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/120670785/sally",
+    "point": [
+      -116.3978,
+      33.03645
+    ],
+    "crag": "Octagon E Face"
+  },
+  {
+    "id": "otitn1pFIs0",
+    "title": "The Fruit Basket (V3) ⭐⭐⭐ - Blair Valley, CA",
+    "date": "2025-03-09",
+    "seconds": 35,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/120678460/the-fruit-basket",
+    "point": [
+      -116.39758,
+      33.03381
+    ],
+    "crag": "Fruit Basket"
+  },
+  {
+    "id": "JevxefOyzNc",
+    "title": "MF Doom Memorial Problem (V5/6) 🌟 - Blair Valley, CA",
+    "date": "2025-03-09",
+    "seconds": 27,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/120671045/mf-doom-memorial-problem",
+    "point": [
+      -116.3978,
+      33.03645
+    ],
+    "crag": "Octagon N Face"
+  },
+  {
+    "id": "wjOOryDUvrI",
+    "title": "A Birthing Experience (V1) 🌟 - Bishop, CA (Buttermilk Country)",
+    "date": "2025-01-28",
+    "seconds": 44,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/107052779/the-womb-birthing-experience",
+    "point": [
+      -118.57473,
+      37.329
+    ],
+    "crag": "Womb Boulder"
+  },
+  {
+    "id": "cSzfoLTvN7s",
+    "title": "Perfectly Chicken (V5) ⭐⭐⭐ - Bishop, CA (Buttermilk Country)",
+    "date": "2025-01-28",
+    "seconds": 54,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/107490602/perfectly-chicken",
+    "point": [
+      -118.57528,
+      37.32923
+    ],
+    "crag": "Buttocks/Smooth Shrimp Boulder"
+  },
+  {
+    "id": "MDbROa1HTHY",
+    "title": "Flyboy Arete (V5) 🌟 - Bishop, CA (Buttermilk Country)",
+    "date": "2025-01-28",
+    "seconds": 44,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106070944/flyboy-arete",
+    "point": [
+      -118.57834,
+      37.33057
+    ],
+    "crag": "Stained Glass/Flyboy Area"
+  },
+  {
+    "id": "UuAvEfF6z1U",
+    "title": "Ketron Classic (V4) 🌟 - Bishop, CA (Happy Boulders)",
+    "date": "2025-01-27",
+    "seconds": 54,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106054139/ketron-classic",
+    "point": [
+      -118.452,
+      37.418
+    ],
+    "crag": "Savannah Boulder"
+  },
+  {
+    "id": "7RI6r0nphdU",
+    "title": "Backhoe Middle (V3) ⭐⭐ - Moe's Valley, UT",
+    "date": "2025-01-13",
+    "seconds": 46,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/112499396/backhoe-middle",
+    "point": [
+      -113.63105,
+      37.06579
+    ],
+    "crag": "Backhoe"
+  },
+  {
+    "id": "7D8SSjcNbpk",
+    "title": "Backhoe Left (V4) ⭐⭐ - Moe's Valley, UT",
+    "date": "2025-01-13",
+    "seconds": 35,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/112499385/backhoe-left",
+    "point": [
+      -113.63105,
+      37.06579
+    ],
+    "crag": "Backhoe"
+  },
+  {
+    "id": "gxDvqccBU8w",
+    "title": "The Goose (V4) ⭐⭐⭐ - Moe's Valley, UT",
+    "date": "2025-01-13",
+    "seconds": 31,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/108139554/the-goose",
+    "point": [
+      -113.63155,
+      37.06494
+    ],
+    "crag": "South-West End/Pink Lady Area"
+  },
+  {
+    "id": "wM-7S4eyA80",
+    "title": "St. Louis (V4) ⭐⭐⭐ - Red Rock, NV (Red Spring)",
+    "date": "2025-01-13",
+    "seconds": 55,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/107338317/st-louis",
+    "point": [
+      -115.42035,
+      36.14352
+    ],
+    "crag": "20 Degree Wall"
+  },
+  {
+    "id": "6GHqEHtsLhU",
+    "title": "Jenna's Jewelry (V3) ⭐⭐ - Red Rock, NV (Kraft)",
+    "date": "2025-01-13",
+    "seconds": 16,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106652010/jennas-jewelry",
+    "point": [
+      -115.41487,
+      36.15924
+    ],
+    "crag": "Pearl"
+  },
+  {
+    "id": "1QTgGY5BCj8",
+    "title": "The Offering Scam (V3) ⭐⭐ - Red Rock, NV (Red Spring)",
+    "date": "2025-01-13",
+    "seconds": 36,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/107453246/the-offering-scam",
+    "point": [
+      -115.42215,
+      36.14773
+    ],
+    "crag": "Tsunami Boulder"
+  },
+  {
+    "id": "QC47g2QT08c",
+    "title": "The Pearl (V5) 🌟 - Red Rock, NV (Kraft)",
+    "date": "2025-01-13",
+    "seconds": 39,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106056281/the-pearl",
+    "point": [
+      -115.41487,
+      36.15924
+    ],
+    "crag": "Pearl"
+  },
+  {
+    "id": "nUWw0eQmzMU",
+    "title": "The Capstone Problem (V5/6) 🌟 - Culp Valley, CA",
+    "date": "2024-12-03",
+    "seconds": 48,
+    "short": true,
+    "guide": "https://www.mountainproject.com/area/111327922/capstone-area",
+    "point": [
+      -116.47281,
+      33.21364
+    ],
+    "crag": ""
+  },
+  {
+    "id": "FVTh03SosKY",
+    "title": "Geometry Arete (V2) ⭐⭐ - Lake Ramona, CA",
+    "date": "2024-11-11",
+    "seconds": 32,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/114082472/geometry-arete",
+    "point": [
+      -116.99649,
+      33.031
+    ],
+    "crag": "Fractured Boulder"
+  },
+  {
+    "id": "uadwnRvEWRU",
+    "title": "Scarface (V3) ⭐⭐ - Lake Ramona, CA",
+    "date": "2024-11-11",
+    "seconds": 27,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/114404889/scarface",
+    "point": [
+      -116.99649,
+      33.031
+    ],
+    "crag": "Fractured Boulder"
+  },
+  {
+    "id": "EwSekOSgcEE",
+    "title": "Babyface (V3) ⭐⭐ - Lake Ramona, CA",
+    "date": "2024-11-11",
+    "seconds": 22,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/114082238/babyface",
+    "point": [
+      -116.99649,
+      33.031
+    ],
+    "crag": "Fractured Boulder"
+  },
+  {
+    "id": "RQbRh0NUFKA",
+    "title": "El Sartenazo (6A/V3) ⭐ - Albarracín",
+    "date": "2024-11-09",
+    "seconds": 21,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/114054021/el-sartenazo",
+    "point": [
+      -1.40067,
+      40.38592
+    ],
+    "crag": "Bloque 11 / Victoria"
+  },
+  {
+    "id": "fF-GxOgSoWI",
+    "title": "Pinus Rodenus (6B/V4) ⭐⭐ - Albarracín",
+    "date": "2024-11-09",
+    "seconds": 48,
+    "short": true,
+    "guide": "",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "3I1RdvQLjqk",
+    "title": "Techo de Menos (6C/V5) 🌟 - Albarracín",
+    "date": "2024-11-09",
+    "seconds": 37,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/121782681/techo-de-menos",
+    "point": [
+      -1.40076,
+      40.38555
+    ],
+    "crag": "Bloque 16 / Techo de Menos"
+  },
+  {
+    "id": "9N6U_gEWtwM",
+    "title": "Placa Ninja (6A+/V3) 🌟 - Albarracín",
+    "date": "2024-11-09",
+    "seconds": 34,
+    "short": true,
+    "guide": "",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "dOJg28DulOY",
+    "title": "El Reloj de Arena (6C/V5) ⭐⭐⭐ - Albarracín",
+    "date": "2024-11-09",
+    "seconds": 46,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/123390029/el-reloj-de-arena",
+    "point": [
+      -1.40063,
+      40.38587
+    ],
+    "crag": "Bloque 13 / Reloj de Arena"
+  },
+  {
+    "id": "LNkISQara8k",
+    "title": "Scratch-N-Sniff (V1) ⭐⭐⭐ - Joshua Tree, CA",
+    "date": "2024-11-08",
+    "seconds": 36,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/105790176/scratch-n-sniff",
+    "point": [
+      -116.24317,
+      34.07647
+    ],
+    "crag": "Scratch-N-Sniff Boulder"
+  },
+  {
+    "id": "74nMim8SmOM",
+    "title": "Nick's Adventure (V0) 🌟 - Squamish, BC",
+    "date": "2024-07-20",
+    "seconds": 41,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/122956855/nicks-adventure",
+    "point": [
+      -123.13305,
+      49.693
+    ],
+    "crag": "Lost World"
+  },
+  {
+    "id": "7SBuErGqJfs",
+    "title": "Lost World Overhang (V2) ⭐⭐⭐ - Squamish, BC",
+    "date": "2024-07-20",
+    "seconds": 43,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/122957624/lost-world-overhang",
+    "point": [
+      -123.13305,
+      49.693
+    ],
+    "crag": "Lost World"
+  },
+  {
+    "id": "IRLS01j3d8Q",
+    "title": "Heartbreak Hotel (V2) 🌟 - Squamish, BC",
+    "date": "2024-07-16",
+    "seconds": 32,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/112157919/heartbreak-hotel",
+    "point": [
+      -123.15031,
+      49.68263
+    ],
+    "crag": "Heartbreak Hotel"
+  },
+  {
+    "id": "9DminyhVtMw",
+    "title": "Palminator (V4) ⭐⭐⭐ - Squamish, BC",
+    "date": "2024-07-16",
+    "seconds": 26,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/112082911/palminator",
+    "point": [
+      -123.15103,
+      49.68354
+    ],
+    "crag": "Easy Chair"
+  },
+  {
+    "id": "vi3eCXRKP6A",
+    "title": "The Golden Bowl Stand (V4) ⭐⭐⭐ - Squamish, BC",
+    "date": "2024-07-16",
+    "seconds": 21,
+    "short": true,
+    "guide": "https://kaya-app.kayaclimb.com/climb/The-Golden-Bowl-Stand-v4-Squamish-88349",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "IBF4rwcwO9I",
+    "title": "The Land that Time Forgot (V6) 🌟 - Squamish, BC",
+    "date": "2024-07-16",
+    "seconds": 36,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/122957271/the-land-that-time-forgot",
+    "point": [
+      -123.13305,
+      49.693
+    ],
+    "crag": "Lost World"
+  },
+  {
+    "id": "xIAXnrgDf8I",
+    "title": "Easy in an Easy Chair (V4) 🌟 - Squamish, BC",
+    "date": "2024-06-29",
+    "seconds": 31,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106028730/easy-in-an-easy-chair",
+    "point": [
+      -123.15103,
+      49.68354
+    ],
+    "crag": "Easy Chair"
+  },
+  {
+    "id": "tEOpOCOKdEk",
+    "title": "Superfly (V4) 🌟 - Squamish, BC",
+    "date": "2024-06-29",
+    "seconds": 33,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106034519/superfly",
+    "point": [
+      -123.15137,
+      49.68175
+    ],
+    "crag": "Superfly"
+  },
+  {
+    "id": "C_S9WBUdFgg",
+    "title": "Swank Stretch (V5) ⭐⭐⭐ - Squamish, BC",
+    "date": "2024-06-29",
+    "seconds": 39,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/112082923/swank-stretch",
+    "point": [
+      -123.15103,
+      49.68354
+    ],
+    "crag": "Easy Chair"
+  },
+  {
+    "id": "SVXxNkDIJVo",
+    "title": "Titanic Dyno (V4) ⭐⭐⭐ - Squamish, BC",
+    "date": "2024-06-29",
+    "seconds": 16,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106028737/titanic",
+    "point": [
+      -123.15323,
+      49.67934
+    ],
+    "crag": "Titanic North"
+  },
+  {
+    "id": "rRSu3IhZIgk",
+    "title": "Titanic (V3) 🌟 - Squamish, BC",
+    "date": "2024-06-29",
+    "seconds": 19,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106028737/titanic",
+    "point": [
+      -123.15323,
+      49.67934
+    ],
+    "crag": "Titanic North"
+  },
+  {
+    "id": "cJcejX1Bh1A",
+    "title": "Meat Face (V4) ⭐⭐⭐ - Black Mountain, CA",
+    "date": "2024-06-02",
+    "seconds": 43,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/113627995/meat-face",
+    "point": [
+      -116.75668,
+      33.82202
+    ],
+    "crag": "Meat Face Boulder"
+  },
+  {
+    "id": "dQXzL8JYZio",
+    "title": "The Terminator (V2) [POV 🎥] ⭐⭐ - Tramway, CA",
+    "date": "2024-06-02",
+    "seconds": 45,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106228982/the-terminator",
+    "point": [
+      -116.64602,
+      33.81241
+    ],
+    "crag": "Frank's Boulder"
+  },
+  {
+    "id": "eV5Clb9EboU",
+    "title": "Frank's Roof (V3) ⭐⭐⭐ - Tramway, CA",
+    "date": "2024-06-02",
+    "seconds": 34,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106228976/franks-roof",
+    "point": [
+      -116.64602,
+      33.81241
+    ],
+    "crag": "Frank's Boulder"
+  },
+  {
+    "id": "4PF1uyX7TfY",
+    "title": "NRA (V5/6) [POV 🎥] ⭐⭐⭐ - Black Mountain, CA",
+    "date": "2024-05-27",
+    "seconds": 59,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/105991832/nra",
+    "point": [
+      -116.75631,
+      33.82112
+    ],
+    "crag": "NRA Boulder"
+  },
+  {
+    "id": "PjDoef8eDa8",
+    "title": "Left Left Gold Crack (sit) (V7) ⭐⭐⭐ - Tramway, CA",
+    "date": "2024-05-18",
+    "seconds": 42,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/108526185/unnamed-v7",
+    "point": [
+      -116.64983,
+      33.81446
+    ],
+    "crag": "Gold Crack Boulder/Which Way Jose"
+  },
+  {
+    "id": "k6w23reSPrg",
+    "title": "The Swedge (V5) 🌟 - Tramway, CA",
+    "date": "2024-05-04",
+    "seconds": 50,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/108229724/the-swedge",
+    "point": [
+      -116.64916,
+      33.81637
+    ],
+    "crag": "Swedge Boulder"
+  },
+  {
+    "id": "alvPbtkEo2M",
+    "title": "The Cube (aka Dancing Queen) (V5) 🌟 - Tramway, CA",
+    "date": "2024-05-04",
+    "seconds": 53,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106024290/dancing-queen-aka-the-cube",
+    "point": [
+      -116.64942,
+      33.81478
+    ],
+    "crag": "Abba Boulder (aka The Cube)"
+  },
+  {
+    "id": "n9HXajcmC40",
+    "title": "Bicycles and Tricycles (V4) ⭐⭐⭐ - Tramway, CA",
+    "date": "2024-05-04",
+    "seconds": 50,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/109064455/bicycles-and-tricycles",
+    "point": [
+      -116.64705,
+      33.8128
+    ],
+    "crag": "Morgan Boulder"
+  },
+  {
+    "id": "xDtE2rOs_LU",
+    "title": "Obe Problem Right (V5) ⭐⭐⭐ - Tramway, CA",
+    "date": "2024-04-29",
+    "seconds": 33,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/117111001/obe-problem-right",
+    "point": [
+      -116.64806,
+      33.81725
+    ],
+    "crag": "Obe Boulder"
+  },
+  {
+    "id": "arkVeBUTveI",
+    "title": "Obe Problem Direct (V3) ⭐⭐⭐ - Tramway, CA",
+    "date": "2024-04-29",
+    "seconds": 28,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/107697623/obe-problem-direct",
+    "point": [
+      -116.64806,
+      33.81725
+    ],
+    "crag": "Obe Boulder"
+  },
+  {
+    "id": "p-FD5m0KlOI",
+    "title": "Don's Dyno (aka The Outcast) (V5) ⭐⭐⭐ - Tramway, CA",
+    "date": "2024-04-29",
+    "seconds": 37,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106832268/the-outcast-aka-dons-dyno",
+    "point": [
+      -116.6482,
+      33.81657
+    ],
+    "crag": "Dyno Boulder"
+  },
+  {
+    "id": "bjfNnwOqyHw",
+    "title": "Humpin' the Walrus (V4) ⭐⭐⭐ - Tramway, CA",
+    "date": "2024-04-29",
+    "seconds": 47,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/109141480/humpin-the-walrus",
+    "point": [
+      -116.64906,
+      33.81604
+    ],
+    "crag": "Walrus Boulder"
+  },
+  {
+    "id": "TiJQ1aNVPsc",
+    "title": "EJ Deluxe Escape (V3) ⭐⭐⭐ - Joshua Tree, CA",
+    "date": "2024-03-25",
+    "seconds": 44,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/108757305/ej-deluxe-escape",
+    "point": [
+      -116.1717,
+      34.03239
+    ],
+    "crag": "E J.  Deluxe Boulder"
+  },
+  {
+    "id": "xtQo350jFz8",
+    "title": "Doin' The Cockroach (V4) ⭐⭐⭐ - Joshua Tree, CA",
+    "date": "2024-03-25",
+    "seconds": 27,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106711063/doin-the-cockroach",
+    "point": [
+      -116.17138,
+      34.03235
+    ],
+    "crag": "All Nice On Ice"
+  },
+  {
+    "id": "9vyGUfW6fQ8",
+    "title": "Yabba Dabba Don’t (V3) ⭐⭐⭐ - Joshua Tree, CA",
+    "date": "2024-03-18",
+    "seconds": 39,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106066269/yabba-dabba-dont",
+    "point": [
+      -116.16583,
+      34.01968
+    ],
+    "crag": "Yabba Dabba Don't Boulder"
+  },
+  {
+    "id": "gAmrpXmGa24",
+    "title": "The Halfling (V1+) ⭐⭐ - Joshua Tree, CA",
+    "date": "2024-03-12",
+    "seconds": 38,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106649431/the-halfling",
+    "point": [
+      -116.15348,
+      33.99792
+    ],
+    "crag": "Halfling Boulder"
+  },
+  {
+    "id": "dCcCLPRaHqU",
+    "title": "The Ramp (V2) ⭐⭐⭐ - Santee, CA",
+    "date": "2024-03-12",
+    "seconds": 45,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106838153/the-ramp",
+    "point": [
+      -117.02412,
+      32.8506
+    ],
+    "crag": "20 Point Boulder"
+  },
+  {
+    "id": "6cy1zs1y8Qo",
+    "title": "Lateral Dyno➡️(V5) - Mesa Rim Mission Valley",
+    "date": "2024-03-10",
+    "seconds": 26,
+    "short": true,
+    "guide": "",
+    "point": null,
+    "crag": ""
+  },
+  {
+    "id": "zEZ_nkCpFVI",
+    "title": "Yardarm (V1) ⭐⭐ - Joshua Tree, CA",
+    "date": "2024-03-09",
+    "seconds": 24,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106039616/yardarm",
+    "point": [
+      -116.1659,
+      34.01464
+    ],
+    "crag": "Yardarm Boulder"
+  },
+  {
+    "id": "xwbX8ryJOx8",
+    "title": "Nitwitsit (V4) ⭐⭐ - Joshua Tree, CA",
+    "date": "2024-03-09",
+    "seconds": 26,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/109148393/nitwitsit",
+    "point": [
+      -116.16589,
+      34.01475
+    ],
+    "crag": "Blockhead"
+  },
+  {
+    "id": "PBm1FtI5A3s",
+    "title": "False Blockhead Sit Start (V5) ⭐⭐⭐ - Joshua Tree, CA",
+    "date": "2024-03-09",
+    "seconds": 33,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106662637/false-blockhead-sit-start",
+    "point": [
+      -116.16589,
+      34.01475
+    ],
+    "crag": "Blockhead"
+  },
+  {
+    "id": "qOQTDIcdLO8",
+    "title": "La Migra (V3) 🌟 - Joshua Tree, CA",
+    "date": "2024-03-09",
+    "seconds": 30,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106136573/la-migra",
+    "point": [
+      -116.1698,
+      34.0181
+    ],
+    "crag": "Texas Boulder"
+  },
+  {
+    "id": "H_TxermkIKo",
+    "title": "Whiskey, Beer and Spliff Hits for Breakfast (V4) 🌟 - Bishop, CA (Sad Boulders)",
+    "date": "2024-03-09",
+    "seconds": 44,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106915496/whiskey-beer-and-spliff-hits-for-breakfast",
+    "point": [
+      -118.4343,
+      37.4228
+    ],
+    "crag": "Rim Job Boulder"
+  },
+  {
+    "id": "KDy7P7GkgAI",
+    "title": "Molly Dyno (V4) ⭐⭐⭐ - Bishop, CA (Sad Boulders)",
+    "date": "2024-03-09",
+    "seconds": 31,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106617419/molly-dyno",
+    "point": [
+      -118.43391,
+      37.42075
+    ],
+    "crag": "Molly Area"
+  },
+  {
+    "id": "CZUYu_3TOos",
+    "title": "World Shut Your Mouth (V2) ⭐⭐⭐ - Bishop, CA (Sad Boulders)",
+    "date": "2024-03-09",
+    "seconds": 52,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106108543/world-shut-your-mouth",
+    "point": [
+      -118.43391,
+      37.42075
+    ],
+    "crag": "Molly Area"
+  },
+  {
+    "id": "DzDoZJtyivY",
+    "title": "Solarium (V4) 🌟 - Bishop, CA (Happy Boulders)",
+    "date": "2024-03-09",
+    "seconds": 45,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/105943524/solarium",
+    "point": [
+      -118.45125,
+      37.41737
+    ],
+    "crag": "Solarium Boulder"
+  },
+  {
+    "id": "d9gn2nRVPr8",
+    "title": "Big Chicken Stand (V2) ⭐⭐⭐ - Bishop, CA (Happy Boulders)",
+    "date": "2024-03-09",
+    "seconds": 44,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/109660346/big-chicken-stand",
+    "point": [
+      -118.45136,
+      37.41747
+    ],
+    "crag": "Happy Boulder"
+  },
+  {
+    "id": "ArbWSd4-jhU",
+    "title": "Heavenly Path (V1) 🌟 - Bishop, CA (Happy Boulders)",
+    "date": "2024-03-09",
+    "seconds": 43,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/105996532/heavenly-path",
+    "point": [
+      -118.45095,
+      37.41718
+    ],
+    "crag": "Heavenly Path Boulder"
+  },
+  {
+    "id": "w1_3zGb3ZeA",
+    "title": "Chorizo Taco Stand (V2) ⭐⭐ - Joshua Tree, CA",
+    "date": "2024-03-09",
+    "seconds": 26,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/108017958/chorizo-taco-stand",
+    "point": [
+      -116.15844,
+      34.0261
+    ],
+    "crag": "Land of the Lost Boulder"
+  },
+  {
+    "id": "1PYeftH3Em8",
+    "title": "Fry Problem (V2) 🌟 - Joshua Tree, CA",
+    "date": "2024-03-09",
+    "seconds": 42,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106039374/fry-problem",
+    "point": [
+      -116.15795,
+      33.98831
+    ],
+    "crag": "Fry Boulder"
+  },
+  {
+    "id": "WmPM23F8pzk",
+    "title": "Paul Rocks (V4) ⭐⭐⭐ - Tramway, CA",
+    "date": "2024-03-09",
+    "seconds": 33,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106832285/paul-rocks",
+    "point": [
+      -116.64839,
+      33.81671
+    ],
+    "crag": "Paul's Rock"
+  },
+  {
+    "id": "iZ7jn8l71IA",
+    "title": "Sorange (V3) ⭐⭐⭐ - Red Rock, NV (Kraft)",
+    "date": "2024-03-09",
+    "seconds": 29,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/114000113/sorange",
+    "point": [
+      -115.42416,
+      36.16095
+    ],
+    "crag": "Sorange Boulder"
+  },
+  {
+    "id": "giMk6exRolg",
+    "title": "Bavmorda (V2) ⭐⭐ - Red Rock, NV (Willow Springs)",
+    "date": "2024-03-09",
+    "seconds": 55,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/107158748/bavmorda",
+    "point": [
+      -115.49781,
+      36.16069
+    ],
+    "crag": "Big Brown Boulder (aka Brown Round)"
+  },
+  {
+    "id": "MdYp1sRhrmI",
+    "title": "Yabo Roof (V3) ⭐⭐⭐ - Joshua Tree, CA",
+    "date": "2024-03-09",
+    "seconds": 39,
+    "short": true,
+    "guide": "https://www.mountainproject.com/route/106039628/yabo-roof",
+    "point": [
+      -116.1658,
+      34.01468
+    ],
+    "crag": "Yabo Roof Area"
+  }
+]

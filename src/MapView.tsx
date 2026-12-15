@@ -1,0 +1,465 @@
+import { useEffect, useRef, useState } from 'react'
+import { Map as GLMap, AttributionControl, LngLatBounds } from 'maplibre-gl'
+import {
+  Maximize,
+  Minimize,
+  Plus,
+  Minus,
+  LocateFixed,
+  Layers,
+  Globe2,
+  ChevronDown,
+  Check,
+  RotateCcw,
+  RotateCw,
+  Search,
+} from 'lucide-react'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import { mapStyle, relief } from './style'
+import { channel, climbs, areaInfo, otherBeta, type Climb } from './catalog'
+import { clusters, arrange, mapRegion, type Cluster } from './geo'
+
+type Props = {
+  home: number
+  paired: boolean
+  searchView: (items: Climb[]) => void
+  keepView: boolean
+  items: Climb[]
+  hovered: string
+  setHover: (id: string) => void
+  select: (group: Cluster) => void
+  focus: Climb[] | null
+  wide: boolean
+  expand: () => void
+}
+const places = [
+  'Southwest',
+  'NorCal & Sierra',
+  'Colorado',
+  'Southeast',
+  'Hawaii',
+  'Pacific Northwest',
+  'Europe',
+  'World',
+].filter((p) => p === 'World' || climbs.some((c) => c.point && mapRegion(c) === p))
+function inRegion(c: Climb, place: string) {
+  return c.point && (place === 'World' || mapRegion(c) === place)
+}
+function fit(map: GLMap, items: Climb[], instant = false) {
+  const bounds = new LngLatBounds()
+  for (const item of items) if (item.point) bounds.extend(item.point)
+  if (bounds.isEmpty()) return
+  const { clientHeight: h, clientWidth: w } = map.getContainer()
+  map.fitBounds(bounds, {
+    padding: Math.min(110, w * 0.21, h * 0.24),
+    maxZoom: items.some((i) => !i.precise) ? 12 : 16,
+    duration: instant ? 0 : 650,
+  })
+}
+function southwest(map: GLMap, instant = false) {
+  const { clientHeight: h, clientWidth: w } = map.getContainer()
+  const mobile = w < 650
+  const wider = channel.key === 'jaredsartini'
+  const zoom = Math.log2(
+    mobile ? Math.min(h / 14.6, w / (wider ? 15.2 : 12.5)) : Math.min(h / 11.6, w / 10.8),
+  )
+  map.easeTo({
+    zoom: Math.max(4, zoom),
+    center: mobile ? (wider ? [-115.8, 35.95] : [-116.08, 35.1]) : [-116.9, 35.03],
+    duration: instant ? 0 : 600,
+  })
+}
+export function MapView({
+  home,
+  paired,
+  searchView,
+  keepView,
+  items,
+  hovered,
+  setHover,
+  select,
+  focus,
+  wide,
+  expand,
+}: Props) {
+  const container = useRef<HTMLDivElement>(null)
+  const map = useRef<GLMap | null>(null)
+  const [, tick] = useState(0)
+  const [loaded, setLoaded] = useState(false)
+  const [tilted, setTilted] = useState(false)
+  const [satellite, setSatellite] = useState(false)
+  const [region, setRegion] = useState('Southwest')
+  const [moved, setMoved] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const [error, setError] = useState(false)
+  const [reload, setReload] = useState(0)
+  useEffect(() => {
+    let m: GLMap
+    try {
+      m = new GLMap({
+        container: container.current!,
+        style: mapStyle(false),
+        center: [-116.9, 35],
+        zoom: 6,
+        minZoom: 1.1,
+        maxZoom: 18,
+        attributionControl: false,
+        renderWorldCopies: false,
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+      })
+    } catch {
+      setError(true)
+      return
+    }
+    map.current = m
+    m.touchZoomRotate.disableRotation()
+    m.addControl(new AttributionControl({ compact: true }), 'bottom-right')
+    southwest(m, true)
+    const draw = () => tick((k) => k + 1)
+    m.on('move', draw)
+    m.on('idle', draw)
+    m.on('resize', draw)
+    m.on('movestart', () => setMenu(false))
+    m.on('dragstart', () => setRegion('Regions'))
+    m.on('moveend', (event) => {
+      if (event.originalEvent) setMoved(true)
+    })
+    m.once('style.load', () => setLoaded(true))
+    m.once('load', () => {
+      if (m.getContainer().clientWidth < 650) {
+        const credit = m.getContainer().querySelector('details')
+        if (credit) {
+          credit.open = false
+          credit.classList.remove('maplibregl-compact-show')
+        }
+      }
+    })
+    m.on('error', (e) => {
+      if (
+        'sourceId' in e &&
+        e.sourceId === 'earth' &&
+        !m.isSourceLoaded('earth') &&
+        !m.getSource('earth')?.loaded()
+      )
+        setError(true)
+    })
+    const observer = new ResizeObserver(() => {
+      const frame = m.getContainer()
+      if (!frame.clientHeight || !frame.clientWidth) return
+      m.resize()
+    })
+    observer.observe(container.current!)
+    draw()
+    return () => {
+      observer.disconnect()
+      m.remove()
+      map.current = null
+    }
+  }, [reload])
+  useEffect(() => {
+    if (!map.current) return
+    setMoved(false)
+    if (keepView) return
+    if (focus) {
+      fit(map.current, focus)
+      setRegion('Regions')
+    } else {
+      southwest(map.current)
+      setRegion('Southwest')
+    }
+  }, [focus, reload, home, keepView])
+  const m = map.current
+  const zoom = m?.getZoom() ?? 6
+  const small = (container.current?.clientWidth ?? 800) < 650
+  const pins = m
+    ? arrange(
+        clusters(items, zoom).filter((pin) => {
+          const { x, y } = m.project(pin.point)
+          return (
+            x > -130 &&
+            x < m.getContainer().clientWidth + 130 &&
+            y > -130 &&
+            y < m.getContainer().clientHeight + 130
+          )
+        }),
+        (p) => m.project(p),
+        zoom,
+        small,
+      )
+    : []
+  function jump(place: string) {
+    setMenu(false)
+    if (!m) return
+    if (place === 'Southwest') southwest(m)
+    else
+      fit(
+        m,
+        items.filter((c) => inRegion(c, place)),
+      )
+    setRegion(place)
+    setMoved(true)
+  }
+  return (
+    <section
+      className={'map ' + (small ? 'compact' : '')}
+      aria-label="Climbing map"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          if (menu) setMenu(false)
+          else if (wide) expand()
+        }
+      }}
+    >
+      <div className="canvas" ref={container} />
+      {error && (
+        <div className="map-error">
+          Map unavailable{' '}
+          <button
+            onClick={() => {
+              setError(false)
+              setSatellite(false)
+              setTilted(false)
+              setLoaded(false)
+              setReload((x) => x + 1)
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+      <div className="markers">
+        {pins.map(({ x, y, left, top, ...group }) => {
+          const active = group.items.find((c) => c.id === hovered || 'pin-' + c.id === hovered)
+          const item = active ?? group.items[0]
+          const second = paired ? otherBeta(item)?.climb : null
+          const dist = Math.hypot(y - top, x - left)
+          return (
+            <div
+              key={group.items[0].id}
+              style={{ transform: 'translate(' + left + 'px,' + top + 'px)', zIndex: active ? 3 : 1 }}
+              className={'marker ' + (active ? 'highlight' : '')}
+            >
+              {dist > 30 && (
+                <span
+                  className="leader"
+                  style={{ width: dist, transform: 'rotate(' + Math.atan2(y - top, x - left) + 'rad)' }}
+                />
+              )}
+              <button
+                className={second ? 'pin dual' : 'pin'}
+                onClick={() => {
+                  setMenu(false)
+                  setHover('')
+                  select(group)
+                }}
+                onFocus={(e) => {
+                  if (e.currentTarget.matches(':focus-visible')) setHover('pin-' + item.id)
+                }}
+                onBlur={() => setHover('')}
+                onMouseEnter={() => setHover('pin-' + item.id)}
+                onMouseLeave={() => setHover('')}
+                aria-label={group.label + ', ' + group.items.length + ' climbs'}
+              >
+                {second ? (
+                  <span className="pin-photos">
+                    <img src={item.thumb} alt="" style={{ objectPosition: item.crop }} />
+                    <img src={second.thumb} alt="" style={{ objectPosition: second.crop }} />
+                  </span>
+                ) : (
+                  <img src={item.thumb} alt="" style={{ objectPosition: item.crop }} />
+                )}
+                <span className="count">{group.items.length}</span>
+                <span className="pin-label">
+                  {hovered.startsWith('pin-') ? group.label : (active?.name ?? group.label)}
+                </span>
+              </button>
+              {active && hovered.startsWith('pin-') && !small && m && (
+                <Preview
+                  group={group}
+                  above={top > 265}
+                  offset={Math.max(142 - left, Math.min(0, m.getContainer().clientWidth - 142 - left))}
+                  paired={paired}
+                />
+              )}
+            </div>
+          )
+        })}
+      </div>
+      <div
+        className="region"
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false)
+        }}
+      >
+        <button className="floating region-btn" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+          <Globe2 size={17} />
+          {region}
+          <ChevronDown size={15} />
+        </button>
+        {menu && (
+          <div className="popover">
+            {places.map((place) => (
+              <button
+                key={place}
+                disabled={!items.some((c) => inRegion(c, place))}
+                onClick={() => jump(place)}
+              >
+                {place}
+                {region === place && <Check size={15} />}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <button
+        className="floating expand"
+        aria-label={wide ? 'Show climb list' : 'Expand map'}
+        title={wide ? 'Show climb list' : 'Expand map'}
+        onClick={expand}
+      >
+        {wide ? <Minimize /> : <Maximize />}
+      </button>
+      {moved && m && (
+        <button
+          className="floating search-view"
+          onClick={() => {
+            const { clientWidth, clientHeight } = m.getContainer()
+            searchView(
+              climbs.filter((c) => {
+                if (!c.point) return false
+                const p = m.project(c.point)
+                return p.x >= 0 && p.x <= clientWidth && p.y >= 0 && p.y <= clientHeight
+              }),
+            )
+            setMoved(false)
+          }}
+        >
+          <Search size={16} />
+          Search this area
+        </button>
+      )}
+      <div className="map-tools">
+        <button
+          className="floating"
+          title="Fit all results"
+          aria-label="Fit all results"
+          onClick={() => {
+            if (m) fit(m, items)
+            setMoved(false)
+            setRegion('Regions')
+          }}
+        >
+          <LocateFixed />
+        </button>
+        <div className="floating zoom">
+          <button
+            title="Zoom in"
+            aria-label="Zoom in"
+            onClick={() => {
+              m?.zoomIn()
+              setMoved(true)
+            }}
+          >
+            <Plus />
+          </button>
+          <button
+            title="Zoom out"
+            aria-label="Zoom out"
+            onClick={() => {
+              m?.zoomOut()
+              setMoved(true)
+            }}
+          >
+            <Minus />
+          </button>
+        </div>
+      </div>
+      <div className="map-layers">
+        <button
+          className="floating layers"
+          title="Change map layer"
+          onClick={() => {
+            m?.setStyle(mapStyle(!satellite, tilted))
+            setSatellite(!satellite)
+          }}
+        >
+          {satellite ? <RotateCcw size={17} /> : <Layers size={17} />}
+          {satellite ? 'Terrain' : 'Satellite'}
+        </button>
+        <button
+          disabled={!loaded}
+          className="floating terrain-toggle"
+          aria-label="3D terrain"
+          aria-pressed={tilted}
+          title={tilted ? 'Return to flat map' : 'Tilt into 3D terrain'}
+          onClick={() => {
+            if (!m) return
+            m.setTerrain(tilted ? null : relief)
+            m.easeTo({ pitch: tilted ? 0 : 56, bearing: 0, duration: 650 })
+            setTilted(!tilted)
+          }}
+        >
+          3D
+        </button>
+        {tilted && (
+          <div className="floating orbit">
+            <button aria-label="Rotate left" onClick={() => m?.rotateTo(m.getBearing() - 35)}>
+              <RotateCcw size={16} />
+            </button>
+            <button aria-label="Rotate right" onClick={() => m?.rotateTo(m.getBearing() + 35)}>
+              <RotateCw size={16} />
+            </button>
+          </div>
+        )}
+      </div>
+      {items.length > 0 && !items.some((c) => c.point) && m && (
+        <div className="no-pins">No mapped locations for these climbs</div>
+      )}
+    </section>
+  )
+}
+
+function Preview({
+  group,
+  above,
+  offset,
+  paired,
+}: {
+  group: Cluster
+  above: boolean
+  offset: number
+  paired: boolean
+}) {
+  const { items, label } = group
+  const photos: Climb[] = []
+  for (const item of items) {
+    if (!photos.some((p) => p.videoId === item.videoId)) photos.push(item)
+    if (photos.length === 3) break
+  }
+  const { range, classics } = areaInfo(items)
+  const single = items.length === 1
+  const count = items.length + (paired ? ' pairs' : ' climbs')
+  const summary = single ? [items[0].grade, items[0].area] : [count, range]
+  return (
+    <div
+      className={'peek ' + (above ? 'above' : 'below')}
+      style={{ marginLeft: offset }}
+      aria-hidden="true"
+    >
+      <div>
+        {photos.map((c) => (
+          <img key={c.id} src={c.thumb} alt="" style={{ objectPosition: c.crop }} />
+        ))}
+      </div>
+      <strong>{single ? items[0].name : label}</strong>
+      <p>
+        {summary.filter(Boolean).join(' · ')}
+        {classics > 0 && (
+          <span>🌟 {single ? 'Classic' : classics + (classics === 1 ? ' Classic' : ' Classics')}</span>
+        )}
+      </p>
+    </div>
+  )
+}

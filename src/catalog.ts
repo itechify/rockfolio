@@ -1,0 +1,351 @@
+import videos from '../scripts/videos.json' with { type: 'json' }
+
+import jaredVideos from '../scripts/jared.json' with { type: 'json' }
+import { parseJaredTitle } from './jared.ts'
+
+export type Point = [number, number]
+type Area = { region: string; center: Point | null; group?: string }
+export const channels = [
+  {
+    key: 'betabyj',
+    name: 'Beta by J',
+    handle: '@BetaByJ',
+    url: 'https://www.youtube.com/@BetaByJ',
+    avatar: './avatar.jpg',
+  },
+  {
+    key: 'jaredsartini',
+    name: 'Jared Sartini',
+    handle: '@jaredsartini',
+    url: 'https://www.youtube.com/@jaredsartini',
+    avatar: './jared.jpg',
+  },
+]
+export const channel =
+  channels.find(
+    (c) => c.key === new URLSearchParams(globalThis.location?.search).get('channel')?.toLowerCase(),
+  ) ?? channels[0]
+export const areas: Record<string, Area> = {
+  Idyllwild: { region: 'CA', center: [-116.7225, 33.7441], group: 'Idyllwild' },
+  'Jupiter Boulders': { region: 'CA', center: [-116.60047, 33.87616], group: 'Idyllwild' },
+  Tahquitz: { region: 'CA', center: [-116.68322, 33.76025], group: 'Idyllwild' },
+  'Old Castle': { region: 'CA', center: [-117.1243, 33.25208], group: 'San Diego' },
+  'Calavera Lake': { region: 'CA', center: [-117.28366, 33.16546], group: 'San Diego' },
+  'San Diego': { region: 'CA', center: [-117.13, 32.85], group: 'San Diego' },
+  'Cedar Creek Falls': { region: 'CA', center: [-116.731, 32.987], group: 'San Diego' },
+  'Mission Gorge': { region: 'CA', center: [-117.05258, 32.82394], group: 'San Diego' },
+  'Rancho Penasquitos': { region: 'CA', center: [-117.145, 32.938], group: 'San Diego' },
+  Descanso: { region: 'CA', center: [-116.63389, 32.84117], group: 'San Diego' },
+  'McCain Valley': { region: 'CA', center: [-116.26, 32.7], group: 'San Diego' },
+  'Valley of the Moon': { region: 'CA', center: [-116.0788, 32.631], group: 'San Diego' },
+  'Glorietta Canyon': { region: 'CA', center: [-116.38683, 33.18462], group: 'Anza-Borrego' },
+  'San Felipe Creek': { region: 'CA', center: [-116.454, 33.102], group: 'Anza-Borrego' },
+  'Anza Borrego': { region: 'CA', center: [-116.435, 33.28], group: 'Anza-Borrego' },
+  Brickyard: { region: 'CA', center: [-119.86126, 34.498], group: 'Santa Barbara' },
+  'Painted Boulders': { region: 'CA', center: [-119.7894, 34.4992], group: 'Santa Barbara' },
+  'Mt. Baldy': { region: 'CA', center: [-117.65, 34.22], group: 'LA Basin' },
+  'Horse Flats': { region: 'CA', center: [-118.01061, 34.34216], group: 'LA Basin' },
+  'Malibu Creek': { region: 'CA', center: [-118.73074, 34.09573], group: 'LA Basin' },
+  'Corona Del Mar': { region: 'CA', center: [-117.87766, 33.59439], group: 'LA Basin' },
+  'Big Bear': { region: 'CA', center: [-116.91, 34.233], group: 'Big Bear' },
+  'Holcomb Valley': { region: 'CA', center: [-116.87995, 34.31063], group: 'Big Bear' },
+  'Castle Rock': { region: 'CA', center: [-122.119, 37.23] },
+  'Cottonwood Lakes': { region: 'CA', center: [-118.215, 36.493], group: 'High Sierra' },
+  'South Fork Lakes': { region: 'CA', center: [-118.23, 36.47], group: 'High Sierra' },
+  'Whitney Portal': { region: 'CA', center: [-118.236, 36.588], group: 'High Sierra' },
+  'Sequoia National Park': { region: 'CA', center: [-118.62, 36.56], group: 'High Sierra' },
+  'Piute Lake': { region: 'CA', center: [-118.73, 37.23], group: 'High Sierra' },
+  'June Lake': { region: 'CA', center: [-119.08, 37.78], group: 'Yosemite' },
+  Tuolumne: { region: 'CA', center: [-119.4, 37.86], group: 'Yosemite' },
+  'Yosemite Valley': { region: 'CA', center: [-119.599, 37.738], group: 'Yosemite' },
+  Truckee: { region: 'CA', center: [-120.18, 39.33], group: 'Lake Tahoe' },
+  'Snowshed Boulders': { region: 'CA', center: [-120.31832, 39.31607], group: 'Lake Tahoe' },
+  'Rainbow Boulders': { region: 'CA', center: [-120.51601, 39.30929], group: 'Lake Tahoe' },
+  'Lake Tahoe': { region: 'CA', center: [-120.055, 39.08], group: 'Lake Tahoe' },
+  'Zion National Park': { region: 'UT', center: [-112.974, 37.23], group: 'Southern Utah' },
+  'Pioneer Park': { region: 'UT', center: [-113.578, 37.116], group: 'Southern Utah' },
+  'Priest Draw': { region: 'AZ', center: [-111.601, 35.0819] },
+  'Waimea Bay': { region: 'HI', center: [-158.066, 21.64] },
+  'Satellite Boulders': { region: 'CO', center: [-105.29029, 39.9895] },
+  'Estes Park': { region: 'CO', center: [-105.57, 40.37] },
+  'Stone Fort': { region: 'TN', center: [-85.22003, 35.24899] },
+  'Mount Yonah': { region: 'GA', center: [-83.7141, 34.6372] },
+  'Currahee Mountain': { region: 'GA', center: [-83.3759, 34.5294] },
+  'Cherokee Bluffs': { region: 'GA', center: [-83.9126, 34.13638] },
+  'Horse Pens 40': { region: 'AL', center: [-86.30839, 33.92134] },
+  'Big Rock': { region: 'SC', center: [-82.78961, 34.95643] },
+  Bishop: { region: 'CA', center: [-118.47, 37.38] },
+  'Joshua Tree': { region: 'CA', center: [-116.18, 34.03] },
+  'Black Mountain': { region: 'CA', center: [-116.754, 33.824], group: 'Idyllwild' },
+  Tramway: { region: 'CA', center: [-116.65, 33.815], group: 'Idyllwild' },
+  'Humber Park': { region: 'CA', center: [-116.6867, 33.7653], group: 'Idyllwild' },
+  'Culp Valley': { region: 'CA', center: [-116.456, 33.217], group: 'Anza-Borrego' },
+  'Blair Valley': { region: 'CA', center: [-116.398, 33.035], group: 'Anza-Borrego' },
+  'Bear Ridge': { region: 'CA', center: [-117.01253, 33.19948], group: 'San Diego' },
+  'Mt. Woodson': { region: 'CA', center: [-116.967, 33.006], group: 'San Diego' },
+  Santee: { region: 'CA', center: [-117.024, 32.851], group: 'San Diego' },
+  'Lake Ramona': { region: 'CA', center: [-116.996, 33.031], group: 'San Diego' },
+  'Mesa Rim Mission Valley': { region: 'CA', center: [-117.16, 32.763], group: 'San Diego' },
+  'Red Rock': { region: 'NV', center: [-115.427, 36.156] },
+  "Moe's Valley": { region: 'UT', center: [-113.63, 37.067] },
+  Squamish: { region: 'BC', center: [-123.14, 49.687] },
+  'North Bend': { region: 'WA', center: [-121.5065, 47.542] },
+  Index: { region: 'WA', center: [-121.559, 47.823] },
+  Sintra: { region: 'Portugal', center: [-9.427819, 38.777072] },
+  Albarracín: { region: 'Spain', center: [-1.4, 40.385] },
+  MoonBoard: { region: '2024 Benchmarks', center: null },
+}
+export const regions: Record<string, string> = {
+  CA: 'California',
+  BC: 'British Columbia',
+  NV: 'Nevada',
+  UT: 'Utah',
+  WA: 'Washington',
+  AZ: 'Arizona',
+  TN: 'Tennessee',
+  HI: 'Hawaii',
+  CO: 'Colorado',
+  SC: 'South Carolina',
+  GA: 'Georgia',
+  AL: 'Alabama',
+}
+// Vertical framing for portrait Shorts in the list and on map markers.
+const framing: Record<string, number> = {
+  '2u9bdmhLBkg': 24,
+  MDbROa1HTHY: 77,
+  C_S9WBUdFgg: 22,
+  'o2rO_Xt-Yj0': 77,
+  QC47g2QT08c: 26,
+  JevxefOyzNc: 23,
+  qOQTDIcdLO8: 36,
+  '74nMim8SmOM': 42,
+  NGwaMvVSyHs: 53,
+  LGYBrVtDCKQ: 55,
+  EwSekOSgcEE: 33,
+}
+const featured = [
+  'NGwaMvVSyHs',
+  '2u9bdmhLBkg',
+  'MDbROa1HTHY',
+  'C_S9WBUdFgg',
+  'o2rO_Xt-Yj0',
+  'QC47g2QT08c',
+  'JevxefOyzNc',
+  'qOQTDIcdLO8',
+  '74nMim8SmOM',
+  'EwSekOSgcEE',
+]
+export const normalize = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f'’.]/g, '')
+    .toLowerCase()
+    .trim()
+export function parseTitle(title: string) {
+  const match = title.match(/^(.+?)\s*\(((?:V|5\.|\d[a-c])[^)]+)\)(.*?)\s*(?: - |\|)\s*(.+)$/i)
+  if (!match) return null
+  const [, raw, grade, info, place] = match
+  const name = raw.replace('➡️', '').trim()
+  const area = place.includes('MoonBoard') ? 'MoonBoard' : place.split(',')[0].trim()
+  const sector = place.match(/\((.+?)\)/)?.[1] ?? ''
+  const rating = info.includes('🌟') ? 4 : Math.min(3, info.split('⭐').length - 1)
+  const type =
+    area === 'MoonBoard'
+      ? 'MoonBoard'
+      : area.startsWith('Mesa Rim')
+        ? 'Gym'
+        : grade.startsWith('5.')
+          ? 'Route'
+          : 'Boulder'
+  return { name, grade, rating, area, sector, type }
+}
+export type Video = {
+  id: string
+  title: string
+  seconds: number
+  short: boolean
+  featured?: number
+  details?: Detail[]
+}
+type Detail = {
+  guide?: string
+  grade?: string
+  crag?: string
+  rating?: number
+  point?: number[] | null
+  creatorPoint?: boolean
+  creatorGrade?: boolean
+}
+type Parsed = {
+  area: string
+  name: string
+  grade: string
+  sector: string
+  type: string
+  rating: number | null
+}
+export function gradeFilters(grade: string) {
+  if (!grade) return ['Ungraded']
+  if (grade.includes(', ')) return grade.split(', ')
+  if (grade === '6b+') return [grade]
+  if (/^V-easy$/i.test(grade)) return ['V-Easy']
+  const match = grade.match(/V(\d+)(?:[/-](\d+))?/)
+  if (match)
+    return match
+      .slice(1)
+      .filter(Boolean)
+      .map((n) => 'V' + n)
+  return [grade.replace(/[+-]$/, '')]
+}
+function makeClimb(
+  video: Video,
+  parsed: Parsed,
+  details: Detail,
+  rank: number,
+  position: number,
+  part = 0,
+  split = false,
+) {
+  const grade = parsed.grade || details.grade || ''
+  const rating = parsed.rating ?? details.rating ?? null
+  const filters = gradeFilters(grade)
+  const difficulty =
+    grade === '6b+'
+      ? 4
+      : filters[0] === 'V-Easy'
+        ? -1
+        : /^V\d/.test(filters[0])
+          ? Number(filters[0].slice(1))
+          : grade.startsWith('5.')
+            ? Number(grade.slice(2).match(/^\d+/)?.[0] ?? 0)
+            : null
+  const { area, sector } = parsed
+  const { region, center, group } = areas[area] ?? { region: '', center: null }
+  const point = (details.point as Point | null) ?? center
+  const country = region === 'BC' ? 'Canada' : regions[region] ? 'United States USA' : region
+  const search = normalize(
+    [
+      split ? parsed.name : video.title,
+      details.crag,
+      parsed.name,
+      grade,
+      area,
+      sector,
+      region,
+      regions[region],
+      country,
+      parsed.type,
+      group,
+      rating === 4 ? 'classic' : rating === null ? 'unrated' : '',
+    ].join(' '),
+  )
+  return {
+    ...parsed,
+    grade,
+    rating,
+    difficulty,
+    filters,
+    position,
+    id: video.id + (part ? '~' + (part + 1) : ''),
+    videoId: video.id,
+    title: video.title,
+    short: video.short,
+    seconds: video.seconds,
+    guide: details.guide ?? '',
+    crag: details.crag ?? '',
+    creatorPoint: !!details.creatorPoint,
+    guideGrade: !parsed.grade && !!details.grade && !details.creatorGrade,
+    crop: '50% ' + (framing[video.id] ?? 47) + '%',
+    region,
+    point,
+    group,
+    search,
+    precise: !!details.point,
+    rank,
+    thumb: './thumbs/' + video.id + '.webp',
+  }
+}
+
+const newest = [...videos].sort((a, b) => b.date.localeCompare(a.date))
+const beta = videos.map((video, index) => {
+  const parsed = parseTitle(video.title)
+  if (!parsed) throw new Error('Review video title: ' + video.title)
+  const rank = featured.indexOf(video.id)
+  return makeClimb(
+    video,
+    parsed,
+    video,
+    rank < 0 ? featured.length + index : rank,
+    newest.indexOf(video),
+  )
+})
+export function jaredCatalog(uploads: Video[]) {
+  return uploads.flatMap((video, index) => {
+    const parts = parseJaredTitle(video.title)
+    if (!parts.length) throw new Error('Review video title: ' + video.title)
+    return parts.map((p, i) =>
+      makeClimb(
+        video,
+        p,
+        video.details?.[i] ?? {},
+        video.featured ?? 100 + index,
+        index,
+        i,
+        parts.length > 1,
+      ),
+    )
+  })
+}
+export const portfolios: Record<string, typeof beta> = {
+  betabyj: beta,
+  jaredsartini: jaredCatalog(jaredVideos),
+}
+export const climbs = portfolios[channel.key]
+export type Climb = (typeof climbs)[number]
+export const locationName = (c: Climb) => [c.area, c.region].filter(Boolean).join(', ')
+export const ratingName = (n: number | null) =>
+  n === null ? 'Unrated' : ['No stars', '1 star', '2 stars', '3 stars', 'Classic'][n]
+// Index only the other channels. Prefer guide IDs over normalized names.
+const byRoute = new Map<string, { channel: typeof channel; climb: Climb }>()
+const byName = new Map<string, { channel: typeof channel; climb: Climb }>()
+for (const profile of channels) {
+  if (profile === channel) continue
+  for (const climb of portfolios[profile.key]) {
+    const entry = { channel: profile, climb }
+    const name = climb.area + '|' + normalize(climb.name)
+    const route = climb.area + '|' + climb.guide
+    if (climb.guide.includes('/route/') && !byRoute.has(route)) byRoute.set(route, entry)
+    if (!/^unnamed|^unknown/i.test(climb.name) && !byName.has(name)) byName.set(name, entry)
+  }
+}
+export function otherBeta(current: Climb) {
+  return (
+    byRoute.get(current.area + '|' + current.guide) ??
+    byName.get(current.area + '|' + normalize(current.name)) ??
+    null
+  )
+}
+export const duration = (s: number) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
+export function groupBy<T>(list: T[], key: (item: T) => string) {
+  const groups = new Map<string, T[]>()
+  for (const item of list) {
+    const id = key(item)
+    if (!groups.has(id)) groups.set(id, [])
+    groups.get(id)!.push(item)
+  }
+  return [...groups.entries()]
+}
+
+export function areaInfo(items: Climb[]) {
+  const classics = items.filter((c) => c.rating === 4).length
+  const grades = items
+    .filter((c) => c.type === 'Boulder')
+    .flatMap((c) => c.filters)
+    .flatMap((g) => (g === 'V-Easy' ? [-1] : /^V\d+$/.test(g) ? [Number(g.slice(1))] : []))
+  const low = Math.min(...grades),
+    high = Math.max(...grades)
+  const range = grades.length
+    ? (low === -1 ? 'V-Easy' : 'V' + low) + (low === high ? '' : '–V' + high)
+    : ''
+  return { range, classics }
+}

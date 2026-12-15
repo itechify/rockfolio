@@ -1,5 +1,58 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
-
 # Rockfolio
 
-Created in [T3 Code](https://t3.codes).
+[Explore Rockfolio](https://itechify.github.io/rockfolio/) · [Compare beta](https://itechify.github.io/rockfolio/#compare) · [Jared Sartini’s map](https://itechify.github.io/rockfolio/?channel=jaredsartini)
+
+An interactive climbing atlas for [Beta by J](https://www.youtube.com/@BetaByJ) and [Jared Sartini](https://www.youtube.com/@jaredsartini). Use the channel menu in the header to switch. The default is Beta by J. Append `?channel=jaredsartini` to open Jared’s collection directly. Explore the terrain or satellite map, narrow the results by grade, type or star rating, and open an embedded YouTube video. The map starts in the Southwest. The region menu adapts to each channel. On matching climbs, the video player links directly to the other channel’s beta.
+
+## Compare two sends
+
+Open `#compare` for matching climbs. The left frame (top on phones) belongs to the active channel, which also supplies the list grades, ratings, and bookmarks. Each player has its own grade and links back to its original video. Use the split rectangle beside a result to compare it directly.
+
+Play both videos or use their individual controls. Scrub each to a move, choose **Set starts**, then use **Replay** to study it at full or reduced speed. Copy link includes the two start times in seconds. Try `#compare/JevxefOyzNc/4/10` on Beta by J for the MF Doom Memorial Problem. Both players start muted and use the YouTube IFrame API for joint controls. A one-time correction limits differences in initial buffering. Streaming, ads and device restrictions can still affect timing or simultaneous playback.
+
+## Explore terrain
+
+Hover or keyboard-focus a desktop pin for a preview. Areas includes the V-grade range and Classic count for the current results. Pan or zoom and choose **Search this area** to replace the location filter with a snapshot of the current map, keeping the other filters. The optional **3D** view uses Mapzen elevation at 1.35× vertical exaggeration and allows rotation on both terrain and satellite layers. Map positions are for discovery and can represent entire areas.
+
+## Publishing
+
+Pushes to `master` run the tests and build on Node 24. GitHub Actions publishes the generated `dist/` directory to GitHub Pages after both steps pass. You can also run **Publish Rockfolio** manually from the Actions tab.
+
+## Run locally
+
+Use Node 24 or newer and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Run `npm run build` for a static site in `dist/`. Serve the folder over HTTP or HTTPS so YouTube receives a referrer. Shared links use a hash and require no server rewrites. Saves live in browser storage on the current device, separately for each channel. Links include the channel selection and a stable climb ID. Some videos have multiple entries and use a suffix such as `~2` for the second climb.
+
+Run `npm test` for parsing and map grouping. For browser checks, install Chromium with `npx playwright install chromium` and run `npm run test:browser`. Set `CHROMIUM_PATH` to use an existing system binary.
+
+## Catalog and locations
+
+### Beta by J
+
+The December 15, 2026 snapshot has 135 climb videos from 136 uploads. It excludes the failed mantle clip. 114 entries have coordinates for the associated boulder, crag or guide area. Another 16 use approximate local centers. Five MoonBoard benchmarks have no known location and remain in the index. These coordinates are for discovery. They do not establish the exact line, access, or a safe approach.
+
+- Public YouTube titles supply the names, grades and ratings. 🌟 sorts above three stars. Titles without a star fall under No stars. Dates reflect upload dates. Featured order is an editorial selection. The original title is stored with each record.
+- [scripts/videos.json](scripts/videos.json) contains IDs, metadata and guide links. The local thumbnails are YouTube frames for those IDs. Guide links came from the video descriptions and name/grade/area searches. The linked Mountain Project route's parent boulder or sector supplied coordinates when route coordinates disagreed. Points are longitude then latitude.
+- [src/catalog.ts](src/catalog.ts) defines channel details, parsing, regional groups, photo crops and area centers. Bear Ridge is an estimated location from the channel's San Diego playlist and the [named ridge](https://mapcarta.com/22999518). [Sintra](https://www.madboulder.org/sintra) and [Humber Park](https://www.mountainproject.com/area/106711711/humber-park) use area centers.
+- Maps use MapLibre with OpenFreeMap, OpenStreetMap, Mapzen terrain and Esri World Imagery. Tiles and videos require an internet connection and WebGL 2 for map rendering. Browse and search the catalog even if a map service is unavailable.
+
+### Jared Sartini
+
+The December 15, 2026 import checked 1,108 uploads and included 1,104 climbing videos and Shorts. It omits Duck Pass Loop, Scenes From Mt. Whitney and two Tramway scenery videos. The index has 1,134 entries across 60 mapped areas. A named climb gets its own entry when a title clearly separates problems. Some sessions are indexed as one entry, and alternate takes keep their own videos. The entries are not a count of distinct ascents.
+
+- [scripts/jared.json](scripts/jared.json) follows the public YouTube uploads playlist order. Each video's optional `details` array corresponds to the parts returned by [src/jared.ts](src/jared.ts). Keep the order stable when correcting the parser.
+- An asterisk is one star and four mark a Classic. A missing score is Unrated. All titles were checked. YouTube rate-limited individual watch pages after 390 descriptions. Eleven explicit ratings from the descriptions were manually added where the title had none. Ratings outside the supported scale, ambiguous scores and guidebook ratings are excluded.
+- 658 entries have boulder, crag, sector or creator coordinates. Sources include [OpenBeta](https://openbeta.io/), [Mountain Project](https://www.mountainproject.com/), and Jared's video descriptions. Guide matching used normalized names within the relevant area. Title grades take precedence and the player identifies supplemental guide grades. The other 473 mapped entries use approximate area centers. Two woodland sessions and a multi-area compilation have no single verified location.
+- Cross-channel suggestions use matching climb names within an area or the same Mountain Project route URL. The region filter, channel-specific bookmarks, shareable links and video IDs are covered by the browser tests.
+
+## Refresh
+
+With yt-dlp installed, run `npm run sync` for Beta by J or `npm run sync -- @jaredsartini` for Jared to check the selected channel and append newly recognized climbs and thumbnails. Existing records and manual corrections are preserved. Review the output for skipped titles, removed videos, guide links and missing areas. Add centers or verified points, then test and rebuild. Changes to existing titles need a manual edit.
+
+For another channel, add its metadata and array to the catalog, implement a parser for its titles, and register its source in the refresh script. Review the locations, region menu and featured entries for the new channel.
