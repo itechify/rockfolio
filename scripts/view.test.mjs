@@ -182,6 +182,7 @@ test('a list too long for a server stays out of what it sees', () => {
 })
 test('an address with unknown values falls back to the whole catalog', () => {
   assert.equal(readView('?map=37.2,-118.5,37.5,-118.1', '', climbs).scope, null)
+  assert.equal(readView('?page=areas&sort=Most+to+do', '', climbs).sort, 'Most to do')
   const query = '?page=nope&grade=V99x&rating=9&type=Ice&sort=Best&area=Nowhere&map=1,2,x,4&list=bad'
   assert.deepEqual(readView(query, '', climbs), blank)
 })
@@ -522,12 +523,24 @@ test('a day on foot starts by the visitor or at parking, and counts its drives',
   assert.match(legLabel(walk, second), /last$|^Same spot$/)
   const vague = bishop.find((c) => !c.precise)
   assert.equal(legLabel(walk, vague), '')
+  // A drive ends at the parking for the next climb, which is closer to it than the last one was.
+  const rides = [...walk.legs.values()].filter((leg) => leg.drive)
+  assert.equal(rides.length, walk.drives)
+  for (const { drive, meters } of rides) {
+    assert.ok(drive.lot ? meters < drive.meters : meters === undefined)
+    assert.ok(drive.from && drive.meters > 0)
+  }
+  const away = walk.list.find((c) => walk.legs.get(c.id)?.drive?.lot)
+  assert.match(legLabel(walk, away), / parking$/)
   // Someone at home in Los Angeles parks there too. Someone among the boulders starts where they are.
   assert.ok(planWalk(bishop, [-118.24, 34.05]).start.parking)
   const there = planWalk(bishop, second.point)
   assert.deepEqual([there.start.at, there.start.parking], [second.point, false])
   // Parking in one area says nothing about a list that spans several.
   assert.equal(planWalk(jared, null).start, null)
+  const trip = planWalk([...climbs.filter((c) => c.area === 'Red Rock'), ...bishop], null)
+  const { drive } = trip.legs.get(trip.list[0].id)
+  assert.deepEqual([drive.from, !!drive.lot], [undefined, true])
   assert.deepEqual(planWalk([], null).list, [])
 })
 test('the sun rises and sets on time', () => {

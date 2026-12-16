@@ -234,14 +234,22 @@ export function parkingNear(c: Climb) {
   return closest?.meters < closest?.reach ? closest : null
 }
 export type Start = { at: Point; name: string; parking: boolean; park?: Point }
+/** The way to a climb, in straight lines. */
+export type Leg = {
+  /** On foot. Unknown after a drive to a climb without mapped parking. */
+  meters?: number
+  from: 'start' | 'parking' | 'last'
+  /** A drive before the walk. Where a list starts, `from` is unknown. */
+  drive?: { from?: Point; to: Point; meters: number; lot: Omit<Lot, 'reach'> | null }
+}
 export type Walk = {
   list: Climb[]
   start: Start | null
-  /** Meters in a straight line to each climb from the one before it, or from the start. */
-  legs: Map<string, number>
-  /** Between climbs, leaving out legs long enough to drive. */
+  legs: Map<string, Leg>
+  /** Meters in all. */
   onFoot: number
   drives: number
+  driven: number
 }
 /** In one area a day starts where the visitor is, once they are there, or at some parking. */
 function startsOf(list: Climb[], here: Point | null): (Start | null)[] {
@@ -259,39 +267,51 @@ function startsOf(list: Climb[], here: Point | null): (Start | null)[] {
 }
 function walkFrom(start: Start | null, climbs: Climb[]): Walk {
   const list = walkingOrder(climbs, start?.at)
-  const legs = new Map<string, number>()
+  const legs = new Map<string, Leg>()
   let at = start?.at
-  let onFoot = 0
-  let drives = 0
+  /** Where the car is. */
+  let car = start?.parking ? start.at : undefined
+  const walk: Walk = { list, start, legs, onFoot: 0, drives: 0, driven: 0 }
   for (const c of list) {
     if (!c.precise || !c.point) break
-    const leg = at && distance(at, c.point)
-    if (leg !== undefined) legs.set(c.id, leg)
-    if (leg && c !== list[0]) {
-      if (leg < drive) onFoot += leg
-      else drives++
+    const first = c === list[0]
+    const meters = at && distance(at, c.point)
+    const far = meters === undefined || (meters >= drive && !(first && car))
+    const lot = far ? parkingNear(c) : null
+    let leg: Leg = { meters, from: first ? 'start' : 'last' }
+    // Walking on beats going back to the car for a walk that is hardly shorter.
+    const worth = lot ? lot.at !== car && lot.meters < (meters ?? Infinity) / 2 : !!at
+    if (far && worth) {
+      const from = car ?? at
+      const to = lot?.at ?? c.point
+      const between = from ? distance(from, to) : 0
+      leg = { meters: lot?.meters, from: 'parking', drive: { from, to, meters: between, lot } }
+      if (from) walk.drives++
+      walk.driven += between
+      car = lot?.at
     }
+    legs.set(c.id, leg)
+    walk.onFoot += leg.meters ?? 0
     at = c.point
   }
-  return { list, start, legs, onFoot, drives }
+  return walk
 }
 /** The shortest way between climbs from any of the places to start. */
 export function planWalk(climbs: Climb[], here: Point | null): Walk {
-  const total = (walk: Walk) => [...walk.legs.values()].reduce((sum, leg) => sum + leg, 0)
+  const total = (walk: Walk) => walk.onFoot + walk.driven
   return startsOf(climbs, here)
     .map((start) => walkFrom(start, climbs))
     .reduce((best, walk) => (total(walk) < total(best) ? walk : best))
 }
-export function legLabel({ list, start, legs }: Walk, c: Climb, metric = false) {
-  const leg = legs.get(c.id)
-  if (leg === undefined) return ''
-  if (c === list[0])
-    return (
-      distanceLabel(leg, metric) +
-      (start?.park ? ' from the top' : start?.parking ? ' from parking' : start ? ' from you' : '')
-    )
-  if (leg < 1) return 'Same spot'
-  return distanceLabel(leg, metric) + (leg < (metric ? 100 : 160) ? ' of the last' : ' from the last')
+export function legLabel({ start, legs }: Walk, c: Climb, metric = false) {
+  const { meters, from, drive } = legs.get(c.id) ?? {}
+  if (meters === undefined) return ''
+  if (from === 'last' && meters < 1) return 'Same spot'
+  // Closer than this, the distance reads “Within 500 ft”.
+  const link = meters < (metric ? 100 : 160) ? ' of ' : ' from '
+  const lot = drive ? drive.lot : start?.parking && start
+  const origin = lot ? (lot.park ? 'the top' : 'parking') : 'you'
+  return distanceLabel(meters, metric) + link + (from === 'last' ? 'the last' : origin)
 }
 /** Other filmed climbs within a short walk. Area centers are too coarse to compare. */
 export function nearby(c: Climb, list: Climb[], limit = 3) {

@@ -177,5 +177,35 @@
     "manager": "Stone Fort, private land",
     "page": "https://www.seclimbers.org/project/stone-fort/",
     "need": "Check in at the field house to pay and sign a waiver."
+  },
+  "Bishop": {
+    "manager": "Inyo National Forest and BLM Bishop Field Office",
+    "page": "https://www.fs.usda.gov/r05/inyo/recreation/opportunities/climbing-and-caving",
+    "need": "At the Buttermilks, camping is allowed only on national forest land."
+  },
+  "Mt. Woodson": {
+    "manager": "City of San Diego, with Poway and San Diego County",
+    "page": "https://www.sdparks.org/content/sdparks/en/park-pages/MtWoodsonGatewayCountyPreserve.html",
+    "need": "The county lot on Highway 67 costs $5 and is open from sunrise to sunset."
+  },
+  "Idyllwild": {
+    "manager": "John Wayne National Forest, formerly San Bernardino",
+    "page": "https://www.fs.usda.gov/r05/johnwayne/recreation/san-jacinto-wilderness",
+    "need": "The higher boulders are in the San Jacinto Wilderness, which needs a free day permit."
+  },
+  "Big Rock": {
+    "manager": "Naturaland Trust",
+    "page": "https://carolinaclimbers.org/climbing-areas/big-rock.html",
+    "need": "Park only in the lot, never on the road."
+  },
+  "Moe's Valley": {
+    "manager": "Utah Trust Lands Administration",
+    "page": "https://www.moesvalley.com/moesparking.html",
+    "need": "The old parking lot is closed while a trailhead is built. Two others are open."
+  },
+  "Albarracín": {
+    "manager": "Pinares de Rodeno Protected Landscape",
+    "page": "https://www.rednaturaldearagon.com/regulacion-escalada/",
+    "need": "Bouldering is allowed in marked zones only, from sunrise to sunset."
   }
 }

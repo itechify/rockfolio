@@ -64,7 +64,7 @@ import { download, follow, gpx, pageLink, share, sharesNatively } from './share'
 import { spreadsheet } from './sheet'
 import { Dropdown, Options } from './ui'
 import { Row, type RowActions } from './Row'
-import { WalkNote } from './WalkNote'
+import { Drive, WalkNote } from './WalkNote'
 import {
   address,
   currentView,
@@ -107,8 +107,6 @@ function useSame<T>(next: T[]) {
     kept.current = next
   return kept.current
 }
-/** Orders that depend on the visitor or the weather, which stay out of shared links. */
-const lives = ['Nearest', 'Last sent', 'Most to do', 'In season', 'Driest weekend'] as const
 function App() {
   const [home, recenter] = useState(0)
   const [view, setView] = useState(currentView)
@@ -126,8 +124,13 @@ function App() {
   const [toast, setToast] = useState<Message | null>(null)
   const say = (text: string) => setToast({ text })
   const { here, locating, problem, locate: findMe, dismiss } = useHere()
-  const [live, setLive] = useState<(typeof lives)[number] | ''>('')
-  const nearest = live === 'Nearest' && !!here
+  /** Needs the visitor's position, so it stays out of the address. */
+  const [byDistance, setByDistance] = useState(false)
+  const nearest = byDistance && !!here
+  /** The order chosen on each page, to come back to. A walk belongs to the place it was planned for. */
+  const orders = useRef<Partial<Record<Page, string>>>({})
+  orders.current[page] = sort === walking ? blank.sort : sort
+  const orderOf = (to: Page) => orders.current[to] ?? blank.sort
   const { forecasts, fell, pending, since } = useForecast(page === 'Areas' || scope?.kind === 'area')
   /** Frame this climb alone, though the list holds its whole area. */
   const [center, centerOn] = useState<Climb | null>(null)
@@ -154,7 +157,7 @@ function App() {
     toResults()
   }
   function navigate(to: Page, patch: Partial<View> = {}, mode: 'push' | 'replace' = 'push') {
-    show({ ...blank, sort, page: to, ...patch }, mode)
+    show({ ...blank, sort: orderOf(to), page: to, ...patch }, mode)
     recenter((x) => x + 1)
     expand(false)
     listOnly(false)
@@ -171,6 +174,7 @@ function App() {
   const filter = { ...view, q: typed }
   const filterKey = identity({ ...filter, sort: blank.sort })
   const onSaved = page === 'Saved' ? marks : null
+  const isAreas = page === 'Areas'
   const eligible = (c: Climb) => !paired || !!otherBeta(c)
   // Sorting, saving and marking leave this list alone, so none of them moves the map.
   const listed = useSame(
@@ -182,7 +186,7 @@ function App() {
   )
   const tracked = page === 'Saved' && !shared
   const datable = tracked && listed.some((c) => sentOn(marks, c.id))
-  const logged = live === 'Last sent' && datable
+  const logged = sort === 'Last sent' && datable
   const walkable = page === 'Saved' || (!!scope && page !== 'Areas')
   const onFoot = walkable && sort === walking
   // Within one area its name says nothing new, so rows name the boulder.
@@ -198,7 +202,8 @@ function App() {
       return [...listed].sort(
         (a, b) => sentOn(marks, b.id).localeCompare(sentOn(marks, a.id)) || a.rank - b.rank,
       )
-    return [...listed].sort((a, b) => sorts[sort](a, b) || a.rank - b.rank)
+    const by = sorts[sort] ?? sorts[blank.sort]
+    return [...listed].sort((a, b) => by(a, b) || a.rank - b.rank)
   }, [listed, sort, nearest, logged, onSaved, here])
   const planning = onFoot && !nearest && !logged
   /** The part of a walk that a climb belongs to: its area, or its sector within one area. */
@@ -214,13 +219,13 @@ function App() {
   if (now && results.includes(now)) place.current = results.indexOf(now)
   const pairs = useMemo(() => results.filter(otherBeta), [results])
   const byArea = groupBy(results, (c) => c.area)
-  const driest = live === 'Driest weekend' && !!forecasts
+  const driest = sort === 'Driest weekend' && !!forecasts
   if (!nearest) byArea.sort((a, b) => b[1].length - a[1].length)
-  const seasonal = live === 'In season'
+  const seasonal = sort === 'In season'
   const month = new Date().getMonth()
   const todo = new Set(saved.filter((id) => !isSent(marks, id)))
   const todoIn = (items: Climb[]) => items.filter((c) => todo.has(c.id)).length
-  const busiest = live === 'Most to do' && todo.size > 0
+  const busiest = sort === 'Most to do' && todo.size > 0
   if (busiest) byArea.sort((a, b) => todoIn(b[1]) - todoIn(a[1]))
   if (seasonal) byArea.sort((a, b) => Number(inSeason(b[0], month)) - Number(inSeason(a[0], month)))
   if (driest) byArea.sort((a, b) => weekendRain(forecasts[a[0]]) - weekendRain(forecasts[b[0]]))
@@ -229,11 +234,13 @@ function App() {
   if (!useOnline()) byArea.sort((a, b) => Number(kept[b[0]] === 1) - Number(kept[a[0]] === 1))
   const focus = useMemo(() => {
     if (center && listed.includes(center)) return [center]
-    if (!listed.length || scope?.kind === 'map') return null
+    if (scope?.kind === 'map') return null
+    // Nothing left to do somewhere is no reason to leave it.
+    if (!listed.length) return scope && scopeItems(scope, climbs)
     if (scope || page === 'Saved' || (filtered && new Set(listed.map((c) => c.area)).size <= 4))
       return listed
     return null
-  }, [listed, center])
+  }, [listed, center, !listed.length && scope?.label])
   const correction = useMemo(() => {
     if (results.length || !typed) return ''
     const ids = shared ?? saved
@@ -244,7 +251,7 @@ function App() {
   useEffect(() => {
     setLimit(150)
     list.current?.scrollTo(0, 0)
-  }, [filterKey, sort, live])
+  }, [filterKey, sort, byDistance])
   useEffect(() => {
     const name = now ? heading(now) : scope?.label
     document.title = [name, channel.name, 'Rockfolio'].filter(Boolean).join(' · ')
@@ -339,6 +346,19 @@ function App() {
     const back = !date && id === c.id && Date.now() - time < 60000 ? slip.current.date : undefined
     slip.current = { id: c.id, date, time: Date.now() }
     keep((marks) => toggleSent(marks, c.id, back))
+    // The row moves to the other part of the list, so say so and offer a way back.
+    if (!tracked || part === 'all' || now) return
+    const was = isSent(marks, c.id)
+    const keyboard = !!document.activeElement?.matches(':focus-visible')
+    const undo = () =>
+      keep((marks) =>
+        isSent(marks, c.id) === was ? marks : writeDate(toggleSent(marks, c.id), c.id, date),
+      )
+    setToast({
+      text: was ? 'Moved ' + c.name + ' to To do' : 'Marked ' + c.name + ' sent',
+      undo,
+      keyboard,
+    })
   }
   function select(group: Pick<Cluster, 'label' | 'items'>, zoom: number) {
     setHover('')
@@ -350,7 +370,7 @@ function App() {
     show(
       {
         ...view,
-        page: page === 'Areas' ? 'Explore' : page,
+        ...(isAreas && { page: 'Explore', sort: orderOf('Explore') }),
         scope: scopeOf(group.label, group.items, listed, zoom),
       },
       'push',
@@ -360,10 +380,18 @@ function App() {
     toResults()
   }
   function locate(c: Climb) {
-    // The list returns to this climb, with the rest of its area around it.
+    const area: View['scope'] = { kind: 'area', label: c.area }
+    // The list returns to this climb, with the rest of its area around it. In a list of saved climbs
+    // that is the rest of the list.
     stepped.current = c
-    watch(undefined)
-    navigate('Explore', { scope: { kind: 'area', label: c.area } }, 'replace')
+    const own = page === 'Saved' && results.includes(c)
+    if (own && scope?.label === c.area) close()
+    else {
+      watch(undefined)
+      navigate(own ? page : 'Explore', { ...(own && view), scope: area }, 'replace')
+    }
+    expand(false)
+    listOnly(false)
     if (c.precise) centerOn(c)
     setHover(c.id)
   }
@@ -426,15 +454,14 @@ function App() {
       results.length || !scope ? 0 : filterClimbs(climbs, { ...filter, scope: null }, marks).length,
     [results, filterKey],
   )
-  const isAreas = page === 'Areas'
-  const listOrder = sort === walking && !onFoot ? blank.sort : sort
+  const listOrder = sort in sorts && (sort !== walking || onFoot) ? sort : blank.sort
   const order = nearest
     ? 'Nearest'
     : logged
       ? 'Last sent'
       : isAreas
         ? driest || seasonal || busiest
-          ? live
+          ? sort
           : 'Most climbs'
         : listOrder
   const inArea = scope?.kind === 'area' && !isAreas ? scope.label : ''
@@ -547,10 +574,9 @@ function App() {
                 choose={(next) => {
                   const turn = ++chosen.current
                   if (next === 'Nearest')
-                    return findMe(() => turn === chosen.current && setLive('Nearest'))
-                  setLive(lives.find((order) => order === next) ?? '')
-                  // Orders that depend on the visitor stay out of the address.
-                  if (next in sorts) update({ sort: next })
+                    return findMe(() => turn === chosen.current && setByDistance(true))
+                  setByDistance(false)
+                  update({ sort: next === 'Most climbs' ? blank.sort : next })
                 }}
               />
             </Dropdown>
@@ -637,7 +663,7 @@ function App() {
                 setLimit((n) => n + 100)
             }}
           >
-            {inArea && count > 0 && (
+            {inArea && (count > 0 || inArea in kept) && (
               <div className="list-tools">
                 <KeepArea area={inArea} say={say} />
                 {!tracked && waypoints(inArea, slug(inArea))}
@@ -652,7 +678,7 @@ function App() {
                 className="elsewhere"
                 href={address(plan)}
                 onClick={follow(() => {
-                  setLive('')
+                  setByDistance(false)
                   navigate('Saved', plan)
                   toResults()
                 })}
@@ -664,7 +690,7 @@ function App() {
                 <ChevronRight size={16} />
               </a>
             )}
-            {walk && count > 1 && <WalkNote walk={walk} />}
+            {walk && <WalkNote walk={walk} />}
             {elsewhere > 0 && count > 0 && !isAreas && (
               <a className="elsewhere" href={across(other, { q: typed })}>
                 <img src={other.avatar} alt="" />
@@ -696,7 +722,15 @@ function App() {
                     here={here}
                     hover={setHover}
                     open={() => {
-                      show({ ...view, page: 'Explore', scope: { kind: 'area', label: area } }, 'push')
+                      show(
+                        {
+                          ...view,
+                          page: 'Explore',
+                          sort: orderOf('Explore'),
+                          scope: { kind: 'area', label: area },
+                        },
+                        'push',
+                      )
                       toResults()
                     }}
                   />
@@ -706,6 +740,7 @@ function App() {
                     {walk && stretch(c) !== stretch(results[i - 1]) && (
                       <h2 className="stretch">{stretch(c)}</h2>
                     )}
+                    {walk?.legs.get(c.id)?.drive && <Drive leg={walk.legs.get(c.id)!} />}
                     <Row
                       c={c}
                       saved={saved.includes(c.id)}
@@ -767,6 +802,7 @@ function App() {
               listOnly(false)
               expand(!wide)
             }}
+            say={say}
           />
         </Suspense>
         {wide && (

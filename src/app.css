@@ -2015,6 +2015,19 @@ article .sent.marked {
   article .sent {
     bottom: 9px;
   }
+  /* Clear of the button that swaps the map and the list. */
+  main + [role='status'] .toast {
+    bottom: 70px;
+  }
+  /* Above the sheet, where it would hide what little of the list there is. */
+  main:not(.wide, .full-list) + [role='status'] .toast {
+    bottom: calc(max(260px, (100dvh - var(--header)) * 0.53) + 12px);
+  }
+}
+@media (max-height: 630px) and (max-width: 780px) {
+  main:not(.wide, .full-list) + [role='status'] .toast {
+    bottom: calc(max(260px, (100dvh - var(--header)) * 0.63) + 12px);
+  }
 }
 
 .actions .sent {
@@ -2302,6 +2315,11 @@ body:has(.page) {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.walk-note small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
 .way {
   position: absolute;
   width: 100%;
@@ -2309,17 +2327,22 @@ body:has(.page) {
 }
 .way path {
   fill: none;
-  stroke: #fffdf4;
-  stroke-width: 4.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.85;
-}
-.way path + path {
   stroke: var(--accent);
   stroke-dasharray: 1 6;
   stroke-width: 3;
-  opacity: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.way .driven {
+  stroke: #4e504a;
+  stroke-dasharray: 9 7;
+  stroke-width: 2;
+}
+.way .edge {
+  stroke: #fffdf4;
+  stroke-dasharray: none;
+  stroke-width: 4.5;
+  opacity: 0.85;
 }
 
 .devices .popover {
@@ -2369,6 +2392,9 @@ body:has(.page) {
 .place-card.below > div {
   top: 14px;
   bottom: auto;
+}
+.place-card strong {
+  display: block;
 }
 .place-card small {
   display: block;

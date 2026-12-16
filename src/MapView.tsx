@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Map as GLMap, AttributionControl, LngLatBounds, type GeoJSONSource } from 'maplibre-gl'
 import {
   Maximize,
@@ -43,6 +43,7 @@ type Props = {
   walk: Walk | null
   wide: boolean
   expand: () => void
+  say: (text: string) => void
 }
 const places = [
   'Southwest',
@@ -57,8 +58,9 @@ const places = [
 function inRegion(c: Climb, place: string) {
   return c.point && (place === 'World' || mapRegion(c) === place)
 }
-function fit(map: GLMap, items: Climb[], instant = false) {
+function fit(map: GLMap, items: Climb[], from?: Point) {
   const bounds = new LngLatBounds()
+  if (from) bounds.extend(from)
   for (const item of items) if (item.point) bounds.extend(item.point)
   if (bounds.isEmpty()) return
   const { clientHeight: h, clientWidth: w } = map.getContainer()
@@ -68,7 +70,7 @@ function fit(map: GLMap, items: Climb[], instant = false) {
   map.fitBounds(bounds, {
     padding: { top: inset, right: inset, bottom: below, left: inset },
     maxZoom: items.some((i) => i.precise) ? 16 : 12,
-    duration: instant ? 0 : 650,
+    duration: 650,
   })
 }
 function southwest(map: GLMap, instant = false) {
@@ -84,21 +86,35 @@ function southwest(map: GLMap, instant = false) {
     duration: instant ? 0 : 600,
   })
 }
-/** A path through a walk's climbs, in pixels. Legs far out of view are skipped, as 3D bends them. */
-function wayOf({ list, start }: Walk, map: GLMap) {
+/** The ways on foot and by car through a walk's climbs. A drive starts a new way on foot. */
+function waysOf({ list, start, legs }: Walk) {
+  const walks: Point[][] = [start?.parking ? [start.at] : []]
+  const drives: Point[][] = []
+  for (const c of list) {
+    if (!c.precise || !c.point) break
+    const { drive, meters } = legs.get(c.id) ?? {}
+    if (drive) {
+      if (drive.from) drives.push([drive.from, drive.to])
+      walks.push(meters === undefined ? [] : [drive.to])
+    }
+    walks.at(-1)!.push(c.point)
+  }
+  return { walks, drives }
+}
+/** Lines in pixels. Parts far out of view are skipped, as 3D bends them. */
+function path(lines: Point[][], map: GLMap) {
   const { clientWidth: w, clientHeight: h } = map.getContainer()
-  const stops = list.flatMap((c) => (c.precise && c.point ? [c.point] : []))
-  if (start?.parking) stops.unshift(start.at)
-  let drawing = false
-  return stops
-    .map((stop) => {
+  const steps = lines.map((line) => {
+    let drawing = false
+    return line.map((stop) => {
       const { x, y } = map.project(stop)
       const near = x > -w && x < 2 * w && y > -h && y < 2 * h
       const step = near ? (drawing ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1) : ''
       drawing = near
       return step
     })
-    .join('')
+  })
+  return steps.flat().join('')
 }
 export function MapView({
   home,
@@ -117,6 +133,7 @@ export function MapView({
   walk,
   wide,
   expand,
+  say,
 }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<GLMap | null>(null)
@@ -169,6 +186,13 @@ export function MapView({
     const draw = () => tick((k) => k + 1)
     m.on('move', draw)
     m.on('idle', draw)
+    // In 3D the camera has to rise with the ground. The library misses ground that loads after a move.
+    const rise = () => {
+      const ground = m.isMoving() ? null : m.queryTerrainElevation(m.getCenter())
+      if (ground !== null && Math.abs(ground - m.getCenterElevation()) > 1) m.setCenterElevation(ground)
+    }
+    m.on('moveend', rise)
+    m.on('sourcedata', ({ sourceId }) => sourceId === relief.source && rise())
     m.on('resize', draw)
     m.on('movestart', () => setMenu(false))
     // Signs are small, so a finger only has to land close to one.
@@ -225,9 +249,14 @@ export function MapView({
       map.current = null
     }
   }, [reload])
+  /** Where the car is, for a list in walking order. */
+  const parked = walk?.start?.parking ? walk.start.at : undefined
   useEffect(() => {
     if (!map.current) return
     setMoved(false)
+    setPlace(null)
+    // The list can take its place back in the same moment, which leaves less of the map.
+    map.current.resize()
     if (box) {
       if (box.join() !== searched.current)
         map.current.fitBounds([box[0], box[1], box[2], box[3]], { duration: 0 })
@@ -235,7 +264,7 @@ export function MapView({
       return
     }
     if (focus) {
-      fit(map.current, focus)
+      fit(map.current, focus, focus.length === walk?.list.length ? parked : undefined)
       setRegion('Regions')
     } else {
       southwest(map.current)
@@ -249,7 +278,6 @@ export function MapView({
       current = false
     }
   }, [grounds.join(), online])
-  useEffect(() => setPlace(null), [grounds.join()])
   useEffect(() => {
     const source = loaded && map.current?.getSource<GeoJSONSource>('ground')
     if (source) source.setData(ground)
@@ -277,7 +305,9 @@ export function MapView({
         small,
       )
     : []
-  const way = walk && m && zoom > 9 ? wayOf(walk, m) : ''
+  const ways = useMemo(() => walk && waysOf(walk), [walk])
+  const way = ways && m && zoom > 9 ? path(ways.walks, m) : ''
+  const driven = ways && m && zoom > 9 ? path(ways.drives, m) : ''
   function jump(place: string) {
     setMenu(false)
     regionButton.current?.focus()
@@ -333,7 +363,9 @@ export function MapView({
         )}
         {way && (
           <svg className="way" aria-hidden="true">
-            <path d={way} />
+            <path className="edge" d={driven} />
+            <path className="driven" d={driven} />
+            <path className="edge" d={way} />
             <path d={way} />
           </svg>
         )}
@@ -502,7 +534,7 @@ export function MapView({
           title="Fit all results"
           aria-label="Fit all results"
           onClick={() => {
-            if (m) fit(m, items)
+            if (m) fit(m, items, parked)
             setMoved(false)
             setRegion('Regions')
           }}
@@ -538,6 +570,7 @@ export function MapView({
           title="Change map layer"
           aria-label={satellite ? 'Terrain' : 'Satellite'}
           onClick={() => {
+            if (!satellite && !online) return say('Satellite images need a connection.')
             m?.setStyle(mapStyle(!satellite, tilted, ground, !satellite || !online))
             setSatellite(!satellite)
           }}
@@ -574,6 +607,7 @@ export function MapView({
       {items.length > 0 && !items.some((c) => c.point) && m && (
         <div className="no-pins">No mapped locations for these climbs</div>
       )}
+      {satellite && !online && <div className="no-pins">Satellite images need a connection</div>}
     </section>
   )
 }

@@ -47,6 +47,13 @@ export const sorts: Record<string, (a: Climb, b: Climb) => number> = {
   // Depends on the whole list, so `walkingOrder` does the work where this makes sense.
   [walking]: (a, b) => a.rank - b.rank,
 }
+/** Orders by the visitor's own marks, the date or the weather, and the page that each belongs to. */
+export const ownOrders: Record<string, Page> = {
+  'Last sent': 'Saved',
+  'Most to do': 'Areas',
+  'In season': 'Areas',
+  'Driest weekend': 'Areas',
+}
 export const blank: View = {
   page: 'Explore',
   q: '',
@@ -311,7 +318,7 @@ export function readView(query: string, hash: string, list: Climb[]): View {
   const grade = get('grade')
   const rating = get('rating')
   const stars = rating === 'unrated' ? null : /^[0-4]$/.test(rating) ? Number(rating) : -1
-  const sort = Object.keys(sorts).find((s) => s === get('sort'))
+  const sort = [...Object.keys(sorts), ...Object.keys(ownOrders)].find((s) => s === get('sort'))
   const box = get('map').split(',').map(Number)
   const real =
     box.length === 4 && box.every(Number.isFinite) && [box[1], box[3]].every((y) => Math.abs(y) <= 90)

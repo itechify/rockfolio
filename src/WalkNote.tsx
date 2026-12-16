@@ -1,8 +1,14 @@
-import { Footprints } from 'lucide-react'
-import { distanceLabel, type Walk } from './geo'
+import { CarFront, Footprints } from 'lucide-react'
+import type { Point } from './catalog'
+import { distanceLabel, type Leg, type Walk } from './geo'
 import { metric } from './here'
 import { directions } from './share'
 
+const Parking = ({ at, park, name }: { at: Point; park?: Point; name: string }) => (
+  <a href={directions(park ?? at)} target="_blank" rel="noreferrer">
+    {name || 'the closest mapped parking'}
+  </a>
+)
 /** Where a list in walking order begins, and how far it goes. */
 export function WalkNote({ walk: { start, onFoot, drives } }: { walk: Walk }) {
   const ways = [
@@ -16,14 +22,26 @@ export function WalkNote({ walk: { start, onFoot, drives } }: { walk: Walk }) {
       <span>
         {start?.parking && (
           <>
-            From{' '}
-            <a href={directions(start.park ?? start.at)} target="_blank" rel="noreferrer">
-              {start.name || 'the closest mapped parking'}
-            </a>
-            .{' '}
+            From <Parking {...start} />.{' '}
           </>
         )}
-        {ways.length > 0 && ways.join(' and ') + ' between climbs.'}
+        {ways.length > 0 && ways.join(' and ') + '.'}
+      </span>
+    </p>
+  )
+}
+/** The way by car between two parts of a walk, above the climb it leads to. */
+export function Drive({ leg: { drive } }: { leg: Leg }) {
+  if (!drive) return null
+  const { from, to, meters, lot } = drive
+  return (
+    <p className="walk-note drive">
+      <CarFront size={16} />
+      <span>
+        {from ? 'Drive to ' : 'Park at '}
+        {lot ? <Parking {...lot} /> : <Parking at={to} name="this climb" />}
+        {from && <small>{distanceLabel(meters, metric)} in a straight line</small>}
+        {!lot && <small>No parking mapped nearby</small>}
       </span>
     </p>
   )

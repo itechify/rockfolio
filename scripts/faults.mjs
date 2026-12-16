@@ -1,8 +1,10 @@
 // Checks for what goes wrong in use: lost downloads, slow positions, old tabs and lost focus.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import sharp from 'sharp'
 import { createServer } from 'vite'
 import { climbs, portfolios } from '../src/catalog.ts'
+import { parkingNear } from '../src/geo.ts'
 import { service, weather } from './weather.mjs'
 
 const app = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
@@ -440,6 +442,115 @@ try {
     await page.getByRole('button', { name: 'Close video' }).click()
     await page.waitForURL(/area=Tramway$/)
     assert.equal(await page.locator('dialog').count(), 0)
+  })
+  const trees = climbs.filter((c) => c.area === 'Joshua Tree' && parkingNear(c))
+  const day = '?page=saved&show=todo&sort=Walking+order&area=Joshua+Tree'
+  await check('each page keeps its own order in the address', {}, async ({ page, btn }) => {
+    await page.goto(base)
+    await store(page, [trees[0].id, climbs.find((c) => c.area === 'Bishop').id])
+    const order = async (name) => {
+      await page.locator('.sort .toggle').click()
+      await btn(name).click()
+    }
+    await page.goto(base + '?page=saved')
+    await btn('Sent ' + trees[0].name).click()
+    await order('Last sent')
+    await page.reload()
+    await page.locator('.sort .toggle', { hasText: 'Last sent' }).waitFor()
+    await page.locator('nav a', { hasText: 'Areas' }).click()
+    assert.doesNotMatch(page.url(), /sort/)
+    await order('Most to do')
+    await page.locator('.area').first().click()
+    assert.doesNotMatch(page.url(), /sort/)
+    await page.goBack()
+    await page.locator('.sort .toggle', { hasText: 'Most to do' }).waitFor()
+    assert.match(await page.locator('.area').first().innerText(), /^Bishop/)
+  })
+  await check('a climb marked by mistake comes back to do', {}, async ({ page, btn }) => {
+    await page.goto(base)
+    await store(page, [trees[0].id])
+    await page.goto(base + day)
+    await btn('Sent ' + trees[0].name).click()
+    await page.locator('.row').waitFor({ state: 'detached' })
+    // With nothing left to do, the map stays there.
+    await page.locator('.region-btn', { hasText: 'Regions' }).waitFor()
+    await btn('Undo').click()
+    await page.locator('.row').waitFor()
+    assert.deepEqual([await stored(page, ':sent'), await stored(page, ':dates')], [[], {}])
+  })
+  await check('a plan names the parking for each drive', {}, async ({ page }) => {
+    const far = trees.map((c) => c.point[1])
+    const ends = [far.indexOf(Math.min(...far)), far.indexOf(Math.max(...far))].map((i) => trees[i])
+    await page.goto(base)
+    await store(
+      page,
+      ends.map((c) => c.id),
+    )
+    await page.goto(base + day)
+    const drive = page.locator('.drive')
+    assert.match(await drive.innerText(), /^Drive to .+\n[\d.]+ mi in a straight line$/)
+    assert.match(await drive.locator('a').getAttribute('href'), /google\.com\/maps\/dir/)
+    assert.match(await page.locator('.row .place').last().innerText(), /(from|of) parking$/)
+    assert.match(await page.locator('.walk-note').first().innerText(), / and 1 drive\.$/)
+    // The place beside a climb shows it on the map without leaving the plan.
+    await page.locator('.row').last().click()
+    await page.locator('.location').click()
+    await page.locator('dialog').waitFor({ state: 'detached' })
+    assert.equal(await page.locator('.row').count(), 2)
+    assert.match(page.url(), /sort=Walking/)
+  })
+  await check('a sign on the map says what it is', {}, async ({ page, btn }) => {
+    await page.goto(base)
+    await store(page, [trees[0].id])
+    await page.goto(base + day)
+    await page.locator('.walk-note').waitFor()
+    // The plan's line begins at a parking sign.
+    const at = async () => {
+      const line = await page.locator('.way path').last().getAttribute('d')
+      const [x, y] = line.match(/^M(\S+) ([^L]+)/).slice(1)
+      const map = await page.locator('.map').boundingBox()
+      return [map.x + Number(x), map.y + Number(y)]
+    }
+    const card = page.locator('.place-card')
+    await page.locator('.way path').last().waitFor({ state: 'attached' })
+    const pointing = () =>
+      page.waitForFunction(() => document.querySelector('.map canvas').style.cursor === 'pointer')
+    await page.waitForTimeout(1500)
+    await page.mouse.move(...(await at()))
+    await pointing()
+    await page.mouse.click(...(await at()))
+    assert.match(await card.innerText(), /Parking/i)
+    assert.match(await card.locator('a').getAttribute('href'), /google\.com\/maps\/dir/)
+    await page.keyboard.press('Escape')
+    assert.equal(await card.count(), 0)
+    await page.mouse.click(...(await at()))
+    await card.locator('strong').waitFor()
+    await btn('Sent ' + trees[0].name).click()
+    await card.waitFor({ state: 'detached' })
+  })
+  await check('3D stays in place when its ground is late', {}, async ({ page, btn }) => {
+    // Level ground at 1,536 meters.
+    const tile = await sharp({ create: { width: 256, height: 256, channels: 3, background: '#860000' } })
+      .png()
+      .toBuffer()
+    await page.route(/elevation-tiles-prod/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      return route.fulfill({
+        body: tile,
+        contentType: 'image/png',
+        headers: { 'access-control-allow-origin': '*' },
+      })
+    })
+    await page.goto(base)
+    await store(page, [trees[0].id])
+    await page.goto(base + day)
+    const pin = async () => (await page.locator('.pin').boundingBox()).y
+    await page.waitForTimeout(2500)
+    const flat = await pin()
+    await btn('3D terrain').click()
+    await page.waitForTimeout(5000)
+    const tilted = await pin()
+    assert.ok(Math.abs(tilted - flat) < 160, 'The pin moved from ' + flat + ' to ' + tilted)
   })
   await check('a damaged map address opens the whole catalog', {}, async ({ page }) => {
     await page.goto(base + '?map=37.2,-118.5,37.5,-118.1')

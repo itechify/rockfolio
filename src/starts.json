@@ -16,5 +16,9 @@
   "Rainbow Boulders": [{ "name": "Loch Leven Trailhead", "at": [-120.516, 39.3093] }],
   "Zion National Park": [{ "name": "", "at": [-112.9734, 37.2174] }],
   "Joshua Tree": [{ "name": "", "at": [-116.078, 33.9398] }],
-  "Red Rock": [{ "name": "Black Velvet Canyon Trailhead", "at": [-115.4483, 36.0342] }]
+  "Red Rock": [{ "name": "Black Velvet Canyon Trailhead", "at": [-115.4483, 36.0342] }],
+  "Moe's Valley": [
+    { "name": "Temporary Moe’s Valley parking", "at": [-113.62262, 37.06996] },
+    { "name": "Zen parking", "at": [-113.62746, 37.08349] }
+  ]
 }

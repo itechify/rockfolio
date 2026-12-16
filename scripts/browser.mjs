@@ -360,7 +360,7 @@ try {
     await loc('.elsewhere').filter({ hasText: '4 saved climbs to do here' }).click()
     await expectCount(4)
     assert.equal(await loc('.summary h1').innerText(), '4 climbs to do')
-    assert.match(await loc('.walk-note').innerText(), /^From .*arking.* between climbs\.$/s)
+    assert.match(await loc('.walk-note').first().innerText(), /^From .*arking.* on foot in straight lines/s)
     assert.match(await loc('.row .place').first().innerText(), /from parking$/)
     assert.ok(
       ['Buttermilk Country', 'Happy Boulders'].includes(await loc('.stretch').first().innerText()),
