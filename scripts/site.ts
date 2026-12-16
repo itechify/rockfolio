@@ -16,6 +16,7 @@ import {
   slug,
   type Climb,
 } from '../src/catalog.ts'
+import { bestTime, land, seasonName, years } from '../src/season.ts'
 import { youtube } from '../src/share.ts'
 
 const root = new URL('../', import.meta.url)
@@ -145,7 +146,11 @@ export function pairPage(template: string, c: Climb, channel: Channel, other: Ch
 export function areaPage(template: string, area: string, items: Climb[], channel: Channel) {
   const { range } = areaInfo(items)
   const count = items.length + (items.length === 1 ? ' climb' : ' climbs')
-  const summary = `${count} filmed by ${channel.name}${range ? ', ' + range.replace('–', ' to ') : ''}. Find them on the map and watch the beta.`
+  const season = years[area] && bestTime(seasonName(years[area]))
+  const { manager, page, need = '' } = land[area] ?? {}
+  const summary =
+    `${count} filmed by ${channel.name}${range ? ', ' + range.replace('–', ' to ') : ''}. ` +
+    `${season ? season + '. ' : ''}Find them on the map and watch the beta.`
   const [cover] = [...items].sort((a, b) => a.rank - b.rank)
   return appPage(template, {
     path: paths.area(channel, area),
@@ -155,7 +160,9 @@ export function areaPage(template: string, area: string, items: Climb[], channel
     alt: photoAlt(cover),
     app: '?channel=' + channel.key + '&area=' + encodeURIComponent(area),
     body:
-      `<h1>${html(locationName(cover))}</h1><p>${html(summary)}</p><ul>` +
+      `<h1>${html(locationName(cover))}</h1><p>${html(summary)}</p>` +
+      (manager ? `<p>${page ? link(page, manager) : html(manager)}. ${html(need)}</p>` : '') +
+      '<ul>' +
       items
         .map((c) => `<li>${link(paths.climb(c), [c.name, c.grade].filter(Boolean).join(' '))}</li>`)
         .join('') +

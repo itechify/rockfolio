@@ -38,3 +38,6 @@ export function seasonName(year: Year) {
   }
   return runs.join(' and ')
 }
+/** The season as a sentence of its own. */
+export const bestTime = (season: string) =>
+  season && (season === 'All year' ? 'Good all year' : 'Best ' + season)

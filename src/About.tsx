@@ -1,6 +1,6 @@
 import { ArrowUpRight, CalendarDays, Landmark } from 'lucide-react'
 import { celsius, metric } from './here'
-import { land, months, pleasant, seasonName, years } from './season'
+import { bestTime, land, months, pleasant, seasonName, years } from './season'
 
 const degrees = (f: number) => (celsius ? Math.round(((f - 32) * 5) / 9) : f) + '°'
 const height = (meters: number) =>
@@ -10,7 +10,7 @@ const height = (meters: number) =>
 /** What to know about an area before a trip: its season, and whose land it is. */
 export function About({ area }: { area: string }) {
   const year = years[area]
-  const season = year && seasonName(year)
+  const season = year && bestTime(seasonName(year))
   const { manager, page, need } = land[area] ?? {}
   if (!year && !manager) return null
   return (
@@ -19,9 +19,7 @@ export function About({ area }: { area: string }) {
         <details>
           <summary>
             <CalendarDays size={16} />
-            <span>
-              {season ? (season === 'All year' ? 'Good all year' : 'Best ' + season) : 'Typical year'}
-            </span>
+            <span>{season || 'Typical year'}</span>
             <small>{height(year.elevation)}</small>
           </summary>
           <ol>
