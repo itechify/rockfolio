@@ -1,0 +1,103 @@
+name: Check for new uploads
+
+# Adds new videos from both channels and opens a pull request. Nothing is published until it is merged.
+on:
+  schedule:
+    - cron: '17 14 * * 1' # Mondays, early morning in California
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: uploads
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      found: ${{ steps.changes.outputs.found }}
+    steps:
+      - name: Look for an open pull request
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          waiting=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json headRefName,url \
+            --jq '[.[] | select(.headRefName | startswith("uploads/"))][0].url // ""')
+          echo "waiting=$waiting" >> "$GITHUB_OUTPUT"
+          if [ -n "$waiting" ]; then echo "Waiting for $waiting before adding more." >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.open.outputs.waiting == ''
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.open.outputs.waiting == ''
+        with:
+          node-version: 24
+          cache: npm
+      - name: Add new uploads
+        id: changes
+        if: steps.open.outputs.waiting == ''
+        env:
+          REPORT: ${{ runner.temp }}/uploads/report.md
+        run: |
+          mkdir -p "$RUNNER_TEMP/uploads" && touch "$REPORT"
+          pipx install yt-dlp
+          node scripts/sync.mjs @BetaByJ
+          node scripts/sync.mjs @jaredsartini
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+          git add scripts/videos.json scripts/jared.json public/thumbs
+          if ! git diff --cached --quiet; then
+            git diff --cached --binary > "$RUNNER_TEMP/uploads/uploads.patch"
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          elif [ -s "$REPORT" ]; then
+            echo "::error::Nothing could be added, but something needs a look. See the summary."
+            exit 1
+          fi
+      - name: Test and build with the new videos
+        if: steps.changes.outputs.found == 'true'
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.changes.outputs.found == 'true'
+        with:
+          name: uploads
+          path: ${{ runner.temp }}/uploads
+          retention-days: 14
+
+  # Only this job can write, and it runs nothing that was downloaded.
+  propose:
+    needs: check
+    if: needs.check.outputs.found == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: uploads
+          path: ${{ runner.temp }}/uploads
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="uploads/$(date -u +%Y-%m-%d)-$GITHUB_RUN_NUMBER"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git apply --index --include='scripts/*.json' --include='public/thumbs/*.webp' "$RUNNER_TEMP/uploads/uploads.patch"
+          git commit -m 'Add new uploads'
+          git push origin "$branch"
+          {
+            cat "$RUNNER_TEMP/uploads/report.md"
+            echo 'The tests and build passed with these videos. New climbs sit at the center of their area until someone adds a position. Merging publishes the site.'
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --base "$GITHUB_REF_NAME" --head "$branch" --title 'Add new uploads' --body-file "$RUNNER_TEMP/body.md"
