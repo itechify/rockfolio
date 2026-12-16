@@ -928,6 +928,7 @@ iframe {
   grid-area: 1 / 2 / -1;
   align-self: end;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   padding: 24px var(--edge) 12px;
   font-weight: 650;
@@ -939,6 +940,24 @@ iframe {
 }
 .next button {
   padding: 8px 0 14px;
+}
+.next .autoplay {
+  min-height: 30px;
+  align-self: start;
+  margin-top: 1px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.next .autoplay[aria-pressed='true'] {
+  background: #fff2e9;
+  color: #be3b14;
+}
+.next p {
+  order: -1;
+  width: 100%;
+  color: var(--muted);
+  font-weight: 400;
 }
 .close {
   grid-area: 1 / 2 / -1;
@@ -2052,6 +2071,12 @@ article .sent.marked {
   /* Above the sheet, where it would hide what little of the list there is. */
   main:not(.wide, .full-list) + [role='status'] .toast {
     bottom: calc(max(260px, (100dvh - var(--header)) * 0.53) + 12px);
+    /* Between the map’s buttons. */
+    inset-inline: 58px 64px;
+    width: fit-content;
+    max-width: none;
+    margin-inline: auto;
+    transform: none;
   }
 }
 @media (max-height: 630px) and (max-width: 780px) {
@@ -2225,6 +2250,15 @@ button.elsewhere {
   }
   .stars svg {
     stroke: currentColor;
+  }
+  .next {
+    background: Canvas;
+  }
+  .about li.good {
+    border-bottom: 3px solid Highlight;
+  }
+  .about li[aria-current] abbr {
+    text-decoration: underline;
   }
 }
 

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Repeat, Turtle } from 'lucide-react'
 import { duration } from './catalog'
-import { forgetPlayers, loadPlayers } from './players'
+import { connect } from './players'
 
 const span = 5
 /** YouTube reports its time a few times a second, so a jump takes a moment to show. */
@@ -18,12 +18,11 @@ export function Study({
   /** Where the climb begins in a longer video. */
   start: number
 }) {
-  const player = useRef<Promise<YT.Player> | null>(null)
   const jumped = useRef(0)
   const [range, setRange] = useState<[number, number] | null>(null)
   const [slow, setSlow] = useState(false)
   const [failed, setFailed] = useState(false)
-  // The answer can come after the visitor has moved on, when the frame holds the next video.
+  // The answer can come after the visitor has moved on to the next video.
   const gone = useRef(false)
   useEffect(() => {
     gone.current = false
@@ -32,35 +31,12 @@ export function Study({
     }
   }, [])
 
-  function connect() {
-    player.current ??= new Promise<YT.Player>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        forgetPlayers()
-        reject(new Error('No answer from the player'))
-      }, 10000)
-      loadPlayers()
-        .then(() => {
-          if (gone.current) return clearTimeout(timer)
-          new YT.Player(frame.current!, {
-            events: {
-              onReady: ({ target }) => {
-                clearTimeout(timer)
-                resolve(target)
-              },
-            },
-          })
-        })
-        .catch(reject)
-    })
-    return player.current
-  }
   async function control(act: (player: YT.Player) => void) {
     setFailed(false)
     try {
-      const to = await connect()
+      const to = await connect(frame.current!)
       if (!gone.current) act(to)
     } catch {
-      player.current = null
       setFailed(true)
     }
   }
@@ -81,8 +57,8 @@ export function Study({
     if (!range) return
     const [from, to] = range
     const timer = setInterval(async () => {
-      const p = await player.current
-      if (!p || performance.now() - jumped.current < settle) return
+      const p = await connect(frame.current!)
+      if (performance.now() - jumped.current < settle) return
       const now = p.getCurrentTime()
       if (now < from - strayed || now > to + strayed) setRange(null)
       else if (now >= to || p.getPlayerState() === YT.PlayerState.ENDED) jump(p, from)

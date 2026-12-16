@@ -152,6 +152,8 @@ export function Filters({
         <div className="reset">
           {scope && (
             <button
+              aria-label={scope.label + ', leave this place'}
+              title="Leave this place"
               onClick={() => {
                 update({ scope: null })
                 toResults()

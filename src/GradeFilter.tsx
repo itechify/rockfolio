@@ -78,7 +78,7 @@ export function GradeFilter({
               {g}{' '}
               <small>
                 {count(g)}
-                <span className="sr"> climbs</span>
+                <span className="sr">{count(g) === 1 ? ' climb' : ' climbs'}</span>
               </small>
             </button>
           ))}

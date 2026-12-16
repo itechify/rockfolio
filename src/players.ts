@@ -29,5 +29,34 @@ export function forgetPlayers() {
   api = undefined
   window.YT = undefined as never
 }
+const connections = new WeakMap<HTMLIFrameElement, Promise<YT.Player>>()
+/** The player in a frame, shared by every control. One that doesn't answer can be asked again. */
+export function connect(frame: HTMLIFrameElement) {
+  const known = connections.get(frame)
+  if (known) return known
+  const player = new Promise<YT.Player>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      forgetPlayers()
+      reject(new Error('No answer from the player'))
+    }, 10000)
+    loadPlayers()
+      .then(() => {
+        // The answer can come after the visitor has moved on.
+        if (!frame.isConnected) return clearTimeout(timer)
+        new YT.Player(frame, {
+          events: {
+            onReady: ({ target }) => {
+              clearTimeout(timer)
+              resolve(target)
+            },
+          },
+        })
+      })
+      .catch(reject)
+  })
+  player.catch(() => connections.delete(frame))
+  connections.set(frame, player)
+  return player
+}
 /** What a player needs in its address to be controlled from this page. */
 export const controlled = () => '&enablejsapi=1&origin=' + encodeURIComponent(location.origin)

@@ -42,9 +42,14 @@ export function About({ area }: { area: string }) {
                 className={pleasant(year, i) ? 'good' : ''}
                 aria-current={new Date().getMonth() === i ? 'date' : undefined}
               >
-                <abbr title={month}>{month[0]}</abbr>
+                <abbr title={month} aria-hidden="true">
+                  {month[0]}
+                </abbr>
+                <span className="sr">{month}:</span>
                 <strong>{degrees(year.high[i])}</strong>
-                <small>{year.wet[i]}%</small>
+                <small>
+                  {year.wet[i]}%<span className="sr"> wet days{pleasant(year, i) && ', in season'}</span>
+                </small>
               </li>
             ))}
           </ol>

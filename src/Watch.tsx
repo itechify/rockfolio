@@ -29,11 +29,12 @@ import {
   type Climb,
   type Point,
 } from './catalog'
+import { Autoplay } from './Autoplay'
 import { awayLabel, distanceLabel, nearby, parkingNear } from './geo'
 import { heightLabel, heightOf, warmth } from './heights'
 import { metric, useOnline } from './here'
 import { isDate, today } from './marks'
-import { controlled } from './players'
+import { connect, controlled } from './players'
 import { climbLink, directions, follow, share, sharesNatively, youtube } from './share'
 import { Study } from './Study'
 import { Rating, SaveButton, SentButton, type SaveProps } from './ui'
@@ -84,6 +85,16 @@ export function Watch({
   const loaded = useRef('')
   if (online) loaded.current = c.id
   const playable = loaded.current === c.id
+  const [auto, setAuto] = useState(false)
+  // Autoplay goes on in the same frame, which keeps it full screen. Any other way to the next climb
+  // gets a frame of its own.
+  const opened = useRef({ c, key: 0 })
+  const shown = useRef(c)
+  const carry = useRef(false)
+  if (shown.current !== c) {
+    shown.current = c
+    if (!carry.current || !playable) opened.current = { c, key: opened.current.key + 1 }
+  }
   const [shared, setShared] = useState(false)
   const [manual, setManual] = useState(false)
   // A layout effect closes the dialog while it is still in the page, which returns focus to the row.
@@ -96,6 +107,13 @@ export function Watch({
     setShared(false)
     setManual(false)
     ref.current!.scrollTo(0, 0)
+    if (!carry.current) return
+    carry.current = false
+    if (!frame.current) return
+    connect(frame.current).then((player) => {
+      player.setPlaybackRate(1)
+      player.loadVideoById({ videoId: c.videoId, startSeconds: c.start })
+    })
   }, [c])
   const link = climbLink(c)
   async function copy() {
@@ -157,16 +175,16 @@ export function Watch({
             )}
             {playable && (
               <iframe
-                key={c.id}
+                key={opened.current.key}
                 ref={frame}
                 title={c.title}
                 onLoad={ready}
                 src={
                   'https://www.youtube-nocookie.com/embed/' +
-                  c.videoId +
+                  opened.current.c.videoId +
                   '?autoplay=1&playsinline=1&rel=0' +
                   controlled() +
-                  (c.start ? '&start=' + c.start : '')
+                  (opened.current.c.start ? '&start=' + opened.current.c.start : '')
                 }
                 referrerPolicy="strict-origin-when-cross-origin"
                 allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
@@ -398,8 +416,21 @@ export function Watch({
             <ChevronLeft size={17} />
             Previous
           </button>
-          <button disabled={total < 2} onClick={() => step(1)}>
-            Next climb
+          {playable && total > 1 && (
+            <Autoplay
+              key={c.id}
+              c={c}
+              frame={frame}
+              on={auto}
+              set={setAuto}
+              next={() => {
+                carry.current = true
+                step(1)
+              }}
+            />
+          )}
+          <button disabled={total < 2} onClick={() => step(1)} aria-label="Next climb">
+            Next
             <ChevronRight size={17} />
           </button>
         </div>

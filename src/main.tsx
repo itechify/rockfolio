@@ -281,8 +281,9 @@ function App() {
   const [drawn, setDrawn] = useState({ listKey, rows: first })
   const limit = drawn.listKey === listKey ? drawn.rows : first
   const draw = (rows: number) => setDrawn({ listKey, rows: Math.max(limit, rows) })
-  /** A climb to bring back into view as soon as its row is drawn. */
+  /** A climb to move to as soon as its row is drawn. */
   const wanted = useRef('')
+  const steady = useRef(false)
   useEffect(() => {
     wanted.current = ''
     setDrawn({ listKey, rows: first })
@@ -317,13 +318,14 @@ function App() {
     if (index < 0 || isAreas) return
     draw(index + 20)
     wanted.current = id
+    steady.current = false
   }, [now])
   useEffect(() => {
     if (!wanted.current) return
     const row = list.current?.querySelector<HTMLElement>('[data-id="' + wanted.current + '"] .row')
     if (!row) return
     wanted.current = ''
-    row.scrollIntoView({ block: 'center' })
+    if (!steady.current) row.scrollIntoView({ block: 'center' })
     row.focus({ preventScroll: true })
   })
   useEffect(() => {
@@ -387,6 +389,7 @@ function App() {
       // Other marks can change before Undo, so it brings back this climb only.
       const undo = () => keep((marks) => (marks.saved.includes(c.id) ? marks : toggleSaved(marks, c.id)))
       setToast({ text: 'Removed ' + c.name, undo, keyboard })
+      toResults()
     }
   }
   /** The last mark taken off and its date, which comes back if that was a slip of the finger. */
@@ -410,6 +413,7 @@ function App() {
       undo,
       keyboard,
     })
+    toResults()
   }
   function select(group: Pick<Cluster, 'label' | 'items'>, zoom: number) {
     setHover('')
@@ -843,7 +847,15 @@ function App() {
                 ))}
             {isAreas && forecasts && count > 0 && <Credit since={since} />}
             {!isAreas && !waiting && limit < results.length && (
-              <button className="more" onClick={() => draw(limit + more)}>
+              <button
+                className="more"
+                onClick={() => {
+                  draw(limit + more)
+                  // The first new row takes this button's place.
+                  wanted.current = results[limit].id
+                  steady.current = true
+                }}
+              >
                 Show more climbs
               </button>
             )}

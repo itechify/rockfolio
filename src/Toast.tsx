@@ -16,17 +16,22 @@ export function Toast({
   setToast: (toast: Message | null) => void
   toResults: () => void
 }) {
-  // Undo stays for as long as the keyboard is on it.
+  // Undo stays for as long as the keyboard or the mouse is on it.
   const [held, hold] = useState(false)
   useEffect(() => {
     if (!toast) return
-    const timer = setTimeout(() => setToast(null), held ? 2 ** 31 - 1 : toast.undo ? 7000 : 3500)
+    const timer = setTimeout(() => setToast(null), held ? 2 ** 31 - 1 : toast.undo ? 20000 : 3500)
     return () => clearTimeout(timer)
   }, [toast, held])
   return (
     <div role="status">
       {toast && (
-        <div className="toast">
+        <div
+          key={toast.text}
+          className="toast"
+          onPointerEnter={(e) => hold(e.pointerType === 'mouse')}
+          onPointerLeave={() => hold(false)}
+        >
           {toast.text}
           {toast.undo && (
             <button

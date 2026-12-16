@@ -49,12 +49,19 @@ const standIn =
     return route.fulfill({
       contentType: 'text/javascript',
       body: `window.YT = { PlayerState: { ENDED: 0, PLAYING: 1 }, Player: class {
-    at = 20; rate = 1; seeks = []; since = performance.now()
-    constructor(frame, { events }) { window.fake = this; setTimeout(() => events.onReady({ target: this }), 50) }
+    at = 20; rate = 1; seeks = []; since = performance.now(); state = 1
+    constructor(frame, { events }) {
+      window.fake = this
+      this.video = frame.src.split(/[/?]/)[4]
+      setTimeout(() => events.onReady({ target: this }), 50)
+    }
+    getVideoUrl() { return 'https://www.youtube.com/watch?v=' + this.video }
+    getDuration() { return 60 }
+    loadVideoById({ videoId }) { this.video = videoId; this.state = 1; this.seekTo(0) }
     getCurrentTime() { return this.at + ((performance.now() - this.since) / 1000) * this.rate }
     seekTo(to) { this.seeks.push(to); this.at = to; this.since = performance.now() }
     setPlaybackRate(rate) { this.at = this.getCurrentTime(); this.since = performance.now(); this.rate = rate }
-    getPlayerState() { return 1 }
+    getPlayerState() { return this.state }
     playVideo() {}
   } }; window.onYouTubeIframeAPIReady()`,
     })
@@ -202,6 +209,27 @@ try {
     await page.locator('.row').nth(5).waitFor()
     assert.match(await focused(), /^<h1/)
   })
+  await check('Undo stays under the mouse', {}, async ({ page, btn, focused }) => {
+    await page.goto(base)
+    await store(page, [climbs[0].id, climbs[1].id])
+    await page.goto(base + '?page=saved')
+    const row = rowOf(page, climbs[0])
+    await row.locator('.save').click()
+    assert.match(await focused(), /^<h1/)
+    await btn('Undo').hover()
+    await page.clock.install()
+    await page.clock.runFor(30000)
+    await btn('Undo').click()
+    await row.waitFor()
+  })
+  await check('more climbs leave the keyboard at the first new one', {}, async ({ page, focused }) => {
+    await page.goto(base)
+    await page.locator('.row').nth(29).waitFor()
+    await page.locator('.more').evaluate((button) => button.focus({ preventScroll: true }))
+    await page.keyboard.press('Enter')
+    await page.locator('.row').nth(30).waitFor()
+    assert.ok((await focused()).includes('climb/' + climbs[30].id))
+  })
   await check('Next goes on from a climb that left the list', {}, async ({ page, btn }) => {
     const ids = climbs.slice(0, 5).map((c) => c.id)
     await page.goto(base)
@@ -287,6 +315,34 @@ try {
     assert.equal(await page.evaluate(() => window.fake.rate), 0.5)
     await page.evaluate(() => window.fake.seekTo(40))
     await btn('Repeat last 5 s').waitFor()
+  })
+  await check('Autoplay goes on when a video ends or starts over', {}, async ({ page, btn }) => {
+    await page.route(/iframe_api/, standIn())
+    await page.goto(base + '#climb/' + climbs[0].id)
+    await btn('Autoplay').click()
+    await page.waitForFunction(() => window.fake)
+    const name = (c) => page.locator('dialog h1').filter({ hasText: c.name }).waitFor()
+    const counting = (n) => page.locator('.autoplay', { hasText: 'Next in ' + n }).waitFor()
+    await page.evaluate(() => (window.fake.state = 0))
+    await counting(2)
+    // Something else pressed in the meantime gives it longer.
+    await btn('Save').click()
+    await counting(4)
+    assert.deepEqual(await stored(page), [climbs[0].id])
+    await name(climbs[1])
+    // The same frame goes on, so it can stay full screen.
+    assert.equal(await page.evaluate(() => window.fake.video), climbs[1].videoId)
+    await page.evaluate(() => window.fake.seekTo(59.3))
+    await page.waitForTimeout(500)
+    await page.evaluate(() => window.fake.seekTo(0))
+    await name(climbs[2])
+    await btn('Previous').click()
+    await name(climbs[1])
+    await page.waitForFunction((id) => window.fake.video === id, climbs[1].videoId)
+    await btn('Autoplay').click()
+    await page.evaluate(() => (window.fake.state = 0))
+    await page.waitForTimeout(5000)
+    await name(climbs[1])
   })
   await check('a late answer leaves the next video alone', {}, async ({ page, btn }) => {
     await page.route(/iframe_api/, standIn(800))
