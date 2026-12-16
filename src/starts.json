@@ -1,0 +1,20 @@
+{
+  "Tramway": [
+    {
+      "name": "Palm Springs Aerial Tramway",
+      "at": [-116.63903, 33.81303],
+      "park": [-116.61341, 33.83936]
+    }
+  ],
+  "Horse Pens 40": [{ "name": "Horse Pens 40", "at": [-86.30788, 33.92194] }],
+  "Stone Fort": [{ "name": "Stone Fort clubhouse", "at": [-85.2204, 35.2477] }],
+  "Mount Yonah": [{ "name": "Mount Yonah Trailhead", "at": [-83.72507, 34.63737] }],
+  "Lake Ramona": [{ "name": "Blue Sky Ecological Reserve", "at": [-117.024, 33.0168] }],
+  "Priest Draw": [{ "name": "Priest Draw, east parking", "at": [-111.6008, 35.0815] }],
+  "Descanso": [{ "name": "End of Wildwood Glen Lane", "at": [-116.6315, 32.8411] }],
+  "Brickyard": [{ "name": "West Camino Cielo", "at": [-119.8613, 34.5009] }],
+  "Rainbow Boulders": [{ "name": "Loch Leven Trailhead", "at": [-120.516, 39.3093] }],
+  "Zion National Park": [{ "name": "", "at": [-112.9734, 37.2174] }],
+  "Joshua Tree": [{ "name": "", "at": [-116.078, 33.9398] }],
+  "Red Rock": [{ "name": "Black Velvet Canyon Trailhead", "at": [-115.4483, 36.0342] }]
+}

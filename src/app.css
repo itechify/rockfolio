@@ -2390,3 +2390,8 @@ body:has(.page) {
   width: 30px;
   height: 30px;
 }
+
+.stretch {
+  padding: 16px 0 2px;
+  font: 750 15px var(--head);
+}

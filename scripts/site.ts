@@ -16,8 +16,9 @@ import {
   slug,
   type Climb,
 } from '../src/catalog.ts'
+import { lots } from '../src/geo.ts'
 import { bestTime, land, seasonName, years } from '../src/season.ts'
-import { youtube } from '../src/share.ts'
+import { directions, youtube } from '../src/share.ts'
 
 const root = new URL('../', import.meta.url)
 const { homepage } = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'))
@@ -152,6 +153,9 @@ export function areaPage(template: string, area: string, items: Climb[], channel
   const summary =
     `${count}${rock ? ' on ' + rock.toLowerCase() : ''} filmed by ${channel.name}${range ? ', ' + range.replace('–', ' to ') : ''}. ` +
     `${season ? season + '. ' : ''}Find them on the map and watch the beta.`
+  const parking = (lots[area] ?? []).flatMap(({ name, at, park }) =>
+    name ? [link(directions(park ?? at), name)] : [],
+  )
   const [cover] = [...items].sort((a, b) => a.rank - b.rank)
   return appPage(template, {
     path: paths.area(channel, area),
@@ -163,6 +167,7 @@ export function areaPage(template: string, area: string, items: Climb[], channel
     body:
       `<h1>${html(locationName(cover))}</h1><p>${html(summary)}</p>` +
       (manager ? `<p>${page ? link(page, manager) : html(manager)}. ${html(need)}</p>` : '') +
+      (parking.length ? `<p>Parking: ${parking.join(', ')}</p>` : '') +
       '<ul>' +
       items
         .map((c) => `<li>${link(paths.climb(c), [c.name, c.grade].filter(Boolean).join(' '))}</li>`)

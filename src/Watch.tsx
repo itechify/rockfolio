@@ -295,7 +295,7 @@ export function Watch({
           {parking && (
             <a
               className="parking"
-              href={directions(parking.at)}
+              href={directions(parking.park ?? parking.at)}
               target="_blank"
               rel="noreferrer"
               title="Directions to the closest parking on the map. The walk can be longer."
@@ -303,7 +303,10 @@ export function Watch({
               <CircleParking size={17} />
               <span>
                 {parking.name || 'Closest mapped parking'}
-                <small>Directions · {distanceLabel(parking.meters, metric)} from the climb</small>
+                <small>
+                  Directions · {parking.park && 'the top is '}
+                  {distanceLabel(parking.meters, metric)} from the climb
+                </small>
               </span>
               <ArrowUpRight size={15} />
             </a>

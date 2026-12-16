@@ -362,6 +362,9 @@ try {
     assert.equal(await loc('.summary h1').innerText(), '4 climbs to do')
     assert.match(await loc('.walk-note').innerText(), /^From .*arking.* between climbs\.$/s)
     assert.match(await loc('.row .place').first().innerText(), /from parking$/)
+    assert.ok(
+      ['Buttermilk Country', 'Happy Boulders'].includes(await loc('.stretch').first().innerText()),
+    )
     await loc('.way path').first().waitFor({ state: 'attached' })
     await page.reload()
     await expectCount(4)

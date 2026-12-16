@@ -17,7 +17,7 @@ export function WalkNote({ walk: { start, onFoot, drives } }: { walk: Walk }) {
         {start?.parking && (
           <>
             From{' '}
-            <a href={directions(start.at)} target="_blank" rel="noreferrer">
+            <a href={directions(start.park ?? start.at)} target="_blank" rel="noreferrer">
               {start.name || 'the closest mapped parking'}
             </a>
             .{' '}

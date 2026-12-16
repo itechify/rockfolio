@@ -297,8 +297,11 @@ test('parking is offered close to climbs with an exact spot only', () => {
   const groundwater = jared.find((c) => c.name === 'Groundwater')
   assert.equal(parkingNear(groundwater).name, 'Happy Boulders Parking Lot')
   const found = [...climbs, ...jared].filter(parkingNear)
-  assert.ok(found.length > 400, String(found.length))
-  assert.ok(found.every((c) => c.precise && parkingNear(c).meters < 2500))
+  assert.ok(found.length > 900, String(found.length))
+  assert.ok(found.every((c) => c.precise && parkingNear(c).meters < 5000))
+  // The tramway goes on from its parking to the top, where the walk begins.
+  const { at, park } = parkingNear(jared.find((c) => c.area === 'Tramway' && c.precise))
+  assert.ok(distance(at, park) > 3000)
 })
 test('sent climbs stay saved, and saving again restores a sent mark', () => {
   const [a, b] = climbs.map((c) => c.id)

@@ -1,10 +1,23 @@
 import { groupBy, type Climb, type Point } from './catalog.ts'
 import parking from './parking.json' with { type: 'json' }
+import starts from './starts.json' with { type: 'json' }
 
 /** Meters in a straight line that few would walk between climbs. */
 const drive = 2500
-/** Places to park around each area, from OpenStreetMap. Some have no name. */
-const lots = parking as unknown as Record<string, [number, number, string][]>
+type Lot = {
+  at: Point
+  name: string
+  /** Where to leave the car, if a lift goes on from there to `at`. */
+  park?: Point
+  /** In meters. Places found by hand serve climbs further away than others do. */
+  reach: number
+}
+/** Places to start from around each area. Those from OpenStreetMap can have no name. */
+export const lots: Record<string, Lot[]> = {}
+for (const [area, places] of Object.entries(parking))
+  lots[area] = places.map(([x, y, name]) => ({ at: [x, y] as Point, name: String(name), reach: drive }))
+for (const [area, places] of Object.entries(starts as unknown as Record<string, Omit<Lot, 'reach'>[]>))
+  lots[area] = [...places.map((place) => ({ ...place, reach: 2 * drive })), ...(lots[area] ?? [])]
 
 /** Names the pin of climbs known to be somewhere in an area, beside others with an exact spot. */
 export const unplaced = 'Approximate'
@@ -216,11 +229,11 @@ export function parkingNear(c: Climb) {
   if (!c.precise || !c.point) return null
   const { point } = c
   const [closest] = (lots[c.area] ?? [])
-    .map(([x, y, name]) => ({ name, at: [x, y] as Point, meters: distance(point, [x, y]) }))
+    .map((lot) => ({ ...lot, meters: distance(point, lot.at) }))
     .sort((a, b) => a.meters - b.meters)
-  return closest?.meters < drive ? closest : null
+  return closest?.meters < closest?.reach ? closest : null
 }
-export type Start = { at: Point; name: string; parking: boolean }
+export type Start = { at: Point; name: string; parking: boolean; park?: Point }
 export type Walk = {
   list: Climb[]
   start: Start | null
@@ -238,8 +251,8 @@ function startsOf(list: Climb[], here: Point | null): (Start | null)[] {
   if (!points.length || list.some((c) => c.area !== list[0].area)) return [visitor]
   if (here && gap(here) < 2 * drive) return [visitor]
   const close = (lots[list[0].area] ?? [])
-    .map(([x, y, name]) => ({ at: [x, y] as Point, name, parking: true }))
-    .filter(({ at }) => gap(at) < drive)
+    .map((lot) => ({ ...lot, parking: true }))
+    .filter(({ at, reach }) => gap(at) < reach)
     .sort((a, b) => gap(a.at) - gap(b.at))
   // Trying each one takes too long for a whole area.
   return close.length ? close.slice(0, points.length > 60 ? 1 : 12) : [null]
@@ -273,7 +286,10 @@ export function legLabel({ list, start, legs }: Walk, c: Climb, metric = false) 
   const leg = legs.get(c.id)
   if (leg === undefined) return ''
   if (c === list[0])
-    return distanceLabel(leg, metric) + (start?.parking ? ' from parking' : start ? ' from you' : '')
+    return (
+      distanceLabel(leg, metric) +
+      (start?.park ? ' from the top' : start?.parking ? ' from parking' : start ? ' from you' : '')
+    )
   if (leg < 1) return 'Same spot'
   return distanceLabel(leg, metric) + (leg < (metric ? 100 : 160) ? ' of the last' : ' from the last')
 }

@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { useState, useDeferredValue, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
+import { Fragment, useState, useDeferredValue, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
 import {
   ArrowDownWideNarrow,
   Bookmark,
@@ -201,6 +201,12 @@ function App() {
     return [...listed].sort((a, b) => sorts[sort](a, b) || a.rank - b.rank)
   }, [listed, sort, nearest, logged, onSaved, here])
   const planning = onFoot && !nearest && !logged
+  /** The part of a walk that a climb belongs to: its area, or its sector within one area. */
+  const stretch = (c?: Climb) => {
+    if (!c) return ''
+    if (!c.precise) return 'Somewhere in ' + c.area
+    return oneArea ? c.sector || 'Elsewhere in ' + c.area : c.area
+  }
   const walk = useMemo(() => (planning ? planWalk(ordered, here) : null), [planning, ordered, here])
   const results = walk?.list ?? ordered
   // Marking the open climb can take it off the list. Stepping goes on from where it was.
@@ -695,11 +701,12 @@ function App() {
                     }}
                   />
                 ))
-              : results
-                  .slice(0, limit)
-                  .map((c) => (
+              : results.slice(0, limit).map((c, i) => (
+                  <Fragment key={c.id}>
+                    {walk && stretch(c) !== stretch(results[i - 1]) && (
+                      <h2 className="stretch">{stretch(c)}</h2>
+                    )}
                     <Row
-                      key={c.id}
                       c={c}
                       saved={saved.includes(c.id)}
                       sent={isSent(marks, c.id)}
@@ -712,7 +719,8 @@ function App() {
                       date={tracked ? sentOn(marks, c.id) : ''}
                       actions={actions}
                     />
-                  ))}
+                  </Fragment>
+                ))}
             {isAreas && forecasts && count > 0 && <Credit since={since} />}
             {!isAreas && limit < results.length && (
               <button className="more" onClick={() => setLimit((n) => n + 100)}>

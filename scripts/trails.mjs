@@ -10,6 +10,7 @@ import { gunzipSync } from 'node:zlib'
 import { VectorTile } from '@mapbox/vector-tile'
 import Pbf from 'pbf'
 import { areas, portfolios, slug } from '../src/catalog.ts'
+import starts from '../src/starts.json' with { type: 'json' }
 import { distance } from '../src/geo.ts'
 
 const folder = new URL('../public/trails/', import.meta.url)
@@ -179,7 +180,12 @@ try {
       }
     })
     // A campground can list every pitch, and a trail every gate. The first with a real name will do.
-    const places = []
+    const places = (starts[area] ?? []).map(({ at, park, name }) => ({
+      at: park ?? at,
+      kind: 'parking',
+      name,
+    }))
+    const byHand = places.length
     for (const spot of [...spots.values()].sort((a, b) => named(b) - named(a)))
       if (!places.some((p) => p.kind === spot.kind && distance(p.at, spot.at) < apart[spot.kind]))
         places.push(spot)
@@ -191,7 +197,10 @@ try {
       })
     const text = JSON.stringify({ type: 'FeatureCollection', features })
     writeFileSync(new URL(slug(area) + '.json', folder), text)
-    const lots = places.filter((p) => p.kind === 'parking').map(({ at, name }) => [...at, name])
+    const lots = places
+      .slice(byHand)
+      .filter((p) => p.kind === 'parking')
+      .map(({ at, name }) => [...at, name])
     if (lots.length) parking[area] = lots
     console.log(area, Math.round(text.length / 1024) + ' KB,', places.length, 'places')
   }

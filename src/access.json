@@ -167,5 +167,15 @@
   "Squamish": {
     "manager": "Stawamus Chief Provincial Park",
     "page": "https://bcparks.ca/stawamus-chief-park/"
+  },
+  "Horse Pens 40": {
+    "manager": "Horse Pens 40, private park",
+    "page": "https://www.seclimbers.org/project/horse-pens-40/",
+    "need": "Sign in and pay the day fee at the camp store."
+  },
+  "Stone Fort": {
+    "manager": "Stone Fort, private land",
+    "page": "https://www.seclimbers.org/project/stone-fort/",
+    "need": "Check in at the field house to pay and sign a waiver."
   }
 }
