@@ -310,6 +310,8 @@ function walkFrom(start: Start | null, climbs: Climb[], find: Finder): Walk {
   let at = start?.at
   /** Where the car is. */
   let car = start?.parking ? start.at : undefined
+  /** The area whose trails lead back there. */
+  let around = list[0]?.area ?? ''
   for (const c of list) {
     if (!c.precise || !c.point) break
     const { point, area } = c
@@ -322,13 +324,13 @@ function walkFrom(start: Start | null, climbs: Climb[], find: Finder): Walk {
       // Either way the day goes back to the car, wherever it is by then.
       moves =
         lot!.at !== car &&
-        walkTime(find(at, car, area)) + rideTime(distance(car, lot!.at)) + 2 * walkTime(up) <
+        walkTime(find(at, car, around)) + rideTime(distance(car, lot!.at)) + 2 * walkTime(up) <
           walkTime(on) + walkTime(find(point, car, area))
     else if (at && distance(at, point) < drive) moves = false
     else if (up) moves = up.meters < (on?.meters ?? Infinity) / 2
     const leg: Leg = { from: moves ? 'parking' : first ? 'start' : 'last' }
     if (moves) {
-      if (car && at) leg.back = go(find(at, car, area))
+      if (car && at) leg.back = go(find(at, car, around))
       const from = car ?? at
       const to = lot?.at ?? point
       const between = from ? distance(from, to) : 0
@@ -342,8 +344,9 @@ function walkFrom(start: Start | null, climbs: Climb[], find: Finder): Walk {
     const way = go(moves ? up : on)
     legs.set(c.id, { ...leg, meters: way?.meters, up: way?.up, path: way?.path })
     at = point
+    around = area
   }
-  if (car && at && legs.size) walk.home = go(find(at, car, list[legs.size - 1].area))
+  if (car && at && legs.size) walk.home = go(find(at, car, around))
   return walk
 }
 /** The quickest day among these climbs from any of the places to start. */

@@ -3,8 +3,7 @@
 import { useRef, useState } from 'react'
 import { ClipboardPaste, FileUp, Import, Link2, MonitorSmartphone, Share2, X } from 'lucide-react'
 import { channel, channels, climbs, portfolios } from './catalog'
-import { number } from './here'
-import { gains, joinMarks, shelfOf, type Marks } from './marks'
+import { gains, isSent, joinMarks, shelfOf, takeBack, type Marks } from './marks'
 import { sharesNatively } from './share'
 import type { Message } from './Toast'
 import { Dropdown } from './ui'
@@ -60,8 +59,8 @@ export async function bringTicks(file: File, keep: (change: (marks: Marks) => Ma
     const brought = reader.marksFrom(ticks, climbs, own)
     const next = joinMarks(own, brought)
     here = gains(own, next)
-    sent = brought.sent.length > 0
-    undo.push(() => keep(() => own))
+    sent = brought.sent.some((id) => !isSent(own, id))
+    if (here) undo.push(() => keep((now) => takeBack(now, own, next)))
     return next
   })
   const found = [here]
@@ -70,10 +69,11 @@ export async function bringTicks(file: File, keep: (change: (marks: Marks) => Ma
     const own = shelf.read()
     const next = joinMarks(own, reader.marksFrom(ticks, portfolios[other.key], own))
     const gained = gains(own, next)
+    if (!gained) continue
     try {
-      if (gained) shelf.write(next)
-      undo.push(() => shelf.write(own))
-      found.push(gained && other.name + ': ' + gained)
+      shelf.write(next)
+      undo.push(() => shelf.write(takeBack(shelf.read(), own, next)))
+      found.push(other.name + ': ' + gained)
     } catch {
       /* Storage is disabled, so only this page can show anything. */
     }
@@ -81,7 +81,7 @@ export async function bringTicks(file: File, keep: (change: (marks: Marks) => Ma
   const news = found.filter(Boolean).join('. ')
   const toast: Message = news
     ? { text: news, undo: () => undo.forEach((back) => back()) }
-    : { text: 'Nothing new here among those ' + number(ticks.length) + ' climbs.' }
+    : { text: 'Nothing in that file is new here.' }
   return { toast, part: here && (sent ? ('sent' as const) : ('todo' as const)) }
 }
 

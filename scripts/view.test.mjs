@@ -35,8 +35,9 @@ import {
   writeView,
 } from '../src/view.ts'
 import { gains, isDate, isSent, joinDates, joinMarks, joinNotes, noMarks } from '../src/marks.ts'
-import { sentOn, today } from '../src/marks.ts'
+import { sentOn, takeBack, today } from '../src/marks.ts'
 import { toggleSaved, toggleSent, writeDate, writeNote } from '../src/marks.ts'
+import { european } from '../src/grades.ts'
 import routes from '../src/routes.json' with { type: 'json' }
 import { gpx } from '../src/share.ts'
 import { marksFrom, readExport } from '../src/ticks.ts'
@@ -451,6 +452,41 @@ test('route numbers belong to climbs that link to OpenBeta', () => {
   const linked = new Set(all.filter((c) => c.guide.includes('openbeta.io')).map((c) => c.id))
   assert.ok(Object.keys(routes).every((id) => linked.has(id)))
   assert.ok(Object.keys(routes).length > linked.size * 0.95, 'run node scripts/routes.mjs')
+})
+test('European grades follow the usual table, and leave titles that have one alone', () => {
+  const pairs = {
+    ...{ 'V-Easy': '3', V0: '4', 'V1+': '5', V5: '6C/6C+', 'V5-': '6C', 'V5+': '6C+', 'V5?': '6C/6C+' },
+    ...{ 'V3-4': '6A–6B+', 'V8/9': '7B–7C', 'V2, V0': '4–5+', 'V-Easy–V7': '3–7A+', 'V3–V5': '6A–6C+' },
+    ...{ 5.9: '5c', '5.10a': '6a', '5.10b/c': '6a+–6b', '5.11a/b': '6c', '5.12a': '7a+' },
+    ...{ '5.10': '', '6C/V5': '', '6b+': '', 'V-Green': '', Ungraded: '', '': '' },
+  }
+  for (const [grade, equal] of Object.entries(pairs)) assert.equal(european(grade), equal, grade)
+  const found = (q) => filterClimbs(climbs, { ...blank, q }).map((c) => c.id)
+  assert.ok(found('V6').length)
+  assert.deepEqual(found('7a'), found('V6'))
+  assert.ok(found('6c').length >= found('V5').length)
+})
+test('undoing an import leaves what was marked since', () => {
+  const [a, b, c, d] = climbs.map((climb) => climb.id)
+  const before = { saved: [a], sent: [], notes: { [a]: 'Mine' }, dates: {} }
+  const brought = { saved: [a, b, c], sent: [a, b], notes: { [a]: 'Theirs', [c]: 'Low' } }
+  const after = joinMarks(before, { ...brought, dates: { [a]: '2024-05-01', [b]: '2024-05-02' } })
+  assert.deepEqual(takeBack(after, before, after), before)
+  const since = writeNote(toggleSent(after, d, '2024-06-01'), c, 'Low, then left')
+  assert.deepEqual(takeBack(since, before, after), {
+    saved: [a, d],
+    sent: [d],
+    notes: { [a]: 'Mine', [c]: 'Low, then left' },
+    dates: { [d]: '2024-06-01' },
+  })
+})
+test('the way back to the car follows the trails of the area it is in', () => {
+  const spots = portfolios.jaredsartini.filter((c) => c.precise && parkingNear(c))
+  const pick = (area) => spots.filter((c) => c.area === area).slice(0, 4)
+  const find = (from, to, area) => ({ meters: distance(from, to), onTrail: 0, up: 0, area })
+  const { list, legs } = planWalk([...pick('Mt. Woodson'), ...pick('Santee')], null, find)
+  const crossing = list.findIndex((c, i) => i && c.area !== list[i - 1].area)
+  assert.equal(legs.get(list[crossing].id).back.area, list[crossing - 1].area)
 })
 test('a workbook keeps grades, notes and dates as they are', () => {
   const route = jared.find((c) => c.grade === '5.10')

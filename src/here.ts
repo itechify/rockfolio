@@ -1,15 +1,25 @@
 import { useState, useSyncExternalStore } from 'react'
 import type { Point } from './catalog'
 
-const unitsKey = 'rockfolio:units'
-function chosenUnits() {
+function setting(key: string) {
   try {
-    return globalThis.document ? localStorage.getItem(unitsKey) : null
+    return globalThis.document ? localStorage.getItem(key) : null
   } catch {
     return null
   }
 }
-const chosen = chosenUnits()
+/** Choosing what the visitor's country uses goes back to following it. */
+function choose(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, value)
+    location.reload()
+  } catch {
+    /* Without storage the choice could not last. */
+  }
+}
+const unitsKey = 'rockfolio:units'
+const chosen = setting(unitsKey)
 const american = navigator.language === 'en'
 /** Countries that sign roads in miles. */
 const kilometers = !/-(US|GB|LR|MM)$/i.test(navigator.language) && !american
@@ -23,15 +33,15 @@ const unitNames = (metric: boolean, celsius: boolean) =>
 export const otherUnits = chosen
   ? unitNames(kilometers, centigrade)
   : unitNames(!kilometers, !kilometers)
-export function switchUnits() {
-  try {
-    if (chosen) localStorage.removeItem(unitsKey)
-    else localStorage.setItem(unitsKey, kilometers ? 'miles' : 'metric')
-    location.reload()
-  } catch {
-    /* Without storage the choice could not last. */
-  }
-}
+export const switchUnits = () => choose(unitsKey, chosen ? null : kilometers ? 'miles' : 'metric')
+
+const gradesKey = 'rockfolio:grades'
+const chosenGrades = setting(gradesKey)
+/** Many Europeans keep their browser in American English, but not their clock. */
+const inEurope = Intl.DateTimeFormat().resolvedOptions().timeZone?.startsWith('Europe/') ?? false
+/** Give European grades beside the channel's own. */
+export const bothGrades = chosenGrades ? chosenGrades === 'both' : inEurope
+export const switchGrades = () => choose(gradesKey, chosenGrades ? null : inEurope ? 'plain' : 'both')
 /** Written as in the visitor's country. */
 export const number = (n: number, digits = 0) =>
   n.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })

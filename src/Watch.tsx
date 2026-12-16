@@ -37,7 +37,7 @@ import { isDate, today } from './marks'
 import { connect, controlled } from './players'
 import { climbLink, directions, follow, share, sharesNatively, youtube } from './share'
 import { Study } from './Study'
-import { Rating, SaveButton, SentButton, type SaveProps } from './ui'
+import { Grade, gradeText, Rating, SaveButton, SentButton, type SaveProps } from './ui'
 
 export function Watch({
   c,
@@ -210,11 +210,7 @@ export function Watch({
           </a>
           <h1 aria-live="polite">{c.name}</h1>
           <div className="meta">
-            {c.grade && (
-              <span className="grade" title={c.gradeFrom ? 'Grade from ' + c.gradeFrom : undefined}>
-                {c.grade}
-              </span>
-            )}
+            {c.grade && <Grade grade={c.grade} from={c.gradeFrom} />}
             <Rating value={c.rating} />
             <span className="discipline">
               {c.type}
@@ -396,7 +392,7 @@ export function Watch({
                   >
                     <time>{duration(climb.start)}</time>
                     <b>{climb.name}</b>
-                    {climb.grade && <small>{climb.grade}</small>}
+                    {climb.grade && <small>{gradeText(climb.grade)}</small>}
                   </a>
                 ))}
               </section>
@@ -411,7 +407,7 @@ export function Watch({
                       <b>{climb.name}</b>
                       <small>
                         {[
-                          climb.grade,
+                          gradeText(climb.grade),
                           c.crag && climb.crag === c.crag ? climb.crag : distanceLabel(meters, metric),
                         ]
                           .filter(Boolean)

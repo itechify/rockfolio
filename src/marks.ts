@@ -84,6 +84,21 @@ export function gains(before: Marks, after: Marks) {
     .filter(Boolean)
     .join(', ')
 }
+/** Everything that joining added, taken off again. What changed since then stays. */
+export function takeBack(marks: Marks, before: Marks, after: Marks): Marks {
+  const left = (key: 'saved' | 'sent') =>
+    marks[key].filter((id) => before[key].includes(id) || !after[key].includes(id))
+  function texts(key: 'notes' | 'dates') {
+    const now = { ...marks[key] }
+    for (const id of Object.keys(after[key])) {
+      if (after[key][id] === before[key][id] || now[id] !== after[key][id]) continue
+      if (before[key][id] === undefined) delete now[id]
+      else now[id] = before[key][id]
+    }
+    return now
+  }
+  return { saved: left('saved'), sent: left('sent'), notes: texts('notes'), dates: texts('dates') }
+}
 /** Marks from another device or app, added to the ones here. Nothing is taken away. */
 export const joinMarks = (own: Marks, brought: Marks): Marks => ({
   saved: [...new Set([...own.saved, ...brought.saved])],

@@ -1,7 +1,21 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Bookmark, Check, ChevronDown, CircleCheck, Star } from 'lucide-react'
 import { ratingName, type Climb } from './catalog'
+import { european } from './grades'
+import { bothGrades } from './here'
 
+/** A grade as the channel gives it, with the European one where the visitor wants both. */
+export function Grade({ grade, from }: { grade: string; from?: string }) {
+  return (
+    <span className="grade" title={from && 'Grade from ' + from}>
+      {grade}
+      {bothGrades && european(grade) && <small> {european(grade)}</small>}
+    </span>
+  )
+}
+/** The same as plain text. */
+export const gradeText = (grade: string) =>
+  [grade, bothGrades && european(grade)].filter(Boolean).join(' · ')
 export function Rating({ value }: { value: number | null }) {
   if (value === null) return <span className="unrated">Unrated</span>
   if (value === 4)

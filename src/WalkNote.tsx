@@ -13,7 +13,7 @@ const Parking = ({ at, park, name }: { at: Point; park?: Point; name: string }) 
 /** "1 h 40 min", to the nearest ten once there are hours. */
 function timeLabel(minutes: number) {
   const step = minutes < 60 ? 5 : 10
-  const rounded = Math.round(minutes / step) * step
+  const rounded = Math.max(step, Math.round(minutes / step) * step)
   const [hours, rest] = [Math.floor(rounded / 60), rounded % 60]
   return [hours && hours + ' h', rest && rest + ' min'].filter(Boolean).join(' ')
 }

@@ -14,6 +14,7 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { channel, duration, locationName, otherBeta, type Climb } from './catalog'
+import { gradeText } from './ui'
 import { controlled, forgetPlayers, loadPlayers } from './players'
 import { pairLink, share, sharesNatively, youtube } from './share'
 
@@ -243,7 +244,7 @@ export function Compare({ c, close, solo, step, arrived, total, ready: loaded }:
                 </a>
                 {climb.grade && (
                   <span title={climb.gradeFrom ? 'Grade from ' + climb.gradeFrom : undefined}>
-                    {climb.grade}
+                    {gradeText(climb.grade)}
                   </span>
                 )}
                 <small>

@@ -3,6 +3,7 @@ import { areaInfo, regions, sandstone, type Climb, type Point } from './catalog'
 import { soaked, type Day } from './forecast'
 import { distance, distanceLabel } from './geo'
 import { metric } from './here'
+import { Grade } from './ui'
 import { inSeason, seasonName, years } from './season'
 import { areaLink, follow } from './share'
 import { Weekend } from './Weather'
@@ -62,7 +63,7 @@ export function AreaCard({
         </small>
         {(range || classics > 0 || todo > 0 || season || damp || kept) && (
           <span className="area-stats">
-            {range && <span className="grade">{range}</span>}
+            {range && <Grade grade={range} />}
             {classics > 0 && (
               <span className="classic">
                 🌟 {classics} Classic{classics === 1 ? '' : 's'}

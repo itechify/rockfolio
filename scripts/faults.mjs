@@ -140,6 +140,24 @@ try {
     await btn(/^Paste a link/).click()
     await page.getByText('There’s no list in that link.').waitFor()
   })
+  await check(
+    'visitors in Europe see their grades too',
+    { timezoneId: 'Europe/Madrid' },
+    async ({ page, btn }) => {
+      const c = climbs.find((c) => c.grade === 'V5')
+      const grade = page.locator('article[data-id="' + c.id + '"] .grade')
+      const open = () => page.goto(base + '?q=' + encodeURIComponent(c.name))
+      await open()
+      assert.equal(await grade.innerText(), 'V5 6C/6C+')
+      await btn(/^Switch Rockfolio/).click()
+      await btn('Hide European grades').click()
+      await page.waitForFunction(() => localStorage.getItem('rockfolio:grades') === 'plain')
+      await open()
+      assert.equal(await grade.innerText(), 'V5')
+      await btn(/^Switch Rockfolio/).click()
+      await btn('Show European grades').waitFor()
+    },
+  )
   await check('ticks come in from Mountain Project', {}, async ({ page, btn }) => {
     const jared = portfolios.jaredsartini.find((c) => c.name === 'The Shark')
     const number = JSON.parse(readFileSync('src/routes.json'))[jared.id]
@@ -168,13 +186,23 @@ try {
     const theirs = () =>
       page.evaluate(() => JSON.parse(localStorage.getItem('rockfolio:@jaredsartini:sent')))
     assert.deepEqual(await theirs(), [jared.id])
+    // Undo takes back the import, not what another tab saved since.
+    const tab = await page.context().newPage()
+    await tab.goto(base + '?q=' + encodeURIComponent(climbs[1].name))
+    await tab.getByRole('button', { name: 'Save ' + climbs[1].name, exact: true }).click()
+    await tab.close()
     await btn('Undo').click()
-    await page.getByText('Save your next climb').waitFor()
-    assert.deepEqual([await stored(page), await theirs()], [[], []])
+    await page.waitForFunction(
+      (id) => !JSON.parse(localStorage.getItem('rockfolio:@BetaByJ')).includes(id),
+      a.id,
+    )
+    assert.deepEqual([await stored(page), await theirs()], [[climbs[1].id], []])
+    await store(page, [])
+    await page.goto(base + '?page=saved')
     await bring('ticks.csv', ticks)
     await toast.filter({ hasText: added }).waitFor()
     await bring('ticks.csv', ticks)
-    await toast.filter({ hasText: 'Nothing new here among those 2 climbs.' }).waitFor()
+    await toast.filter({ hasText: 'Nothing in that file is new here.' }).waitFor()
     assert.deepEqual(await stored(page, ':sent'), [a.id])
   })
   await check('Safari’s visitors hear that it forgets', {}, async ({ page, btn }) => {

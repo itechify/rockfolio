@@ -18,6 +18,7 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { groundOf, placeScale, placeSign, type Ground } from './ground'
 import { useOnline } from './here'
+import { gradeText } from './ui'
 import { PlaceCard, type Place } from './PlaceCard'
 import { mapStyle, relief } from './style'
 import { channel, climbs, areaInfo, otherBeta, type Climb, type Point } from './catalog'
@@ -618,7 +619,7 @@ function Preview({
   const { range, classics } = areaInfo(items)
   const single = items.length === 1
   const count = items.length + (paired ? ' pairs' : ' climbs')
-  const summary = single ? [items[0].grade, items[0].area] : [count, range]
+  const summary = single ? [gradeText(items[0].grade), items[0].area] : [count, gradeText(range)]
   return (
     <div
       className={'peek ' + (above ? 'above' : 'below')}

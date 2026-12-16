@@ -570,7 +570,7 @@ function App() {
     )
   /** What a shared list would add to the visitor's own. */
   const brought: Marks = { saved: shared ?? [], sent: done, notes, dates }
-  const gained = gains(marks, joinMarks(marks, brought))
+  const gained = shared ? gains(marks, joinMarks(marks, brought)) : ''
   const unsaved = brought.saved.filter((id) => !saved.includes(id)).length
   function random() {
     const others = results.filter((c) => c !== now)

@@ -1,6 +1,7 @@
 // What the index shows. A view lives in the query string so it can be shared, reloaded and
 // stepped through with the browser's Back button.
 import { groupBy, normalize, slug, type Climb } from './catalog.ts'
+import { fromFont } from './grades.ts'
 import { clusters, unplaced, type Box } from './geo.ts'
 import { isDate, isSent, noMarks, type Dates, type Marks, type Notes } from './marks.ts'
 
@@ -104,6 +105,8 @@ function wordTest(word: string): (c: Climb) => boolean {
     const query = 'V' + grade[1] + (grade[2] ? '-V' + grade[2] : '')
     return (c) => matchesGrade(c, query)
   }
+  const font = fromFont(word)
+  if (font >= 0) return (c) => matchesGrade(c, 'V' + font) || c.search.includes(word)
   return (c) => c.search.includes(word)
 }
 export function searchTest(q: string) {

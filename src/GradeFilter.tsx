@@ -1,8 +1,9 @@
 import { BarChart3 } from 'lucide-react'
 import { groupBy, type Climb } from './catalog'
 import { extendGrade, gradeLabel, isBoulderGrade, matchesGrade } from './view'
-import { number } from './here'
-import { Dropdown } from './ui'
+import { european } from './grades'
+import { bothGrades, number } from './here'
+import { Dropdown, gradeText } from './ui'
 
 const plural = (n: number) => number(n) + (n === 1 ? ' climb' : ' climbs')
 /** `items` are the climbs that pass every other filter, so each bar shows what it would list. */
@@ -42,7 +43,7 @@ export function GradeFilter({
       }
     >
       <div className="grade-head">
-        <strong>{gradeLabel(grade) || 'Any grade'}</strong>
+        <strong>{gradeText(gradeLabel(grade)) || 'Any grade'}</strong>
         <span>{plural(items.filter((c) => matchesGrade(c, grade)).length)}</span>
         {grade && (
           <button
@@ -62,12 +63,13 @@ export function GradeFilter({
             key={g}
             disabled={!count(g) && !covered(g)}
             aria-pressed={covered(g)}
-            aria-label={g + ', ' + plural(count(g))}
+            aria-label={[g, bothGrades && european(g), plural(count(g))].filter(Boolean).join(', ')}
             title={plural(count(g))}
             onClick={() => choose(extendGrade(grade, g))}
           >
             <i style={{ height: Math.round((count(g) / tallest) * 70) }} />
             <span>{g === 'V-Easy' ? 'Easy' : g}</span>
+            {bothGrades && <small>{european(g).split('/')[0]}</small>}
           </button>
         ))}
       </div>

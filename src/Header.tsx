@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Bookmark,
   Check,
   Columns2,
@@ -10,7 +11,7 @@ import {
 } from 'lucide-react'
 import { address } from './address'
 import { channel, channels, climbs, portfolios, type Channel } from './catalog'
-import { number, otherUnits, switchUnits } from './here'
+import { bothGrades, number, otherUnits, switchGrades, switchUnits } from './here'
 import { follow } from './share'
 import { Dropdown } from './ui'
 import { blank, pages, type Page, type View } from './view'
@@ -114,6 +115,9 @@ export function Header({
         </button>
         <button onClick={switchUnits}>
           Use {otherUnits} <Ruler size={15} />
+        </button>
+        <button onClick={switchGrades}>
+          {bothGrades ? 'Hide' : 'Show'} European grades <BarChart3 size={15} />
         </button>
       </Dropdown>
     </header>
