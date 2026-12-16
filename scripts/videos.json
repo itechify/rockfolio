@@ -120,7 +120,8 @@
       -116.96287,
       33.01125
     ],
-    "crag": "Hanging Garden area"
+    "crag": "Hanging Garden area",
+    "sector": "Hanging Garden"
   },
   {
     "id": "x_BOzKRKrIE",
@@ -133,7 +134,8 @@
       -116.96811,
       33.00713
     ],
-    "crag": "Hamburger Crack Area"
+    "crag": "Hamburger Crack Area",
+    "sector": "Hamburger Crack Area"
   },
   {
     "id": "LGYBrVtDCKQ",
@@ -220,7 +222,8 @@
       -116.75874,
       33.82468
     ],
-    "crag": "Buttermilk Boulder"
+    "crag": "Buttermilk Boulder",
+    "sector": "Cracker Boy Area"
   },
   {
     "id": "rRrUirRxpbE",
@@ -303,7 +306,8 @@
       -116.75309,
       33.81528
     ],
-    "crag": "H Boulder (aka Reed's Boulder)"
+    "crag": "H Boulder (aka Reed's Boulder)",
+    "sector": "Roadside Corral"
   },
   {
     "id": "R_T7qO2kdZo",
@@ -340,7 +344,8 @@
       -116.75357,
       33.82593
     ],
-    "crag": "Tulip Boulder"
+    "crag": "The Tulip Boulder",
+    "sector": "South Basin"
   },
   {
     "id": "ksJ9oCwQQO8",
@@ -558,7 +563,8 @@
       -116.9733,
       32.99402
     ],
-    "crag": "Joystick Boulder"
+    "crag": "Joystick Boulder",
+    "sector": "Shirley and the Gang"
   },
   {
     "id": "MZ8YyTK0Mck",
@@ -873,7 +879,7 @@
       -116.39758,
       33.03381
     ],
-    "crag": "Fruit Basket",
+    "crag": "Fruit Basket, The",
     "sector": "Blair Valley Campground Area"
   },
   {
@@ -1057,7 +1063,8 @@
       -116.99649,
       33.031
     ],
-    "crag": "Fractured Boulder"
+    "crag": "Fractured Boulder",
+    "sector": "Base Area"
   },
   {
     "id": "uadwnRvEWRU",
@@ -1070,7 +1077,8 @@
       -116.99649,
       33.031
     ],
-    "crag": "Fractured Boulder"
+    "crag": "Fractured Boulder",
+    "sector": "Base Area"
   },
   {
     "id": "EwSekOSgcEE",
@@ -1083,7 +1091,8 @@
       -116.99649,
       33.031
     ],
-    "crag": "Fractured Boulder"
+    "crag": "Fractured Boulder",
+    "sector": "Base Area"
   },
   {
     "id": "RQbRh0NUFKA",
@@ -1368,7 +1377,8 @@
       -116.75631,
       33.82112
     ],
-    "crag": "NRA Boulder"
+    "crag": "NRA Boulder",
+    "sector": "NRA"
   },
   {
     "id": "PjDoef8eDa8",
@@ -1494,7 +1504,7 @@
       -116.1717,
       34.03239
     ],
-    "crag": "E J.  Deluxe Boulder",
+    "crag": "E. J.  Deluxe Boulder",
     "sector": "Lonesome Crowded West"
   },
   {

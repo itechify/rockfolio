@@ -174,7 +174,8 @@ export function Watch({
               {away && <em>{away}</em>}
               <small>
                 {[
-                  c.sector,
+                  // A sector without boulders of its own lends them its name.
+                  c.sector !== c.crag && c.sector,
                   c.crag,
                   c.creatorPoint
                     ? 'Channel coordinates'
@@ -220,7 +221,7 @@ export function Watch({
             <a href={c.guide || c.near} target="_blank" rel="noreferrer">
               <Mountain size={17} />
               {guideName(c.guide || c.near)}
-              {!c.guide && ' · same boulder'}
+              {!c.guide && (c.crag && c.crag !== c.sector ? ' · same boulder' : ' · same area')}
               <ArrowUpRight size={15} />
             </a>
           )}

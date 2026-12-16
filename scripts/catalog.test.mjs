@@ -96,6 +96,15 @@ test('Jared entries preserve media IDs, per-climb links, stars and map grouping'
   }
 })
 
+test('a position belongs to its climb, not to a whole section of a guide', () => {
+  // Mountain Project gives every climb in a section without boulders the section's own coordinate.
+  const all = Object.values(portfolios).flat()
+  const sections = ['-116.71303,33.73938', '-116.71304,33.73939', '-116.713,33.7394']
+  for (const c of all.filter((c) => c.precise)) assert.ok(!sections.includes(c.point.join()), c.name)
+  const grade = (id) => all.find((c) => c.id === id)
+  assert.deepEqual([grade('ZraZ8S7SJMw').name, grade('ZraZ8S7SJMw').grade], ['The Talon', 'V4-5'])
+  assert.equal(grade('sLWgzV14IIk').name, 'Red')
+})
 test('beta pairs link distinct videos of the same climb', () => {
   const paired = climbs.filter(otherBeta)
   assert.ok(paired.length >= 57)

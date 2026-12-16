@@ -45,7 +45,7 @@ const locationsByName: Record<string, string> = {
 }
 const splitClimbs =
   /\s+(?:\+|\/|&)\s+|(?<=\(V4\)|V3|”) and (?=The Penthouse|Left Arete|“Beyond Pluto)|(?<=Snake Eyes V4)\//
-const gradePattern = /\bV(?:\d+(?:\/\d+)?[+\-]?|-(?:Green|Blue|Yellow)s?)/i
+const gradePattern = /\bV(?:\d+(?:[/-]\d+)?[+\-]?|-(?:Green|Blue|Yellow))s?/i
 
 export function parseJaredTitle(title: string) {
   const clean = title.trim().replace(/\s+/g, ' ').replaceAll('’', "'")
@@ -86,7 +86,7 @@ export function parseJaredTitle(title: string) {
       else if (v) name = name.replace(gradePattern, '')
       if (yds && !part.startsWith('5.')) name = name.replace(yds, '')
       name = name
-        .replace(/\(\s*\)|,\s*\)|\s+TR$|\s+Send Train$|\s+Flash$/gi, (t) =>
+        .replace(/\(\s*\)|,\s*\)|\s+TR$|\s+Send Train$|\s+(?:Flash|OS)$/gi, (t) =>
           t.trim().startsWith(',') ? ')' : '',
         )
         .replace(/\s+/g, ' ')

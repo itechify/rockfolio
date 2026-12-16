@@ -12,7 +12,8 @@
           -116.9743,
           33.01205
         ],
-        "grade": "V8"
+        "grade": "V8",
+        "sector": "Fry Koegel Trail"
       }
     ]
   },
@@ -165,7 +166,18 @@
     "id": "UP_3LcV2vvs",
     "title": "Buttermilk Face - Black Mountain Bouldering",
     "seconds": 37,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Cracker Boy Area",
+        "crag": "Buttermilk Boulder",
+        "point": [
+          -116.75874,
+          33.82468
+        ],
+        "near": "https://www.mountainproject.com/route/109195124/buttermilk-face-right"
+      }
+    ]
   },
   {
     "id": "7pchxip9vnE",
@@ -177,7 +189,18 @@
     "id": "GsCzsF-orkY",
     "title": "Xenophilia Area Dyno - Black Mountain Bouldering",
     "seconds": 17,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Groupsites",
+        "crag": "Xenophilia",
+        "point": [
+          -116.74211,
+          33.83361
+        ],
+        "near": "https://www.mountainproject.com/route/203229665/lower-case"
+      }
+    ]
   },
   {
     "id": "fN_-hfacpTA",
@@ -247,8 +270,8 @@
     "details": [
       {
         "point": [
-          -116.74979,
-          33.83687
+          -116.75531,
+          33.82166
         ],
         "guide": "https://openbeta.io/climb/b8167aa7-6f6d-5470-8105-5b7a0ef66833",
         "crag": "Rounded Arete Boulder",
@@ -602,7 +625,8 @@
         ],
         "guide": "https://openbeta.io/climb/f16cdc99-228a-54a8-9349-9c0f7994f695",
         "crag": "Willow Creek Trail",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Willow Creek Trail"
       }
     ]
   },
@@ -622,7 +646,18 @@
     "id": "VEP-W3nsIe0",
     "title": "Traverse at Fake Epp - Mt. Woodson Bouldering",
     "seconds": 96,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Jaws Boulder Area",
+        "crag": "Eppulator Vicinity",
+        "point": [
+          -116.96823,
+          33.00589
+        ],
+        "near": "https://openbeta.io/climb/8164ce3e-2849-53c6-be0b-a8067a7517f8"
+      }
+    ]
   },
   {
     "id": "y99wUIQ1lOs",
@@ -637,7 +672,8 @@
         ],
         "guide": "https://openbeta.io/climb/23f7feb6-3d5c-58c7-905a-fef8b9b1db6a",
         "crag": "Uncertainty Principle Area",
-        "grade": "5.10b"
+        "grade": "5.10b",
+        "sector": "Uncertainty Principle Area"
       }
     ]
   },
@@ -645,7 +681,18 @@
     "id": "93PLjEehv7s",
     "title": "Roadside Gem Right Face - Mt. Woodson Bouldering",
     "seconds": 60,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "The Cave Area",
+        "crag": "Right side of the Rd",
+        "point": [
+          -116.96938,
+          33.00828
+        ],
+        "near": "https://www.mountainproject.com/route/203585852/roadside-gem"
+      }
+    ]
   },
   {
     "id": "U1ijiBR3xvI",
@@ -660,7 +707,8 @@
           -116.96938,
           33.00828
         ],
-        "grade": "V2-3"
+        "grade": "V2-3",
+        "sector": "The Cave Area"
       }
     ]
   },
@@ -713,7 +761,8 @@
         ],
         "guide": "https://openbeta.io/climb/b99b8e01-35ac-5412-b412-cbb2d33f4ee5",
         "crag": "Poison Oak Boulder Area",
-        "grade": "5.10a"
+        "grade": "5.10a",
+        "sector": "Poison Oak Boulder Area"
       }
     ]
   },
@@ -730,7 +779,8 @@
           -116.97276,
           33.00856
         ],
-        "grade": "V4-5"
+        "grade": "V4-5",
+        "sector": "The Summit Area"
       }
     ]
   },
@@ -744,7 +794,19 @@
     "id": "kJcoTNcVCSI",
     "title": "Anna's Crack - Mt. Woodson",
     "seconds": 94,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Poison Oak Boulder Area",
+        "crag": "Poison Oak Boulder Area",
+        "point": [
+          -116.96767,
+          33.00912
+        ],
+        "guide": "https://www.mountainproject.com/route/124186432/annas-crack",
+        "grade": "5.8"
+      }
+    ]
   },
   {
     "id": "qxXA-0MtIwI",
@@ -798,7 +860,18 @@
     "id": "hiWMUMd2Ebs",
     "title": "\"Boulder with a View\" - Idyllwild Bouldering",
     "seconds": 100,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Hillside Trail",
+        "crag": "Boulder with a View",
+        "point": [
+          -116.7256,
+          33.7444
+        ],
+        "near": "https://www.mountainproject.com/area/108019081/boulder-with-a-view"
+      }
+    ]
   },
   {
     "id": "yLKavLNCl0k",
@@ -867,7 +940,8 @@
         ],
         "guide": "https://openbeta.io/climb/b99a8e5c-e9bd-50c2-9b0e-60ae7f4f112d",
         "crag": "Central Oaks Area",
-        "grade": "V6-7"
+        "grade": "V6-7",
+        "sector": "Central Oaks Area"
       }
     ]
   },
@@ -890,13 +964,14 @@
     "short": true,
     "details": [
       {
-        "crag": "Playground Area",
+        "crag": "Playground Area, The",
         "guide": "https://www.mountainproject.com/route/200477627/classic-knobs",
         "point": [
           -116.96596,
           33.00503
         ],
-        "grade": "5.10b/c"
+        "grade": "5.10b/c",
+        "sector": "The Playground Area"
       }
     ]
   },
@@ -913,7 +988,8 @@
           -116.96449,
           33.0053
         ],
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Tower Two Area"
       }
     ]
   },
@@ -1024,7 +1100,18 @@
     "id": "c9_1Oc87qCE",
     "title": "Joystick Boulder - Mt. Woodson Bouldering",
     "seconds": 112,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "crag": "Joystick Boulder",
+        "point": [
+          -116.9733,
+          32.99402
+        ],
+        "sector": "Shirley and the Gang",
+        "near": "https://www.mountainproject.com/route/117888365/joystick"
+      }
+    ]
   },
   {
     "id": "VtUyoZc6_Iw",
@@ -1057,7 +1144,8 @@
           -116.97093,
           32.9938
         ],
-        "grade": "5.10a/b"
+        "grade": "5.10a/b",
+        "sector": "Mount Woodson South"
       }
     ]
   },
@@ -1568,10 +1656,11 @@
         "crag": "Peak 8,468",
         "guide": "https://www.mountainproject.com/route/201900791/arborvitae",
         "point": [
-          -116.71304,
-          33.73939
+          -116.67014,
+          33.78334
         ],
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Peak 8,468"
       }
     ]
   },
@@ -1633,10 +1722,11 @@
         "crag": "Peak 8,468",
         "guide": "https://www.mountainproject.com/route/201900051/the-sharp-verse",
         "point": [
-          -116.71304,
-          33.73939
+          -116.66309,
+          33.781
         ],
-        "grade": "V1-2"
+        "grade": "V1-2",
+        "sector": "Peak 8,468"
       }
     ]
   },
@@ -1650,10 +1740,11 @@
         "crag": "Peak 8,468",
         "guide": "https://www.mountainproject.com/route/201889440/leap-of-logic",
         "point": [
-          -116.71304,
-          33.73939
+          -116.66309,
+          33.781
         ],
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Peak 8,468"
       }
     ]
   },
@@ -1667,10 +1758,11 @@
         "crag": "Peak 8,468",
         "guide": "https://www.mountainproject.com/route/201637381/only-rational-response",
         "point": [
-          -116.71304,
-          33.73939
+          -116.66309,
+          33.781
         ],
-        "grade": "V0"
+        "grade": "V0",
+        "sector": "Peak 8,468"
       }
     ]
   },
@@ -1683,11 +1775,9 @@
       {
         "crag": "N of Saddle Junction",
         "guide": "https://www.mountainproject.com/route/201760954/petty-tyrant",
-        "point": [
-          -116.71304,
-          33.73939
-        ],
-        "grade": "V3"
+        "point": null,
+        "grade": "V3",
+        "sector": "N of Saddle Junction"
       }
     ]
   },
@@ -1701,10 +1791,11 @@
         "crag": "Peak 8,468",
         "guide": "https://www.mountainproject.com/route/201889376/idyllically",
         "point": [
-          -116.71304,
-          33.73939
+          -116.6704,
+          33.78358
         ],
-        "grade": "V0"
+        "grade": "V0",
+        "sector": "Peak 8,468"
       }
     ]
   },
@@ -1716,12 +1807,13 @@
     "details": [
       {
         "point": [
-          -116.67114,
-          33.77448
+          -116.66347,
+          33.78192
         ],
         "guide": "https://openbeta.io/climb/bdbc2936-bfe5-5870-8120-b69ecbf7dfca",
-        "crag": "Willow Creek Trail",
-        "grade": "V4"
+        "crag": "Peak 8,468",
+        "grade": "V4",
+        "sector": "Peak 8,468"
       }
     ]
   },
@@ -1795,7 +1887,18 @@
     "id": "RNCUPulOfk8",
     "title": "AH Flakes Sit - Idyllwild Bouldering",
     "seconds": 54,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Sites 55 - 78",
+        "crag": "The AH Boulder",
+        "point": [
+          -116.72657,
+          33.74166
+        ],
+        "near": "https://www.mountainproject.com/area/106635370/the-ah-boulder"
+      }
+    ]
   },
   {
     "id": "o94DE6ktTKM",
@@ -2243,7 +2346,18 @@
     "id": "gA6oNIC3rO4",
     "title": "AH Traverse Problem - Idyllwild Bouldering",
     "seconds": 101,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Sites 55 - 78",
+        "crag": "The AH Boulder",
+        "point": [
+          -116.72657,
+          33.74166
+        ],
+        "near": "https://www.mountainproject.com/area/106635370/the-ah-boulder"
+      }
+    ]
   },
   {
     "id": "63pgal_qUYM",
@@ -2267,7 +2381,18 @@
     "id": "puimjTGbN8E",
     "title": "AH Sloper Problem - Idyllwild Bouldering",
     "seconds": 33,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Sites 55 - 78",
+        "crag": "The AH Boulder",
+        "point": [
+          -116.72657,
+          33.74166
+        ],
+        "near": "https://www.mountainproject.com/area/106635370/the-ah-boulder"
+      }
+    ]
   },
   {
     "id": "OA6CFGz5pjA",
@@ -2351,7 +2476,14 @@
     "id": "sr1niSbjfdk",
     "title": "Walk in the Park (Possible FAs) - Idyllwild Bouldering",
     "seconds": 134,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Willow Creek Trail",
+        "crag": "Willow Creek Trail",
+        "guide": "https://www.mountainproject.com/route/201012821/walk-in-the-park"
+      }
+    ]
   },
   {
     "id": "1239ag03K_E",
@@ -2441,10 +2573,11 @@
         "crag": "Willow Creek Trail",
         "guide": "https://www.mountainproject.com/route/122334453/janes-little-squeeze",
         "point": [
-          -116.71304,
-          33.73939
+          -116.65563,
+          33.78599
         ],
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Willow Creek Trail"
       }
     ]
   },
@@ -2517,11 +2650,9 @@
       {
         "crag": "Willow Creek Trail",
         "guide": "https://www.mountainproject.com/route/201012663/snipe-hunt",
-        "point": [
-          -116.71304,
-          33.73939
-        ],
-        "grade": "V3"
+        "point": null,
+        "grade": "V3",
+        "sector": "Willow Creek Trail"
       }
     ]
   },
@@ -2534,11 +2665,9 @@
       {
         "crag": "Willow Creek Trail",
         "guide": "https://www.mountainproject.com/route/201012697/scars-of-wisdom",
-        "point": [
-          -116.71304,
-          33.73939
-        ],
-        "grade": "V1"
+        "point": null,
+        "grade": "V1",
+        "sector": "Willow Creek Trail"
       }
     ]
   },
@@ -2627,7 +2756,7 @@
     "short": false,
     "details": [
       {
-        "crag": "Crouching Tiger Hidden Dragon Boulder",
+        "crag": "Crouching Tiger, Hidden Dragon Boulder",
         "guide": "https://www.mountainproject.com/route/201220900/separating-heaven-and-earth",
         "point": [
           -116.65002,
@@ -2689,7 +2818,19 @@
     "id": "-_TASeAZmuw",
     "title": "Manuel’s Climbs: Left Face - Mt Woodson Bouldering",
     "seconds": 60,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Grand Central Station",
+        "crag": "Grand Central Station",
+        "point": [
+          -116.96798,
+          33.00475
+        ],
+        "guide": "https://openbeta.io/climb/fc58f570-3183-5a16-9b4a-57dc5b52622b",
+        "aka": "Manuel's Climbs"
+      }
+    ]
   },
   {
     "id": "y-BxBMOr-8U",
@@ -2705,7 +2846,8 @@
         ],
         "crag": "Hamburger Crack Area",
         "grade": "V5",
-        "gradeFrom": "Beta by J"
+        "gradeFrom": "Beta by J",
+        "sector": "Hamburger Crack Area"
       }
     ]
   },
@@ -2728,7 +2870,8 @@
           -116.96938,
           33.00828
         ],
-        "grade": "5.8"
+        "grade": "5.8",
+        "sector": "The Cave Area"
       }
     ]
   },
@@ -2736,7 +2879,18 @@
     "id": "EdupjNyho-w",
     "title": "5.9 at Grand Central Station - Mt Woodson Bouldering",
     "seconds": 63,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Grand Central Station",
+        "crag": "Grand Central Station",
+        "point": [
+          -116.96798,
+          33.00475
+        ],
+        "near": "https://www.mountainproject.com/area/106759904/grand-central-station"
+      }
+    ]
   },
   {
     "id": "vj3LZEyqvXc",
@@ -2757,7 +2911,8 @@
         ],
         "guide": "https://openbeta.io/climb/2395ed04-1e52-5520-95df-e1d842d91dfb",
         "crag": "Cave Area, The",
-        "grade": "5.9"
+        "grade": "5.9",
+        "sector": "The Cave Area"
       }
     ]
   },
@@ -2800,7 +2955,19 @@
     "id": "X9F8H9q5XvA",
     "title": "Manuel's Climbs: Right Face - Mt Woodson Bouldering",
     "seconds": 52,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Grand Central Station",
+        "crag": "Grand Central Station",
+        "point": [
+          -116.96798,
+          33.00475
+        ],
+        "guide": "https://openbeta.io/climb/fc58f570-3183-5a16-9b4a-57dc5b52622b",
+        "aka": "Manuel's Climbs"
+      }
+    ]
   },
   {
     "id": "s4hYLC57xuI",
@@ -2812,7 +2979,19 @@
     "id": "mU-9jwUaDfY",
     "title": "Manuel's Climbs: Seam - Mt Woodson Bouldering",
     "seconds": 43,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Grand Central Station",
+        "crag": "Grand Central Station",
+        "point": [
+          -116.96798,
+          33.00475
+        ],
+        "guide": "https://openbeta.io/climb/fc58f570-3183-5a16-9b4a-57dc5b52622b",
+        "aka": "Manuel's Climbs"
+      }
+    ]
   },
   {
     "id": "Cnk_qEnZxFM",
@@ -2844,7 +3023,8 @@
         ],
         "guide": "https://openbeta.io/climb/68143d47-cba6-5628-97f2-fbddec5f436a",
         "crag": "Cave Area, The",
-        "grade": "5.10+"
+        "grade": "5.10+",
+        "sector": "The Cave Area"
       }
     ]
   },
@@ -2890,7 +3070,8 @@
         ],
         "guide": "https://openbeta.io/climb/7db395e3-dff8-50f5-9699-b4ce9d6ee169",
         "crag": "Hanging Garden area",
-        "grade": "V4-5"
+        "grade": "V4-5",
+        "sector": "Hanging Garden"
       }
     ]
   },
@@ -3148,7 +3329,7 @@
     "short": false,
     "details": [
       {
-        "crag": "The Magic Pebble",
+        "crag": "Magic Pebble, The",
         "point": [
           -116.38683,
           33.18462
@@ -3398,7 +3579,8 @@
           -116.96539,
           33.0066
         ],
-        "grade": "5.12"
+        "grade": "5.12",
+        "sector": "Seminar Wall Area"
       }
     ]
   },
@@ -3415,7 +3597,8 @@
           -116.96167,
           33.00823
         ],
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Sherwood Forest"
       }
     ]
   },
@@ -3427,7 +3610,7 @@
     "details": [
       {
         "sector": "The Octagon Area",
-        "crag": "The Octagon North Face",
+        "crag": "Octagon North Face, The",
         "point": [
           -116.3978,
           33.03645
@@ -3466,7 +3649,8 @@
         ],
         "guide": "https://openbeta.io/climb/717fa00b-4229-5290-aaf7-5cd67d3a036f",
         "crag": "Masters of the Universe",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Masters of the Universe"
       }
     ]
   },
@@ -3484,7 +3668,8 @@
         "guide": "https://openbeta.io/climb/379bf1b0-1c71-566c-9284-8b74bc3049b6",
         "crag": "Masters of the Universe",
         "grade": "5.11a",
-        "aka": "Moroccan Menace"
+        "aka": "Moroccan Menace",
+        "sector": "Masters of the Universe"
       }
     ]
   },
@@ -3500,7 +3685,8 @@
           33.0053
         ],
         "guide": "https://openbeta.io/climb/f1ba4bfe-6226-5310-88da-0f73433a2896",
-        "crag": "Tower Two Area"
+        "crag": "Tower Two Area",
+        "sector": "Tower Two Area"
       }
     ]
   },
@@ -3517,7 +3703,8 @@
         ],
         "guide": "https://openbeta.io/climb/9cce3ebf-0f7f-5c19-9b22-9e093c7518f4",
         "crag": "Masters of the Universe",
-        "grade": "5.11+"
+        "grade": "5.11+",
+        "sector": "Masters of the Universe"
       }
     ]
   },
@@ -3543,13 +3730,44 @@
     "id": "Z3_H2iy_nEA",
     "title": "Chopper East Face Sit - Mt Woodson Bouldering",
     "seconds": 27,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Tower Two Area",
+        "crag": "Tower Two Area",
+        "point": [
+          -116.96449,
+          33.0053
+        ],
+        "near": "https://www.mountainproject.com/route/106751090/chopper-mantel"
+      }
+    ]
   },
   {
     "id": "Yenv8eGIi3c",
     "title": "TV Screen Right / Super Edge - Mt Woodson Bouldering",
     "seconds": 55,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Tower Two Area",
+        "crag": "Tower Two Area",
+        "point": [
+          -116.96449,
+          33.0053
+        ],
+        "near": "https://www.mountainproject.com/route/105802736/television-screen"
+      },
+      {
+        "sector": "Tower Two Area",
+        "crag": "Tower Two Area",
+        "point": [
+          -116.96449,
+          33.0053
+        ],
+        "near": "https://www.mountainproject.com/route/105802736/television-screen"
+      }
+    ]
   },
   {
     "id": "38YUmyZuypU",
@@ -3583,7 +3801,8 @@
         "guide": "https://openbeta.io/climb/024bd8dc-def8-5215-9028-1ed34133a200",
         "crag": "Tower Two Area",
         "grade": "5.11+",
-        "aka": "Kamikaze Mantle"
+        "aka": "Kamikaze Mantle",
+        "sector": "Tower Two Area"
       }
     ]
   },
@@ -3617,7 +3836,8 @@
           -116.96309,
           33.00591
         ],
-        "grade": "5.10a"
+        "grade": "5.10a",
+        "sector": "Masters of the Universe"
       }
     ]
   },
@@ -3634,7 +3854,8 @@
         ],
         "guide": "https://openbeta.io/climb/1addb8b8-e696-5f8a-836b-fd7420b7fe2f",
         "crag": "Masters of the Universe",
-        "grade": "5.10a"
+        "grade": "5.10a",
+        "sector": "Masters of the Universe"
       }
     ]
   },
@@ -3651,7 +3872,8 @@
           -116.9666,
           33.00533
         ],
-        "grade": "5.11a/b"
+        "grade": "5.11a/b",
+        "sector": "Uncertainty Principle Area"
       }
     ]
   },
@@ -3659,7 +3881,18 @@
     "id": "7G7C4b9eMm8",
     "title": "Left of the Tree, Sit - Mt Woodson Bouldering",
     "seconds": 64,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Hamburger Crack Area",
+        "crag": "Hamburger Crack Area",
+        "point": [
+          -116.96811,
+          33.00713
+        ],
+        "near": "https://www.mountainproject.com/route/107222821/left-of-the-tree"
+      }
+    ]
   },
   {
     "id": "gfJ1OChJl_Q",
@@ -3840,7 +4073,8 @@
         ],
         "guide": "https://openbeta.io/climb/61977e9f-aa4e-5af1-b88a-5fc945e852b0",
         "crag": "Uncertainty Principle Area",
-        "grade": "5.11a/b"
+        "grade": "5.11a/b",
+        "sector": "Uncertainty Principle Area"
       }
     ]
   },
@@ -3854,7 +4088,18 @@
     "id": "nK1X0h7wWFQ",
     "title": "Crack Behind Silk Banana - Mt Woodson Bouldering",
     "seconds": 92,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Uncertainty Principle Area",
+        "crag": "Uncertainty Principle Area",
+        "point": [
+          -116.9666,
+          33.00533
+        ],
+        "near": "https://www.mountainproject.com/route/106889360/silk-banana"
+      }
+    ]
   },
   {
     "id": "yIojkmcZHzY",
@@ -3875,7 +4120,8 @@
         ],
         "guide": "https://openbeta.io/climb/9c213a83-da5c-55e8-89aa-7638b8fee696",
         "crag": "Seminar Wall Area",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Seminar Wall Area"
       }
     ]
   },
@@ -3887,12 +4133,13 @@
     "details": [
       {
         "point": [
-          -116.96318,
-          33.00722
+          -116.96167,
+          33.00823
         ],
         "guide": "https://openbeta.io/climb/9e3a3750-41d7-55e7-b6fb-11de8dd32a01",
-        "crag": "Sherwood forest",
-        "grade": "V0+"
+        "crag": "Sherwood Forest",
+        "grade": "V0+",
+        "sector": "Sherwood Forest"
       }
     ]
   },
@@ -3900,7 +4147,19 @@
     "id": "9BE3owKWUcc",
     "title": "Checkered Demon Crack Finish - Mt Woodson Bouldering",
     "seconds": 64,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "The Missing Link Area",
+        "crag": "The Missing Link Area",
+        "point": [
+          -116.96499,
+          33.00774
+        ],
+        "guide": "https://openbeta.io/climb/53c3968c-77fd-5904-9e28-f385f2637d5d",
+        "aka": "Checkered Demon"
+      }
+    ]
   },
   {
     "id": "mtTJzFZL94w",
@@ -3923,7 +4182,19 @@
     "id": "Fk7ObdVC1o0",
     "title": "Checkered Demon Dyno Finish - Mt Woodson Bouldering",
     "seconds": 76,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "The Missing Link Area",
+        "crag": "The Missing Link Area",
+        "point": [
+          -116.96499,
+          33.00774
+        ],
+        "guide": "https://openbeta.io/climb/53c3968c-77fd-5904-9e28-f385f2637d5d",
+        "aka": "Checkered Demon"
+      }
+    ]
   },
   {
     "id": "btyU4Un6LRE",
@@ -4193,7 +4464,8 @@
         ],
         "guide": "https://openbeta.io/climb/8d3be4ce-de67-5cf3-ad87-f694cb9ed5bb",
         "crag": "Cave Area, The",
-        "grade": "V5+"
+        "grade": "V5+",
+        "sector": "The Cave Area"
       }
     ]
   },
@@ -4327,7 +4599,12 @@
     "id": "XABepX_JePc",
     "title": "4/5 Face - Black Mountain Bouldering",
     "seconds": 40,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Groupsites 4&5"
+      }
+    ]
   },
   {
     "id": "Wpf7W3eg2Ug",
@@ -4384,7 +4661,8 @@
           -116.73416,
           33.80943
         ],
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Seven Pines"
       }
     ]
   },
@@ -4392,7 +4670,19 @@
     "id": "HijTRdDslqU",
     "title": "Seven Pines Arete - Idyllwild Bouldering",
     "seconds": 76,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Seven Pines",
+        "crag": "Seven Pines",
+        "point": [
+          -116.73416,
+          33.80943
+        ],
+        "guide": "https://www.mountainproject.com/route/108482898/seven-pines-arete",
+        "grade": "V4"
+      }
+    ]
   },
   {
     "id": "wEOZ4i1BAU4",
@@ -4440,7 +4730,18 @@
     "id": "hU4vRWP44JQ",
     "title": "Big Horn Right Yabo - Mt. Woodson Bouldering",
     "seconds": 64,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "The Cave Area",
+        "crag": "The Cave Area",
+        "point": [
+          -116.97052,
+          33.00764
+        ],
+        "near": "https://openbeta.io/climb/15c08d94-15a5-505f-98b2-8bd629bc39d5"
+      }
+    ]
   },
   {
     "id": "6bmRM7zc44M",
@@ -4455,7 +4756,8 @@
           -116.73416,
           33.80943
         ],
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Seven Pines"
       }
     ]
   },
@@ -4463,13 +4765,36 @@
     "id": "P7z3oNdLjVg",
     "title": "Big Horn Center - Mt. Woodson Bouldering",
     "seconds": 56,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "The Cave Area",
+        "crag": "The Cave Area",
+        "point": [
+          -116.97052,
+          33.00764
+        ],
+        "near": "https://openbeta.io/climb/15c08d94-15a5-505f-98b2-8bd629bc39d5"
+      }
+    ]
   },
   {
     "id": "cUZn3-EDhsY",
     "title": "Borrowed Time (Possible FA) - Idyllwild Bouldering",
     "seconds": 67,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Seven Pines",
+        "crag": "Seven Pines",
+        "point": [
+          -116.73416,
+          33.80943
+        ],
+        "guide": "https://www.mountainproject.com/route/127174348/borrowed-time",
+        "grade": "5.10"
+      }
+    ]
   },
   {
     "id": "XIY-MgeFGrw",
@@ -4481,7 +4806,20 @@
     "id": "dQfairto7vY",
     "title": "The Bow - Mt. Woodson Bouldering",
     "seconds": 37,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Masters of the Universe",
+        "crag": "Masters of the Universe",
+        "point": [
+          -116.96309,
+          33.00591
+        ],
+        "guide": "https://openbeta.io/climb/16e8e526-c787-5a0a-bfd4-1654bf9886c4",
+        "grade": "V4",
+        "aka": "Gorilla Juice, aka, The Bow"
+      }
+    ]
   },
   {
     "id": "b5oqJdxJiXs",
@@ -4967,7 +5305,12 @@
     "id": "bpBFn8cCJQk",
     "title": "Unnamed Face (East Side) - Holcomb Valley Bouldering",
     "seconds": 47,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "East Side"
+      }
+    ]
   },
   {
     "id": "htnZEd_SWq0",
@@ -5089,10 +5432,11 @@
         "crag": "Red Tahquitz",
         "guide": "https://www.mountainproject.com/route/126351935/splat-the-cat",
         "point": [
-          -116.71303,
-          33.73938
+          -116.64816,
+          33.76227
         ],
-        "grade": "V0"
+        "grade": "V0",
+        "sector": "Red Tahquitz"
       }
     ]
   },
@@ -5195,7 +5539,19 @@
     "id": "SCTQ5KTGM0M",
     "title": "Small Greeny - Idyllwild Bouldering",
     "seconds": 49,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Red Tahquitz",
+        "crag": "Red Tahquitz",
+        "grade": "5.10a",
+        "guide": "https://www.mountainproject.com/route/120957869/small-greeny",
+        "point": [
+          -116.6473,
+          33.76251
+        ]
+      }
+    ]
   },
   {
     "id": "736cE15w_mo",
@@ -5303,10 +5659,11 @@
         "crag": "Red Tahquitz",
         "guide": "https://www.mountainproject.com/route/120957949/stunt-double",
         "point": [
-          -116.71303,
-          33.73938
+          -116.64688,
+          33.7616
         ],
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Red Tahquitz"
       }
     ]
   },
@@ -5316,15 +5673,25 @@
     "seconds": 116,
     "short": false,
     "details": [
-      {},
+      {
+        "sector": "Laws Caramba Trail",
+        "crag": "Laws Caramba Trail",
+        "point": [
+          -116.66707,
+          33.77243
+        ],
+        "guide": "https://www.mountainproject.com/route/121053289/meadow-rail-problem",
+        "grade": "V0"
+      },
       {
         "crag": "Laws Caramba Trail",
         "guide": "https://www.mountainproject.com/route/121053289/meadow-rail-problem",
         "point": [
-          -116.71303,
-          33.73938
+          -116.66707,
+          33.77243
         ],
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Laws Caramba Trail"
       }
     ]
   },
@@ -5354,11 +5721,9 @@
       {
         "crag": "Laws Caramba Trail",
         "guide": "https://www.mountainproject.com/route/126421251/raindrop",
-        "point": [
-          -116.71303,
-          33.73938
-        ],
-        "grade": "V0"
+        "point": null,
+        "grade": "V0",
+        "sector": "Laws Caramba Trail"
       }
     ]
   },
@@ -5382,7 +5747,8 @@
           33.7607463
         ],
         "grade": "V2",
-        "creatorPoint": true
+        "creatorPoint": true,
+        "sector": "Red Tahquitz"
       }
     ]
   },
@@ -5400,7 +5766,8 @@
           33.7609252
         ],
         "grade": "V4",
-        "creatorPoint": true
+        "creatorPoint": true,
+        "sector": "Red Tahquitz"
       }
     ]
   },
@@ -5417,7 +5784,8 @@
           -116.66482,
           33.77328
         ],
-        "grade": "V0"
+        "grade": "V0",
+        "sector": "Skunk Cabbage Meadow"
       }
     ]
   },
@@ -5448,10 +5816,11 @@
         "crag": "Red Tahquitz",
         "guide": "https://www.mountainproject.com/route/120960978/fingers-underfoot",
         "point": [
-          -116.71303,
-          33.73938
+          -116.64816,
+          33.76227
         ],
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Red Tahquitz"
       }
     ]
   },
@@ -5465,10 +5834,11 @@
         "crag": "Red Tahquitz",
         "guide": "https://www.mountainproject.com/route/120960929/lords-of-crank",
         "point": [
-          -116.71303,
-          33.73938
+          -116.64857,
+          33.76191
         ],
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Red Tahquitz"
       }
     ]
   },
@@ -5486,7 +5856,8 @@
           33.7683697
         ],
         "grade": "V6",
-        "creatorPoint": true
+        "creatorPoint": true,
+        "sector": "Laws Caramba Trail"
       }
     ]
   },
@@ -5494,7 +5865,19 @@
     "id": "lpmcbYBw48Y",
     "title": "Lost Finger Crack - Idyllwild Bouldering",
     "seconds": 64,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Red Tahquitz",
+        "crag": "Red Tahquitz",
+        "grade": "5.10+",
+        "guide": "https://www.mountainproject.com/route/120957852/lost-finger-crack",
+        "point": [
+          -116.65791,
+          33.76145
+        ]
+      }
+    ]
   },
   {
     "id": "el1GKKWDcec",
@@ -5505,11 +5888,9 @@
       {
         "crag": "Red Tahquitz",
         "guide": "https://www.mountainproject.com/route/126379860/swing-thing",
-        "point": [
-          -116.71303,
-          33.73938
-        ],
-        "grade": "V2-3"
+        "point": null,
+        "grade": "V2-3",
+        "sector": "Red Tahquitz"
       }
     ]
   },
@@ -5526,7 +5907,8 @@
           -116.66513,
           33.75947
         ],
-        "grade": "V0-1"
+        "grade": "V0-1",
+        "sector": "Little Tahquitz Valley"
       }
     ]
   },
@@ -5534,13 +5916,38 @@
     "id": "SDb6Blrcp08",
     "title": "Annihilator Lebky Dynos - Idyllwild Bouldering",
     "seconds": 60,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Red Tahquitz",
+        "crag": "Red Tahquitz",
+        "grade": "V6",
+        "guide": "https://www.mountainproject.com/route/120960955/annihilator-lebky",
+        "point": [
+          -116.64816,
+          33.76227
+        ],
+        "aka": "Annihilator Lebky"
+      }
+    ]
   },
   {
     "id": "cOCNbdhFTQM",
     "title": "The Noodler - Idyllwild Bouldering",
     "seconds": 64,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Red Tahquitz",
+        "crag": "Red Tahquitz",
+        "grade": "V1",
+        "guide": "https://www.mountainproject.com/route/120960991/noodler",
+        "point": [
+          -116.64691,
+          33.76189
+        ]
+      }
+    ]
   },
   {
     "id": "rygCsWLEZM0",
@@ -5550,15 +5957,48 @@
     "chapters": [
       {
         "start": 29,
-        "name": "Rest in Ponderosa"
+        "name": "Rest in Ponderosa",
+        "sector": "Little Tahquitz Valley",
+        "crag": "Little Tahquitz Valley",
+        "point": [
+          -116.6651427,
+          33.7594744
+        ],
+        "guide": "https://www.mountainproject.com/route/126302029/rest-in-ponderosa",
+        "grade": "V2-3"
       },
       {
         "start": 150,
-        "name": "Stumped Mantle"
+        "name": "Stumped Mantle",
+        "sector": "Little Tahquitz Valley",
+        "crag": "Little Tahquitz Valley",
+        "point": [
+          -116.6651427,
+          33.7594744
+        ],
+        "near": "https://www.mountainproject.com/route/126302029/rest-in-ponderosa"
       },
       {
         "start": 205,
-        "name": "Legacy By Lichen"
+        "name": "Legacy By Lichen",
+        "sector": "Little Tahquitz Valley",
+        "crag": "Little Tahquitz Valley",
+        "point": [
+          -116.6651427,
+          33.7594744
+        ],
+        "near": "https://www.mountainproject.com/route/126302029/rest-in-ponderosa"
+      }
+    ],
+    "details": [
+      {
+        "sector": "Little Tahquitz Valley",
+        "crag": "Little Tahquitz Valley",
+        "point": [
+          -116.6651427,
+          33.7594744
+        ],
+        "guide": "https://www.mountainproject.com/route/126302029/rest-in-ponderosa"
       }
     ]
   },
@@ -5575,7 +6015,8 @@
           -116.66513,
           33.75947
         ],
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Little Tahquitz Valley"
       }
     ]
   },
@@ -5583,7 +6024,19 @@
     "id": "m2yuol_Rtxo",
     "title": "Blood Orange - Idyllwild Bouldering",
     "seconds": 68,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Red Tahquitz",
+        "crag": "Red Tahquitz",
+        "grade": "V6",
+        "guide": "https://www.mountainproject.com/route/120959703/blood-orange",
+        "point": [
+          -116.64688,
+          33.7616
+        ]
+      }
+    ]
   },
   {
     "id": "6U80M2zgmKM",
@@ -5595,10 +6048,11 @@
         "crag": "Red Tahquitz",
         "guide": "https://www.mountainproject.com/route/120957949/stunt-double",
         "point": [
-          -116.71303,
-          33.73938
+          -116.64688,
+          33.7616
         ],
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Red Tahquitz"
       }
     ]
   },
@@ -5639,7 +6093,8 @@
           -116.66482,
           33.77328
         ],
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Skunk Cabbage Meadow"
       }
     ]
   },
@@ -5665,10 +6120,11 @@
         "crag": "Willow Creek Trail",
         "guide": "https://www.mountainproject.com/route/126209902/granitic-tendencies",
         "point": [
-          -116.71304,
-          33.73939
+          -116.65676,
+          33.78128
         ],
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Willow Creek Trail"
       }
     ]
   },
@@ -5736,7 +6192,8 @@
           -116.69722,
           33.74302
         ],
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Ernie Maxwell Trail"
       }
     ]
   },
@@ -5744,7 +6201,19 @@
     "id": "AdXUPHI8okQ",
     "title": "Little One - Idyllwild Bouldering",
     "seconds": 98,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Ernie Maxwell Trail",
+        "crag": "Little One",
+        "point": [
+          -116.69722,
+          33.74302
+        ],
+        "guide": "https://openbeta.io/climb/838af78a-db7d-51a1-b5a9-f0f118aece11",
+        "grade": "5.11b"
+      }
+    ]
   },
   {
     "id": "k-5S9tj3Hw0",
@@ -6185,7 +6654,8 @@
         ],
         "guide": "https://openbeta.io/climb/6c3e7dcd-5fae-572c-b91a-3ac0ebfd9c5b",
         "crag": "Fractured Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Base Area"
       }
     ]
   },
@@ -6202,7 +6672,8 @@
         ],
         "guide": "https://openbeta.io/climb/131e8663-9167-5ec9-8042-c1fd32f9d2dd",
         "crag": "Sub-Summit",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Sub-Summit"
       }
     ]
   },
@@ -6225,7 +6696,8 @@
           -116.99862,
           33.03369
         ],
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "North Slope"
       }
     ]
   },
@@ -7051,7 +7523,18 @@
     "id": "UUUYu88FwHI",
     "title": "Queen Of Patina Direct - Holcomb Valley Bouldering",
     "seconds": 43,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "East Side",
+        "crag": "Tin Can Alley",
+        "point": [
+          -116.87311,
+          34.30369
+        ],
+        "near": "https://openbeta.io/climb/96fee3a4-262c-537d-bcf4-8d37f3a52a53"
+      }
+    ]
   },
   {
     "id": "4lPzf_juqmI",
@@ -7189,7 +7672,20 @@
     "id": "WltjCbdC8h8",
     "title": "Green Lichen Center - Holcomb Valley Bouldering",
     "seconds": 60,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "North Parking Lot Boulders",
+        "crag": "Jade (aka Green Lichen Boulder)",
+        "point": [
+          -116.87881,
+          34.30943
+        ],
+        "guide": "https://openbeta.io/climb/9b1490f6-f220-5687-9932-5dd560832509",
+        "grade": "V1",
+        "aka": "Green Lichen Boulder Center"
+      }
+    ]
   },
   {
     "id": "5N5iTzru1JA",
@@ -7249,7 +7745,20 @@
     "id": "XVz_41c1Je8",
     "title": "Green Lichen Right - Holcomb Valley Bouldering",
     "seconds": 50,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "North Parking Lot Boulders",
+        "crag": "Jade (aka Green Lichen Boulder)",
+        "point": [
+          -116.87881,
+          34.30943
+        ],
+        "guide": "https://openbeta.io/climb/cff0c4c8-21eb-5674-a204-ecd1bb320fb2",
+        "grade": "V0",
+        "aka": "Green Lichen Boulder Right"
+      }
+    ]
   },
   {
     "id": "8JGWXovyGHE",
@@ -7279,7 +7788,18 @@
     "id": "0GYsDRHw0GI",
     "title": "Jabba (Post-Break) - Holcomb Valley Bouldering",
     "seconds": 55,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "North Parking Lot Boulders",
+        "crag": "North Parking Lot Boulder 1",
+        "point": [
+          -116.87913,
+          34.30968
+        ],
+        "near": "https://openbeta.io/climb/9b1490f6-f220-5687-9932-5dd560832509"
+      }
+    ]
   },
   {
     "id": "_JueQXpf51Q",
@@ -7865,7 +8385,8 @@
         ],
         "guide": "https://openbeta.io/climb/f092f195-ef30-570b-a1c7-765fb2a71f5d",
         "crag": "Deer Springs Trail",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Deer Springs Trail"
       }
     ]
   },
@@ -7903,7 +8424,20 @@
     "id": "cnkoagrQuDE",
     "title": "AH Problem - Idyllwild Bouldering",
     "seconds": 47,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Sites 55 - 78",
+        "crag": "The AH Boulder",
+        "point": [
+          -116.72657,
+          33.74166
+        ],
+        "guide": "https://openbeta.io/climb/226ac2dc-dd5b-5dab-87bc-4cbb0173f9af",
+        "grade": "V1+",
+        "aka": "Problem C (AH Problem)"
+      }
+    ]
   },
   {
     "id": "K3T8fBwmIzI",
@@ -7932,7 +8466,18 @@
     "id": "JnydXUXgF1Q",
     "title": "Mushroom Boulder - Idyllwild Bouldering",
     "seconds": 60,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Sites 90 - 95",
+        "crag": "Mushroom Boulder",
+        "point": [
+          -116.727,
+          33.7426
+        ],
+        "near": "https://www.mountainproject.com/area/106634723/mushroom-boulder"
+      }
+    ]
   },
   {
     "id": "bnqiharLEEo",
@@ -8326,7 +8871,18 @@
     "id": "zv1Y622Txaw",
     "title": "Big Horn Yabo - Mt Woodson",
     "seconds": 80,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "The Cave Area",
+        "crag": "The Cave Area",
+        "point": [
+          -116.97052,
+          33.00764
+        ],
+        "near": "https://openbeta.io/climb/15c08d94-15a5-505f-98b2-8bd629bc39d5"
+      }
+    ]
   },
   {
     "id": "N_cCLotN82A",
@@ -8672,7 +9228,18 @@
     "id": "wQywTcqkXDo",
     "title": "The Cave TR 5.11a - Mount Woodson",
     "seconds": 138,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "The Cave Area",
+        "crag": "Cave Area, The",
+        "point": [
+          -116.96944,
+          33.00766
+        ],
+        "guide": "https://openbeta.io/climb/76da02c9-e696-54e6-b54b-b1cd0d623515"
+      }
+    ]
   },
   {
     "id": "5TfjqZnVGrk",
@@ -8686,7 +9253,8 @@
           33.00759
         ],
         "guide": "https://openbeta.io/climb/88d9f390-239e-500d-ae7b-fad8c44bf42f",
-        "crag": "Poison Oak Boulder Area"
+        "crag": "Poison Oak Boulder Area",
+        "sector": "Poison Oak Boulder Area"
       }
     ]
   },
@@ -8720,7 +9288,8 @@
           33.00766
         ],
         "guide": "https://openbeta.io/climb/fb8de273-d81f-5bb4-bc1f-b9717f86294e",
-        "crag": "Cave Area, The"
+        "crag": "Cave Area, The",
+        "sector": "The Cave Area"
       }
     ]
   },
@@ -9548,7 +10117,7 @@
     "details": [
       {
         "sector": "The Octagon Area",
-        "crag": "The Octagon South Face",
+        "crag": "Octagon South Face, The",
         "point": [
           -116.39782,
           33.03646
@@ -10492,15 +11061,25 @@
     "short": false,
     "details": [
       {
-        "crag": "H Boulder Aka Reeds Boulder",
+        "crag": "H Boulder (aka Reed's Boulder)",
         "guide": "https://www.mountainproject.com/route/107809050/peeping-thomas",
         "point": [
           -116.75309,
           33.81528
         ],
-        "grade": "V2-3"
+        "grade": "V2-3",
+        "sector": "Roadside Corral"
       },
-      {}
+      {
+        "sector": "Roadside Corral",
+        "crag": "H Boulder (aka Reed's Boulder)",
+        "point": [
+          -116.75309,
+          33.81528
+        ],
+        "guide": "https://openbeta.io/climb/b776ef53-84cc-56b8-a184-432cc43167fa",
+        "grade": "V4"
+      }
     ]
   },
   {
@@ -11283,7 +11862,17 @@
     "id": "91uxPCKnmhw",
     "title": "Unnamed Problem Sit (Peanut Boulder) - Horse Flats Bouldering",
     "seconds": 53,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "crag": "Peanut Boulder",
+        "point": [
+          -118.01607,
+          34.33979
+        ],
+        "near": "https://openbeta.io/climb/55e2d7c2-096c-51ef-92c0-12facb14fa17"
+      }
+    ]
   },
   {
     "id": "wQ6OtrA1bBs",
@@ -11647,12 +12236,13 @@
     "details": [
       {
         "point": [
-          -116.96318,
-          33.00722
+          -116.96167,
+          33.00823
         ],
         "guide": "https://openbeta.io/climb/99bba9e0-b85e-5c11-9348-93e29ed60f2c",
-        "crag": "Sherwood forest",
-        "grade": "V5"
+        "crag": "Sherwood Forest",
+        "grade": "V5",
+        "sector": "Sherwood Forest"
       }
     ]
   },
@@ -12146,7 +12736,8 @@
         ],
         "guide": "https://openbeta.io/climb/b4175849-b3d6-5ff0-b1f8-4701ef3d31f8",
         "crag": "South Slope, The",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "The South Slope"
       }
     ]
   },
@@ -13305,7 +13896,8 @@
         ],
         "guide": "https://openbeta.io/climb/2b8bf645-3e90-502d-bfa3-0420ded1a431",
         "crag": "Hanging Garden area",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Hanging Garden"
       }
     ]
   },
@@ -13391,7 +13983,15 @@
         "start": 0,
         "name": "The Turtle",
         "grade": "V0",
-        "creatorGrade": true
+        "creatorGrade": true,
+        "sector": "South Slope",
+        "crag": "South Slope",
+        "point": [
+          -116.99943,
+          33.03112
+        ],
+        "guide": "https://openbeta.io/climb/d94f2fa3-5a4d-586a-a065-fd46cb889329",
+        "aka": "The Turtle Shell"
       },
       {
         "start": 49,
@@ -13403,7 +14003,8 @@
         "point": [
           -116.99943,
           33.03112
-        ]
+        ],
+        "sector": "South Slope"
       },
       {
         "start": 76,
@@ -13415,7 +14016,19 @@
         "point": [
           -116.99943,
           33.03112
-        ]
+        ],
+        "sector": "South Slope"
+      }
+    ],
+    "details": [
+      {
+        "sector": "South Slope",
+        "crag": "South Slope",
+        "point": [
+          -116.99943,
+          33.03112
+        ],
+        "near": "https://openbeta.io/climb/d94f2fa3-5a4d-586a-a065-fd46cb889329"
       }
     ]
   },
@@ -13484,7 +14097,8 @@
         ],
         "guide": "https://openbeta.io/climb/9afa3bf2-ebaf-5a09-98aa-1cc0a6654363",
         "crag": "Hanging Garden area",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Hanging Garden"
       }
     ]
   },
@@ -13496,12 +14110,13 @@
     "details": [
       {
         "point": [
-          -116.96318,
-          33.00722
+          -116.96167,
+          33.00823
         ],
         "guide": "https://openbeta.io/climb/34f78ef0-3fd9-54f3-89fc-df5ec35ea03e",
-        "crag": "Sherwood forest",
-        "grade": "V3"
+        "crag": "Sherwood Forest",
+        "grade": "V3",
+        "sector": "Sherwood Forest"
       }
     ]
   },
@@ -13513,12 +14128,13 @@
     "details": [
       {
         "point": [
-          -116.96318,
-          33.00722
+          -116.96167,
+          33.00823
         ],
         "guide": "https://openbeta.io/climb/8dc4e19b-9fa5-503f-892b-704ff6665e50",
-        "crag": "Sherwood forest",
-        "grade": "V4"
+        "crag": "Sherwood Forest",
+        "grade": "V4",
+        "sector": "Sherwood Forest"
       }
     ]
   },
@@ -13845,7 +14461,8 @@
           33.03112
         ],
         "guide": "https://openbeta.io/climb/65c83ab0-57e5-5196-9394-55c66daec39d",
-        "crag": "South Slope"
+        "crag": "South Slope",
+        "sector": "South Slope"
       }
     ]
   },
@@ -13878,7 +14495,8 @@
           33.01125
         ],
         "guide": "https://openbeta.io/climb/dc898f03-91df-5131-814a-2981e8da168c",
-        "crag": "Hanging Garden area"
+        "crag": "Hanging Garden area",
+        "sector": "Hanging Garden"
       }
     ]
   },
@@ -13894,7 +14512,8 @@
           33.01125
         ],
         "guide": "https://openbeta.io/climb/85a5f3f2-f088-5bbc-9973-1fde890520e0",
-        "crag": "Hanging Garden area"
+        "crag": "Hanging Garden area",
+        "sector": "Hanging Garden"
       }
     ]
   },
@@ -14138,7 +14757,7 @@
           36.15924
         ],
         "guide": "https://openbeta.io/climb/29ff75d5-9b6a-503f-b3c8-5377075304a2",
-        "crag": "The Pearl",
+        "crag": "Pearl",
         "grade": "V3-4",
         "sector": "Kraft"
       }
@@ -14444,12 +15063,13 @@
     "details": [
       {
         "point": [
-          -116.96318,
-          33.00722
+          -116.96167,
+          33.00823
         ],
         "guide": "https://openbeta.io/climb/c2ca25e8-0705-5454-84b3-fcdde17c3504",
-        "crag": "Sherwood forest",
-        "grade": "V3"
+        "crag": "Sherwood Forest",
+        "grade": "V3",
+        "sector": "Sherwood Forest"
       }
     ]
   },
@@ -14528,6 +15148,16 @@
           33.82744
         ],
         "sector": "Trailside Boulders"
+      }
+    ],
+    "details": [
+      {
+        "sector": "Trailside Boulders",
+        "point": [
+          -116.78196,
+          33.82744
+        ],
+        "near": "https://openbeta.io/climb/39b59bf9-2433-53db-9624-1a26e17357a9"
       }
     ]
   },
@@ -14973,7 +15603,15 @@
         "start": 0,
         "name": "New Moon SDS",
         "grade": "V3",
-        "creatorGrade": true
+        "creatorGrade": true,
+        "sector": "Jalapeño Area",
+        "crag": "Blue Moon Boulder",
+        "point": [
+          -117.05415,
+          34.22201
+        ],
+        "guide": "https://openbeta.io/climb/fa5dd3f1-07fa-52f7-90e0-612a8b2229e6",
+        "aka": "New Moon"
       },
       {
         "start": 39,
@@ -15026,6 +15664,16 @@
           34.22063
         ],
         "sector": "Highball Area"
+      }
+    ],
+    "details": [
+      {
+        "sector": "Snow Valley West",
+        "point": [
+          -117.053,
+          34.22093
+        ],
+        "near": "https://openbeta.io/climb/fa5dd3f1-07fa-52f7-90e0-612a8b2229e6"
       }
     ]
   },
@@ -15181,7 +15829,7 @@
     "short": false,
     "details": [
       {
-        "crag": "The Bat Roof",
+        "crag": "Bat Roof, The",
         "point": [
           -111.60985,
           35.08209
@@ -15436,7 +16084,17 @@
     "id": "DnvWV5Qst7o",
     "title": "Orange Jules (Dog Area, V-Green) - Black Mountain Bouldering",
     "seconds": 58,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "The Dog Area",
+        "point": [
+          -116.73488,
+          33.84078
+        ],
+        "near": "https://openbeta.io/climb/4f4bb4dc-e162-5ac1-af5b-e8e5b72d70b9"
+      }
+    ]
   },
   {
     "id": "DUhnOzbQ8Tc",
@@ -15459,13 +16117,44 @@
     "id": "M4k1SOXYWyI",
     "title": "Hueco Left + Hueco Right (Boulder Basin Dyno Boulder, V-Green) - Black Mountain Bouldering",
     "seconds": 69,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "South Basin",
+        "crag": "The Tulip Boulder",
+        "point": [
+          -116.75357,
+          33.82593
+        ],
+        "near": "https://openbeta.io/climb/a02c49a4-f1c8-5516-9a3d-f5ba8727a935"
+      },
+      {
+        "sector": "South Basin",
+        "crag": "The Tulip Boulder",
+        "point": [
+          -116.75357,
+          33.82593
+        ],
+        "near": "https://openbeta.io/climb/a02c49a4-f1c8-5516-9a3d-f5ba8727a935"
+      }
+    ]
   },
   {
     "id": "hsI0SB1LULQ",
     "title": "Unnamed Traverse (Boulder Basin Dyno Boulder, V-Blue) - Black Mountain Bouldering",
     "seconds": 44,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "South Basin",
+        "crag": "The Tulip Boulder",
+        "point": [
+          -116.75357,
+          33.82593
+        ],
+        "near": "https://openbeta.io/climb/a02c49a4-f1c8-5516-9a3d-f5ba8727a935"
+      }
+    ]
   },
   {
     "id": "kiLuhMFXNIM",
@@ -15488,7 +16177,17 @@
     "id": "kR7qj3mJ-pw",
     "title": "Central Basin Face (V-Green) - Black Mountain Bouldering",
     "seconds": 69,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Central Basin",
+        "point": [
+          -116.75503,
+          33.82809
+        ],
+        "near": "https://openbeta.io/climb/07ac8f82-709b-5b2f-97ca-6412c2aee0a5"
+      }
+    ]
   },
   {
     "id": "j8CW0SXJ51Y",
@@ -15520,10 +16219,7 @@
     "short": false,
     "details": [
       {
-        "point": [
-          -116.72178,
-          33.80415
-        ],
+        "point": null,
         "guide": "https://openbeta.io/climb/a2e9c8c9-4db8-52fe-9742-1f6e9ae77ebd",
         "crag": "Dylan Boulder",
         "sector": "Roadside Corral"
@@ -15536,7 +16232,15 @@
     "seconds": 66,
     "short": false,
     "details": [
-      {},
+      {
+        "sector": "Groupsites 4&5",
+        "crag": "4&5 Center",
+        "point": [
+          -116.74584,
+          33.83737
+        ],
+        "near": "https://www.mountainproject.com/route/126744132/roof-right"
+      },
       {
         "crag": "4&5 Center",
         "guide": "https://www.mountainproject.com/route/126744132/roof-right",
@@ -15544,7 +16248,8 @@
           -116.74584,
           33.83737
         ],
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Groupsites 4&5"
       }
     ]
   },
@@ -15564,14 +16269,33 @@
         "grade": "V1",
         "sector": "Talking Heads"
       },
-      {}
+      {
+        "sector": "Talking Heads",
+        "crag": "Split Boulder",
+        "point": [
+          -116.7555,
+          33.8244
+        ],
+        "guide": "https://openbeta.io/climb/131355c0-6655-5bbc-a2c2-60d3d4b9a288"
+      }
     ]
   },
   {
     "id": "xEyva4r7How",
     "title": "Hocus Pocus (V-Blue), 2 Betas - Black Mountain Bouldering",
     "seconds": 79,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Groupsites 4&5",
+        "crag": "4&5 Center",
+        "point": [
+          -116.74584,
+          33.83737
+        ],
+        "guide": "https://openbeta.io/climb/3a620123-b315-55b5-b9d4-7460b2643e7d"
+      }
+    ]
   },
   {
     "id": "DDfKxi8VM2M",
@@ -15594,13 +16318,35 @@
     "id": "34wXVEIpbbw",
     "title": "Center Slab (4&5 Center, V-Green) - Black Mountain Bouldering",
     "seconds": 51,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Groupsites 4&5",
+        "crag": "4&5 Center",
+        "point": [
+          -116.74584,
+          33.83737
+        ],
+        "guide": "https://openbeta.io/climb/6bb205f4-c867-5776-99e2-a91eb1f2a60f"
+      }
+    ]
   },
   {
     "id": "chWdQ8NsfK4",
     "title": "Unnamed (#31 Saddle Boulders, V-Green) - Black Mountain Bouldering",
     "seconds": 57,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "The Summit",
+        "crag": "Saddle Boulders",
+        "point": [
+          -116.75681,
+          33.82284
+        ],
+        "near": "https://openbeta.io/climb/df0ca630-30b5-54a9-86f3-cee1f99fad68"
+      }
+    ]
   },
   {
     "id": "hS-ko5VdT9g",
@@ -15648,7 +16394,8 @@
           33.81528
         ],
         "guide": "https://www.mountainproject.com/route/106300862/ok-problem",
-        "crag": "H Boulder (aka Reed's Boulder)"
+        "crag": "H Boulder (aka Reed's Boulder)",
+        "sector": "Roadside Corral"
       }
     ]
   },
@@ -15690,7 +16437,18 @@
     "id": "eO-OAWuc6Ps",
     "title": "Unnamed Face (Daddy Boulder, V-Green) - Black Mountain Bouldering",
     "seconds": 45,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "crag": "Daddy Boulder",
+        "point": [
+          -116.7591,
+          33.82542
+        ],
+        "sector": "Water Tower",
+        "near": "https://www.mountainproject.com/route/203228564/water-tower-prow"
+      }
+    ]
   },
   {
     "id": "KGCs5PTobAU",
@@ -15704,7 +16462,8 @@
         "point": [
           -116.7591,
           33.82542
-        ]
+        ],
+        "sector": "Water Tower"
       }
     ]
   },
@@ -15712,13 +16471,31 @@
     "id": "sX2vJ4gt-6M",
     "title": "Unnamed Face (Little Saigon Boulder, V-Green) - Black Mountain Bouldering",
     "seconds": 30,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "North Basin",
+        "crag": "Little Saigon Boulder",
+        "point": [
+          -116.75527,
+          33.82878
+        ],
+        "near": "https://www.mountainproject.com/route/110431656/gypsys-day-out"
+      }
+    ]
   },
   {
     "id": "cCPdOcl1BzQ",
     "title": "Gym Problem (V-Green) - Black Mountain Bouldering",
     "seconds": 62,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Roadside Corral",
+        "crag": "G Boulder (aka Cosmos Boulder)",
+        "guide": "https://openbeta.io/climb/0b2f3f27-8be2-5fd9-8b7c-11a3902883c3"
+      }
+    ]
   },
   {
     "id": "McEFqIj397M",
@@ -15766,7 +16543,8 @@
         "point": [
           -116.7591,
           33.82542
-        ]
+        ],
+        "sector": "Water Tower"
       }
     ]
   },
@@ -15912,7 +16690,18 @@
     "id": "p9quopip3K0",
     "title": "Jump, Stick, and Suffer (V-Yellow) - Black Mountain Bouldering",
     "seconds": 90,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Town Square",
+        "crag": "Jump, Stick, Suffer Boulders",
+        "point": [
+          -116.74828,
+          33.82684
+        ],
+        "near": "https://openbeta.io/climb/2eafc2e9-5f93-5fdd-bf75-2c407dd64671"
+      }
+    ]
   },
   {
     "id": "GKD_UCXQHvg",
@@ -15943,7 +16732,7 @@
           33.82593
         ],
         "guide": "https://openbeta.io/climb/a02c49a4-f1c8-5516-9a3d-f5ba8727a935",
-        "crag": "Tulip Boulder, The",
+        "crag": "The Tulip Boulder",
         "sector": "South Basin"
       }
     ]
@@ -15991,7 +16780,8 @@
       {
         "crag": "Consumption Boulder",
         "guide": "https://www.mountainproject.com/route/110330638/consumption-junction",
-        "point": null
+        "point": null,
+        "sector": "Central Corral"
       }
     ]
   },
@@ -15999,7 +16789,18 @@
     "id": "6eBG-_-zdBc",
     "title": "Unnamed Lowball (Town Square Area, V-Blue) - Black Mountain Bouldering",
     "seconds": 38,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Town Square",
+        "crag": "Lowball Boulders",
+        "point": [
+          -116.74834,
+          33.82705
+        ],
+        "guide": "https://openbeta.io/climb/a74c54ac-0966-59ff-9d13-422799746a98"
+      }
+    ]
   },
   {
     "id": "qBvOIcRZ49Y",
@@ -16039,7 +16840,18 @@
     "id": "n8e8yjcl4G4",
     "title": "Unnamed Prow Right (Stone Master Camp, V-Blue) - Black Mountain Bouldering",
     "seconds": 54,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Stone Master Camp",
+        "crag": "Stone Boulder",
+        "point": [
+          -116.75162,
+          33.82865
+        ],
+        "near": "https://openbeta.io/climb/3a686c75-cf47-5626-82c2-c1ab16a43794"
+      }
+    ]
   },
   {
     "id": "GUgVFBKT0Kc",
@@ -16649,7 +17461,7 @@
           34.01475
         ],
         "guide": "https://openbeta.io/climb/70053167-1ca3-5540-85a0-153f558dc5f7",
-        "crag": "Blockhead, The",
+        "crag": "Blockhead",
         "sector": "JBMF Boulders"
       }
     ]
@@ -16662,7 +17474,7 @@
     "details": [
       {
         "sector": "JBMF Boulders",
-        "crag": "The Blockhead",
+        "crag": "Blockhead",
         "point": [
           -116.16589,
           34.01475
@@ -16744,7 +17556,7 @@
     "short": false,
     "details": [
       {
-        "crag": "The Desert Rose Area",
+        "crag": "Desert Rose Area, The",
         "point": [
           -116.46471,
           33.21968
