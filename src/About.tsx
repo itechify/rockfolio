@@ -1,4 +1,5 @@
 import { ArrowUpRight, CalendarDays, Landmark } from 'lucide-react'
+import { areas } from './catalog'
 import { celsius, metric } from './here'
 import { bestTime, land, months, pleasant, seasonName, years } from './season'
 
@@ -20,7 +21,7 @@ export function About({ area }: { area: string }) {
           <summary>
             <CalendarDays size={16} />
             <span>{season || 'Typical year'}</span>
-            <small>{height(year.elevation)}</small>
+            <small>{[areas[area].rock, height(year.elevation)].filter(Boolean).join(' · ')}</small>
           </summary>
           <ol>
             {months.map((month, i) => (

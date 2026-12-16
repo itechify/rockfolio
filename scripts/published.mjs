@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { build, preview } from 'vite'
 import { climbs, otherBeta, portfolios } from '../src/catalog.ts'
+import { service, weather } from './weather.mjs'
 
 /** An area kept on a phone before a trip, then opened with no signal and with a hopeless one. */
 async function trip(base) {
@@ -23,6 +24,7 @@ async function trip(base) {
   await new Promise((ready) => weak.listen(0, '127.0.0.1', ready))
   const site = 'http://localhost:' + weak.address().port + '/'
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  await context.route(service, weather())
   const tab = await context.newPage()
   tab.setDefaultTimeout(30000)
   const btn = (name) => tab.getByRole('button', { name })
@@ -71,6 +73,7 @@ async function trip(base) {
       )
     await tab.locator('.week li').first().waitFor()
     await context.setOffline(true)
+    await context.route(service, (route) => route.abort())
     assert.equal(await missing(), 0, 'Every photograph of a kept area opens offline')
     // The forecast stays readable the next day, and says how old it is.
     await tab.clock.install({ time: new Date(Date.now() + 25 * 3600000) })
@@ -81,6 +84,8 @@ async function trip(base) {
     await tab.goto(site + '?channel=jaredsartini&page=areas')
     const area = tab.locator('.area').filter({ has: tab.locator('.on-device') })
     assert.match(await area.innerText(), /Horse Flats/)
+    // It comes first, though other areas have more climbs.
+    assert.match(await tab.locator('.area').first().innerText(), /Horse Flats/)
     // Photographs that were never seen leave no broken icons.
     await tab.waitForFunction(() =>
       [...document.querySelectorAll('.area img')]
@@ -129,6 +134,7 @@ try {
     args: ['--enable-unsafe-swiftshader'],
   })
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } })
+  await context.route(service, weather())
   const tab = await context.newPage()
   tab.setDefaultTimeout(8000)
   const errors = []

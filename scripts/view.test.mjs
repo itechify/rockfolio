@@ -31,7 +31,16 @@ import {
 import { isSent, joinNotes, noMarks, toggleSaved, toggleSent, writeNote } from '../src/marks.ts'
 import { gpx } from '../src/share.ts'
 import { seasonName } from '../src/season.ts'
-import { dayName, fromToday, readForecast, sky, weekend, weekendRain } from '../src/forecast.ts'
+import {
+  amount,
+  dayName,
+  fromToday,
+  readForecast,
+  sky,
+  soaked,
+  weekend,
+  weekendRain,
+} from '../src/forecast.ts'
 
 const jared = portfolios.jaredsartini
 const names = (list) => list.map((c) => c.id).sort()
@@ -48,12 +57,26 @@ test('seasons run through the new year and leave out hot, cold and wet months', 
   const rain = [60, 55, 50, 45, 30, 20, 12, 12, 25, 50, 62, 60]
   assert.equal(seasonName(year(Array(12).fill(65), rain)), 'May–Sep')
 })
-test('a stored forecast starts from today', () => {
-  const day = (date) => ({ date, code: 0, high: 60, low: 40, rain: 0, wind: 3 })
-  const days = ['2026-12-30', '2026-12-31', '2027-01-01'].map(day)
-  const { A } = fromToday({ A: days }, new Date(2026, 11, 31, 23, 30))
-  assert.deepEqual(A, days.slice(1))
-  assert.equal(dayName(A, A[0]), 'Today')
+test('a stored forecast starts from today, after the rain of three days', () => {
+  const dates = ['27', '28', '29', '30', '31'].map((d) => '2026-12-' + d).concat('2027-01-01')
+  const days = dates.map((date, i) => ({
+    date,
+    code: 0,
+    high: 60,
+    low: 40,
+    rain: 0,
+    wind: 3,
+    fell: 2 ** i,
+  }))
+  const places = { Nevada: { offset: -8 * 3600, days }, Portugal: { offset: 0, days } }
+  // Late on December 30 in Nevada, which is already the 31st in Portugal.
+  const { forecasts, fell } = fromToday(places, Date.parse('2026-12-31T05:00Z'))
+  assert.deepEqual(forecasts, { Nevada: days.slice(3), Portugal: days.slice(4) })
+  assert.equal(dayName(forecasts.Nevada, days[3]), 'Today')
+  assert.deepEqual(fell, { Nevada: 1 + 2 + 4, Portugal: 2 + 4 + 8 })
+  // Node reports an American locale, so these are inches.
+  assert.deepEqual([0, 0.03, 0.04].map(soaked), [false, false, true])
+  assert.deepEqual([0.04, 1.26].map(amount), ['0.1 in', '1.3 in'])
 })
 
 test('a kept area covers the ground around its climbs', () => {
@@ -348,6 +371,7 @@ test('GPX has one escaped waypoint for each mapped climb', () => {
 
 test('forecasts read in order, find the weekend and rank dry areas first', () => {
   const daily = (time, rain) => ({
+    utc_offset_seconds: 0,
     daily: {
       time,
       weather_code: time.map(() => 3),
@@ -361,7 +385,9 @@ test('forecasts read in order, find the weekend and rank dry areas first', () =>
   const week = ['2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21']
   const wet = daily(week, [90, 90, 10, 60, 90])
   const dry = daily(week, [90, 90, 0, 5, 90])
-  const data = readForecast(['Wet', 'Dry', 'Missing'], [wet, dry])
+  const read = (names, replies) =>
+    fromToday(readForecast(names, replies), Date.parse(replies[0].daily.time[0])).forecasts
+  const data = read(['Wet', 'Dry', 'Missing'], [wet, dry])
   assert.deepEqual(
     weekend(data.Wet).map((d) => [dayName(data.Wet, d), d.high, d.rain]),
     [
@@ -373,7 +399,7 @@ test('forecasts read in order, find the weekend and rank dry areas first', () =>
   assert.ok(weekendRain(data.Wet) < weekendRain(data.Missing))
   // On a Sunday, today comes first and next Saturday follows.
   const sunday = ['20', '21', '22', '23', '24', '25', '26', '27'].map((d) => '2026-12-' + d)
-  const { A } = readForecast(
+  const { A } = read(
     ['A'],
     [
       daily(
@@ -388,7 +414,7 @@ test('forecasts read in order, find the weekend and rank dry areas first', () =>
   )
   const gap = daily(week, [0, 0, 0, 0, 0])
   gap.daily.temperature_2m_max[4] = null
-  assert.equal(readForecast(['A'], [gap]).A.length, 4)
+  assert.equal(read(['A'], [gap]).A.length, 4)
   assert.deepEqual([0, 2, 3, 45, 61, 75, 81, 86, 95].map(sky), [
     'Clear',
     'Partly cloudy',

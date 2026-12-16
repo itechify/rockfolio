@@ -177,7 +177,7 @@ export function Watch({
               <ChevronRight size={16} />
             </button>
           )}
-          {playable && <Study key={c.id} frame={frame} />}
+          {playable && <Study key={c.id} frame={frame} start={c.start} />}
           <button className="location" onClick={locate} disabled={!c.point}>
             <MapPin size={18} />
             <span>
@@ -229,8 +229,8 @@ export function Watch({
               aria-label="Your note"
               placeholder="Add a note"
               title="Only on this device"
-              rows={Math.min(6, note.split('\n').length)}
-              maxLength={500}
+              // Browsers that can't fit the field to its text go by this.
+              rows={Math.min(6, Math.max(note.split('\n').length, Math.ceil(note.length / 32)))}
               value={note}
               onChange={(e) => write(e.target.value)}
             />

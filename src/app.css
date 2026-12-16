@@ -814,7 +814,7 @@ iframe {
 }
 .details {
   grid-area: 1 / 2;
-  padding: 30px var(--edge) 12px;
+  padding: 0 var(--edge) 12px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -829,7 +829,15 @@ iframe {
   padding: 0 var(--edge) 60px;
   min-width: 0;
 }
+/* Stays behind the close button, so that nothing scrolls under it. */
 .author {
+  position: sticky;
+  z-index: 1;
+  top: -12px;
+  width: calc(100% + 2 * var(--edge));
+  margin: 0 calc(-1 * var(--edge));
+  padding: 30px var(--edge) 9px;
+  background: white;
   display: flex;
   gap: 9px;
   align-items: center;
@@ -841,7 +849,7 @@ iframe {
   height: 31px;
 }
 .details h1 {
-  margin-top: 26px;
+  margin-top: 17px;
   font: 800 28px/1.17 var(--head);
   letter-spacing: -0.03em;
 }
@@ -1517,13 +1525,17 @@ iframe {
   font-size: 13px;
   line-height: 1.45;
 }
-.on-device {
+.on-device,
+.damp {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   color: #4d524b;
   font-size: 13px;
   font-weight: 650;
+}
+.damp {
+  color: #1c66b0;
 }
 .chapters {
   width: 100%;
@@ -1756,6 +1768,17 @@ iframe {
 }
 .week em {
   margin-top: 3px;
+}
+.fell {
+  display: flex;
+  gap: 7px;
+  margin-top: 12px;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.fell svg {
+  flex: none;
+  color: #1c66b0;
 }
 .credit-weather {
   margin-top: 11px;

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { climbs, portfolios } from '../src/catalog.ts'
+import { service, weather } from './weather.mjs'
 
 const app = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 await app.listen()
@@ -17,6 +18,7 @@ async function check(name, options, run) {
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.route(/youtube/, (route) => route.abort())
+  await page.route(service, weather())
   const btn = (label) => page.getByRole('button', { name: label, exact: true })
   const focused = () => page.evaluate(() => document.activeElement?.outerHTML.slice(0, 300) ?? '')
   try {
@@ -33,25 +35,24 @@ const stored = (page, sent = '') =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]'), 'rockfolio:@BetaByJ' + sent)
 const store = (page, ids) =>
   page.evaluate((ids) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(ids)), ids)
-const weather = (requests) => (route) => {
-  const query = new URL(route.request().url()).searchParams
-  requests.push(query)
-  const time = Array.from({ length: 8 }, (_, i) => '2026-12-' + (18 + i))
-  const all = (value) => time.map(() => value)
-  const daily = {
-    time,
-    weather_code: all(0),
-    temperature_2m_max: all(10),
-    temperature_2m_min: all(2),
-    precipitation_probability_max: all(0),
-    wind_speed_10m_max: all(4),
+/** A player that answers as YouTube's would, after a while. */
+const standIn =
+  (delay = 0) =>
+  async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, delay))
+    return route.fulfill({
+      contentType: 'text/javascript',
+      body: `window.YT = { PlayerState: { ENDED: 0, PLAYING: 1 }, Player: class {
+    at = 20; rate = 1; seeks = []; since = performance.now()
+    constructor(frame, { events }) { window.fake = this; setTimeout(() => events.onReady({ target: this }), 50) }
+    getCurrentTime() { return this.at + ((performance.now() - this.since) / 1000) * this.rate }
+    seekTo(to) { this.seeks.push(to); this.at = to; this.since = performance.now() }
+    setPlaybackRate(rate) { this.at = this.getCurrentTime(); this.since = performance.now(); this.rate = rate }
+    getPlayerState() { return 1 }
+    playVideo() {}
+  } }; window.onYouTubeIframeAPIReady()`,
+    })
   }
-  const json = query
-    .get('latitude')
-    .split(',')
-    .map(() => ({ daily }))
-  return route.fulfill({ json, headers: { 'access-control-allow-origin': '*' } })
-}
 try {
   browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
@@ -76,6 +77,33 @@ try {
     await rowOf(page, a).waitFor()
     assert.deepEqual((await stored(page)).sort(), [a.id, b.id].sort())
     assert.deepEqual(await stored(page, ':sent'), [b.id])
+  })
+  await check('notes written in another tab stay', {}, async ({ page, btn }) => {
+    const [a, b] = climbs
+    await page.goto(base)
+    await page.locator('.row').first().waitFor()
+    // A page cannot hear its own writes, like one that was away while another tab wrote.
+    await page.evaluate(
+      ([key, id]) => localStorage.setItem(key, JSON.stringify({ [id]: 'From the other tab' })),
+      ['rockfolio:@BetaByJ:notes', a.id],
+    )
+    await btn('Save ' + b.name).click()
+    await page.goto(base + '#climb/' + a.id)
+    await page.reload()
+    const note = page.getByRole('textbox', { name: 'Your note' })
+    assert.equal(await note.inputValue(), 'From the other tab')
+  })
+  await check('a link to another device survives a reload', {}, async ({ page, btn }) => {
+    const [a, b] = climbs
+    await page.goto(base + '?page=saved&list=' + a.id + '.' + b.id + '#note.' + a.id + '=Bring+tape')
+    assert.equal(await page.locator('.noted').innerText(), 'Bring tape')
+    await page.locator('.row').first().click()
+    await page.locator('dialog').waitFor()
+    await page.reload()
+    await btn('Close video').click()
+    await btn('Save all').click()
+    await page.getByText('2 saved, 1 note').waitFor()
+    assert.deepEqual(await stored(page, ':notes'), { [a.id]: 'Bring tape' })
   })
   await check('Undo stays within reach of the keyboard', {}, async ({ page, focused }) => {
     const ids = climbs.slice(0, 6).map((c) => c.id)
@@ -162,23 +190,10 @@ try {
   })
   await check('a move repeats until the visitor goes elsewhere', {}, async ({ page, btn }) => {
     // A player with a clock of its own, in place of YouTube's.
-    await page.route('https://www.youtube.com/iframe_api', (route) =>
-      route.fulfill({
-        contentType: 'text/javascript',
-        body: `window.YT = { PlayerState: { ENDED: 0, PLAYING: 1 }, Player: class {
-          at = 20; rate = 1; seeks = []; since = performance.now()
-          constructor(frame, { events }) { window.fake = this; setTimeout(() => events.onReady({ target: this }), 50) }
-          getCurrentTime() { return this.at + ((performance.now() - this.since) / 1000) * this.rate }
-          seekTo(to) { this.seeks.push(to); this.at = to; this.since = performance.now() }
-          setPlaybackRate(rate) { this.at = this.getCurrentTime(); this.since = performance.now(); this.rate = rate }
-          getPlayerState() { return 1 }
-          playVideo() {}
-        } }; window.onYouTubeIframeAPIReady()`,
-      }),
-    )
+    await page.route(/iframe_api/, standIn())
     await page.goto(base + '#climb/' + climbs[0].id)
     await btn('Repeat last 5 s').click()
-    await btn('0:15–0:21').waitFor()
+    await btn('Repeat 0:15–0:21').waitFor()
     await page.waitForFunction(() => window.fake.seeks.length === 3, null, { timeout: 15000 })
     const seeks = await page.evaluate(() => window.fake.seeks)
     assert.ok(
@@ -189,6 +204,17 @@ try {
     assert.equal(await page.evaluate(() => window.fake.rate), 0.5)
     await page.evaluate(() => window.fake.seekTo(40))
     await btn('Repeat last 5 s').waitFor()
+  })
+  await check('a late answer leaves the next video alone', {}, async ({ page, btn }) => {
+    await page.route(/iframe_api/, standIn(800))
+    await page.goto(base + '#climb/' + climbs[0].id)
+    await btn('Half speed').click()
+    await btn('Next climb').click()
+    await page.waitForFunction(() => window.YT)
+    await page.waitForTimeout(300)
+    assert.equal(await page.evaluate(() => window.fake), undefined)
+    await btn('Half speed').click()
+    await page.waitForFunction(() => window.fake?.rate === 0.5)
   })
   await check('a silent player says so', {}, async ({ page, btn }) => {
     await page.goto(base + '#climb/' + climbs[0].id)
@@ -238,7 +264,7 @@ try {
     { locale: 'en-GB' },
     async ({ page }) => {
       const requests = []
-      await page.route('https://api.open-meteo.com/**', weather(requests))
+      await page.route(service, weather({ from: Date.parse('2026-12-18'), asked: requests }))
       await page.clock.install({ time: new Date('2026-12-18T10:00:00Z') })
       await page.goto(base + '?page=areas')
       await page.locator('.weekend').first().waitFor()
@@ -246,7 +272,7 @@ try {
       assert.equal(requests[0].get('temperature_unit'), 'celsius')
       assert.equal(requests[0].get('wind_speed_unit'), 'mph')
       await page.clock.setSystemTime(new Date('2026-12-20T10:00:00Z'))
-      const again = page.waitForRequest('https://api.open-meteo.com/**')
+      const again = page.waitForRequest(service)
       await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
       await again
     },

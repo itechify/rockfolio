@@ -148,8 +148,9 @@ export function areaPage(template: string, area: string, items: Climb[], channel
   const count = items.length + (items.length === 1 ? ' climb' : ' climbs')
   const season = years[area] && bestTime(seasonName(years[area]))
   const { manager, page, need = '' } = land[area] ?? {}
+  const { rock } = areas[area]
   const summary =
-    `${count} filmed by ${channel.name}${range ? ', ' + range.replace('–', ' to ') : ''}. ` +
+    `${count}${rock ? ' on ' + rock.toLowerCase() : ''} filmed by ${channel.name}${range ? ', ' + range.replace('–', ' to ') : ''}. ` +
     `${season ? season + '. ' : ''}Find them on the map and watch the beta.`
   const [cover] = [...items].sort((a, b) => a.rank - b.rank)
   return appPage(template, {

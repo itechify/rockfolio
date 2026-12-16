@@ -24,13 +24,11 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((names) =>
-        Promise.all(
-          names
-            .filter((n) => n.startsWith(PREFIX + 'shell-') && n !== SHELL)
-            .map((n) => caches.delete(n)),
-        ),
-      )
+      .then((names) => {
+        const older = names.filter((n) => n.startsWith(PREFIX + 'shell-') && n !== SHELL)
+        // A page that is still open may yet ask for a file of the last version, such as the map.
+        return Promise.all(older.slice(0, -1).map((n) => caches.delete(n)))
+      })
       .then(() => self.clients.claim()),
   )
 })
@@ -83,6 +81,10 @@ function storedPage(url) {
   if (area) return Response.redirect(scope + '?channel=' + area[1] + '&area=' + area[2])
   return caches.match('./', lookup(SHELL))
 }
+const appFile = async (request) =>
+  (await caches.match(request, lookup(SHELL))) ??
+  (await caches.match(request, { ignoreVary: true })) ??
+  fetch(request)
 async function openPage(request, url) {
   // A page kept by the browser from before an update would ask for files that are gone.
   const fresh = fetch(request, { cache: 'no-cache' })
@@ -107,7 +109,7 @@ self.addEventListener('fetch', (event) => {
   }
   if (url.origin === self.location.origin) {
     if (/\/(small|thumbs)\//.test(url.pathname)) event.respondWith(cacheFirst(event, 'photos'))
-    else event.respondWith(caches.match(request, lookup(SHELL)).then((hit) => hit ?? fetch(request)))
+    else event.respondWith(appFile(request))
     return
   }
   if (url.href.startsWith('https://s3.amazonaws.com/elevation-tiles-prod/'))

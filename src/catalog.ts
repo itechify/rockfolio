@@ -4,7 +4,7 @@ import jaredVideos from '../scripts/jared.json' with { type: 'json' }
 import { parseJaredTitle } from './jared.ts'
 
 export type Point = [number, number]
-type Area = { region: string; center: Point | null; group?: string }
+type Area = { region: string; center: Point | null; group?: string; rock?: string }
 export const channels = [
   {
     key: 'betabyj',
@@ -278,7 +278,7 @@ function makeClimb(
   const { area } = parsed
   const sector = parsed.sector || details.sector || ''
   const crag = cragName(details.crag)
-  const { region, center, group } = areas[area] ?? { region: '', center: null }
+  const { region, center, group, rock } = areas[area] ?? { region: '', center: null }
   const point = (details.point as Point | null) ?? center
   // After the hand-picked ones, the best rated. Among the rest, those that can be looked up and found.
   const tier = 5 - (rating ? rating + 1 : grade && details.point ? 1 : 0)
@@ -298,6 +298,7 @@ function makeClimb(
       country,
       parsed.type,
       group,
+      rock,
       rating === 4 ? 'classic' : rating === null ? 'unrated' : '',
     ].join(' '),
   )
@@ -348,7 +349,7 @@ const beta = videos.map((video, index) => {
   return makeClimb(video, parsed, video, pick < 0 ? index : picked + pick, newest.indexOf(video))
 })
 export function jaredCatalog(uploads: Video[]) {
-  return uploads.flatMap((video, index) => {
+  const list = uploads.flatMap((video, index) => {
     const parts = parseJaredTitle(video.title)
     if (!parts.length) throw new Error('Review video title: ' + video.title)
     const whole = parts.map((p, i) =>
@@ -366,11 +367,17 @@ export function jaredCatalog(uploads: Video[]) {
       const { area, sector } = parts[0]
       const parsed = { area, sector, name: c.name, grade: '', rating: null, type: 'Boulder' }
       const clip: [number, number] = [c.start, all[i + 1]?.start ?? video.seconds]
-      // Featured order shows every video once before the climbs inside the longer ones.
       return makeClimb(video, parsed, c, uploads.length + index, index, parts.length + i, true, clip)
     })
     return [...whole, ...chapters]
   })
+  // A video has one photograph, so Featured shows every video once before any other climb in it.
+  const shown = new Set<string>()
+  for (const c of [...list].sort((a, b) => a.rank - b.rank)) {
+    if (shown.has(c.videoId)) c.rank += 60000
+    shown.add(c.videoId)
+  }
+  return list
 }
 export const portfolios: Record<string, typeof beta> = {
   betabyj: beta,
@@ -436,6 +443,8 @@ export function groupBy<T>(list: T[], key: (item: T) => string) {
   return [...groups.entries()]
 }
 
+/** Weaker for days after rain, even once it feels dry. */
+export const sandstone = (area: string) => /sandstone/i.test(areas[area]?.rock ?? '')
 export function areaInfo(items: Climb[]) {
   const classics = items.filter((c) => c.rating === 4).length
   const grades = items

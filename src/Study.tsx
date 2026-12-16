@@ -10,12 +10,27 @@ const settle = 700
 /** Further off than this, the visitor has moved on to another part of the video. */
 const strayed = 1.5
 
-export function Study({ frame }: { frame: RefObject<HTMLIFrameElement | null> }) {
+export function Study({
+  frame,
+  start,
+}: {
+  frame: RefObject<HTMLIFrameElement | null>
+  /** Where the climb begins in a longer video. */
+  start: number
+}) {
   const player = useRef<Promise<YT.Player> | null>(null)
   const jumped = useRef(0)
   const [range, setRange] = useState<[number, number] | null>(null)
   const [slow, setSlow] = useState(false)
   const [failed, setFailed] = useState(false)
+  // The answer can come after the visitor has moved on, when the frame holds the next video.
+  const gone = useRef(false)
+  useEffect(() => {
+    gone.current = false
+    return () => {
+      gone.current = true
+    }
+  }, [])
 
   function connect() {
     player.current ??= new Promise<YT.Player>((resolve, reject) => {
@@ -25,6 +40,7 @@ export function Study({ frame }: { frame: RefObject<HTMLIFrameElement | null> })
       }, 10000)
       loadPlayers()
         .then(() => {
+          if (gone.current) return clearTimeout(timer)
           new YT.Player(frame.current!, {
             events: {
               onReady: ({ target }) => {
@@ -41,7 +57,8 @@ export function Study({ frame }: { frame: RefObject<HTMLIFrameElement | null> })
   async function control(act: (player: YT.Player) => void) {
     setFailed(false)
     try {
-      act(await connect())
+      const to = await connect()
+      if (!gone.current) act(to)
     } catch {
       player.current = null
       setFailed(true)
@@ -55,9 +72,8 @@ export function Study({ frame }: { frame: RefObject<HTMLIFrameElement | null> })
     range
       ? setRange(null)
       : control((p) => {
-          const now = p.getCurrentTime()
-          const from = Math.max(0, now - span)
-          setRange([from, Math.max(now, from + 2)])
+          const from = Math.max(start, p.getCurrentTime() - span)
+          setRange([from, from + span])
           jump(p, from)
           p.playVideo()
         })
@@ -74,13 +90,17 @@ export function Study({ frame }: { frame: RefObject<HTMLIFrameElement | null> })
     return () => clearInterval(timer)
   }, [range])
 
+  const looped = range ? duration(Math.floor(range[0])) + '–' + duration(Math.ceil(range[1])) : undefined
   return (
     <div className="study" role="group" aria-label="Study a move">
-      <button aria-pressed={!!range} onClick={repeat}>
+      <button
+        aria-pressed={!!range}
+        aria-label={looped && 'Repeat ' + looped}
+        title={looped && 'Stop repeating'}
+        onClick={repeat}
+      >
         <Repeat size={16} />
-        {range
-          ? duration(Math.floor(range[0])) + '–' + duration(Math.ceil(range[1]))
-          : 'Repeat last 5 s'}
+        {looped || 'Repeat last 5 s'}
       </button>
       <button
         aria-pressed={slow}

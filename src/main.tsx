@@ -1,10 +1,8 @@
 import { createRoot } from 'react-dom/client'
 import { useState, useDeferredValue, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
 import {
-  ArrowDownToLine,
   ArrowDownWideNarrow,
   Bookmark,
-  CalendarDays,
   Check,
   ChevronRight,
   CircleCheck,
@@ -26,7 +24,6 @@ import {
 } from 'lucide-react'
 import {
   type Climb,
-  areaInfo,
   climbs,
   heading,
   channel,
@@ -35,10 +32,10 @@ import {
   otherBeta,
   ratingName,
   groupBy,
-  regions,
+  sandstone,
   slug,
 } from './catalog'
-import { awayLabel, distance, distanceLabel, nearestOrder, walkingOrder, type Cluster } from './geo'
+import { awayLabel, nearestOrder, walkingOrder, type Cluster } from './geo'
 import {
   blank,
   filterClimbs,
@@ -55,15 +52,16 @@ import {
   type Page,
   type View,
 } from './view'
-import { metric, useHere } from './here'
+import { metric, useHere, useOnline } from './here'
 import { isSent, joinNotes, toggleSaved, toggleSent, useMarks, writeNote } from './marks'
 import { keepPhotos, useKept, watchPhotos } from './offline'
 import { KeepArea } from './Offline'
 import { About } from './About'
-import { inSeason, seasonName, years } from './season'
+import { AreaCard } from './AreaCard'
+import { inSeason } from './season'
 import { useForecast, weekendRain } from './forecast'
-import { Credit, Week, Weekend } from './Weather'
-import { areaLink, download, follow, gpx, pageLink, share, sharesNatively } from './share'
+import { Credit, Week } from './Weather'
+import { download, follow, gpx, pageLink, share, sharesNatively } from './share'
 import { Dropdown, Options, Rating } from './ui'
 import { Row, type RowActions } from './Row'
 import { GradeFilter } from './GradeFilter'
@@ -97,17 +95,26 @@ function linked() {
   if (mode !== '#climb' && mode !== '#compare') return
   return climbs.find((c) => c.id === id)
 }
+let leaving = ''
 /** A link can name a climb without its channel. Open the channel that filmed it. */
 function rightChannel() {
   const [, id] = location.hash.split('/')
   if (!id || climbs.some((c) => c.id === id)) return true
   const owner = channels.find((profile) => portfolios[profile.key].some((c) => c.id === id))
   if (!owner) return true
-  location.replace('?channel=' + owner.key + location.hash)
+  // One new address is announced twice, and asking again would start the page over.
+  if (leaving !== id) location.replace('?channel=' + owner.key + location.hash)
+  leaving = id
   return false
 }
 const pairLink = () => location.hash === '#compare' || location.hash.startsWith('#compare/')
-const currentView = () => readView(location.search, location.hash, climbs)
+/**
+ * A long list and private notes follow the #, where the address of an open video goes as well.
+ * The browser's history holds them in the meantime.
+ */
+const hidden = (): string =>
+  /^#(list=|note\.)/.test(location.hash) ? location.hash : (history.state?.hidden ?? '')
+const currentView = () => readView(location.search + hidden().replace('#', '&'), location.hash, climbs)
 const address = (view: View) =>
   location.pathname +
   fold(writeView(view, location.search)) +
@@ -138,8 +145,6 @@ function App() {
   const [hover, setHover] = useState('')
   const { marks, keep, temporary } = useMarks()
   const { saved } = marks
-  const latest = useRef(marks)
-  latest.current = marks
   const [now, watch] = useState(linked)
   const [comparing, setComparing] = useState(pairLink)
   const paired = page === 'Compare'
@@ -158,7 +163,7 @@ function App() {
   // Orders that depend on the visitor or the weather stay out of shared links.
   const [live, setLive] = useState<'' | 'Nearest' | 'Driest weekend' | 'In season'>('')
   const nearest = live === 'Nearest' && !!here
-  const { forecasts, pending, since } = useForecast(page === 'Areas' || scope?.kind === 'area')
+  const { forecasts, fell, pending, since } = useForecast(page === 'Areas' || scope?.kind === 'area')
   /** Frame this climb alone, though the list holds its whole area. */
   const [center, centerOn] = useState<Climb | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -235,6 +240,9 @@ function App() {
   const month = new Date().getMonth()
   if (seasonal) byArea.sort((a, b) => Number(inSeason(b[0], month)) - Number(inSeason(a[0], month)))
   if (driest) byArea.sort((a, b) => weekendRain(forecasts[a[0]]) - weekendRain(forecasts[b[0]]))
+  // Without a signal, the areas that open completely come first.
+  const kept = useKept()
+  if (!useOnline()) byArea.sort((a, b) => Number(kept[b[0]] === 1) - Number(kept[a[0]] === 1))
   const focus = useMemo(() => {
     if (center && listed.includes(center)) return [center]
     if (!listed.length || scope?.kind === 'map') return null
@@ -283,7 +291,7 @@ function App() {
   }, [now])
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
-      const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement
+      const typing = e.target instanceof Element && e.target.matches('input, select, textarea')
       if (e.key === '/' && !linked() && !typing) {
         e.preventDefault()
         expand(false)
@@ -317,7 +325,7 @@ function App() {
     if (!replace) arrived.current = 0
     const hash = (pair ? '#compare/' : '#climb/') + c.id
     if (replace) remember('replace', hash, history.state)
-    else remember('push', hash, { video: now ? depth() && depth() + 1 : 1 })
+    else remember('push', hash, { video: now ? depth() && depth() + 1 : 1, hidden: hidden() })
     setComparing(pair)
     watch(c)
   }
@@ -335,18 +343,16 @@ function App() {
     watch(undefined)
   }
   function toggle(c: Climb) {
-    keep(toggleSaved(marks, c.id))
+    keep((marks) => toggleSaved(marks, c.id))
     // The row disappears from this page, so offer a way back.
     if (page === 'Saved' && !shared && !now && saved.includes(c.id)) {
       const keyboard = !!document.activeElement?.matches(':focus-visible')
       // Other marks can change before Undo, so it brings back this climb only.
-      const undo = () => {
-        if (!latest.current.saved.includes(c.id)) keep(toggleSaved(latest.current, c.id))
-      }
+      const undo = () => keep((marks) => (marks.saved.includes(c.id) ? marks : toggleSaved(marks, c.id)))
       setToast({ text: 'Removed ' + c.name, undo, keyboard })
     }
   }
-  const mark = (c: Climb) => keep(toggleSent(marks, c.id))
+  const mark = (c: Climb) => keep((marks) => toggleSent(marks, c.id))
   function select(group: Pick<Cluster, 'label' | 'items'>, zoom: number) {
     setHover('')
     // Choosing a pin again once it is the whole list starts its first video.
@@ -392,11 +398,11 @@ function App() {
     else if (!sharesNatively()) say('Link copied. Open it on your other device and choose Save all.')
   }
   function saveShared() {
-    keep({
-      saved: [...saved, ...unsaved],
-      sent: [...marks.sent, ...newlySent.filter((id) => !marks.sent.includes(id))],
-      notes: joined,
-    })
+    keep((marks) => ({
+      saved: [...new Set([...marks.saved, ...unsaved])],
+      sent: [...new Set([...marks.sent, ...newlySent])],
+      notes: joinNotes(marks.notes, notes),
+    }))
     const counts = [
       unsaved.length && unsaved.length + ' saved',
       newlySent.length && newlySent.length + ' marked sent',
@@ -434,7 +440,6 @@ function App() {
   const order = nearest ? 'Nearest' : isAreas ? (driest || seasonal ? live : 'Most climbs') : listOrder
   const inArea = scope?.kind === 'area' && !isAreas ? scope.label : ''
   const week = forecasts?.[inArea]
-  const kept = useKept()
   const noted = shared ? notes : marks.notes
   const waypoints = (title: string, file: string) =>
     results.some((c) => c.point) && (
@@ -442,7 +447,8 @@ function App() {
         title="Waypoints for Gaia GPS, onX and other map apps"
         onClick={() =>
           download(
-            gpx(results, 'Rockfolio · ' + title, noted),
+            // Only the Saved page shows notes, so only its file has them.
+            gpx(results, 'Rockfolio · ' + title, page === 'Saved' ? noted : {}),
             'rockfolio-' + file + '.gpx',
             'application/gpx+xml',
           )
@@ -799,7 +805,9 @@ function App() {
                 {waypoints(inArea, slug(inArea))}
               </div>
             )}
-            {week && <Week days={week} since={since} />}
+            {week && (
+              <Week days={week} fell={fell[inArea]} sandstone={sandstone(inArea)} since={since} />
+            )}
             {inArea && count > 0 && <About key={inArea} area={inArea} />}
             {elsewhere > 0 && count > 0 && !isAreas && (
               <a className="elsewhere" href={across(other, { q: typed })}>
@@ -883,67 +891,23 @@ function App() {
               </div>
             )}
             {isAreas
-              ? byArea.map(([area, items]) => {
-                  const { range, classics } = areaInfo(items)
-                  const season = years[area] && seasonName(years[area])
-                  return (
-                    <a
-                      key={area}
-                      className="area"
-                      href={areaLink(area)}
-                      onMouseEnter={() => setHover('area-' + items[0].id)}
-                      onMouseLeave={() => setHover('')}
-                      onClick={follow(() => {
-                        show({ ...view, page: 'Explore', scope: { kind: 'area', label: area } }, 'push')
-                        toResults()
-                      })}
-                    >
-                      <img
-                        loading="lazy"
-                        src={items[0].small}
-                        style={{ objectPosition: items[0].crop }}
-                        alt=""
-                      />
-                      <span>
-                        <strong>{area}</strong>
-                        <small>
-                          {items[0].region && (regions[items[0].region] || items[0].region) + ' · '}
-                          {items.length} climb
-                          {items.length === 1 ? '' : 's'}
-                          {here &&
-                            items[0].point &&
-                            ' · ' + distanceLabel(distance(here, items[0].point), metric)}
-                        </small>
-                        {(range || classics > 0 || season || kept[area] === 1) && (
-                          <span className="area-stats">
-                            {range && <span className="grade">{range}</span>}
-                            {classics > 0 && (
-                              <span className="classic">
-                                🌟 {classics} Classic{classics === 1 ? '' : 's'}
-                              </span>
-                            )}
-                            {season && (
-                              <span className={'season' + (inSeason(area, month) ? ' now' : '')}>
-                                <CalendarDays size={14} /> {season}
-                              </span>
-                            )}
-                            {kept[area] === 1 && (
-                              <span className="on-device">
-                                <ArrowDownToLine size={14} /> Offline
-                              </span>
-                            )}
-                          </span>
-                        )}
-                        {forecasts?.[area] ? (
-                          <Weekend days={forecasts[area]} />
-                        ) : (
-                          pending && items[0].point && <span className="weekend" />
-                        )}
-                      </span>
-                      <ChevronRight size={18} />
-                    </a>
-                  )
-                })
+              ? byArea.map(([area, items]) => (
+                  <AreaCard
+                    key={area}
+                    area={area}
+                    items={items}
+                    days={forecasts?.[area]}
+                    waiting={pending}
+                    fell={fell[area]}
+                    kept={kept[area] === 1}
+                    here={here}
+                    hover={setHover}
+                    open={() => {
+                      show({ ...view, page: 'Explore', scope: { kind: 'area', label: area } }, 'push')
+                      toResults()
+                    }}
+                  />
+                ))
               : results
                   .slice(0, limit)
                   .map((c) => (
@@ -1038,7 +1002,7 @@ function App() {
             sent={isSent(marks, now.id)}
             toggleSent={() => mark(now)}
             note={marks.notes[now.id] ?? ''}
-            write={(text) => keep(writeNote(marks, now.id, text))}
+            write={(text) => keep((marks) => writeNote(marks, now.id, text))}
             locate={() => locate(now)}
             here={here}
             watch={(c) => {

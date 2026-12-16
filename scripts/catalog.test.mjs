@@ -149,20 +149,20 @@ test('featured climbs open with the chosen ones, then go by rating', () => {
     const order = [...list].sort((a, b) => a.rank - b.rank)
     const chosen = order.filter((c) => c.rank < 0).length
     assert.ok(chosen >= 10 && chosen < 30)
-    const rest = order.slice(chosen)
-    const stars = rest.map((c) => c.rating || 0)
-    assert.deepEqual(
-      stars,
-      [...stars].sort((a, b) => b - a),
-    )
-    // Climbs that can't be looked up or found come last.
-    const plain = rest.filter((c) => !c.rating).map((c) => !(c.grade && c.precise))
-    assert.equal(plain.lastIndexOf(false), plain.indexOf(true) - 1)
-    // Among equals, each video comes once before the climbs inside the longer ones.
-    for (const tier of Object.values(Object.groupBy(rest, (c) => Math.floor(c.rank / 10000)))) {
-      const inside = tier.map((c) => c.chapter)
-      assert.ok(!inside.includes(true) || inside.lastIndexOf(false) === inside.indexOf(true) - 1)
+    // Climbs that share a video share its photograph, so every video comes once before any repeats.
+    const videos = new Set(list.map((c) => c.videoId)).size
+    assert.equal(new Set(order.slice(0, videos).map((c) => c.videoId)).size, videos)
+    for (const part of [order.slice(chosen, videos), order.slice(videos)]) {
+      const stars = part.map((c) => c.rating || 0)
+      assert.deepEqual(
+        stars,
+        [...stars].sort((a, b) => b - a),
+      )
     }
+    // Climbs that can't be looked up or found come last.
+    const plain = order.slice(chosen, videos).filter((c) => !c.rating)
+    const found = plain.map((c) => !!c.grade && c.precise)
+    assert.equal(found.lastIndexOf(true), found.indexOf(false) - 1)
   }
 })
 test('climbs inside longer videos have their own entry and start', () => {

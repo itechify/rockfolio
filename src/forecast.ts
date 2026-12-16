@@ -1,35 +1,67 @@
 // A week of weather for every area in one request. Open-Meteo corrects for elevation, which
 // matters where a sector sits thousands of feet above the nearest town.
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { areas, channel, climbs } from './catalog.ts'
 import { celsius, metric } from './here.ts'
 
-export type Day = { date: string; code: number; high: number; low: number; rain: number; wind: number }
+export type Day = {
+  date: string
+  code: number
+  high: number
+  low: number
+  /** Chance of rain or snow in percent. */
+  rain: number
+  /** How much of it, as water, in inches or millimeters. */
+  fell: number
+  wind: number
+}
 /** Days start from today in the area's own time zone. */
 export type Forecasts = Record<string, Day[]>
-type Reply = { daily: Record<string, (number | string | null)[]> }
+/** As received. A few days that have passed come first. */
+export type Places = Record<string, { offset: number; days: Day[] }>
+type Reply = { utc_offset_seconds: number; daily: Record<string, (number | string | null)[]> }
+const past = 3
 
-export function readForecast(names: string[], replies: Reply[]): Forecasts {
-  const result: Forecasts = {}
+export function readForecast(names: string[], replies: Reply[]): Places {
+  const result: Places = {}
   names.forEach((name, i) => {
-    const daily = replies[i]?.daily
-    if (!daily) return
-    const at = (key: string, day: number) => Math.round(Number(daily[key]?.[day] ?? 0))
-    result[name] = daily.time
+    if (!replies[i]?.daily) return
+    const { daily, utc_offset_seconds: offset } = replies[i]
+    const amount = (key: string, day: number) => Number(daily[key]?.[day] ?? 0)
+    const at = (key: string, day: number) => Math.round(amount(key, day))
+    const days = daily.time
       .map((date, day) => ({
         date: String(date),
         code: at('weather_code', day),
         high: at('temperature_2m_max', day),
         low: at('temperature_2m_min', day),
         rain: at('precipitation_probability_max', day),
+        fell: amount('precipitation_sum', day),
         wind: at('wind_speed_10m_max', day),
         known: daily.temperature_2m_max?.[day] != null,
       }))
       .filter((day) => day.known)
       .map(({ known: _, ...day }) => day)
+    result[name] = { offset, days }
   })
   return result
 }
+/** Split each area's days at its own midnight, and add up what fell in the three before today. */
+export function fromToday(places: Places, now: number) {
+  const forecasts: Forecasts = {}
+  const fell: Record<string, number> = {}
+  for (const [name, { offset, days }] of Object.entries(places)) {
+    const today = new Date(now + offset * 1000).toISOString().slice(0, 10)
+    const before = days.filter((day) => day.date < today).slice(-past)
+    forecasts[name] = days.filter((day) => day.date >= today)
+    fell[name] = before.reduce((sum, day) => sum + day.fell, 0)
+  }
+  return { forecasts, fell }
+}
+/** A millimeter is enough to wet the rock. */
+export const soaked = (fell = 0) => fell >= (metric ? 1 : 0.04)
+export const amount = (fell: number) =>
+  metric ? Math.round(fell) + ' mm' : Math.max(0.1, fell).toFixed(1) + ' in'
 const weekday = (date: string) => new Date(date + 'T12:00:00Z').getUTCDay()
 const short = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export const dayName = (days: Day[], day: Day) => (days[0] === day ? 'Today' : short[weekday(day.date)])
@@ -52,28 +84,18 @@ export function sky(code: number): Sky {
 
 const names = [...new Set(climbs.map((c) => c.area))].filter((name) => areas[name]?.center)
 const hour = 3600000
-type Reading = { time: number; data: Forecasts }
+type Reading = { time: number; places: Places }
 const key = 'rockfolio:forecast:' + channel.key + (celsius ? ':c' : ':f') + (metric ? ':km' : ':mi')
 let request: Promise<Reading> | undefined
 let asked = 0
-/** The last forecast on this device, from today on. Four days later it says too little. */
+/** The last forecast on this device. Four days later it says too little. */
 function last(): Reading | null {
   try {
-    const { time, data } = JSON.parse(localStorage.getItem(key) ?? '{}') as Reading
-    if (!(Date.now() - time < 96 * hour)) return null
-    return { time, data: fromToday(data, new Date()) }
+    const { time, places } = JSON.parse(localStorage.getItem(key) ?? '{}') as Reading
+    return places && Date.now() - time < 96 * hour ? { time, places } : null
   } catch {
     return null
   }
-}
-/** Days that have passed would otherwise be called today. */
-export function fromToday(data: Forecasts, now: Date): Forecasts {
-  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
-    .map((part) => String(part).padStart(2, '0'))
-    .join('-')
-  return Object.fromEntries(
-    Object.entries(data).map(([area, days]) => [area, days.filter((day) => day.date >= today)]),
-  )
 }
 function load(): Promise<Reading> {
   const stored = last()
@@ -83,10 +105,12 @@ function load(): Promise<Reading> {
     latitude: along(1),
     longitude: along(0),
     daily:
-      'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max',
+      'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max',
     temperature_unit: celsius ? 'celsius' : 'fahrenheit',
     wind_speed_unit: metric ? 'kmh' : 'mph',
+    precipitation_unit: metric ? 'mm' : 'inch',
     timezone: 'auto',
+    past_days: String(past),
     forecast_days: '8',
   })
   return fetch('https://api.open-meteo.com/v1/forecast?' + query, { signal: AbortSignal.timeout(10000) })
@@ -97,7 +121,7 @@ function load(): Promise<Reading> {
     .then((json) => {
       const reading = {
         time: Date.now(),
-        data: readForecast(names, Array.isArray(json) ? json : [json]),
+        places: readForecast(names, Array.isArray(json) ? json : [json]),
       }
       try {
         localStorage.setItem(key, JSON.stringify(reading))
@@ -139,8 +163,11 @@ export function useForecast(needed: boolean) {
       document.removeEventListener('visibilitychange', refresh)
     }
   }, [needed])
+  const split = useMemo(() => reading && fromToday(reading.places, Date.now()), [reading])
   return {
-    forecasts: reading?.data ?? null,
+    forecasts: split?.forecasts ?? null,
+    /** Rain and melted snow at each area over the last three days. */
+    fell: split?.fell ?? {},
     pending: needed && !reading && !failed,
     /** When this forecast was made, if that was a while ago. */
     since: failed && reading && Date.now() - reading.time > 6 * hour ? reading.time : 0,

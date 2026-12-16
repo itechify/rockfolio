@@ -3,6 +3,7 @@ import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { climbs, portfolios, otherBeta } from '../src/catalog.ts'
 import { blank, filterClimbs, sorts } from '../src/view.ts'
+import { service, weather } from './weather.mjs'
 
 const app = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 await app.listen()
@@ -24,25 +25,9 @@ try {
       acceptDownloads: true,
     })
     const errors = []
-    // Fixed weather: Saturday and Sunday rain everywhere except the first area requested.
-    await page.route('https://api.open-meteo.com/**', (route) => {
-      const places = new URL(route.request().url()).searchParams.get('latitude').split(',')
-      const time = Array.from({ length: 8 }, (_, i) =>
-        new Date(Date.now() + i * 864e5).toISOString().slice(0, 10),
-      )
-      const all = (value) => time.map(() => value)
-      const reply = places.map((_, i) => ({
-        daily: {
-          time,
-          weather_code: all(i ? 61 : 0),
-          temperature_2m_max: all(55),
-          temperature_2m_min: all(40),
-          precipitation_probability_max: all(i ? 80 : 0),
-          wind_speed_10m_max: all(4),
-        },
-      }))
-      return route.fulfill({ json: reply, headers: { 'access-control-allow-origin': '*' } })
-    })
+    // Fixed weather: rain every day and everywhere except the first area requested.
+    const wet = { weather_code: 61, precipitation_probability_max: 80, precipitation_sum: 0.2 }
+    await page.route(service, weather({ day: (place) => (place ? wet : {}) }))
     page.on('pageerror', (e) => errors.push(e.message))
     page.setDefaultTimeout(6000)
     const btn = (name) => page.getByRole('button', { name, exact: true })

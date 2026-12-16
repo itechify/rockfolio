@@ -48,7 +48,8 @@ export function KeepArea({ area, say }: { area: string; say: (text: string) => v
   return (
     <button
       title="Store this area’s photographs and terrain for places without a signal"
-      onClick={() =>
+      onClick={() => {
+        if (!navigator.onLine) return say('You’re offline. Choose this again once you have a signal.')
         keepArea(area)
           .then(() => say(area + ' will open without a signal'))
           .catch((error) =>
@@ -58,7 +59,7 @@ export function KeepArea({ area, say }: { area: string; say: (text: string) => v
                 : 'The download stopped. Choose it again to go on from there.',
             ),
           )
-      }
+      }}
     >
       <Download size={16} />
       {part === undefined ? 'Keep offline' : 'Finish keeping offline'}

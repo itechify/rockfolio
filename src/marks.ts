@@ -1,5 +1,5 @@
 // A visitor's saved and sent climbs and their notes, kept on this device for each channel.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { channel, climbs } from './catalog.ts'
 
 export type Notes = Record<string, string>
@@ -71,15 +71,27 @@ const readAll = (): Marks => ({
   notes: pick(storedNotes(), (id) => known.has(id)),
 })
 
+let asked = false
 export function useMarks() {
   const [marks, setMarks] = useState(readAll)
   const [temporary, setTemporary] = useState(false)
+  /** Holds the marks once this device refuses to store them. */
+  const unstored = useRef<Marks | null>(null)
   useEffect(() => {
-    const changed = (e: StorageEvent) => {
-      if (Object.values(keys).includes(e.key ?? '')) setMarks(readAll())
+    const refresh = () => {
+      if (!unstored.current) setMarks(readAll())
     }
+    const changed = (e: StorageEvent) => {
+      if (Object.values(keys).includes(e.key ?? '')) refresh()
+    }
+    // A page returned to with Back has missed what other tabs stored since.
+    const returned = (e: PageTransitionEvent) => e.persisted && refresh()
     window.addEventListener('storage', changed)
-    return () => window.removeEventListener('storage', changed)
+    window.addEventListener('pageshow', returned)
+    return () => {
+      window.removeEventListener('storage', changed)
+      window.removeEventListener('pageshow', returned)
+    }
   }, [])
   /** A newer version open in another tab may have saved climbs this one does not know. */
   function write(key: string, ids: string[]) {
@@ -89,18 +101,25 @@ export function useMarks() {
       : []
     localStorage.setItem(key, JSON.stringify([...ids, ...others]))
   }
-  function keep(next: Marks) {
+  /** Changes what is stored now, so that nothing another tab wrote is lost. */
+  function keep(change: (marks: Marks) => Marks) {
+    const next = change(unstored.current ?? readAll())
     setMarks(next)
     try {
       write(keys.saved, next.saved)
       write(keys.sent, next.sent)
       const others = pick(storedNotes(), (id) => !known.has(id))
       localStorage.setItem(keys.notes, JSON.stringify({ ...next.notes, ...others }))
-      // Ask the browser not to clear saves when it runs short of space.
-      if (next.saved.length) navigator.storage?.persist?.().catch(() => {})
+      unstored.current = null
+      // Ask the browser not to clear saves when it runs short of space. Some ask the visitor in turn.
+      if (next.saved.length && !asked) {
+        asked = true
+        navigator.storage?.persist?.().catch(() => {})
+      }
     } catch {
-      setTemporary(true)
+      unstored.current = next
     }
+    setTemporary(!!unstored.current)
   }
   return { marks, keep, temporary }
 }

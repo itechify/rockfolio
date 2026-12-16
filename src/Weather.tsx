@@ -1,6 +1,15 @@
-import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Sun } from 'lucide-react'
+import {
+  Cloud,
+  CloudFog,
+  CloudLightning,
+  CloudRain,
+  CloudSnow,
+  CloudSun,
+  Droplets,
+  Sun,
+} from 'lucide-react'
 import { metric } from './here'
-import { dayName, sky, weekend, type Day, type Sky } from './forecast'
+import { amount, dayName, sky, soaked, weekend, type Day, type Sky } from './forecast'
 
 const icons: Record<Sky, typeof Sun> = {
   Clear: Sun,
@@ -39,7 +48,18 @@ export function Weekend({ days }: { days: Day[] }) {
     </span>
   )
 }
-export function Week({ days, since }: { days: Day[]; since: number }) {
+export function Week({
+  days,
+  fell,
+  sandstone,
+  since,
+}: {
+  days: Day[]
+  /** Over the last three days. */
+  fell: number
+  sandstone: boolean
+  since: number
+}) {
   return (
     <section className="week" aria-label="Forecast">
       <ol>
@@ -55,6 +75,15 @@ export function Week({ days, since }: { days: Day[]; since: number }) {
           </li>
         ))}
       </ol>
+      {soaked(fell) && (
+        <p className="fell">
+          <Droplets size={16} />
+          <span>
+            {amount(fell)} of rain or snow in the last 3 days.
+            {sandstone && ' Wet sandstone breaks, so wait until it has dried inside as well.'}
+          </span>
+        </p>
+      )}
       <Credit since={since} />
     </section>
   )

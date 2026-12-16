@@ -289,7 +289,8 @@ export function fold(query: string) {
   }
   hide((key) => key.startsWith(note))
   if (params.toString().length >= 6000) hide((key) => key === 'list' || key === 'done')
-  return hidden.size ? '?' + params + '#' + hidden : query
+  // Safari before 17 can't count them.
+  return hidden.toString() ? '?' + params + '#' + hidden : query
 }
 /** Read a view back. Anything the catalog does not recognize is ignored. */
 export function readView(query: string, hash: string, list: Climb[]): View {
