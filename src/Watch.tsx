@@ -242,12 +242,13 @@ export function Watch({
                 max={today()}
                 // Left to the browser, so that a date can be typed one part at a time.
                 defaultValue={date}
-                onChange={(e) => {
-                  const day = e.target.value
-                  if (!day || isDate(day)) writeDate(day)
+                onChange={({ target: { value, validity } }) => {
+                  // A date with one part missing reads as empty, but is no wish to clear it.
+                  if (value ? isDate(value) : !validity.badInput) writeDate(value)
                 }}
-                onBlur={(e) => {
-                  if (e.target.value && !isDate(e.target.value)) e.target.value = date
+                onBlur={({ target }) => {
+                  if (target.validity.badInput || (target.value && !isDate(target.value)))
+                    target.value = date
                 }}
               />
             </label>

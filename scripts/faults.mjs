@@ -105,6 +105,50 @@ try {
     await page.getByText('2 saved, 1 note').waitFor()
     assert.deepEqual(await stored(page, ':notes'), { [a.id]: 'Bring tape' })
   })
+  await check('an order by date leaves with the dates', {}, async ({ page, btn }) => {
+    const [a, b, c] = climbs
+    await page.goto(base)
+    await store(page, [a.id, b.id, c.id])
+    await page.goto(base + '?page=saved')
+    await btn('Sent ' + b.name).click()
+    await page.locator('.sort .toggle').click()
+    await btn('Last sent').click()
+    await page.locator('.row strong').first().filter({ hasText: b.name }).waitFor()
+    // Neither of these lists has a date to sort by.
+    await page.locator('.parts button').nth(1).click()
+    await page.locator('.row').nth(1).waitFor()
+    await page.locator('.parts button').first().click()
+    await btn('Sent ' + b.name).click()
+    await page.locator('.row').nth(2).waitFor()
+    // The mark was a slip, so its date comes back with it.
+    const dates = { [b.id]: '2024-11-30' }
+    await btn('Sent ' + b.name).click()
+    await page.evaluate(
+      ([key, dates]) => localStorage.setItem(key, JSON.stringify(dates)),
+      ['rockfolio:@BetaByJ:dates', dates],
+    )
+    await page.reload()
+    await btn('Sent ' + b.name).click()
+    assert.deepEqual(await stored(page, ':dates'), {})
+    await btn('Sent ' + b.name).click()
+    assert.deepEqual(await stored(page, ':dates'), dates)
+    await page.locator('nav a').first().click()
+    await page.locator('.row').nth(5).waitFor()
+  })
+  await check('a half-typed date keeps the one before it', {}, async ({ page, btn }) => {
+    await page.goto(base + '#climb/' + climbs[0].id)
+    await btn('Mark sent').click()
+    const day = page.getByLabel('Sent on')
+    const before = await day.inputValue()
+    await day.focus()
+    await page.keyboard.press('Backspace')
+    assert.equal(await day.inputValue(), '')
+    assert.deepEqual(await stored(page, ':dates'), { [climbs[0].id]: before })
+    await btn('Half speed').focus()
+    assert.equal(await day.inputValue(), before)
+    await day.fill('')
+    assert.deepEqual(await stored(page, ':dates'), {})
+  })
   await check('Undo stays within reach of the keyboard', {}, async ({ page, focused }) => {
     const ids = climbs.slice(0, 6).map((c) => c.id)
     await page.goto(base)

@@ -288,16 +288,17 @@ export function writeView(view: View, query: string) {
  */
 export function fold(query: string) {
   const params = new URLSearchParams(query)
-  const hidden = new URLSearchParams()
-  const hide = (wanted: (key: string) => boolean) => {
-    for (const [key, value] of [...params]) {
-      if (!wanted(key)) continue
-      hidden.set(key, value)
-      params.delete(key)
-    }
+  const take = (wanted: (key: string) => boolean) => {
+    const taken = [...params].filter(([key]) => wanted(key))
+    for (const [key] of taken) params.delete(key)
+    return taken
   }
-  hide((key) => key.startsWith(note) || key === 'dates')
-  if (params.toString().length >= 6000) hide((key) => key === 'list' || key === 'done')
+  const notes = take((key) => key.startsWith(note))
+  const dates = take((key) => key === 'dates')
+  const long = params.toString().length >= 6000
+  const lists = long ? take((key) => key === 'list' || key === 'done') : []
+  // Versions from before there were dates only know the other two by the start of this.
+  const hidden = new URLSearchParams([...lists, ...notes, ...dates])
   // Safari before 17 can't count them.
   return hidden.toString() ? '?' + params + '#' + hidden : query
 }

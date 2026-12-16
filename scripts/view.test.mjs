@@ -346,16 +346,16 @@ test('notes travel after the # and never replace ones written here', () => {
   assert.deepEqual(joinNotes({ [a]: 'Mine\nTheirs' }, { [a]: 'Theirs' }), { [a]: 'Mine\nTheirs' })
   assert.deepEqual(joinNotes({ [a]: 'Start' }, { [a]: 'Start left' }), { [a]: 'Start left' })
 })
-test('a date comes with a send, can be corrected and survives a slip of the finger', () => {
+test('a date comes with a send, can be corrected and leaves with the mark', () => {
   const [a, b] = climbs.map((c) => c.id)
   let marks = toggleSent(noMarks, a, '2026-05-01')
   assert.equal(sentOn(marks, a), '2026-05-01')
-  // Marked by mistake: nothing is left of it.
-  assert.deepEqual(toggleSent(marks, a, '2026-05-01').dates, {})
-  marks = toggleSent(writeDate(marks, a, '2024-11-30'), a)
-  assert.equal(sentOn(marks, a), '')
-  assert.equal(sentOn(toggleSent(marks, a), a), '2024-11-30')
-  assert.deepEqual(writeDate(marks, a, '').dates, {})
+  marks = writeDate(marks, a, '2024-11-30')
+  // Taking the climb off the list is no change to when it was sent.
+  assert.equal(sentOn(toggleSaved(toggleSaved(marks, a), a), a), '2024-11-30')
+  marks = toggleSent(marks, a)
+  assert.deepEqual([sentOn(marks, a), marks.dates], ['', {}])
+  assert.equal(sentOn(toggleSent(marks, a), a), today())
   assert.deepEqual(['0202-12-16', '2026-02-30', '2999-01-01', '', today()].map(isDate), [
     false,
     false,

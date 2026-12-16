@@ -254,7 +254,7 @@ function App() {
         (a, b) => sentOn(marks, b.id).localeCompare(sentOn(marks, a.id)) || a.rank - b.rank,
       )
     return [...listed].sort((a, b) => sorts[sort](a, b) || a.rank - b.rank)
-  }, [listed, sort, nearest, logged, marks.dates, here])
+  }, [listed, sort, nearest, logged, onSaved, here])
   const planning = onFoot && !nearest && !logged
   const walk = useMemo(() => (planning ? planWalk(ordered, here) : null), [planning, ordered, here])
   const results = walk?.list ?? ordered
@@ -385,7 +385,15 @@ function App() {
       setToast({ text: 'Removed ' + c.name, undo, keyboard })
     }
   }
-  const mark = (c: Climb) => keep((marks) => toggleSent(marks, c.id))
+  /** The last mark taken off and its date, which comes back if that was a slip of the finger. */
+  const slip = useRef({ id: '', date: '', time: 0 })
+  function mark(c: Climb) {
+    const date = sentOn(marks, c.id)
+    const { id, time } = slip.current
+    const back = !date && id === c.id && Date.now() - time < 60000 ? slip.current.date : undefined
+    slip.current = { id: c.id, date, time: Date.now() }
+    keep((marks) => toggleSent(marks, c.id, back))
+  }
   function select(group: Pick<Cluster, 'label' | 'items'>, zoom: number) {
     setHover('')
     // Choosing a pin again once it is the whole list starts its first video.
@@ -791,7 +799,8 @@ function App() {
                   if (next === 'Nearest')
                     return findMe(() => turn === chosen.current && setLive('Nearest'))
                   setLive(lives.find((order) => order === next) ?? '')
-                  if (!isAreas) update({ sort: next })
+                  // Orders that depend on the visitor stay out of the address.
+                  if (next in sorts) update({ sort: next })
                 }}
               />
             </Dropdown>

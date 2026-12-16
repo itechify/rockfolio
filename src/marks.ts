@@ -28,19 +28,16 @@ export function isDate(text: string) {
   return time > -Infinity && new Date(time).toISOString().startsWith(text)
 }
 export const sentOn = (marks: Marks, id: string) => (isSent(marks, id) && marks.dates[id]) || ''
-/**
- * A sent climb belongs to the saved list as well. An older date outlives a slip of the finger: it
- * comes back when the climb is marked again.
- */
+/** A sent climb belongs to the saved list as well. */
 export function toggleSent(marks: Marks, id: string, day = today()): Marks {
   const others = marks.sent.filter((other) => other !== id)
-  const { [id]: date, ...dates } = marks.dates
-  if (isSent(marks, id)) return { ...marks, sent: others, dates: date === day ? dates : marks.dates }
+  const { [id]: _, ...dates } = marks.dates
+  if (isSent(marks, id)) return { ...marks, sent: others, dates }
   return {
     ...marks,
     saved: marks.saved.includes(id) ? marks.saved : [...marks.saved, id],
     sent: [...others, id],
-    dates: { ...dates, [id]: date ?? day },
+    dates: { ...dates, [id]: day },
   }
 }
 export function writeDate(marks: Marks, id: string, day: string): Marks {
