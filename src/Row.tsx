@@ -2,7 +2,7 @@ import { memo, type RefObject } from 'react'
 import { CircleCheck, Columns2, MapPin, Play } from 'lucide-react'
 import { duration, locationName, otherBeta, type Climb } from './catalog'
 import { climbLink, compareLink, follow } from './share'
-import { Rating, SaveButton, SentButton } from './ui'
+import { dateLabel, Rating, SaveButton, SentButton } from './ui'
 
 export type RowActions = {
   play: (c: Climb, replace?: boolean, pair?: boolean) => void
@@ -21,6 +21,7 @@ export const Row = memo(function Row({
   spot,
   away,
   note,
+  date,
   actions,
 }: {
   c: Climb
@@ -36,6 +37,8 @@ export const Row = memo(function Row({
   away: string
   /** What the visitor wrote about it. */
   note: string
+  /** The day it was sent, for the visitor's own list. */
+  date: string
   actions: RefObject<RowActions>
 }) {
   const other = otherBeta(c)
@@ -89,6 +92,7 @@ export const Row = memo(function Row({
                 Sent
               </span>
             )}
+            {date && <span className="sent-tag">Sent {dateLabel(date)}</span>}
           </span>{' '}
           {note && <span className="noted">{note}</span>}
         </span>

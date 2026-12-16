@@ -29,9 +29,11 @@ import {
   suggest,
   writeView,
 } from '../src/view.ts'
-import { isSent, joinNotes, noMarks, toggleSaved, toggleSent, writeNote } from '../src/marks.ts'
-import { gpx } from '../src/share.ts'
+import { isDate, isSent, joinDates, joinNotes, noMarks, sentOn, today } from '../src/marks.ts'
+import { toggleSaved, toggleSent, writeDate, writeNote } from '../src/marks.ts'
+import { gpx, spreadsheet } from '../src/share.ts'
 import { seasonName } from '../src/season.ts'
+import { daylight } from '../src/sun.ts'
 import {
   amount,
   dayName,
@@ -298,7 +300,7 @@ test('parking is offered close to climbs with an exact spot only', () => {
 test('sent climbs stay saved, and saving again restores a sent mark', () => {
   const [a, b] = climbs.map((c) => c.id)
   let marks = toggleSent(noMarks, a)
-  assert.deepEqual(marks, { ...noMarks, saved: [a], sent: [a] })
+  assert.deepEqual(marks, { ...noMarks, saved: [a], sent: [a], dates: { [a]: today() } })
   marks = toggleSaved(marks, b)
   const list = (show) => names(filterClimbs(climbs, { ...blank, page: 'Saved', show }, marks)).join()
   assert.deepEqual([list('all'), list('todo'), list('sent')], [[a, b].sort().join(), b, a])
@@ -341,6 +343,45 @@ test('notes travel after the # and never replace ones written here', () => {
   // Opening the same link twice adds nothing.
   assert.deepEqual(joinNotes({ [a]: 'Mine\nTheirs' }, { [a]: 'Theirs' }), { [a]: 'Mine\nTheirs' })
   assert.deepEqual(joinNotes({ [a]: 'Start' }, { [a]: 'Start left' }), { [a]: 'Start left' })
+})
+test('a date comes with a send, can be corrected and survives a slip of the finger', () => {
+  const [a, b] = climbs.map((c) => c.id)
+  let marks = toggleSent(noMarks, a, '2026-05-01')
+  assert.equal(sentOn(marks, a), '2026-05-01')
+  // Marked by mistake: nothing is left of it.
+  assert.deepEqual(toggleSent(marks, a, '2026-05-01').dates, {})
+  marks = toggleSent(writeDate(marks, a, '2024-11-30'), a)
+  assert.equal(sentOn(marks, a), '')
+  assert.equal(sentOn(toggleSent(marks, a), a), '2024-11-30')
+  assert.deepEqual(writeDate(marks, a, '').dates, {})
+  assert.deepEqual(['0202-12-16', '2026-02-30', '2999-01-01', '', today()].map(isDate), [
+    false,
+    false,
+    false,
+    false,
+    true,
+  ])
+
+  const dates = { [a]: '2024-11-30' }
+  const address = fold(writeView({ ...blank, page: 'Saved', list: [a, b], done: [b, a], dates }, ''))
+  const [query, hash] = address.split('#')
+  assert.ok(!query.includes('2024'))
+  const back = readView(query, '#' + hash, climbs)
+  assert.deepEqual([back.done, back.dates], [[b, a], dates])
+  const own = { ...noMarks, saved: [a, b], sent: [a], dates: { [a]: '2020-01-01', [b]: '2020-01-01' } }
+  assert.deepEqual(joinDates(own, { [a]: '2021-01-01', [b]: '2021-01-01' }), {
+    [a]: '2020-01-01',
+    [b]: '2021-01-01',
+  })
+})
+test('a spreadsheet keeps quotes, accents and lines, and never starts a formula', () => {
+  const list = climbs.slice(0, 2)
+  let marks = toggleSent(noMarks, list[0].id, '2026-05-01')
+  marks = writeNote(marks, list[0].id, '=SUM(A1), "tres"\nsí')
+  const file = spreadsheet(list, marks)
+  assert.ok(file.startsWith('\ufeffClimb,Grade,'))
+  assert.ok(file.includes(',Yes,2026-05-01,"\'=SUM(A1), ""tres""\nsí",https://www.youtube.com/'))
+  assert.equal(file.trim().split('\r\n').length, 3)
 })
 test('climbs without a position follow the located ones in their area', () => {
   const at = (name, area, point, precise = true) => ({ ...climbs[0], name, area, point, precise })
@@ -455,4 +496,22 @@ test('walking order keeps every climb and shortens the route between boulders', 
   const last = walk[first - 1].point
   assert.ok(distance(walkingOrder(tramway, last)[0].point, last) < 1)
   assert.deepEqual(walkingOrder([]), [])
+})
+test('the sun rises and sets on time', () => {
+  const at = (place, date, offset) => {
+    const { rise, set } = daylight(place, date)
+    return [rise, set].map((time) => new Date(time + offset * 3600000).toISOString().slice(11, 16))
+  }
+  const close = (times, expected) =>
+    times.forEach((time, i) => {
+      const minutes = (text) => Number(text.slice(0, 2)) * 60 + Number(text.slice(3))
+      assert.ok(Math.abs(minutes(time) - minutes(expected[i])) <= 1, times + ' for ' + expected)
+    })
+  // Las Vegas and Greenwich at the solstices, from the US Naval Observatory:
+  // https://aa.usno.navy.mil/data/api
+  close(at([-115.14, 36.17], '2026-12-21', -8), ['06:48', '16:30'])
+  close(at([-115.14, 36.17], '2026-06-21', -7), ['05:24', '20:01'])
+  close(at([0, 51.48], '2026-12-21', 0), ['08:03', '15:53'])
+  // The far north has no sunset in June.
+  assert.equal(daylight([18.95, 69.65], '2026-06-21'), null)
 })

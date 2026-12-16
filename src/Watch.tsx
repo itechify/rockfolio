@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowUpRight,
+  CalendarCheck,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -29,6 +30,7 @@ import {
 } from './catalog'
 import { awayLabel, distanceLabel, nearby, parkingNear } from './geo'
 import { metric, useOnline } from './here'
+import { isDate, today } from './marks'
 import { controlled } from './players'
 import { climbLink, follow, share, sharesNatively, youtube } from './share'
 import { Study } from './Study'
@@ -40,6 +42,8 @@ export function Watch({
   toggle,
   sent,
   toggleSent,
+  date,
+  writeDate,
   note,
   write,
   close,
@@ -53,6 +57,9 @@ export function Watch({
   c: Climb
   sent: boolean
   toggleSent: () => void
+  /** The day it was sent, if known. */
+  date: string
+  writeDate: (day: string) => void
   note: string
   write: (text: string) => void
   close: () => void
@@ -224,6 +231,26 @@ export function Watch({
           </div>
           {manual && (
             <input aria-label="Climb link" readOnly value={link} onFocus={(e) => e.target.select()} />
+          )}
+          {sent && (
+            <label className="note sent-on">
+              <CalendarCheck size={16} />
+              Sent on
+              <input
+                key={c.id}
+                type="date"
+                max={today()}
+                // Left to the browser, so that a date can be typed one part at a time.
+                defaultValue={date}
+                onChange={(e) => {
+                  const day = e.target.value
+                  if (!day || isDate(day)) writeDate(day)
+                }}
+                onBlur={(e) => {
+                  if (e.target.value && !isDate(e.target.value)) e.target.value = date
+                }}
+              />
+            </label>
           )}
           <label className="note">
             <Pencil size={16} />

@@ -3,8 +3,10 @@ import { useEffect, useRef, useState } from 'react'
 import { channel, climbs } from './catalog.ts'
 
 export type Notes = Record<string, string>
-export type Marks = { saved: string[]; sent: string[]; notes: Notes }
-export const noMarks: Marks = { saved: [], sent: [], notes: {} }
+/** The day each climb was sent, such as 2026-12-16. Climbs marked before dates were kept have none. */
+export type Dates = Record<string, string>
+export type Marks = { saved: string[]; sent: string[]; notes: Notes; dates: Dates }
+export const noMarks: Marks = { saved: [], sent: [], notes: {}, dates: {} }
 
 /** Removing a climb leaves its sent record and note alone, so saving it again brings them back. */
 export const toggleSaved = (marks: Marks, id: string): Marks => ({
@@ -12,15 +14,38 @@ export const toggleSaved = (marks: Marks, id: string): Marks => ({
   saved: marks.saved.includes(id) ? marks.saved.filter((other) => other !== id) : [...marks.saved, id],
 })
 export const isSent = ({ saved, sent }: Marks, id: string) => sent.includes(id) && saved.includes(id)
-/** A sent climb belongs to the saved list as well. */
-export function toggleSent(marks: Marks, id: string): Marks {
+/** The date on the visitor's own calendar. */
+export function today(now = new Date()) {
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map((part) => String(part).padStart(2, '0'))
+    .join('-')
+}
+/** A real day that has come. Someone halfway through typing a year has not got there yet. */
+export function isDate(text: string) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(text) || text < '1950' || text > today()) return false
+  // Browsers disagree about February 30: an error, or March 2.
+  const time = Date.parse(text + 'T12:00Z')
+  return time > -Infinity && new Date(time).toISOString().startsWith(text)
+}
+export const sentOn = (marks: Marks, id: string) => (isSent(marks, id) && marks.dates[id]) || ''
+/**
+ * A sent climb belongs to the saved list as well. An older date outlives a slip of the finger: it
+ * comes back when the climb is marked again.
+ */
+export function toggleSent(marks: Marks, id: string, day = today()): Marks {
   const others = marks.sent.filter((other) => other !== id)
-  if (isSent(marks, id)) return { ...marks, sent: others }
+  const { [id]: date, ...dates } = marks.dates
+  if (isSent(marks, id)) return { ...marks, sent: others, dates: date === day ? dates : marks.dates }
   return {
     ...marks,
     saved: marks.saved.includes(id) ? marks.saved : [...marks.saved, id],
     sent: [...others, id],
+    dates: { ...dates, [id]: date ?? day },
   }
+}
+export function writeDate(marks: Marks, id: string, day: string): Marks {
+  const { [id]: _, ...dates } = marks.dates
+  return { ...marks, dates: day ? { ...dates, [id]: day } : dates }
 }
 /** A climb worth a note belongs to the saved list too, which is where notes are read. */
 export function writeNote(marks: Marks, id: string, text: string): Marks {
@@ -41,9 +66,14 @@ export function joinNotes(own: Notes, brought: Notes): Notes {
   }
   return notes
 }
+/** Dates from another device. One already here for a climb that is marked sent stays. */
+export function joinDates(own: Marks, brought: Dates): Dates {
+  const kept = Object.entries(own.dates).filter(([id]) => !brought[id] || isSent(own, id))
+  return { ...brought, ...Object.fromEntries(kept) }
+}
 
 const key = 'rockfolio:' + channel.handle
-const keys = { saved: key, sent: key + ':sent', notes: key + ':notes' }
+const keys = { saved: key, sent: key + ':sent', notes: key + ':notes', dates: key + ':dates' }
 const known = new Set(climbs.map((c) => c.id))
 function stored(key: string): unknown {
   try {
@@ -52,15 +82,15 @@ function stored(key: string): unknown {
     /* Local storage may be disabled. */
   }
 }
-/** Every note in storage, including those on climbs that only a newer version knows. */
-function storedNotes(): Notes {
-  const notes = Object(stored(keys.notes)) as Record<string, unknown>
+/** Every note or date in storage, including those on climbs that only a newer version knows. */
+function storedTexts(key: string): Record<string, string> {
+  const texts = Object(stored(key)) as Record<string, unknown>
   return Object.fromEntries(
-    Object.entries(notes).filter((note): note is [string, string] => typeof note[1] === 'string'),
+    Object.entries(texts).filter((text): text is [string, string] => typeof text[1] === 'string'),
   )
 }
-const pick = (notes: Notes, wanted: (id: string) => boolean): Notes =>
-  Object.fromEntries(Object.entries(notes).filter(([id]) => wanted(id)))
+const pick = (texts: Record<string, string>, wanted: (id: string) => boolean) =>
+  Object.fromEntries(Object.entries(texts).filter(([id]) => wanted(id)))
 function read(key: string): string[] {
   const ids = stored(key)
   return Array.isArray(ids) ? ids.filter((id) => known.has(id)) : []
@@ -68,7 +98,8 @@ function read(key: string): string[] {
 const readAll = (): Marks => ({
   saved: read(keys.saved),
   sent: read(keys.sent),
-  notes: pick(storedNotes(), (id) => known.has(id)),
+  notes: pick(storedTexts(keys.notes), (id) => known.has(id)),
+  dates: pick(storedTexts(keys.dates), (id) => known.has(id)),
 })
 
 let asked = false
@@ -101,6 +132,10 @@ export function useMarks() {
       : []
     localStorage.setItem(key, JSON.stringify([...ids, ...others]))
   }
+  function writeTexts(key: string, texts: Record<string, string>) {
+    const others = pick(storedTexts(key), (id) => !known.has(id))
+    localStorage.setItem(key, JSON.stringify({ ...texts, ...others }))
+  }
   /** Changes what is stored now, so that nothing another tab wrote is lost. */
   function keep(change: (marks: Marks) => Marks) {
     const next = change(unstored.current ?? readAll())
@@ -108,8 +143,8 @@ export function useMarks() {
     try {
       write(keys.saved, next.saved)
       write(keys.sent, next.sent)
-      const others = pick(storedNotes(), (id) => !known.has(id))
-      localStorage.setItem(keys.notes, JSON.stringify({ ...next.notes, ...others }))
+      writeTexts(keys.notes, next.notes)
+      writeTexts(keys.dates, next.dates)
       unstored.current = null
       // Ask the browser not to clear saves when it runs short of space. Some ask the visitor in turn.
       if (next.saved.length && !asked) {

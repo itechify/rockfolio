@@ -8,6 +8,7 @@ import {
   CircleCheck,
   Columns2,
   Compass,
+  Download,
   ExternalLink,
   Link2,
   List,
@@ -18,12 +19,14 @@ import {
   Mountain,
   Search,
   Share2,
+  Sheet,
   Shuffle,
   Star,
   X,
 } from 'lucide-react'
 import {
   type Climb,
+  areas,
   climbs,
   heading,
   channel,
@@ -40,6 +43,7 @@ import {
   blank,
   filterClimbs,
   fold,
+  folded,
   gradeOrder,
   isFiltered,
   pages,
@@ -53,7 +57,17 @@ import {
   type View,
 } from './view'
 import { metric, useHere, useOnline } from './here'
-import { isSent, joinNotes, toggleSaved, toggleSent, useMarks, writeNote } from './marks'
+import {
+  isSent,
+  joinDates,
+  joinNotes,
+  sentOn,
+  toggleSaved,
+  toggleSent,
+  useMarks,
+  writeDate,
+  writeNote,
+} from './marks'
 import { keepPhotos, useKept, watchPhotos } from './offline'
 import { KeepArea } from './Offline'
 import { About } from './About'
@@ -61,7 +75,7 @@ import { AreaCard } from './AreaCard'
 import { inSeason } from './season'
 import { useForecast, weekendRain } from './forecast'
 import { Credit, Week } from './Weather'
-import { download, follow, gpx, pageLink, share, sharesNatively } from './share'
+import { download, follow, gpx, pageLink, share, sharesNatively, spreadsheet } from './share'
 import { Dropdown, Options, Rating } from './ui'
 import { Row, type RowActions } from './Row'
 import { GradeFilter } from './GradeFilter'
@@ -112,8 +126,7 @@ const pairLink = () => location.hash === '#compare' || location.hash.startsWith(
  * A long list and private notes follow the #, where the address of an open video goes as well.
  * The browser's history holds them in the meantime.
  */
-const hidden = (): string =>
-  /^#(list=|note\.)/.test(location.hash) ? location.hash : (history.state?.hidden ?? '')
+const hidden = (): string => (folded.test(location.hash) ? location.hash : (history.state?.hidden ?? ''))
 const currentView = () => readView(location.search + hidden().replace('#', '&'), location.hash, climbs)
 const address = (view: View) =>
   location.pathname +
@@ -138,11 +151,12 @@ function remember(mode: 'push' | 'replace', url: string, state: unknown = null) 
   }
 }
 /** Orders that depend on the visitor or the weather, which stay out of shared links. */
-const lives = ['Nearest', 'Most to do', 'In season', 'Driest weekend'] as const
+const lives = ['Nearest', 'Last sent', 'Most to do', 'In season', 'Driest weekend'] as const
 function App() {
   const [home, recenter] = useState(0)
   const [view, setView] = useState(currentView)
-  const { page, q, grade, rating, type, sort, scope, list: shared, done, notes, show: part } = view
+  const { page, q, grade, rating, type, sort, scope, list: shared, show: part } = view
+  const { done, dates, notes } = view
   const [limit, setLimit] = useState(150)
   const [hover, setHover] = useState('')
   const { marks, keep, temporary } = useMarks()
@@ -164,7 +178,9 @@ function App() {
   const { here, locating, problem, locate: findMe, dismiss } = useHere()
   const [live, setLive] = useState<(typeof lives)[number] | ''>('')
   const nearest = live === 'Nearest' && !!here
-  const { forecasts, fell, pending, since } = useForecast(page === 'Areas' || scope?.kind === 'area')
+  const { forecasts, offset, fell, pending, since } = useForecast(
+    page === 'Areas' || scope?.kind === 'area',
+  )
   /** Frame this climb alone, though the list holds its whole area. */
   const [center, centerOn] = useState<Climb | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -186,7 +202,7 @@ function App() {
   }
   const update = (patch: Partial<View>) => show({ ...view, ...patch })
   const reset = () => {
-    show({ ...blank, page, sort, list: shared, done, notes, show: part })
+    show({ ...blank, page, sort, list: shared, done, dates, notes, show: part })
     toResults()
   }
   function navigate(to: Page, patch: Partial<View> = {}, mode: 'push' | 'replace' = 'push') {
@@ -216,6 +232,9 @@ function App() {
     () => filterClimbs(climbs, filter, marks, 'grade').filter(eligible),
     [filterKey, onSaved],
   )
+  const tracked = page === 'Saved' && !shared
+  const datable = tracked && listed.some((c) => sentOn(marks, c.id))
+  const logged = live === 'Last sent' && datable
   const walkable = page === 'Saved' || (!!scope && page !== 'Areas')
   const onFoot = walkable && sort === walking
   // Within one area its name says nothing new, so rows name the boulder.
@@ -227,9 +246,13 @@ function App() {
   }
   const results = useMemo(() => {
     if (nearest) return nearestOrder(listed, here)
+    if (logged)
+      return [...listed].sort(
+        (a, b) => sentOn(marks, b.id).localeCompare(sentOn(marks, a.id)) || a.rank - b.rank,
+      )
     const ordered = [...listed].sort((a, b) => sorts[sort](a, b) || a.rank - b.rank)
     return onFoot ? walkingOrder(ordered, here) : ordered
-  }, [listed, sort, nearest, here, onFoot])
+  }, [listed, sort, nearest, logged, marks.dates, here, onFoot])
   // Marking the open climb can take it off the list. Stepping goes on from where it was.
   const place = useRef(0)
   if (now && results.includes(now)) place.current = results.indexOf(now)
@@ -394,10 +417,11 @@ function App() {
     else if (!sharesNatively())
       say('Link to ' + ids.length + (ids.length === 1 ? ' climb' : ' climbs') + ' copied')
   }
-  /** Saves stay in one browser, so this link carries all of them, which were sent and any notes. */
+  /** Saves stay in one browser, so this link carries all of them, which were sent and when, and any notes. */
   async function shareMarks() {
     const sent = saved.filter((id) => isSent(marks, id))
-    const own: View = { ...blank, page: 'Saved', list: saved, done: sent, notes: marks.notes }
+    const texts = { dates: marks.dates, notes: marks.notes }
+    const own: View = { ...blank, page: 'Saved', list: saved, done: sent, ...texts }
     const link = pageLink(fold(writeView(own, '')).replace('?', '&'))
     if (!(await share(link, 'My climbs on Rockfolio'))) prompt('Copy this link', link)
     else if (!sharesNatively()) say('Link copied. Open it on your other device and choose Save all.')
@@ -407,10 +431,12 @@ function App() {
       saved: [...new Set([...marks.saved, ...unsaved])],
       sent: [...new Set([...marks.sent, ...newlySent])],
       notes: joinNotes(marks.notes, notes),
+      dates: joinDates(marks, dates),
     }))
     const counts = [
       unsaved.length && unsaved.length + ' saved',
       newlySent.length && newlySent.length + ' marked sent',
+      newDates && newDates + (newDates === 1 ? ' date' : ' dates'),
       newNotes && newNotes + (newNotes === 1 ? ' note' : ' notes'),
     ]
     say(counts.filter(Boolean).join(', '))
@@ -444,11 +470,13 @@ function App() {
   const listOrder = sort === walking && !onFoot ? blank.sort : sort
   const order = nearest
     ? 'Nearest'
-    : isAreas
-      ? driest || seasonal || planned
-        ? live
-        : 'Most climbs'
-      : listOrder
+    : logged
+      ? 'Last sent'
+      : isAreas
+        ? driest || seasonal || planned
+          ? live
+          : 'Most climbs'
+        : listOrder
   const inArea = scope?.kind === 'area' && !isAreas ? scope.label : ''
   const week = forecasts?.[inArea]
   // The open area, and those on this device, which have to make do without the map's own roads.
@@ -473,15 +501,17 @@ function App() {
         GPX
       </button>
     )
+  const exportSheet = () =>
+    download(spreadsheet(results, marks), 'rockfolio-' + channel.key + '.csv', 'text/csv')
   const unsaved = shared?.filter((id) => !saved.includes(id)) ?? []
   const newlySent = done.filter((id) => !isSent(marks, id))
+  const newDates = done.filter((id) => dates[id] && isSent(marks, id) && !marks.dates[id]).length
   const joined = joinNotes(marks.notes, notes)
   const newNotes = Object.keys(notes).filter((id) => joined[id] !== marks.notes[id]).length
   function random() {
     const others = results.filter((c) => c !== now)
     play(others[Math.floor(Math.random() * others.length)] ?? results[0])
   }
-  const tracked = page === 'Saved' && !shared
   const sentCount = saved.filter((id) => isSent(marks, id)).length
   const count = isAreas ? byArea.length : results.length
   const name = isAreas ? 'area' : paired ? 'pair' : 'climb'
@@ -739,6 +769,7 @@ function App() {
                         ...(forecasts ? ['Driest weekend'] : []),
                       ]
                     : Object.keys(sorts).filter((name) => name !== walking || walkable)),
+                  ...(datable ? ['Last sent'] : []),
                   'Nearest',
                 ]}
                 selected={order}
@@ -779,14 +810,15 @@ function App() {
           )}
           {page === 'Saved' && results.length > 0 && (
             <div className="list-tools">
-              {shared && (unsaved.length > 0 || newlySent.length > 0 || newNotes > 0) && (
-                <button onClick={saveShared}>
-                  <Bookmark size={16} />
-                  {done.length > 0 || newNotes > 0 || unsaved.length === shared.length
-                    ? 'Save all'
-                    : 'Save ' + unsaved.length + ' more'}
-                </button>
-              )}
+              {shared &&
+                (unsaved.length > 0 || newlySent.length > 0 || newDates > 0 || newNotes > 0) && (
+                  <button onClick={saveShared}>
+                    <Bookmark size={16} />
+                    {done.length > 0 || newNotes > 0 || unsaved.length === shared.length
+                      ? 'Save all'
+                      : 'Save ' + unsaved.length + ' more'}
+                  </button>
+                )}
               {shared ? (
                 <button onClick={() => navigate('Saved')}>
                   <List size={16} />
@@ -799,7 +831,7 @@ function App() {
                     Share list
                   </button>
                   <button
-                    title="Get a link that brings your saved and sent climbs and notes to another device"
+                    title="Get a link that brings your saved and sent climbs, dates and notes to another device"
                     onClick={shareMarks}
                   >
                     <MonitorSmartphone size={16} />
@@ -807,7 +839,26 @@ function App() {
                   </button>
                 </>
               )}
-              {waypoints(channel.name, channel.key)}
+              {shared ? (
+                waypoints(channel.name, channel.key)
+              ) : (
+                <Dropdown
+                  kind="export"
+                  name="Export"
+                  label={
+                    <>
+                      <Download size={16} />
+                      Export
+                    </>
+                  }
+                >
+                  {waypoints(channel.name, channel.key)}
+                  <button title="With dates, notes and links" onClick={exportSheet}>
+                    <Sheet size={16} />
+                    Spreadsheet
+                  </button>
+                </Dropdown>
+              )}
             </div>
           )}
           <div
@@ -825,8 +876,15 @@ function App() {
                 {waypoints(inArea, slug(inArea))}
               </div>
             )}
-            {week && (
-              <Week days={week} fell={fell[inArea]} sandstone={sandstone(inArea)} since={since} />
+            {week?.[0] && (
+              <Week
+                days={week}
+                at={areas[inArea].center!}
+                offset={offset(inArea)}
+                fell={fell[inArea]}
+                sandstone={sandstone(inArea)}
+                since={since}
+              />
             )}
             {inArea && count > 0 && <About key={inArea} area={inArea} />}
             {elsewhere > 0 && count > 0 && !isAreas && (
@@ -943,6 +1001,7 @@ function App() {
                       spot={spotOf(c)}
                       away={awayLabel(here, c, metric)}
                       note={(page === 'Saved' && noted[c.id]) || ''}
+                      date={tracked ? sentOn(marks, c.id) : ''}
                       actions={actions}
                     />
                   ))}
@@ -1023,6 +1082,8 @@ function App() {
             toggle={() => toggle(now)}
             sent={isSent(marks, now.id)}
             toggleSent={() => mark(now)}
+            date={sentOn(marks, now.id)}
+            writeDate={(day) => keep((marks) => writeDate(marks, now.id, day))}
             note={marks.notes[now.id] ?? ''}
             write={(text) => keep((marks) => writeNote(marks, now.id, text))}
             locate={() => locate(now)}

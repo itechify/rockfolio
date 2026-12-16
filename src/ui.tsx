@@ -97,6 +97,12 @@ export function Options({
     </button>
   ))
 }
+/** "Dec 16", with the year unless it is this one. */
+export function dateLabel(date: string) {
+  const day = new Date(date + 'T12:00')
+  const year = day.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'
+  return day.toLocaleDateString([], { month: 'short', day: 'numeric', year })
+}
 export type SaveProps = { saved: boolean; toggle: () => void }
 export function SaveButton({
   c,

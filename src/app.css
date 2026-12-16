@@ -1312,7 +1312,7 @@ iframe {
     text-align: center;
   }
   .map .map-tools {
-    bottom: 53px;
+    bottom: 57px;
   }
 }
 @media (max-width: 780px) {
@@ -1773,6 +1773,7 @@ iframe {
 .week em {
   margin-top: 3px;
 }
+.light,
 .fell {
   display: flex;
   gap: 7px;
@@ -1780,10 +1781,17 @@ iframe {
   font-size: 13.5px;
   line-height: 1.4;
 }
+.light svg,
 .fell svg {
   flex: none;
   margin-top: 1px;
   color: #1c66b0;
+}
+.light svg {
+  color: var(--muted);
+}
+.light + .fell {
+  margin-top: 6px;
 }
 .credit-weather {
   margin-top: 11px;
@@ -1906,6 +1914,7 @@ iframe {
 /* Beside the two buttons in the other corner. */
 .compact .maplibregl-ctrl-attrib.maplibregl-compact-show {
   max-width: min(250px, calc(100vw - 144px));
+  line-height: 16px;
 }
 .compact .layers {
   padding: 0;
@@ -2207,4 +2216,53 @@ body:has(.page) {
 .details .parking {
   justify-content: flex-start;
   text-align: left;
+}
+
+.sent-on {
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sent-on svg {
+  margin-top: 0;
+  color: #2f6b2a;
+}
+.sent-on input {
+  flex: 1;
+  min-width: 0;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  /* Safari on phones zooms in on anything smaller. */
+  font-size: 16px;
+}
+.sent-on input:focus {
+  outline: 0;
+}
+/* Measured from the whole row of buttons, since this one can wrap to the left edge. */
+.list-tools:has(.export) {
+  position: relative;
+  gap: 8px 6px;
+}
+.list-tools:has(.export) .toggle,
+.list-tools:has(.export) > button {
+  padding: 0 10px;
+}
+.export {
+  position: static;
+}
+.export .popover {
+  top: calc(100% - 5px);
+  right: var(--pad);
+  width: 170px;
+}
+.list-tools .export .popover button {
+  justify-content: flex-start;
+  background: none;
+}
+.list-tools .export .popover button:hover {
+  background: #f1f2ee;
 }

@@ -2,7 +2,7 @@
 // stepped through with the browser's Back button.
 import { groupBy, normalize, slug, type Climb } from './catalog.ts'
 import { clusters, unplaced, type Box } from './geo.ts'
-import { isSent, noMarks, type Marks, type Notes } from './marks.ts'
+import { isDate, isSent, noMarks, type Dates, type Marks, type Notes } from './marks.ts'
 
 export const pages = ['Explore', 'Areas', 'Compare', 'Saved'] as const
 export type Page = (typeof pages)[number]
@@ -27,8 +27,9 @@ export type View = {
   show: (typeof shows)[number]
   /** Climbs in a list someone shared. */
   list: string[] | null
-  /** Which of those were sent, and the notes on them. Only a link to your own other device has these. */
+  /** Which of those were sent and when, and notes. Only a link to your own other device has these. */
   done: string[]
+  dates: Dates
   notes: Notes
 }
 
@@ -57,6 +58,7 @@ export const blank: View = {
   show: 'all',
   list: null,
   done: [],
+  dates: {},
   notes: {},
 }
 
@@ -238,8 +240,11 @@ const keys = [
   'show',
   'list',
   'done',
+  'dates',
 ]
 const note = 'note.'
+/** Parts of a view that `fold` moved behind the #. */
+export const folded = /^#(list=|dates=|note\.)/
 /** Write a view into the current query, leaving the channel and unrelated parameters alone. */
 export function writeView(view: View, query: string) {
   const params = new URLSearchParams(query)
@@ -269,12 +274,16 @@ export function writeView(view: View, query: string) {
     set('list', view.list.join('.'))
     set('done', view.done.join('.'))
     for (const id of view.list) set(note + id, view.notes[id] ?? '')
+    // In the same order as the sent climbs.
+    if (view.done.some((id) => view.dates[id]))
+      set('dates', view.done.map((id) => (view.dates[id] ?? '').replaceAll('-', '')).join('.'))
   }
   const text = params.toString().replaceAll('%2C', ',')
   return text && '?' + text
 }
 /**
- * What follows the # in an address is never sent to a server. Notes are private, so they go there.
+ * What follows the # in an address is never sent to a server. Notes and dates are private, so they go
+ * there.
  * So does a long list, since servers refuse addresses of about 8,000 characters.
  */
 export function fold(query: string) {
@@ -287,14 +296,14 @@ export function fold(query: string) {
       params.delete(key)
     }
   }
-  hide((key) => key.startsWith(note))
+  hide((key) => key.startsWith(note) || key === 'dates')
   if (params.toString().length >= 6000) hide((key) => key === 'list' || key === 'done')
   // Safari before 17 can't count them.
   return hidden.toString() ? '?' + params + '#' + hidden : query
 }
 /** Read a view back. Anything the catalog does not recognize is ignored. */
 export function readView(query: string, hash: string, list: Climb[]): View {
-  const params = new URLSearchParams(query + (/^#(list=|note\.)/.test(hash) ? '&' + hash.slice(1) : ''))
+  const params = new URLSearchParams(query + (folded.test(hash) ? '&' + hash.slice(1) : ''))
   const get = (key: string) => params.get(key) ?? ''
   const named = pages.find((p) => p.toLowerCase() === get('page').toLowerCase())
   const page = /^#compare(\/|$)/.test(hash) ? 'Compare' : (named ?? 'Explore')
@@ -322,6 +331,12 @@ export function readView(query: string, hash: string, list: Climb[]): View {
   const ids = new Set(list.map((c) => c.id))
   const listed = (key: string) => [...new Set(get(key).split('.'))].filter((id) => ids.has(id))
   const shared = listed('list')
+  const days = get('dates')
+    .split('.')
+    .map((day) => day.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3'))
+  const dated = get('done')
+    .split('.')
+    .map((id, i) => [id, days[i] ?? ''])
   return {
     page: shared.length ? 'Saved' : page,
     q: get('q'),
@@ -333,6 +348,7 @@ export function readView(query: string, hash: string, list: Climb[]): View {
     show: shows.find((s) => s === get('show')) ?? 'all',
     list: shared.length ? shared : null,
     done: listed('done').filter((id) => shared.includes(id)),
+    dates: Object.fromEntries(dated.filter(([id, day]) => shared.includes(id) && isDate(day))),
     notes: Object.fromEntries(shared.map((id) => [id, get(note + id)]).filter(([, text]) => text)),
   }
 }

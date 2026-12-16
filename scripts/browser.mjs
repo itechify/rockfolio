@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { climbs, portfolios, otherBeta } from '../src/catalog.ts'
@@ -263,6 +264,12 @@ try {
     // The link for another device brings sent marks and notes as well.
     await page.getByRole('button', { name: 'Sent ' + climbs[0].name }).click()
     await loc('article[data-id="' + climbs[0].id + '"] .row').click()
+    const day = page.getByLabel('Sent on')
+    assert.equal(
+      await day.inputValue(),
+      await page.evaluate(() => new Date().toLocaleDateString('en-CA')),
+    )
+    await day.fill('2024-05-01')
     const written = 'Two pads & a spotter'
     await page.getByRole('textbox', { name: 'Your note' }).fill(written)
     // Moving the cursor must not move to another climb.
@@ -270,6 +277,15 @@ try {
     assert.equal(await loc('dialog h1').innerText(), climbs[0].name)
     await btn('Close video').click()
     assert.equal(await loc('.noted').innerText(), written)
+    assert.equal(await loc('article .sent-tag').innerText(), 'Sent May 1, 2024')
+    await loc('.sort .toggle').click()
+    await btn('Last sent').click()
+    assert.equal(await loc('.row strong').first().innerText(), climbs[0].name)
+    await btn('Export').click()
+    const sheet = page.waitForEvent('download')
+    await btn('Spreadsheet').click()
+    const rows = readFileSync(await (await sheet).path(), 'utf8')
+    assert.ok(rows.includes('Yes,2024-05-01,' + written), rows)
     await page.getByRole('searchbox').fill('spotter')
     await expectCount(1)
     await btn('Clear search').click()
@@ -288,6 +304,7 @@ try {
     await page.getByRole('button', { name: /^Sent 1/ }).waitFor()
     await expectCount(kept)
     assert.equal(await loc('.noted').innerText(), written)
+    assert.equal(await loc('article .sent-tag').innerText(), 'Sent May 1, 2024')
     while (await loc('article .save').count()) await loc('article .save').first().click()
     await tab('Explore').click()
     await loc('article .save').first().click()

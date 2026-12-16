@@ -7,8 +7,11 @@ import {
   CloudSun,
   Droplets,
   Sun,
+  Sunset,
 } from 'lucide-react'
+import type { Point } from './catalog'
 import { metric } from './here'
+import { clock, daylight } from './sun'
 import { amount, dayName, sky, soaked, weekend, type Day, type Sky } from './forecast'
 
 const icons: Record<Sky, typeof Sun> = {
@@ -50,16 +53,22 @@ export function Weekend({ days }: { days: Day[] }) {
 }
 export function Week({
   days,
+  at,
+  offset,
   fell,
   sandstone,
   since,
 }: {
   days: Day[]
+  at: Point
+  /** Of its clocks from UTC, in seconds. */
+  offset: number
   /** Over the last three days. */
   fell: number
   sandstone: boolean
   since: number
 }) {
+  const light = daylight(at, days[0].date)
   return (
     <section className="week" aria-label="Forecast">
       <ol>
@@ -75,6 +84,14 @@ export function Week({
           </li>
         ))}
       </ol>
+      {light && (
+        <p className="light" title="Cliffs and trees can hide the sun earlier">
+          <Sunset size={16} />
+          <span>
+            Sunrise {clock(light.rise, offset)}, <b>sunset {clock(light.set, offset)}</b>
+          </span>
+        </p>
+      )}
       {soaked(fell) && (
         <p className="fell">
           <Droplets size={16} />
