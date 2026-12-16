@@ -997,7 +997,18 @@
     "id": "dJLqH60lobE",
     "title": "Bowling Pin Aretes - Tramway Bouldering",
     "seconds": 89,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.64911,
+          33.8159
+        ],
+        "near": "https://openbeta.io/climb/eed131da-44f5-58f2-8065-625a726bbed4",
+        "crag": "Bowling Pin Boulder",
+        "sector": "The Dance Floor"
+      }
+    ]
   },
   {
     "id": "hB02LeyTPvc",
@@ -1044,7 +1055,14 @@
       {
         "grade": "V4/5",
         "gradeFrom": "Beta by J",
-        "aka": "Dining Room Squeezer"
+        "aka": "Dining Room Squeezer",
+        "point": [
+          -116.97093,
+          32.9938
+        ],
+        "near": "https://www.mountainproject.com/route/114037902/karma-crack",
+        "crag": "Dining Room Area",
+        "sector": "Mount Woodson South"
       }
     ]
   },
@@ -6418,7 +6436,18 @@
     "id": "ro26cjEMNf8",
     "title": "Arching Crack Direct - Idyllwild Bouldering",
     "seconds": 82,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.69666,
+          33.73493
+        ],
+        "near": "https://openbeta.io/climb/a82b186f-e022-52b8-8bc5-fbbbf9671456",
+        "crag": "Arching boulder",
+        "sector": "South Ridge Boulders"
+      }
+    ]
   },
   {
     "id": "C3xera3pKxk",
@@ -8384,7 +8413,18 @@
     "id": "DvOr7mq6TsQ",
     "title": "Red Sparrow SDS - Mount Yonah Bouldering",
     "seconds": 41,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -83.72324,
+          34.63726
+        ],
+        "near": "https://openbeta.io/climb/45f5eeb1-1f20-5ed9-8127-4d78508cfa4b",
+        "crag": "Sparrow Boulder",
+        "sector": "Parking Lot Boulders"
+      }
+    ]
   },
   {
     "id": "JMK9GlPvjKA",
@@ -8978,7 +9018,18 @@
     "id": "DaDKikQ_M8g",
     "title": "Blender Crack - Culp Valley Bouldering",
     "seconds": 50,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.45483,
+          33.21494
+        ],
+        "near": "https://openbeta.io/climb/b29a58f4-9d3f-57d8-9ccc-d46bd38376fb",
+        "crag": "Blender Boulder",
+        "sector": "Windy Boulders North"
+      }
+    ]
   },
   {
     "id": "hC7nTvkbgiU",
@@ -9149,7 +9200,17 @@
     "id": "0mO_6pt8AFo",
     "title": "Unnamed Prow (Capstone) - Culp Valley Bouldering",
     "seconds": 43,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.47281,
+          33.21364
+        ],
+        "near": "https://openbeta.io/climb/a5b47969-f961-5251-93ff-6b757795040a",
+        "crag": "Capstone Area"
+      }
+    ]
   },
   {
     "id": "6h6GyMmFeV4",
@@ -9173,7 +9234,18 @@
     "id": "jiM2S36jp6g",
     "title": "Gilligan's Island Dyno - Culp Valley Bouldering",
     "seconds": 31,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.44256,
+          33.21289
+        ],
+        "near": "https://openbeta.io/climb/1967a788-85ec-5229-a765-54ea5e52e2f1",
+        "crag": "Gilligan's Island",
+        "sector": "Gilligan's Island"
+      }
+    ]
   },
   {
     "id": "BKAMMeZNV4E",
@@ -9210,7 +9282,8 @@
           33.21289
         ],
         "guide": "https://openbeta.io/climb/1967a788-85ec-5229-a765-54ea5e52e2f1",
-        "crag": "Gilligan's Island"
+        "crag": "Gilligan's Island",
+        "sector": "Gilligan's Island"
       }
     ]
   },

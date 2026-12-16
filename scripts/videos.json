@@ -539,8 +539,12 @@
     "seconds": 60,
     "short": true,
     "guide": "https://kaya-app.kayaclimb.com/climb/Dining-Room-Squeezer-v5-Mount-Woodson-12949145",
-    "point": null,
-    "crag": ""
+    "point": [
+      -116.97093,
+      32.9938
+    ],
+    "crag": "Dining Room Area",
+    "sector": "Mount Woodson South"
   },
   {
     "id": "QicFXXedrD0",

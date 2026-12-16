@@ -277,7 +277,10 @@ export function Watch({
             <a href={c.guide || c.near} target="_blank" rel="noreferrer">
               <Mountain size={17} />
               {guideName(c.guide || c.near)}
-              {!c.guide && (c.crag && c.crag !== c.sector ? ' · same boulder' : ' · same area')}
+              {!c.guide &&
+                (c.crag && c.crag !== c.sector && !/ area$/i.test(c.crag)
+                  ? ' · same boulder'
+                  : ' · same area')}
               <ArrowUpRight size={15} />
             </a>
           )}
