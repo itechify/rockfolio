@@ -10,7 +10,8 @@
       -116.45321,
       33.22734
     ],
-    "crag": "Allegory Boulder, The"
+    "crag": "Allegory Boulder, The",
+    "sector": "Northern Area"
   },
   {
     "id": "9TWqTNhgS6k",
@@ -232,7 +233,8 @@
       -121.50646,
       47.54204
     ],
-    "crag": "Man About Town Boulder"
+    "crag": "Man About Town Boulder",
+    "sector": "Booka Boulders"
   },
   {
     "id": "JC6vAsz8BKE",
@@ -245,7 +247,8 @@
       -121.55947,
       47.82262
     ],
-    "crag": "Zelda"
+    "crag": "Zelda",
+    "sector": "Zelda Boulders"
   },
   {
     "id": "c1PyWsVKRHU",
@@ -258,7 +261,8 @@
       -121.55947,
       47.82262
     ],
-    "crag": "Zelda"
+    "crag": "Zelda",
+    "sector": "Zelda Boulders"
   },
   {
     "id": "L3hHNyFUloQ",
@@ -271,7 +275,8 @@
       -121.55947,
       47.82262
     ],
-    "crag": "Z Dyno"
+    "crag": "Z Dyno",
+    "sector": "Zelda Boulders"
   },
   {
     "id": "Oq8RxERiJmc",
@@ -284,7 +289,8 @@
       -121.55947,
       47.82262
     ],
-    "crag": "Superstition"
+    "crag": "Superstition",
+    "sector": "Zelda Boulders"
   },
   {
     "id": "WodaJYkEgzw",
@@ -448,7 +454,8 @@
       -113.62741,
       37.06941
     ],
-    "crag": "Pack Rat Boulder"
+    "crag": "Pack Rat Boulder",
+    "sector": "Sentinel Area"
   },
   {
     "id": "NI8knbr4plI",
@@ -461,7 +468,8 @@
       -113.62741,
       37.06941
     ],
-    "crag": "Pack Rat Boulder"
+    "crag": "Pack Rat Boulder",
+    "sector": "Sentinel Area"
   },
   {
     "id": "NGwaMvVSyHs",
@@ -563,7 +571,8 @@
       -123.13367,
       49.69406
     ],
-    "crag": "Magic Kingdom"
+    "crag": "Magic Kingdom",
+    "sector": "North Wall Boulders"
   },
   {
     "id": "QyBXft1fAA0",
@@ -576,7 +585,8 @@
       -123.11779,
       49.70197
     ],
-    "crag": "Clean Boulders"
+    "crag": "Clean Boulders",
+    "sector": "North Wall Boulders"
   },
   {
     "id": "3dKup6dJmn8",
@@ -589,7 +599,8 @@
       -123.11779,
       49.70197
     ],
-    "crag": "Clean Boulders"
+    "crag": "Clean Boulders",
+    "sector": "North Wall Boulders"
   },
   {
     "id": "TzLJq1ISdfY",
@@ -602,7 +613,8 @@
       -123.11779,
       49.70197
     ],
-    "crag": "Clean Boulders"
+    "crag": "Clean Boulders",
+    "sector": "North Wall Boulders"
   },
   {
     "id": "1eamHVx9GV4",
@@ -615,7 +627,8 @@
       -123.12676,
       49.69408
     ],
-    "crag": "Farm"
+    "crag": "Farm",
+    "sector": "North Wall Boulders"
   },
   {
     "id": "PMcsLJ-JMO8",
@@ -628,7 +641,8 @@
       -123.12676,
       49.69408
     ],
-    "crag": "Farm"
+    "crag": "Farm",
+    "sector": "North Wall Boulders"
   },
   {
     "id": "VRWZs9LQIqI",
@@ -641,7 +655,8 @@
       -123.15165,
       49.68113
     ],
-    "crag": "Black Dyke"
+    "crag": "Black Dyke",
+    "sector": "Grand Wall Boulders"
   },
   {
     "id": "Pj85P8-R-64",
@@ -668,7 +683,8 @@
       -116.6519,
       33.81464
     ],
-    "crag": "Tetrys Boulder"
+    "crag": "Tetrys Boulder",
+    "sector": "Year of the Cat Gully"
   },
   {
     "id": "Jh5e19kSAFY",
@@ -759,7 +775,8 @@
       -116.65036,
       33.80901
     ],
-    "crag": "Indecision Boulder"
+    "crag": "Indecision Boulder",
+    "sector": "Undiscovered Country"
   },
   {
     "id": "MYpdlU_d_sg",
@@ -842,7 +859,8 @@
       -116.3978,
       33.03645
     ],
-    "crag": "Octagon E Face"
+    "crag": "Octagon E Face",
+    "sector": "The Octagon Area"
   },
   {
     "id": "otitn1pFIs0",
@@ -855,7 +873,8 @@
       -116.39758,
       33.03381
     ],
-    "crag": "Fruit Basket"
+    "crag": "Fruit Basket",
+    "sector": "Blair Valley Campground Area"
   },
   {
     "id": "JevxefOyzNc",
@@ -868,7 +887,8 @@
       -116.3978,
       33.03645
     ],
-    "crag": "Octagon N Face"
+    "crag": "Octagon N Face",
+    "sector": "The Octagon Area"
   },
   {
     "id": "wjOOryDUvrI",
@@ -1024,7 +1044,7 @@
       -116.47281,
       33.21364
     ],
-    "crag": ""
+    "crag": "Capstone Area"
   },
   {
     "id": "FVTh03SosKY",
@@ -1076,7 +1096,8 @@
       -1.40067,
       40.38592
     ],
-    "crag": "Bloque 11 / Victoria"
+    "crag": "Bloque 11 / Victoria",
+    "sector": "Arrastradero"
   },
   {
     "id": "fF-GxOgSoWI",
@@ -1099,7 +1120,8 @@
       -1.40076,
       40.38555
     ],
-    "crag": "Bloque 16 / Techo de Menos"
+    "crag": "Bloque 16 / Techo de Menos",
+    "sector": "Arrastradero"
   },
   {
     "id": "9N6U_gEWtwM",
@@ -1122,7 +1144,8 @@
       -1.40063,
       40.38587
     ],
-    "crag": "Bloque 13 / Reloj de Arena"
+    "crag": "Bloque 13 / Reloj de Arena",
+    "sector": "Arrastradero"
   },
   {
     "id": "LNkISQara8k",
@@ -1135,7 +1158,8 @@
       -116.24317,
       34.07647
     ],
-    "crag": "Scratch-N-Sniff Boulder"
+    "crag": "Scratch-N-Sniff Boulder",
+    "sector": "Miledi Boulders"
   },
   {
     "id": "74nMim8SmOM",
@@ -1148,7 +1172,8 @@
       -123.13305,
       49.693
     ],
-    "crag": "Lost World"
+    "crag": "Lost World",
+    "sector": "North Wall Boulders"
   },
   {
     "id": "7SBuErGqJfs",
@@ -1161,7 +1186,8 @@
       -123.13305,
       49.693
     ],
-    "crag": "Lost World"
+    "crag": "Lost World",
+    "sector": "North Wall Boulders"
   },
   {
     "id": "IRLS01j3d8Q",
@@ -1174,7 +1200,8 @@
       -123.15031,
       49.68263
     ],
-    "crag": "Heartbreak Hotel"
+    "crag": "Heartbreak Hotel",
+    "sector": "Grand Wall Boulders"
   },
   {
     "id": "9DminyhVtMw",
@@ -1187,7 +1214,8 @@
       -123.15103,
       49.68354
     ],
-    "crag": "Easy Chair"
+    "crag": "Easy Chair",
+    "sector": "Grand Wall Boulders"
   },
   {
     "id": "vi3eCXRKP6A",
@@ -1196,8 +1224,12 @@
     "seconds": 21,
     "short": true,
     "guide": "https://kaya-app.kayaclimb.com/climb/The-Golden-Bowl-Stand-v4-Squamish-88349",
-    "point": null,
-    "crag": ""
+    "point": [
+      -123.15126,
+      49.68073
+    ],
+    "crag": "Mantel Madness",
+    "sector": "Grand Wall Boulders"
   },
   {
     "id": "IBF4rwcwO9I",
@@ -1210,7 +1242,8 @@
       -123.13305,
       49.693
     ],
-    "crag": "Lost World"
+    "crag": "Lost World",
+    "sector": "North Wall Boulders"
   },
   {
     "id": "xIAXnrgDf8I",
@@ -1223,7 +1256,8 @@
       -123.15103,
       49.68354
     ],
-    "crag": "Easy Chair"
+    "crag": "Easy Chair",
+    "sector": "Grand Wall Boulders"
   },
   {
     "id": "tEOpOCOKdEk",
@@ -1236,7 +1270,8 @@
       -123.15137,
       49.68175
     ],
-    "crag": "Superfly"
+    "crag": "Superfly",
+    "sector": "Grand Wall Boulders"
   },
   {
     "id": "C_S9WBUdFgg",
@@ -1249,7 +1284,8 @@
       -123.15103,
       49.68354
     ],
-    "crag": "Easy Chair"
+    "crag": "Easy Chair",
+    "sector": "Grand Wall Boulders"
   },
   {
     "id": "SVXxNkDIJVo",
@@ -1262,7 +1298,8 @@
       -123.15323,
       49.67934
     ],
-    "crag": "Titanic North"
+    "crag": "Titanic North",
+    "sector": "Grand Wall Boulders"
   },
   {
     "id": "rRSu3IhZIgk",
@@ -1275,7 +1312,8 @@
       -123.15323,
       49.67934
     ],
-    "crag": "Titanic North"
+    "crag": "Titanic North",
+    "sector": "Grand Wall Boulders"
   },
   {
     "id": "cJcejX1Bh1A",
@@ -1372,7 +1410,8 @@
       33.81478
     ],
     "crag": "Abba Boulder (aka The Cube)",
-    "sector": "Shangri-La"
+    "sector": "Shangri-La",
+    "aka": "The Cube"
   },
   {
     "id": "n9HXajcmC40",
@@ -1427,7 +1466,8 @@
       -116.6482,
       33.81657
     ],
-    "crag": "Dyno Boulder"
+    "crag": "Dyno Boulder",
+    "sector": "The Beach"
   },
   {
     "id": "bjfNnwOqyHw",
@@ -1454,7 +1494,8 @@
       -116.1717,
       34.03239
     ],
-    "crag": "E J.  Deluxe Boulder"
+    "crag": "E J.  Deluxe Boulder",
+    "sector": "Lonesome Crowded West"
   },
   {
     "id": "xtQo350jFz8",
@@ -1467,7 +1508,8 @@
       -116.17138,
       34.03235
     ],
-    "crag": "All Nice On Ice"
+    "crag": "All Nice On Ice",
+    "sector": "Lonesome Crowded West"
   },
   {
     "id": "9vyGUfW6fQ8",
@@ -1508,7 +1550,8 @@
       -117.02412,
       32.8506
     ],
-    "crag": "20 Point Boulder"
+    "crag": "20 Point Boulder",
+    "sector": "Dog Pile Area"
   },
   {
     "id": "6cy1zs1y8Qo",
@@ -1531,7 +1574,8 @@
       -116.1659,
       34.01464
     ],
-    "crag": "Yardarm Boulder"
+    "crag": "Yardarm Boulder",
+    "sector": "JBMF Boulders"
   },
   {
     "id": "xwbX8ryJOx8",
@@ -1544,7 +1588,8 @@
       -116.16589,
       34.01475
     ],
-    "crag": "Blockhead"
+    "crag": "Blockhead",
+    "sector": "JBMF Boulders"
   },
   {
     "id": "PBm1FtI5A3s",
@@ -1557,7 +1602,8 @@
       -116.16589,
       34.01475
     ],
-    "crag": "Blockhead"
+    "crag": "Blockhead",
+    "sector": "JBMF Boulders"
   },
   {
     "id": "qOQTDIcdLO8",
@@ -1676,7 +1722,8 @@
       -116.15795,
       33.98831
     ],
-    "crag": "Fry Boulder"
+    "crag": "Fry Boulder",
+    "sector": "Fry Boulders"
   },
   {
     "id": "WmPM23F8pzk",

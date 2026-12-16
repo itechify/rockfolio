@@ -41,7 +41,8 @@
         ],
         "guide": "https://openbeta.io/climb/92615d91-085a-5a7b-a30a-5ec0df9096fc",
         "crag": "Lower Indian Rock",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Indian Rock"
       }
     ]
   },
@@ -55,7 +56,19 @@
     "id": "4ITqrFvjZSg",
     "title": "The Dish - Mt. Yonah Bouldering",
     "seconds": 62,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Parking Lot Boulders",
+        "crag": "Project Boulder",
+        "point": [
+          -83.72324,
+          34.63725
+        ],
+        "guide": "https://www.mountainproject.com/route/123535266/the-dish",
+        "grade": "V5"
+      }
+    ]
   },
   {
     "id": "KHhjEOu1UeI",
@@ -87,7 +100,8 @@
         ],
         "guide": "https://openbeta.io/climb/5de9296f-361e-58aa-97dd-57dd52ea7223",
         "crag": "Lower Indian Rock",
-        "grade": "V0-1"
+        "grade": "V0-1",
+        "sector": "Indian Rock"
       }
     ]
   },
@@ -101,13 +115,39 @@
     "id": "vlwP9nAzZB4",
     "title": "Lamda / Tree Shark (alt. angle) - Castle Rock Bouldering",
     "seconds": 55,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Indian Rock",
+        "crag": "Shark Boulder",
+        "point": [
+          -122.0933,
+          37.23214
+        ],
+        "guide": "https://www.mountainproject.com/route/120096730/lambda",
+        "grade": "V5",
+        "aka": "Lambda"
+      }
+    ]
   },
   {
     "id": "GKah5xqgZb0",
     "title": "Lamda / Tree Shark - Castle Rock Bouldering",
     "seconds": 96,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Indian Rock",
+        "crag": "Shark Boulder",
+        "point": [
+          -122.0933,
+          37.23214
+        ],
+        "guide": "https://www.mountainproject.com/route/120096730/lambda",
+        "grade": "V5",
+        "aka": "Lambda"
+      }
+    ]
   },
   {
     "id": "_TIoByPXkww",
@@ -269,7 +309,19 @@
     "id": "9ovVNXB15YY",
     "title": "Pear Cut (Possible FA) - Cottonwood Lakes Bouldering",
     "seconds": 57,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Draggin's Lair",
+        "crag": "Gem Boulder",
+        "point": [
+          -118.22184,
+          36.50076
+        ],
+        "guide": "https://www.mountainproject.com/route/203598846/pear-cut",
+        "grade": "V3-4"
+      }
+    ]
   },
   {
     "id": "SQEeIr1VXIA",
@@ -338,7 +390,8 @@
         ],
         "guide": "https://openbeta.io/climb/1a560075-9f14-5430-9d8a-b9575bb41a60",
         "crag": "Power Boulder",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Ice Cream Boulders"
       }
     ]
   },
@@ -361,7 +414,8 @@
         ],
         "guide": "https://openbeta.io/climb/66def136-c13b-5e1e-a3db-6c4381a37f81",
         "crag": "1st Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Ice Cream Boulders"
       }
     ]
   },
@@ -931,7 +985,8 @@
           -116.45846,
           33.22237
         ],
-        "grade": "V4-5"
+        "grade": "V4-5",
+        "sector": "First Pullout"
       }
     ]
   },
@@ -1037,7 +1092,15 @@
       },
       {
         "start": 130,
-        "name": "Genesis"
+        "name": "Genesis",
+        "sector": "The Middle",
+        "crag": "Skywalker Area",
+        "point": [
+          -86.30913,
+          33.92051
+        ],
+        "guide": "https://www.mountainproject.com/route/106278634/genesis",
+        "grade": "V3"
       },
       {
         "start": 193,
@@ -1045,7 +1108,15 @@
       },
       {
         "start": 227,
-        "name": "Man with a Slow Hand"
+        "name": "Man with a Slow Hand",
+        "sector": "Roadside Boulders",
+        "crag": "Roadside Boulders/Cadillac Thrills Boulder",
+        "point": [
+          -86.30839,
+          33.92134
+        ],
+        "guide": "https://www.mountainproject.com/route/106094976/man-with-the-slow-hand",
+        "grade": "V4"
       },
       {
         "start": 265,
@@ -1075,21 +1146,31 @@
         "point": [
           -86.30898,
           33.92053
-        ]
+        ],
+        "sector": "Supa Coola Area"
       },
       {
         "start": 513,
         "name": "The Green Ramp",
         "grade": "V2+",
         "guide": "https://openbeta.io/climb/d7de5313-5dea-5c94-b83a-fb979a155b7a",
-        "crag": "Mortal Combat Area/ Mortal Combat boulders"
+        "crag": "Mortal Combat Area/ Mortal Combat boulders",
+        "sector": "Mortal Combat Area",
+        "point": [
+          -86.30832,
+          33.92101
+        ]
       },
       {
         "start": 561,
         "name": "Hammerhead",
         "grade": "V5",
         "guide": "https://openbeta.io/climb/b5d4a884-077e-52fd-a8d7-56ee630d32ec",
-        "crag": "Deck Area/Front Slabs"
+        "crag": "Deck Area/Front Slabs",
+        "point": [
+          -86.30664,
+          33.92297
+        ]
       },
       {
         "start": 609,
@@ -1107,14 +1188,22 @@
         "name": "Swirls",
         "grade": "V4",
         "guide": "https://openbeta.io/climb/ca765518-6145-5e70-942c-39096ff2518a",
-        "crag": "Kiss boulders"
+        "crag": "Kiss boulders",
+        "point": [
+          -86.30843,
+          33.92075
+        ]
       },
       {
         "start": 798,
         "name": "Slag",
         "grade": "V5",
         "guide": "https://openbeta.io/climb/f665cbee-adb6-5a2e-9b15-51cc8ba6cbb9",
-        "crag": "Kiss boulders"
+        "crag": "Kiss boulders",
+        "point": [
+          -86.30843,
+          33.92075
+        ]
       },
       {
         "start": 820,
@@ -1125,14 +1214,20 @@
         "point": [
           -86.30889,
           33.92097
-        ]
+        ],
+        "sector": "Turtle Rock Area"
       },
       {
         "start": 898,
         "name": "Moms",
         "grade": "V2+",
         "guide": "https://openbeta.io/climb/d07852eb-8889-59f8-aa26-98581028d540",
-        "crag": "Turtle Rock Area/ Landslide Boulders"
+        "crag": "Turtle Rock Area/ Landslide Boulders",
+        "sector": "Turtle Rock Area",
+        "point": [
+          -86.30902,
+          33.92083
+        ]
       },
       {
         "start": 925,
@@ -1173,7 +1268,8 @@
         "point": [
           -86.3108,
           33.91986
-        ]
+        ],
+        "sector": "Point Boulders"
       },
       {
         "start": 1189,
@@ -1184,7 +1280,8 @@
         "point": [
           -86.31075,
           33.91987
-        ]
+        ],
+        "sector": "Point Boulders"
       },
       {
         "start": 1225,
@@ -1195,11 +1292,20 @@
         "point": [
           -86.30839,
           33.92134
-        ]
+        ],
+        "sector": "Roadside Boulders"
       },
       {
         "start": 1405,
-        "name": "Red Arrow"
+        "name": "Red Arrow",
+        "sector": "Roadside Boulders",
+        "crag": "Roadside Boulders/Cadillac Thrills Boulder",
+        "point": [
+          -86.30839,
+          33.92134
+        ],
+        "guide": "https://www.mountainproject.com/route/106094872/red-arrow",
+        "grade": "V4-"
       },
       {
         "start": 1511,
@@ -1287,7 +1393,13 @@
     "id": "bEJVGpAI8Xs",
     "title": "Crocodile - Waimea Bay Bouldering",
     "seconds": 72,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "guide": "https://www.mountainproject.com/route/107652657/crocodile",
+        "grade": "V2"
+      }
+    ]
   },
   {
     "id": "X6zblDURYbc",
@@ -1331,7 +1443,8 @@
           -116.64916,
           33.81609
         ],
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -1348,7 +1461,8 @@
         ],
         "guide": "https://openbeta.io/climb/d2613c01-afd5-5c14-b9a9-16f7ff2a55a9",
         "crag": "Little Twin Owls",
-        "grade": "V0"
+        "grade": "V0",
+        "sector": "Lumpy Ridge"
       }
     ]
   },
@@ -1356,13 +1470,35 @@
     "id": "kNEbKSZtWNk",
     "title": "Sputnik 1 - Satellite Boulders",
     "seconds": 52,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "crag": "Sputnik Boulder",
+        "point": [
+          -105.29028,
+          39.98948
+        ],
+        "guide": "https://openbeta.io/climb/07e22468-1cfa-5eaf-8d9b-68ccee1a9a66",
+        "grade": "V1",
+        "aka": "Sputnik One"
+      }
+    ]
   },
   {
     "id": "a74g1kfTizk",
     "title": "A7 V1 - Satellite Boulders",
     "seconds": 44,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "crag": "A-7 Boulder",
+        "point": [
+          -105.29091,
+          39.9889
+        ],
+        "guide": "https://openbeta.io/climb/8e8bc90d-28c2-5ee0-bef7-8b806342bee2"
+      }
+    ]
   },
   {
     "id": "YiDI5LslgoE",
@@ -1400,7 +1536,8 @@
         ],
         "guide": "https://openbeta.io/climb/a1ef1805-41bd-5aae-b055-1dd7af4624b9",
         "crag": "Twin Owls",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Lumpy Ridge"
       }
     ]
   },
@@ -1442,7 +1579,13 @@
     "id": "S-7rDkvj5Ms",
     "title": "Groove Tube - Waimea Bay Bouldering",
     "seconds": 47,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "guide": "https://www.mountainproject.com/route/107652564/groove-tube",
+        "grade": "V0"
+      }
+    ]
   },
   {
     "id": "XYEp23SxpLI",
@@ -1457,7 +1600,8 @@
         ],
         "guide": "https://openbeta.io/climb/2791608d-bf39-5797-8dc1-783acb37d5f8",
         "crag": "Little Twin Owls",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Lumpy Ridge"
       }
     ]
   },
@@ -1465,7 +1609,13 @@
     "id": "3L5kqE1yVPg",
     "title": "Southpaw - Waimea Bay Bouldering",
     "seconds": 97,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "guide": "https://www.mountainproject.com/route/127012232/southpaw",
+        "grade": "V3"
+      }
+    ]
   },
   {
     "id": "un-yWsP00Og",
@@ -1678,7 +1828,8 @@
           -118.61033,
           37.21254
         ],
-        "grade": "V4-5"
+        "grade": "V4-5",
+        "sector": "Sabrina Basin"
       }
     ]
   },
@@ -1725,7 +1876,8 @@
           -118.61033,
           37.21254
         ],
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Sabrina Basin"
       }
     ]
   },
@@ -1822,7 +1974,8 @@
         ],
         "grade": "V5?",
         "rating": 4,
-        "creatorGrade": true
+        "creatorGrade": true,
+        "sector": "The Beach"
       }
     ]
   },
@@ -1839,7 +1992,8 @@
           -116.65127,
           33.81733
         ],
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Area 51/Deer Canyon"
       }
     ]
   },
@@ -1856,7 +2010,8 @@
           -116.65151,
           33.81671
         ],
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Area 51/Deer Canyon"
       }
     ]
   },
@@ -1874,7 +2029,8 @@
           33.81737
         ],
         "grade": "V2-3",
-        "rating": 4
+        "rating": 4,
+        "sector": "Area 51/Deer Canyon"
       }
     ]
   },
@@ -1975,7 +2131,8 @@
         "guide": "https://openbeta.io/climb/0b52831b-157b-5cfb-b1d7-675fe548b02b",
         "crag": "Obe Boulder",
         "grade": "V3-4",
-        "sector": "The Beach"
+        "sector": "The Beach",
+        "aka": "Obe Problem Direct"
       }
     ]
   },
@@ -1992,7 +2149,8 @@
           -116.65132,
           33.8133
         ],
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "The Icebergs"
       }
     ]
   },
@@ -2012,7 +2170,20 @@
     "id": "ymAPh6J_vpc",
     "title": "Lip Blister Dyno - Tramway Bouldering",
     "seconds": 37,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Ranger Station Rocks",
+        "crag": "Corridor",
+        "point": [
+          -116.64347,
+          33.81241
+        ],
+        "guide": "https://www.mountainproject.com/route/124915342/lip-blister",
+        "aka": "Lip Blister",
+        "grade": "V6"
+      }
+    ]
   },
   {
     "id": "NW2evy8C9PI",
@@ -2021,7 +2192,10 @@
     "short": true,
     "details": [
       {
-        "point": null,
+        "point": [
+          -116.6475,
+          33.80905
+        ],
         "guide": "https://openbeta.io/climb/96a3320f-55bf-5c13-a236-3206dd8dec67",
         "crag": "Suicide Boulder",
         "grade": "V0-",
@@ -2108,7 +2282,8 @@
           -116.65036,
           33.80901
         ],
-        "grade": "V3-4"
+        "grade": "V3-4",
+        "sector": "Undiscovered Country"
       }
     ]
   },
@@ -2191,7 +2366,8 @@
           -116.65132,
           33.8133
         ],
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "The Icebergs"
       }
     ]
   },
@@ -2232,7 +2408,8 @@
           -116.64908,
           33.81799
         ],
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Boardwalk Area"
       }
     ]
   },
@@ -2317,7 +2494,19 @@
     "id": "hptkk2YIAh4",
     "title": "Blue Indian - Big Rock SC Bouldering",
     "seconds": 33,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Classic Boulders",
+        "crag": "Widespread Panic Boulder",
+        "point": [
+          -82.79051,
+          34.95546
+        ],
+        "guide": "https://www.mountainproject.com/route/127308598/blue-indian",
+        "grade": "V4"
+      }
+    ]
   },
   {
     "id": "dkvQArhQ5UA",
@@ -2393,7 +2582,19 @@
     "id": "BfUv9VaXWl8",
     "title": "The Purge - Big Rock, SC Bouldering",
     "seconds": 70,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Classic Boulders",
+        "crag": "Nausea Boulder",
+        "point": [
+          -82.79045,
+          34.9555
+        ],
+        "guide": "https://www.mountainproject.com/route/200452841/the-purge",
+        "grade": "V4"
+      }
+    ]
   },
   {
     "id": "ccqfc8jCnGU",
@@ -2432,7 +2633,8 @@
           -116.65002,
           33.8128
         ],
-        "grade": "V3-4"
+        "grade": "V3-4",
+        "sector": "Conquest Ridge"
       }
     ]
   },
@@ -2455,7 +2657,8 @@
         ],
         "guide": "https://openbeta.io/climb/e7f42a63-8742-50f3-9d6c-7ae165a7ce24",
         "crag": "Nausea Boulder",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Classic Boulders"
       }
     ]
   },
@@ -2705,7 +2908,8 @@
         "crag": "Allegory Boulder, The",
         "guide": "https://www.mountainproject.com/area/118709359/the-allegory-boulder",
         "grade": "V3",
-        "gradeFrom": "Beta by J"
+        "gradeFrom": "Beta by J",
+        "sector": "Northern Area"
       }
     ]
   },
@@ -2737,7 +2941,18 @@
     "id": "Rrsj56fhp78",
     "title": "The Birth Canal - Moe's Valley Bouldering",
     "seconds": 73,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "crag": "South End",
+        "point": [
+          -113.63082,
+          37.06292
+        ],
+        "guide": "https://www.mountainproject.com/route/125374427/the-birth-canal",
+        "grade": "V0-"
+      }
+    ]
   },
   {
     "id": "IlNqQEbYwyg",
@@ -2930,7 +3145,18 @@
     "id": "_l0Jgb0fgOg",
     "title": "OTH - Glorietta Canyon Bouldering",
     "seconds": 71,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "crag": "The Magic Pebble",
+        "point": [
+          -116.38683,
+          33.18462
+        ],
+        "guide": "https://openbeta.io/climb/aa849966-fa2d-566d-863a-d8650c4c2c16",
+        "grade": "V5-6"
+      }
+    ]
   },
   {
     "id": "yLpVSpqYcHc",
@@ -3109,13 +3335,37 @@
     "id": "uk-IjH6KKuY",
     "title": "Windy Corner - Culp Valley Bouldering",
     "seconds": 56,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Windy Boulders Central",
+        "crag": "The Jeweler's Boulder",
+        "point": [
+          -116.45517,
+          33.21335
+        ],
+        "guide": "https://www.mountainproject.com/route/200506780/windy-corner",
+        "grade": "5.6"
+      }
+    ]
   },
   {
     "id": "g6-y9nzjLas",
     "title": "Slanty Arete - Culp Valley Bouldering",
     "seconds": 45,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Windy Boulders Central",
+        "crag": "Slanty Boulder",
+        "point": [
+          -116.45544,
+          33.21364
+        ],
+        "guide": "https://www.mountainproject.com/route/200506667/slanty-arete",
+        "grade": "V4"
+      }
+    ]
   },
   {
     "id": "z_geJIfdIU8",
@@ -3173,7 +3423,18 @@
     "id": "EQ8lKGaiU2M",
     "title": "MF Doom (OG Way) - Blair Valley Bouldering",
     "seconds": 57,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "The Octagon Area",
+        "crag": "The Octagon North Face",
+        "point": [
+          -116.3978,
+          33.03645
+        ],
+        "near": "https://www.mountainproject.com/route/120671045/mf-doom-memorial-problem"
+      }
+    ]
   },
   {
     "id": "EZCz2vWwopg",
@@ -3273,7 +3534,8 @@
         ],
         "guide": "https://openbeta.io/climb/d892979f-fc1c-5a82-ac38-9c84ce4233ca",
         "crag": "Sally From the Valley",
-        "grade": "V4-"
+        "grade": "V4-",
+        "sector": "Blair Valley Campground Area"
       }
     ]
   },
@@ -3409,7 +3671,17 @@
     "id": "SYcAOBOr8UQ",
     "title": "Scurvy Sit - Descanso Boulders",
     "seconds": 42,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "crag": "Shipwreck Boulder",
+        "point": [
+          -116.63564,
+          32.84237
+        ],
+        "near": "https://www.mountainproject.com/route/106996975/scurvy"
+      }
+    ]
   },
   {
     "id": "Rpu-dXu4W1M",
@@ -3484,25 +3756,64 @@
     "id": "oVOFzpCTdyk",
     "title": "Regular Unleaded (Possible FA) - San Felipe Creek Bouldering",
     "seconds": 35,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "guide": "https://www.mountainproject.com/route/200506569/regular-unleaded",
+        "grade": "V2-3"
+      }
+    ]
   },
   {
     "id": "jCCzIwAqRvc",
     "title": "Creek Crack (Possible FA) - San Felipe Creek Bouldering",
     "seconds": 51,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "guide": "https://www.mountainproject.com/route/200506558/creek-crack",
+        "grade": "V1"
+      }
+    ]
   },
   {
     "id": "4sgZte8dLJk",
     "title": "The Surge - San Felipe Creek Bouldering",
     "seconds": 51,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "guide": "https://www.mountainproject.com/route/200243134/the-surge",
+        "grade": "V6"
+      }
+    ]
   },
   {
     "id": "40KDHX7E098",
     "title": "Nexus + Left Variation - Big Rock SC Boulders",
     "seconds": 52,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Middle Big Rock Boulders",
+        "crag": "Nexus Boulders",
+        "point": [
+          -82.78926,
+          34.95598
+        ],
+        "guide": "https://www.mountainproject.com/route/200457641/nexus",
+        "grade": "V3"
+      },
+      {
+        "sector": "Middle Big Rock Boulders",
+        "crag": "Nexus Boulders",
+        "point": [
+          -82.78926,
+          34.95598
+        ],
+        "near": "https://www.mountainproject.com/route/200457641/nexus"
+      }
+    ]
   },
   {
     "id": "IrLvO9TYl-Q",
@@ -3684,13 +3995,37 @@
     "id": "HEt8y2SK-90",
     "title": "Old Hat (Possible FA) - Culp Valley Bouldering",
     "seconds": 131,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Arroyo Boulders",
+        "crag": "Old Hat Boulder",
+        "point": [
+          -116.47736,
+          33.19401
+        ],
+        "guide": "https://www.mountainproject.com/route/200506449/old-hat",
+        "grade": "5.11+"
+      }
+    ]
   },
   {
     "id": "MejTPe_PrGc",
     "title": "\"There and Back Again\" - Culp Valley Bouldering",
     "seconds": 46,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Arroyo Boulders",
+        "crag": "Lord of The Rings",
+        "point": [
+          -116.47953,
+          33.19543
+        ],
+        "guide": "https://www.mountainproject.com/route/200370471/there-and-back-again",
+        "grade": "V2"
+      }
+    ]
   },
   {
     "id": "syxncmYtpto",
@@ -3702,19 +4037,54 @@
     "id": "ixnTVV7UUcU",
     "title": "\"Mines of Moria\" high start - Culp Valley Bouldering",
     "seconds": 54,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Arroyo Boulders",
+        "crag": "Lord of The Rings",
+        "point": [
+          -116.47953,
+          33.19543
+        ],
+        "guide": "https://www.mountainproject.com/route/200370528/mines-of-moria",
+        "aka": "Mines of Moria"
+      }
+    ]
   },
   {
     "id": "9Nxno2V4Rj8",
     "title": "A Sparrow's Will (Possible FA) - Culp Valley Bouldering",
     "seconds": 68,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Arroyo Boulders",
+        "crag": "Arroyo West",
+        "point": [
+          -116.47931,
+          33.19497
+        ],
+        "guide": "https://www.mountainproject.com/route/200506503/a-sparrows-will",
+        "grade": "5.11"
+      }
+    ]
   },
   {
     "id": "RvaM2QLd2NE",
     "title": "Peanuts Yabo - Culp Valley Bouldering",
     "seconds": 78,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Windy Boulders South",
+        "crag": "\"B\" Boulder",
+        "point": [
+          -116.45544,
+          33.21294
+        ],
+        "near": "https://www.mountainproject.com/route/106595509/peanuts"
+      }
+    ]
   },
   {
     "id": "eHyoNmXR3ow",
@@ -3735,7 +4105,8 @@
           -116.47673,
           33.19449
         ],
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Arroyo Boulders"
       }
     ]
   },
@@ -4176,7 +4547,20 @@
     "id": "5ukkDgnhJoU",
     "title": "Cellulite Eliminator Stand - Tuolumne Bouldering",
     "seconds": 68,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "The Gunks",
+        "crag": "Steel Fingers",
+        "point": [
+          -119.39996,
+          37.88065
+        ],
+        "guide": "https://openbeta.io/climb/78beb41c-aad3-5a26-81c0-9c2224c2d775",
+        "grade": "V5",
+        "aka": "Cellulite Eliminator Stand Start"
+      }
+    ]
   },
   {
     "id": "KQCfjVuVPZU",
@@ -4236,7 +4620,19 @@
     "id": "h2ZqAAGXrr4",
     "title": "Kor Problem - Yosemite Valley Bouldering",
     "seconds": 46,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Camp 4 Boulders",
+        "crag": "Kor Problem Boulder",
+        "point": [
+          -119.60284,
+          37.74287
+        ],
+        "guide": "https://openbeta.io/climb/cc55be6c-019a-5741-9acf-3c412d8847c5",
+        "grade": "V3"
+      }
+    ]
   },
   {
     "id": "hAG9aZAIkA4",
@@ -4347,7 +4743,8 @@
         ],
         "guide": "https://openbeta.io/climb/11dbf3e2-ff2d-511e-b49c-565b70e1e6c6",
         "crag": "Stone Fort Bouldering",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Front Area"
       }
     ]
   },
@@ -4364,7 +4761,8 @@
         ],
         "guide": "https://openbeta.io/climb/b515740b-f430-55d6-a810-eb143078b75a",
         "crag": "Stone Fort Bouldering",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Front Area"
       }
     ]
   },
@@ -4381,7 +4779,8 @@
         ],
         "guide": "https://openbeta.io/climb/ef435e0b-64c7-55dc-b0ae-78d8c1c5caea",
         "crag": "Stone Fort Bouldering",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Front Area"
       }
     ]
   },
@@ -4398,7 +4797,8 @@
         ],
         "guide": "https://openbeta.io/climb/f7281553-6811-5db9-92e1-15d713b29cae",
         "crag": "Stone Fort Bouldering",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Front Area"
       }
     ]
   },
@@ -4432,7 +4832,8 @@
         ],
         "guide": "https://openbeta.io/climb/001f5eb4-7a64-52f7-bd3d-8bf24c55aaa8",
         "crag": "Stone Fort Bouldering",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Front Area"
       }
     ]
   },
@@ -4449,7 +4850,8 @@
         ],
         "guide": "https://openbeta.io/climb/f7634c70-21d2-5961-aeae-2424cfb9ef6e",
         "crag": "Stone Fort Bouldering",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "Front Area"
       }
     ]
   },
@@ -4466,7 +4868,8 @@
         ],
         "guide": "https://openbeta.io/climb/0257b30c-4833-5aec-9dea-ada28018c287",
         "crag": "Stone Fort Bouldering",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Jungle Gym/ Fromundathunda Area"
       }
     ]
   },
@@ -4480,7 +4883,19 @@
     "id": "hhwVdfvBp2c",
     "title": "What Fence? - Stone Fort Bouldering",
     "seconds": 45,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Front Area",
+        "crag": "Swingers Boulder",
+        "point": [
+          -85.22077,
+          35.24895
+        ],
+        "guide": "https://www.mountainproject.com/route/123416490/what-fence",
+        "grade": "V5-6"
+      }
+    ]
   },
   {
     "id": "6cSMtwLdrBg",
@@ -4495,7 +4910,8 @@
         ],
         "guide": "https://openbeta.io/climb/2e167825-eb89-5c26-8b0f-3aa158a54501",
         "crag": "Stone Fort Bouldering",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "Space Odyssey/ Shotgun Area"
       }
     ]
   },
@@ -4603,8 +5019,8 @@
     "details": [
       {
         "point": [
-          -116.64176,
-          33.81271
+          -116.643,
+          33.81368
         ],
         "guide": "https://openbeta.io/climb/3db0fc05-ce17-568b-840f-0148f6d61c8e",
         "crag": "Mutiny Boulder",
@@ -4633,7 +5049,8 @@
           33.8153181
         ],
         "grade": "V4",
-        "creatorPoint": true
+        "creatorPoint": true,
+        "sector": "Year of the Cat Gully"
       }
     ]
   },
@@ -4651,7 +5068,8 @@
           33.8129188
         ],
         "grade": "V3",
-        "creatorPoint": true
+        "creatorPoint": true,
+        "sector": "The Icebergs"
       }
     ]
   },
@@ -4920,7 +5338,12 @@
     "id": "WDsfJq-8oP8",
     "title": "Unknown Face at the Beach - Tramway Bouldering",
     "seconds": 93,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "The Beach"
+      }
+    ]
   },
   {
     "id": "DS46z7-ARdg",
@@ -5397,7 +5820,19 @@
     "id": "orhRKi7cr_0",
     "title": "Scenes from The Trough (5.4) up Tahquitz",
     "seconds": 326,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "West Face",
+        "crag": "West Face - Left Side",
+        "point": [
+          -116.68503,
+          33.76002
+        ],
+        "guide": "https://openbeta.io/climb/320ad511-6636-528a-86e8-d9f9b27911e4",
+        "aka": "The Trough"
+      }
+    ]
   },
   {
     "id": "O8_uwYxRv2g",
@@ -5540,7 +5975,10 @@
         "point": [
           -116.33871,
           32.81177
-        ]
+        ],
+        "sector": "Cottonwood Giants",
+        "grade": "V1",
+        "aka": "Broken Scissors"
       }
     ]
   },
@@ -5616,7 +6054,8 @@
           -116.45761,
           33.21463
         ],
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Windy Boulders Central"
       }
     ]
   },
@@ -5624,7 +6063,18 @@
     "id": "KZ8368lOzps",
     "title": "Heel Hook Traverse Yabo - Culp Valley Bouldering",
     "seconds": 63,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Cottonwood Camp",
+        "crag": "Heel Hook Boulder",
+        "point": [
+          -116.46138,
+          33.21278
+        ],
+        "near": "https://www.mountainproject.com/route/106596336/heel-hook-traverse"
+      }
+    ]
   },
   {
     "id": "uuC0UpDa-1c",
@@ -5826,7 +6276,18 @@
     "id": "LPiR1ngKCq4",
     "title": "Streetcar Named Desire Run n Jump - Joshua Tree Bouldering",
     "seconds": 109,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Gunsmoke Area",
+        "crag": "Streetcar Boulder",
+        "point": [
+          -116.14483,
+          34.02758
+        ],
+        "near": "https://www.mountainproject.com/route/105722911/streetcar-named-desire"
+      }
+    ]
   },
   {
     "id": "mpNnJrQl6d0",
@@ -5856,7 +6317,10 @@
           -116.4535191,
           33.2050275
         ],
-        "creatorPoint": true
+        "creatorPoint": true,
+        "sector": "Cottonwood Area",
+        "crag": "Wide Open Plain Boulder",
+        "guide": "https://www.mountainproject.com/area/200506628/wide-open-plain-boulder"
       }
     ]
   },
@@ -5915,7 +6379,8 @@
           -116.4419,
           33.21046
         ],
-        "grade": "V1-2"
+        "grade": "V1-2",
+        "sector": "Clarksville"
       }
     ]
   },
@@ -5983,7 +6448,19 @@
     "id": "R_cuyc3LzRY",
     "title": "The Velveteen Rabbit Flash - Joshua Tree Bouldering",
     "seconds": 67,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Real Hidden Valley",
+        "crag": "Sports Challenge Rock",
+        "point": [
+          -116.169,
+          34.01411
+        ],
+        "guide": "https://www.mountainproject.com/route/200739726/the-velveteen-rabbit",
+        "grade": "V5"
+      }
+    ]
   },
   {
     "id": "ukDvfF9XIsw",
@@ -6037,7 +6514,8 @@
           -116.15558,
           33.9966
         ],
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Planet X Area"
       },
       {
         "crag": "Satellite Boulder",
@@ -6046,7 +6524,8 @@
           -116.15558,
           33.9966
         ],
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Planet X Area"
       }
     ]
   },
@@ -6193,7 +6672,8 @@
         "point": [
           -116.45922,
           33.20738
-        ]
+        ],
+        "sector": "Cottonwood Area"
       }
     ]
   },
@@ -6219,7 +6699,18 @@
     "id": "sQ6lREltQ2o",
     "title": "Knob Seeker SDS - Culp Valley Bouldering",
     "seconds": 63,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Sandbag Deluxe Circuit",
+        "crag": "Knob Boulder",
+        "point": [
+          -116.45156,
+          33.22181
+        ],
+        "near": "https://www.mountainproject.com/route/112431920/knob-seeker"
+      }
+    ]
   },
   {
     "id": "6G_hG0oBvSA",
@@ -6379,7 +6870,15 @@
     "id": "qlMVzYeLhI0",
     "title": "Scorpion Traverse - Joshua Tree Bouldering",
     "seconds": 82,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Outback",
+        "crag": "Scorpion Roof",
+        "guide": "https://www.mountainproject.com/route/106111471/scorpion-traverse",
+        "grade": "V4"
+      }
+    ]
   },
   {
     "id": "E9p2lmOrtbo",
@@ -6597,7 +7096,8 @@
           -116.64966,
           33.81736
         ],
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "The West Rim"
       }
     ]
   },
@@ -6657,7 +7157,14 @@
       },
       {
         "start": 378,
-        "name": "One Try Wall"
+        "name": "One Try Wall",
+        "sector": "Puppy Boulders",
+        "crag": "One Try Wall",
+        "point": [
+          -119.34551,
+          37.8761
+        ],
+        "guide": "https://openbeta.io/climb/9a13641d-88f0-56db-a8a6-ce814618556b"
       }
     ]
   },
@@ -6822,7 +7329,8 @@
           -116.64908,
           33.81799
         ],
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Boardwalk Area"
       }
     ]
   },
@@ -6857,7 +7365,8 @@
           -116.64939,
           33.81746
         ],
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "The West Rim"
       }
     ]
   },
@@ -6865,7 +7374,19 @@
     "id": "VdO-HJTpNe8",
     "title": "Tri-Nitro-Tuolomne V5 - Tramway Bouldering",
     "seconds": 80,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "The West Rim",
+        "crag": "Emerald City",
+        "point": [
+          -116.64934,
+          33.81759
+        ],
+        "guide": "https://www.mountainproject.com/route/107176665/tri-nitro-toulumne",
+        "aka": "Tri-Nitro-Toulumne"
+      }
+    ]
   },
   {
     "id": "LUu6t1_8uas",
@@ -6880,7 +7401,8 @@
           -116.64704,
           33.81336
         ],
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Trailside Boulders"
       }
     ]
   },
@@ -6975,8 +7497,8 @@
     "details": [
       {
         "point": [
-          -116.6457,
-          33.81241
+          -116.64644,
+          33.81236
         ],
         "guide": "https://openbeta.io/climb/89039782-128a-5bb9-af6e-a54f50a92b61",
         "crag": "Black Moon Boulder",
@@ -6997,7 +7519,8 @@
         "point": [
           -116.64347,
           33.81241
-        ]
+        ],
+        "sector": "Ranger Station Rocks"
       }
     ]
   },
@@ -7039,7 +7562,19 @@
     "id": "y1oBjBZbjdU",
     "title": "French Toast Arete (Possible FA) - Tramway Bouldering",
     "seconds": 54,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Year of the Cat Gully",
+        "crag": "French Toast Boulder",
+        "point": [
+          -116.65073,
+          33.81431
+        ],
+        "guide": "https://www.mountainproject.com/route/124432175/french-toast-arete",
+        "grade": "V4"
+      }
+    ]
   },
   {
     "id": "ru4CDZzpkR0",
@@ -7112,7 +7647,8 @@
           -116.65194,
           33.81497
         ],
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Year of the Cat Gully"
       }
     ]
   },
@@ -7179,7 +7715,8 @@
         "point": [
           -116.64767,
           33.8174
-        ]
+        ],
+        "sector": "The Beach"
       }
     ]
   },
@@ -7285,7 +7822,18 @@
     "id": "wtc6EguYhBs",
     "title": "\"Deep Tension\" V5 - Currahee Mountain Bouldering",
     "seconds": 58,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Middle Junction",
+        "crag": "Sunset Rock Boulder",
+        "point": [
+          -83.37655,
+          34.52774
+        ],
+        "guide": "https://www.mountainproject.com/route/123773635/deep-tension"
+      }
+    ]
   },
   {
     "id": "HA8xvFp9RB0",
@@ -7416,7 +7964,8 @@
           -115.46313,
           36.03575
         ],
-        "grade": "V7-"
+        "grade": "V7-",
+        "sector": "Black Velvet Canyon Boulders"
       }
     ]
   },
@@ -7432,7 +7981,8 @@
         "point": [
           -115.46476,
           36.03605
-        ]
+        ],
+        "sector": "Black Velvet Canyon Boulders"
       }
     ]
   },
@@ -7562,7 +8112,19 @@
     "id": "tdyGg3HeDXs",
     "title": "Washboard Traverse - Culp Valley Bouldering",
     "seconds": 85,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Sandbag Deluxe Circuit",
+        "crag": "Wash Board Boulder",
+        "point": [
+          -116.44553,
+          33.21803
+        ],
+        "guide": "https://www.mountainproject.com/route/112431937/traverse",
+        "grade": "V0"
+      }
+    ]
   },
   {
     "id": "iLnp95tVrok",
@@ -7634,7 +8196,8 @@
           -116.44631,
           33.21782
         ],
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Sandbag Deluxe Circuit"
       }
     ]
   },
@@ -7737,7 +8300,8 @@
           36.16302
         ],
         "guide": "https://openbeta.io/climb/44cf5ece-e261-52b1-a17b-b8b68650f890",
-        "crag": "Ride the White Horse"
+        "crag": "Ride the White Horse",
+        "sector": "Red Rock Wash"
       }
     ]
   },
@@ -7777,7 +8341,8 @@
           -115.51068,
           36.16129
         ],
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Red Rock Wash"
       }
     ]
   },
@@ -7793,7 +8358,8 @@
           36.16302
         ],
         "guide": "https://openbeta.io/climb/323b3741-c773-55fe-8983-4d9026ce9fd9",
-        "crag": "Ride the White Horse"
+        "crag": "Ride the White Horse",
+        "sector": "Red Rock Wash"
       }
     ]
   },
@@ -7819,7 +8385,18 @@
     "id": "KP9APAiCCQ8",
     "title": "Unnamed Yabo (Desert Teflon) - Joshua Tree Bouldering",
     "seconds": 48,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "The Outer Rim",
+        "crag": "Teflon Boulder",
+        "point": [
+          -116.23164,
+          34.08372
+        ],
+        "near": "https://www.mountainproject.com/route/112482766/desert-teflon"
+      }
+    ]
   },
   {
     "id": "ZiuVbHP-ags",
@@ -7897,7 +8474,20 @@
     "id": "Yol7DkRB9U4",
     "title": "Cirque De Soleil - Red Rocks Bouldering",
     "seconds": 54,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Red Spring",
+        "crag": "Cirque Du Soleil Boulder",
+        "point": [
+          -115.42337,
+          36.14772
+        ],
+        "guide": "https://www.mountainproject.com/route/116499097/cirque-du-soleil",
+        "grade": "V3",
+        "aka": "Cirque Du Soleil"
+      }
+    ]
   },
   {
     "id": "Fa04HaDM1S0",
@@ -7946,7 +8536,10 @@
           -116.470753,
           33.210916
         ],
-        "creatorPoint": true
+        "creatorPoint": true,
+        "crag": "Capstone Area",
+        "guide": "https://www.mountainproject.com/route/200506582/unnamed-face",
+        "grade": "V4"
       }
     ]
   },
@@ -7964,7 +8557,8 @@
           -116.46086,
           33.21509
         ],
-        "grade": "V3-4"
+        "grade": "V3-4",
+        "sector": "Cottonwood Camp"
       }
     ]
   },
@@ -7990,7 +8584,20 @@
     "id": "v0X-F8FoQQE",
     "title": "Gram Parsons Memorial Traverse - Joshua Tree Bouldering",
     "seconds": 56,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Cap Rock",
+        "crag": "Gram Parsons Memorial Boulder",
+        "point": [
+          -116.16334,
+          33.99047
+        ],
+        "guide": "https://www.mountainproject.com/route/105725212/gram-parsons-memorial-hand-traverse",
+        "grade": "V0-",
+        "aka": "Gram Parsons Memorial Hand Traverse"
+      }
+    ]
   },
   {
     "id": "0mO_6pt8AFo",
@@ -8011,7 +8618,8 @@
           -116.45239,
           33.21843
         ],
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "Sandbag Deluxe Circuit"
       }
     ]
   },
@@ -8086,7 +8694,19 @@
     "id": "sLWgzV14IIk",
     "title": "\"Red\" V6 OS - Culp Valley Bouldering",
     "seconds": 61,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Windy Boulders North",
+        "crag": "Rabbit Boulder",
+        "point": [
+          -116.45453,
+          33.21519
+        ],
+        "guide": "https://www.mountainproject.com/route/120405453/red",
+        "aka": "Red"
+      }
+    ]
   },
   {
     "id": "-DlbnOM0B-Y",
@@ -8139,7 +8759,8 @@
         "point": [
           -116.17883,
           34.00681
-        ]
+        ],
+        "sector": "Real Hidden Valley"
       }
     ]
   },
@@ -8208,7 +8829,8 @@
           -115.41266,
           36.16403
         ],
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Gateway Canyon"
       }
     ]
   },
@@ -8234,7 +8856,19 @@
     "id": "rZAKc-csopY",
     "title": "SNL V4 (static beta) - Joshua Tree Bouldering",
     "seconds": 59,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Real Hidden Valley",
+        "crag": "Saturday Night Live Boulder",
+        "point": [
+          -116.16855,
+          34.01167
+        ],
+        "guide": "https://www.mountainproject.com/route/105723517/saturday-night-live",
+        "aka": "Saturday Night Live"
+      }
+    ]
   },
   {
     "id": "5G-gZbYm820",
@@ -8283,7 +8917,8 @@
         "point": [
           -116.04227,
           34.01707
-        ]
+        ],
+        "sector": "Loveland"
       }
     ]
   },
@@ -8407,7 +9042,8 @@
         "point": [
           -115.49721,
           36.16042
-        ]
+        ],
+        "sector": "Willow Springs"
       }
     ]
   },
@@ -8634,7 +9270,20 @@
     "id": "8X5ddFHJRo0",
     "title": "Ten Pound Brown Boulder - Blair Valley Bouldering",
     "seconds": 298,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Blair Valley Campground Area",
+        "crag": "Ten Pound Brown",
+        "point": [
+          -116.39802,
+          33.03471
+        ],
+        "guide": "https://www.mountainproject.com/route/120678448/ten-pound-brown",
+        "grade": "V0",
+        "aka": "Ten Pound Brown"
+      }
+    ]
   },
   {
     "id": "VOpoyNgKYaY",
@@ -8686,6 +9335,16 @@
           33.20598
         ]
       }
+    ],
+    "details": [
+      {
+        "crag": "Magic School Bus Area",
+        "point": [
+          -116.46571,
+          33.20598
+        ],
+        "near": "https://www.mountainproject.com/route/121899245/frizzle-roof"
+      }
     ]
   },
   {
@@ -8698,7 +9357,19 @@
     "id": "MbzL47xJEWw",
     "title": "Flying Chosser V2 - Blair Valley Bouldering",
     "seconds": 51,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "The Octagon Area",
+        "crag": "The Flying Chosser",
+        "point": [
+          -116.39876,
+          33.03668
+        ],
+        "guide": "https://www.mountainproject.com/route/120671317/the-flying-chosser-lip-traverse",
+        "aka": "The Flying Chosser Lip traverse"
+      }
+    ]
   },
   {
     "id": "CbCmrv5Mtl8",
@@ -8740,13 +9411,37 @@
     "id": "ZrVzITOXoCk",
     "title": "Cannonball V7 - Culp Valley Bouldering",
     "seconds": 46,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Windy Boulders Central",
+        "crag": "Cannonball Boulder",
+        "point": [
+          -116.45515,
+          33.21361
+        ],
+        "guide": "https://www.mountainproject.com/route/121839887/cannonball-stand",
+        "aka": "Cannonball Stand"
+      }
+    ]
   },
   {
     "id": "vuPeKwQ5zzo",
     "title": "Unnamed Bulge - Culp Valley Bouldering",
     "seconds": 48,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Windy Boulders South",
+        "crag": "Unnamed Bulge",
+        "point": [
+          -116.45532,
+          33.21308
+        ],
+        "guide": "https://www.mountainproject.com/route/123523625/unnamed-bulge",
+        "grade": "V4"
+      }
+    ]
   },
   {
     "id": "JSn3dTrphqg",
@@ -8761,7 +9456,8 @@
           -116.45571,
           33.20729
         ],
-        "grade": "5.10a"
+        "grade": "5.10a",
+        "sector": "Cottonwood Area"
       }
     ]
   },
@@ -8797,7 +9493,8 @@
           33.03294
         ],
         "guide": "https://openbeta.io/climb/ceca980a-ae4e-59a0-9825-26dc1e2c48a6",
-        "crag": "Eric's Bulge"
+        "crag": "Eric's Bulge",
+        "sector": "Blair Valley Campground Area"
       }
     ]
   },
@@ -8847,7 +9544,20 @@
     "id": "Q4Egf2sEqH4",
     "title": "900' Jesus - Blair Valley Bouldering",
     "seconds": 37,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "The Octagon Area",
+        "crag": "The Octagon South Face",
+        "point": [
+          -116.39782,
+          33.03646
+        ],
+        "guide": "https://www.mountainproject.com/route/120670359/900-foot-jesus",
+        "grade": "V3",
+        "aka": "900 Foot Jesus"
+      }
+    ]
   },
   {
     "id": "niFhWi5HF3Y",
@@ -8906,7 +9616,19 @@
     "id": "mSbS8cZFEHY",
     "title": "Unnamed Face, Possible FA - Culp Valley Bouldering",
     "seconds": 46,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Wolf Area",
+        "crag": "Kris Boulder",
+        "point": [
+          -116.45938,
+          33.21202
+        ],
+        "guide": "https://www.mountainproject.com/route/123472049/unnamed-face",
+        "grade": "V4"
+      }
+    ]
   },
   {
     "id": "FLDUQhzrlvk",
@@ -8988,7 +9710,8 @@
           33.03277
         ],
         "guide": "https://openbeta.io/climb/e7821042-dbe2-5ba7-b782-97be0e9a9ad5",
-        "crag": "Jaret's Jump aka JJ"
+        "crag": "Jaret's Jump aka JJ",
+        "sector": "Blair Valley Campground Area"
       }
     ]
   },
@@ -9002,13 +9725,27 @@
         "start": 0,
         "name": "Agave Face",
         "grade": "V3",
-        "creatorGrade": true
+        "creatorGrade": true,
+        "sector": "The Octagon Area",
+        "crag": "Agave Boulder",
+        "point": [
+          -116.39751,
+          33.03528
+        ],
+        "guide": "https://www.mountainproject.com/route/123425801/agave-face"
       },
       {
         "start": 45,
         "name": "Agave Arete",
         "grade": "V0",
-        "creatorGrade": true
+        "creatorGrade": true,
+        "sector": "The Octagon Area",
+        "crag": "Agave Boulder",
+        "point": [
+          -116.39751,
+          33.03528
+        ],
+        "guide": "https://www.mountainproject.com/route/123425847/agave-arete"
       }
     ]
   },
@@ -9016,7 +9753,18 @@
     "id": "FZ-u4bN_neg",
     "title": "Burger Toss V5/6 - Mount Yonah Bouldering",
     "seconds": 20,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Parking Lot Boulders",
+        "crag": "Yonah Burger Boulder",
+        "point": [
+          -83.72324,
+          34.63725
+        ],
+        "guide": "https://www.mountainproject.com/route/123848243/burger-toss"
+      }
+    ]
   },
   {
     "id": "wd2QcUV9NGM",
@@ -9131,43 +9879,103 @@
         "name": "Ho Chi Mihn",
         "grade": "V7",
         "creatorGrade": true,
-        "aka": "Ho Chi Minh"
+        "aka": "Ho Chi Minh",
+        "sector": "Donner/Truckee",
+        "crag": "Memorial Boulder",
+        "point": [
+          -120.18854,
+          39.32805
+        ],
+        "guide": "https://www.mountainproject.com/route/124030770/ho-chi-minh"
       },
       {
         "start": 31,
         "name": "Manhattan Project",
         "grade": "V6",
-        "creatorGrade": true
+        "creatorGrade": true,
+        "sector": "Donner/Truckee",
+        "crag": "Memorial Boulder",
+        "point": [
+          -120.18854,
+          39.32805
+        ],
+        "guide": "https://www.mountainproject.com/route/115136833/manhattan-project"
       },
       {
         "start": 75,
         "name": "Little Boy",
         "grade": "V5",
-        "creatorGrade": true
+        "creatorGrade": true,
+        "sector": "Donner/Truckee",
+        "crag": "Memorial Boulder",
+        "point": [
+          -120.18854,
+          39.32805
+        ],
+        "guide": "https://www.mountainproject.com/route/115137691/little-boy"
       },
       {
         "start": 105,
         "name": "Allied Forces",
         "grade": "V4",
-        "creatorGrade": true
+        "creatorGrade": true,
+        "sector": "Donner/Truckee",
+        "crag": "Memorial Boulder",
+        "point": [
+          -120.18854,
+          39.32805
+        ],
+        "guide": "https://www.mountainproject.com/route/115136709/allied-forces"
       },
       {
         "start": 147,
         "name": "Rat Poison",
         "grade": "V3",
-        "creatorGrade": true
+        "creatorGrade": true,
+        "sector": "Donner/Truckee",
+        "crag": "Memorial Boulder",
+        "point": [
+          -120.18854,
+          39.32805
+        ],
+        "guide": "https://www.mountainproject.com/route/202622779/rat-poison"
       },
       {
         "start": 181,
         "name": "Enola Gay",
         "grade": "V3",
-        "creatorGrade": true
+        "creatorGrade": true,
+        "sector": "Donner/Truckee",
+        "crag": "Memorial Boulder",
+        "point": [
+          -120.18854,
+          39.32805
+        ],
+        "guide": "https://www.mountainproject.com/area/115131842/memorial-boulder"
       },
       {
         "start": 235,
         "name": "Iwo Jima",
         "grade": "V2",
-        "creatorGrade": true
+        "creatorGrade": true,
+        "sector": "Donner/Truckee",
+        "crag": "Memorial Boulder",
+        "point": [
+          -120.18854,
+          39.32805
+        ],
+        "guide": "https://www.mountainproject.com/route/115136941/iwo-jima"
+      }
+    ],
+    "details": [
+      {
+        "sector": "Donner/Truckee",
+        "crag": "Memorial Boulder",
+        "point": [
+          -120.18854,
+          39.32805
+        ],
+        "guide": "https://www.mountainproject.com/area/115131842/memorial-boulder"
       }
     ]
   },
@@ -9213,7 +10021,10 @@
     "short": true,
     "details": [
       {
-        "point": null,
+        "point": [
+          -116.64735,
+          33.80913
+        ],
         "guide": "https://openbeta.io/climb/1e0f7fc7-9cc1-5976-9cac-e5ae57b69ab6",
         "crag": "Ebonic Woman",
         "sector": "Undiscovered Country"
@@ -9422,7 +10233,8 @@
           33.03381
         ],
         "guide": "https://openbeta.io/climb/bb60b0ad-694c-5715-ac32-d6bd8aee5a96",
-        "crag": "Fruit Basket, The"
+        "crag": "Fruit Basket, The",
+        "sector": "Blair Valley Campground Area"
       }
     ]
   },
@@ -9491,7 +10303,18 @@
     "id": "q4aOi5Kg5Ws",
     "title": "Dyno Saur V2 - Descanso Boulders",
     "seconds": 44,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "crag": "Event Horizon Boulder",
+        "point": [
+          -116.63547,
+          32.84221
+        ],
+        "guide": "https://www.mountainproject.com/route/106992261/dyno-soar",
+        "aka": "Dyno Soar"
+      }
+    ]
   },
   {
     "id": "_udTwZJWAv8",
@@ -9563,7 +10386,18 @@
     "id": "GROw0UVrZsY",
     "title": "Iron Man V4 - Buttermilks Bouldering",
     "seconds": 62,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "crag": "Iron Man Boulder",
+        "point": [
+          -118.57811,
+          37.33001
+        ],
+        "guide": "https://www.mountainproject.com/route/105936763/iron-man-traverse",
+        "aka": "Iron Man Traverse"
+      }
+    ]
   },
   {
     "id": "UWXiytG_Kzk",
@@ -9623,13 +10457,33 @@
     "id": "KrbuAimXN_s",
     "title": "Hannibal Loki V6 - Snowshed Boulders",
     "seconds": 33,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "crag": "Boulder C",
+        "point": [
+          -120.31878,
+          39.31597
+        ],
+        "guide": "https://www.mountainproject.com/route/121039778/hannibal-loki"
+      }
+    ]
   },
   {
     "id": "goe9TktZ5go",
     "title": "Over the Mountain V6 - Snowshed Boulders",
     "seconds": 34,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "crag": "Boulder A",
+        "point": [
+          -120.31879,
+          39.31597
+        ],
+        "guide": "https://www.mountainproject.com/route/120980002/over-the-mountain"
+      }
+    ]
   },
   {
     "id": "PF4bQYfb-pI",
@@ -9653,7 +10507,17 @@
     "id": "gtmgkfNZOwo",
     "title": "Ho Chi Minh V7 - Truckee Veterans Memorial Boulder",
     "seconds": 31,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "crag": "Memorial Boulder",
+        "point": [
+          -120.18854,
+          39.32805
+        ],
+        "guide": "https://www.mountainproject.com/route/124030770/ho-chi-minh"
+      }
+    ]
   },
   {
     "id": "5M-ySAiH9KM",
@@ -9746,7 +10610,18 @@
     "id": "UVqRYjJ0SnI",
     "title": "Left/Right Hand of Todd - Tramway Bouldering",
     "seconds": 59,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Area 51/Deer Canyon",
+        "crag": "Todd's Hand Boulder",
+        "point": [
+          -116.65067,
+          33.81631
+        ],
+        "guide": "https://www.mountainproject.com/area/117283313/todds-hand-boulder"
+      }
+    ]
   },
   {
     "id": "qaKYSJh3a1A",
@@ -9763,7 +10638,16 @@
         "crag": "Roll the Bones Boulder",
         "sector": "Kung Fu Canyon"
       },
-      {}
+      {
+        "sector": "Kung Fu Canyon",
+        "crag": "Roll the Bones Boulder",
+        "point": [
+          -116.6492,
+          33.8129
+        ],
+        "guide": "https://www.mountainproject.com/route/108167494/snake-eyes-direct",
+        "aka": "Snake Eyes Direct"
+      }
     ]
   },
   {
@@ -9810,7 +10694,18 @@
     "id": "guYMXgOyCq4",
     "title": "After-Party V6 (possible FA) - Tramway Bouldering",
     "seconds": 60,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "The Dance Floor",
+        "crag": "After-Party Boulder",
+        "point": [
+          -116.64916,
+          33.81609
+        ],
+        "guide": "https://www.mountainproject.com/route/122914529/after-party"
+      }
+    ]
   },
   {
     "id": "8jG8UcfOVm8",
@@ -9844,7 +10739,18 @@
     "id": "pMliriFhpOA",
     "title": "Flake Boulder V2, V0 - Tramway Bouldering",
     "seconds": 82,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "The Dance Floor",
+        "crag": "Flake Boulder",
+        "point": [
+          -116.64911,
+          33.8159
+        ],
+        "guide": "https://www.mountainproject.com/area/106832192/flake-boulder"
+      }
+    ]
   },
   {
     "id": "8fpXDDpr_YQ",
@@ -9854,8 +10760,8 @@
     "details": [
       {
         "point": [
-          -116.63946,
-          33.81302
+          -116.64973,
+          33.81292
         ],
         "guide": "https://openbeta.io/climb/e072c9c7-8436-5e79-a8c8-c6351d65ba52",
         "crag": "Space Wrangler",
@@ -9882,7 +10788,19 @@
     "id": "-dqnJFmRd2k",
     "title": "Wonderbug V8 - Tramway Bouldering",
     "seconds": 44,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "Undiscovered Country",
+        "crag": "Wonder Bug Boulder",
+        "point": [
+          -116.64655,
+          33.81146
+        ],
+        "guide": "https://www.mountainproject.com/route/123847824/wonder-bug",
+        "aka": "Wonder Bug"
+      }
+    ]
   },
   {
     "id": "CAWjD3aoetI",
@@ -9905,7 +10823,19 @@
     "id": "Pr15CcTVVO0",
     "title": "All Seeing Eye V2 - Tramway Bouldering",
     "seconds": 70,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "The Beach",
+        "crag": "Conspiracy Boulder",
+        "point": [
+          -116.64637,
+          33.81806
+        ],
+        "guide": "https://www.mountainproject.com/route/107697696/all-seeing-eye-of-the-great-architect-of-the-universe",
+        "aka": "All Seeing Eye of the Great Architect of the Universe"
+      }
+    ]
   },
   {
     "id": "4_H-Cmsg4RA",
@@ -9980,8 +10910,8 @@
     "details": [
       {
         "point": [
-          -116.63494,
-          33.82361
+          -116.64527,
+          33.81328
         ],
         "guide": "https://openbeta.io/climb/d833a39a-322e-5be7-ae95-d74672519599",
         "crag": "Creekin' Boulder",
@@ -10002,7 +10932,10 @@
     "short": false,
     "details": [
       {
-        "point": null,
+        "point": [
+          -116.64718,
+          33.81068
+        ],
         "guide": "https://openbeta.io/climb/881d1602-bdc8-5894-affe-dcbe204a69e7",
         "crag": "Black Cauldron Boulder",
         "sector": "Undiscovered Country"
@@ -10067,7 +11000,8 @@
         "point": [
           -116.64918,
           33.8129
-        ]
+        ],
+        "sector": "Kung Fu Canyon"
       }
     ]
   },
@@ -10219,13 +11153,46 @@
     "id": "WHHQYFCPrak",
     "title": "Breakdance Dyno V3 - Tramway Bouldering",
     "seconds": 29,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "The Dance Floor",
+        "crag": "Breakdance Boulder",
+        "point": [
+          -116.64911,
+          33.8159
+        ],
+        "guide": "https://www.mountainproject.com/route/106505733/breakdance",
+        "aka": "Breakdance"
+      }
+    ]
   },
   {
     "id": "-ksM7T8CW6s",
     "title": "Posse V7 / Posse Right V6 Send Train - Tramway Bouldering",
     "seconds": 337,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Trailside Boulders",
+        "crag": "Frank's Boulder",
+        "point": [
+          -116.64602,
+          33.81241
+        ],
+        "guide": "https://www.mountainproject.com/route/112821688/hesitation-factor-aka-posse",
+        "aka": "Hesitation Factor aka Posse"
+      },
+      {
+        "sector": "Trailside Boulders",
+        "crag": "Frank's Boulder",
+        "point": [
+          -116.64602,
+          33.81241
+        ],
+        "guide": "https://www.mountainproject.com/route/113079882/posse-right-variation"
+      }
+    ]
   },
   {
     "id": "gemWOidaNPo",
@@ -11025,7 +11992,10 @@
     "short": false,
     "details": [
       {
-        "point": null,
+        "point": [
+          -116.6475,
+          33.80905
+        ],
         "guide": "https://openbeta.io/climb/dd3c6955-c656-52f9-8628-922ab97a1b60",
         "crag": "Suicide Boulder",
         "sector": "Undiscovered Country"
@@ -11282,7 +12252,18 @@
     "id": "PUIukf-6ZVQ",
     "title": "Sidekick 5.9 - Joshua Tree Bouldering",
     "seconds": 42,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Hall of Horrors",
+        "crag": "Sidekick Boulder",
+        "point": [
+          -116.14668,
+          34.00036
+        ],
+        "guide": "https://www.mountainproject.com/route/106152719/sidekick"
+      }
+    ]
   },
   {
     "id": "qFcrnA8tSpo",
@@ -11385,7 +12366,12 @@
     "id": "OAcgfva-yGw",
     "title": "Bighorn Pass Boulders - Joshua Tree Bouldering",
     "seconds": 238,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Bighorn Pass Boulders"
+      }
+    ]
   },
   {
     "id": "csq7VQctflw",
@@ -11503,7 +12489,18 @@
     "id": "2M3ISNW7KG0",
     "title": "Unnamed V3s at Yabo Roof area - Joshua Tree Bouldering",
     "seconds": 107,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "JBMF Boulders",
+        "crag": "Yabo Roof Area",
+        "point": [
+          -116.1658,
+          34.01468
+        ],
+        "near": "https://www.mountainproject.com/route/106039628/yabo-roof"
+      }
+    ]
   },
   {
     "id": "J5BUcMyGUhM",
@@ -11621,7 +12618,19 @@
     "id": "2gipC1vorMA",
     "title": "Left/Right Nixon Cracks - Joshua Tree Bouldering",
     "seconds": 176,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "HVCG North",
+        "crag": "Nixon Cracks",
+        "point": [
+          -116.16419,
+          34.01914
+        ],
+        "guide": "https://www.mountainproject.com/route/114241079/left-nixon-crack",
+        "grade": "V0"
+      }
+    ]
   },
   {
     "id": "3SMXHitzrdY",
@@ -11698,7 +12707,18 @@
     "id": "WC6LU8U6uas",
     "title": "Star Boulder (GTR) on my birthday - Joshua Tree Bouldering",
     "seconds": 186,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Western Belt",
+        "crag": "Star Boulder",
+        "point": [
+          -116.09084,
+          33.95522
+        ],
+        "near": "https://www.mountainproject.com/route/114338783/3-star-lieback"
+      }
+    ]
   },
   {
     "id": "tQVnkHZzDps",
@@ -11716,7 +12736,15 @@
         "grade": "V6",
         "sector": "Lonely Stones 1"
       },
-      {}
+      {
+        "sector": "Lonely Stones 1",
+        "crag": "Dream Sequence Boulder",
+        "point": [
+          -116.25335,
+          34.08958
+        ],
+        "near": "https://openbeta.io/climb/bf53cc96-6d56-5e6b-a877-30288945c2a0"
+      }
     ]
   },
   {
@@ -11741,7 +12769,19 @@
     "id": "Ht-9RHPgJpw",
     "title": "South Arete V3 **** / Others - Mission Gorge Bouldering",
     "seconds": 201,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "The Grinding Stones Circuit",
+        "crag": "The Big Orange Block",
+        "point": [
+          -117.0529,
+          32.82402
+        ],
+        "guide": "https://www.mountainproject.com/route/108838259/old-school-problem-2-aka-south-arete",
+        "aka": "Old School Problem 2 AKA South Arête"
+      }
+    ]
   },
   {
     "id": "tjahxFMCQdw",
@@ -11754,14 +12794,28 @@
         "name": "Key Largo",
         "grade": "V2",
         "creatorGrade": true,
-        "rating": 2
+        "rating": 2,
+        "sector": "Manx Boulders",
+        "crag": "Chip Flakey Boulder",
+        "point": [
+          -116.16092,
+          34.01445
+        ],
+        "guide": "https://www.mountainproject.com/route/125942912/key-largo"
       },
       {
         "start": 51,
         "name": "Peanut Crack",
         "grade": "5.7",
         "creatorGrade": true,
-        "rating": 2
+        "rating": 2,
+        "sector": "Manx Boulders",
+        "crag": "Chip Flakey Boulder",
+        "point": [
+          -116.16092,
+          34.01445
+        ],
+        "guide": "https://www.mountainproject.com/route/201668340/peanut-crack"
       },
       {
         "start": 82,
@@ -11776,6 +12830,17 @@
           34.01445
         ],
         "sector": "Manx Boulders"
+      }
+    ],
+    "details": [
+      {
+        "sector": "Manx Boulders",
+        "crag": "Chip Flakey Boulder",
+        "point": [
+          -116.16092,
+          34.01445
+        ],
+        "guide": "https://www.mountainproject.com/area/106633876/chip-flakey-boulder"
       }
     ]
   },
@@ -11804,7 +12869,15 @@
         "name": "Midnite",
         "grade": "5.9",
         "creatorGrade": true,
-        "rating": 2
+        "rating": 2,
+        "sector": "The Separate Boulders",
+        "crag": "Mullet Bloc",
+        "point": [
+          -116.10464,
+          34.04548
+        ],
+        "guide": "https://www.mountainproject.com/route/106643953/midnite-luvr-of-triplxtc",
+        "aka": "Midnite Luvr of TriplXTC"
       },
       {
         "start": 86,
@@ -11839,7 +12912,14 @@
         "name": "Compression Expression",
         "grade": "V3",
         "creatorGrade": true,
-        "rating": 1
+        "rating": 1,
+        "sector": "The Separate Boulders",
+        "crag": "Mullet Bloc",
+        "point": [
+          -116.10464,
+          34.04548
+        ],
+        "near": "https://www.mountainproject.com/route/106643987/moral-wasteland"
       },
       {
         "start": 236,
@@ -11868,6 +12948,17 @@
           34.04548
         ],
         "sector": "The Separate Boulders"
+      }
+    ],
+    "details": [
+      {
+        "sector": "The Separate Boulders",
+        "crag": "Mullet Bloc",
+        "point": [
+          -116.10464,
+          34.04548
+        ],
+        "guide": "https://www.mountainproject.com/area/106643933/mullet-bloc"
       }
     ]
   },
@@ -11996,7 +13087,17 @@
         "grade": "V4",
         "sector": "The Hang"
       },
-      {}
+      {
+        "sector": "Planet X Area",
+        "crag": "Satellite Boulder",
+        "point": [
+          -116.15558,
+          33.9966
+        ],
+        "guide": "https://www.mountainproject.com/route/107601458/satellite-boulder-left",
+        "grade": "V3",
+        "aka": "Satellite Boulder Left"
+      }
     ]
   },
   {
@@ -12080,7 +13181,14 @@
         "name": "Bizarn",
         "grade": "5.7",
         "creatorGrade": true,
-        "rating": 2
+        "rating": 2,
+        "sector": "Echo Cove",
+        "crag": "Bizarn Boulder",
+        "point": [
+          -116.15838,
+          34.02623
+        ],
+        "guide": "https://www.mountainproject.com/route/123614120/bizarn"
       }
     ]
   },
@@ -12176,6 +13284,11 @@
           34.01236
         ],
         "sector": "Jimmy Cliff Area"
+      }
+    ],
+    "details": [
+      {
+        "sector": "Lost Horse"
       }
     ]
   },
@@ -12413,7 +13526,18 @@
     "id": "Ojxs_LdNwGk",
     "title": "Impaler Arete V3 + Unnamed V1 (Lonely Stones 2) - Joshua Tree Bouldering",
     "seconds": 84,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Lonely Stones 2",
+        "crag": "Boulder 1",
+        "point": [
+          -116.25005,
+          34.08707
+        ],
+        "guide": "https://www.mountainproject.com/route/121827393/impaler-arete"
+      }
+    ]
   },
   {
     "id": "HG4iLFAH1iU",
@@ -12427,7 +13551,8 @@
         "point": [
           -116.14519,
           34.02857
-        ]
+        ],
+        "sector": "Gunsmoke Area"
       },
       {
         "crag": "Chosspile",
@@ -12435,7 +13560,8 @@
         "point": [
           -116.14519,
           34.02857
-        ]
+        ],
+        "sector": "Gunsmoke Area"
       }
     ]
   },
@@ -12461,7 +13587,17 @@
     "id": "hvErkE0maO4",
     "title": "Ludicrous Speed Low V7ish (possible FA) - Calavera Lake Bouldering",
     "seconds": 107,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "crag": "Planet Space Ball",
+        "point": [
+          -117.28191,
+          33.15926
+        ],
+        "guide": "https://openbeta.io/climb/e159b12f-89bb-5584-993d-ef5a77d5cbe2"
+      }
+    ]
   },
   {
     "id": "1zBXkUe9ufE",
@@ -12585,7 +13721,18 @@
     "id": "rF9hGceKWA8",
     "title": "Jump Chump J1 - Joshua Tree Bouldering",
     "seconds": 62,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Turtle Rock Circuit",
+        "crag": "Jump Chump Clump",
+        "point": [
+          -116.16845,
+          34.00967
+        ],
+        "near": "https://www.mountainproject.com/route/106073955/jump-chump"
+      }
+    ]
   },
   {
     "id": "R33tOfzZnUo",
@@ -12672,6 +13819,17 @@
           33.98331
         ],
         "sector": "Painted Savage Boulders"
+      }
+    ],
+    "details": [
+      {
+        "sector": "Painted Savage Boulders",
+        "crag": "Sacred Land Boulder",
+        "point": [
+          -116.15085,
+          33.98331
+        ],
+        "near": "https://www.mountainproject.com/route/111888491/coyote"
       }
     ]
   },
@@ -12782,6 +13940,17 @@
         ],
         "sector": "Chocolate Boulders"
       }
+    ],
+    "details": [
+      {
+        "sector": "Chocolate Boulders",
+        "crag": "Chocolate Roof",
+        "point": [
+          -116.22616,
+          34.06282
+        ],
+        "near": "https://openbeta.io/climb/eda28991-cd96-571d-853f-0191a09f12ce"
+      }
     ]
   },
   {
@@ -12867,7 +14036,16 @@
         "grade": "V1",
         "sector": "West Cluster"
       },
-      {}
+      {
+        "sector": "West Cluster",
+        "crag": "Pyramid",
+        "point": [
+          -115.42392,
+          36.16103
+        ],
+        "guide": "https://www.mountainproject.com/route/114126111/arete-right",
+        "grade": "V2"
+      }
     ]
   },
   {
@@ -12885,7 +14063,16 @@
         "crag": "Black Dot Boulder",
         "sector": "Windy Boulders Central"
       },
-      {}
+      {
+        "sector": "Windy Boulders Central",
+        "crag": "Black Dot Boulder",
+        "point": [
+          -116.45557,
+          33.21361
+        ],
+        "guide": "https://www.mountainproject.com/route/117794931/left-arete",
+        "grade": "V0-"
+      }
     ]
   },
   {
@@ -12996,7 +14183,18 @@
     "id": "Eho11b-TP0c",
     "title": "Arete V5 (Warmup Boulder) - Red Rocks Bouldering",
     "seconds": 53,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Kraft",
+        "crag": "Warm-up Boulders Main",
+        "point": [
+          -115.41688,
+          36.15949
+        ],
+        "guide": "https://www.mountainproject.com/route/107518517/arete-v5"
+      }
+    ]
   },
   {
     "id": "yn4bzKj7dO0",
@@ -13437,7 +14635,8 @@
         "point": [
           -116.16607,
           34.01976
-        ]
+        ],
+        "sector": "Outback"
       },
       {
         "crag": "Lizzie Boulder",
@@ -13445,7 +14644,8 @@
         "point": [
           -116.16607,
           34.01976
-        ]
+        ],
+        "sector": "Outback"
       }
     ]
   },
@@ -13453,7 +14653,12 @@
     "id": "eaYZ3stWVDE",
     "title": "Unnamed V4 (between Thunder Egg and Beebe) - Joshua Tree Bouldering",
     "seconds": 35,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Boyscout Trailhead"
+      }
+    ]
   },
   {
     "id": "jnL-QeM_EEo",
@@ -13536,7 +14741,17 @@
     "id": "Qs7pbqP8gYU",
     "title": "Unknown V3 (Big Ed's Flying Saucer Boulder) - Priest Draw Bouldering",
     "seconds": 25,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "crag": "Floor Pie Roof / Flying Saucer",
+        "point": [
+          -111.60584,
+          35.08197
+        ],
+        "guide": "https://openbeta.io/climb/b282f2c8-293e-5274-b291-470621efef0d"
+      }
+    ]
   },
   {
     "id": "4aQwR9sNh0I",
@@ -13614,6 +14829,17 @@
         ],
         "sector": "Primitive Campground"
       }
+    ],
+    "details": [
+      {
+        "sector": "Primitive Campground",
+        "crag": "Center Mast",
+        "point": [
+          -116.45582,
+          33.22302
+        ],
+        "guide": "https://www.mountainproject.com/area/109206657/center-mast"
+      }
     ]
   },
   {
@@ -13629,7 +14855,8 @@
           -116.15795,
           33.98831
         ],
-        "crag": "Fry Boulder"
+        "crag": "Fry Boulder",
+        "sector": "Fry Boulders"
       }
     ]
   },
@@ -13806,7 +15033,17 @@
     "id": "yfEsWRlKIgE",
     "title": "V0 Traverse (Welcome Boulder Area) - Priest Draw Bouldering",
     "seconds": 80,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "crag": "Welcome Boulder (aka Triangle Boulder)",
+        "point": [
+          -111.59841,
+          35.08201
+        ],
+        "guide": "https://openbeta.io/climb/618d8d09-9cde-518e-b73e-c6936d2ba5aa"
+      }
+    ]
   },
   {
     "id": "iHUzV_vciEw",
@@ -13872,7 +15109,18 @@
     "id": "BPL2Qd5krzk",
     "title": "Don's Seam Low - Culp Valley Bouldering",
     "seconds": 56,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Windy Boulders North",
+        "crag": "Seamster Boulder",
+        "point": [
+          -116.4546,
+          33.21531
+        ],
+        "near": "https://www.mountainproject.com/route/108434720/dons-seam"
+      }
+    ]
   },
   {
     "id": "eVCN9Hvcvfk",
@@ -13930,7 +15178,18 @@
     "id": "3sKPpS4KLLo",
     "title": "The Fin - Priest Draw Bouldering",
     "seconds": 57,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "crag": "The Bat Roof",
+        "point": [
+          -111.60985,
+          35.08209
+        ],
+        "guide": "https://openbeta.io/climb/1f48f367-36a9-52f1-869b-866c5bb61e36",
+        "grade": "V1-2"
+      }
+    ]
   },
   {
     "id": "j8E4Cwbj-t0",
@@ -15136,7 +16395,17 @@
     "id": "zkY0y__M_KI",
     "title": "Hyperjets V6 FA (possible) - Calavera Lake Bouldering",
     "seconds": 36,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "crag": "Planet Space Ball",
+        "point": [
+          -117.28191,
+          33.15926
+        ],
+        "guide": "https://openbeta.io/climb/87847ed9-5356-5018-96d4-342648b4c07b"
+      }
+    ]
   },
   {
     "id": "YQXiWHl-Pnc",
@@ -15210,7 +16479,20 @@
     "id": "EEbdWmqhLoI",
     "title": "Western Roll (Yabo) - Joshua Tree Bouldering",
     "seconds": 49,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Roadside Rocks",
+        "crag": "Texas Boulder",
+        "point": [
+          -116.1698,
+          34.0181
+        ],
+        "guide": "https://www.mountainproject.com/route/106073439/western-roll-sit",
+        "grade": "V5",
+        "aka": "Western Roll (sit)"
+      }
+    ]
   },
   {
     "id": "IK_KvlLu0e0",
@@ -15376,7 +16658,19 @@
     "id": "jECocCp5KrE",
     "title": "False Blockhead Yabo V5 - Joshua Tree Bouldering",
     "seconds": 55,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "JBMF Boulders",
+        "crag": "The Blockhead",
+        "point": [
+          -116.16589,
+          34.01475
+        ],
+        "guide": "https://www.mountainproject.com/route/106662637/false-blockhead-sit-start",
+        "aka": "False Blockhead Sit Start"
+      }
+    ]
   },
   {
     "id": "vOocEALO8z0",
@@ -15419,7 +16713,8 @@
           32.8506
         ],
         "guide": "https://www.mountainproject.com/route/106838153/the-ramp",
-        "crag": "20 Point Boulder"
+        "crag": "20 Point Boulder",
+        "sector": "Dog Pile Area"
       }
     ]
   },
@@ -15427,37 +16722,109 @@
     "id": "az5T4YHmZOg",
     "title": "Cracked Egg CVPC - Culp Valley Bouldering",
     "seconds": 32,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Hilltop Boulders",
+        "crag": "Cracked Egg",
+        "point": [
+          -116.45273,
+          33.22271
+        ],
+        "guide": "https://www.mountainproject.com/route/116751010/cracked-egg",
+        "grade": "V0-1",
+        "aka": "Cracked Egg"
+      }
+    ]
   },
   {
     "id": "hz6cKuf2JLM",
     "title": "Desert Rose Full Traverse - Culp Valley Bouldering",
     "seconds": 96,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "crag": "The Desert Rose Area",
+        "point": [
+          -116.46471,
+          33.21968
+        ],
+        "near": "https://www.mountainproject.com/route/111324585/the-desert-rose"
+      }
+    ]
   },
   {
     "id": "Wu_8xBkfMKI",
     "title": "Homage, right FA (potential) Cupeño Boulder - Culp Valley Bouldering",
     "seconds": 37,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Primitive Campground",
+        "crag": "Cupeño Boulder",
+        "point": [
+          -116.45246,
+          33.22371
+        ],
+        "guide": "https://www.mountainproject.com/route/120541200/homage-right",
+        "grade": "V3-4",
+        "aka": "Homage, right"
+      }
+    ]
   },
   {
     "id": "5pigAU1DyjQ",
     "title": "Homage FA (potential), Cupeño Boulder - Culp Valley Bouldering",
     "seconds": 57,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Primitive Campground",
+        "crag": "Cupeño Boulder",
+        "point": [
+          -116.45246,
+          33.22371
+        ],
+        "guide": "https://www.mountainproject.com/route/120541091/homage",
+        "grade": "V5-6",
+        "aka": "Homage"
+      }
+    ]
   },
   {
     "id": "UlAHKVNDESo",
     "title": "Medicine Doctor V4+, Cupeño Boulder - Culp Valley Bouldering",
     "seconds": 40,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Primitive Campground",
+        "crag": "Cupeño Boulder",
+        "point": [
+          -116.45246,
+          33.22371
+        ],
+        "guide": "https://www.mountainproject.com/route/109208676/medicine-doctor",
+        "aka": "Medicine Doctor"
+      }
+    ]
   },
   {
     "id": "HihF-rPlpeg",
     "title": "Redacted V3, Cupeño Boulder - Culp Valley Bouldering",
     "seconds": 53,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Primitive Campground",
+        "crag": "Cupeño Boulder",
+        "point": [
+          -116.45246,
+          33.22371
+        ],
+        "guide": "https://www.mountainproject.com/route/109208582/cupeno-boulder-8582"
+      }
+    ]
   },
   {
     "id": "gBKEBOl5lVg",
@@ -15469,7 +16836,20 @@
     "id": "-wsdtL7ypmQ",
     "title": "Thunderbolt CVPC - Culp Valley Bouldering",
     "seconds": 56,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "South Campsite Boulders",
+        "crag": "Thunderbolt Boulder",
+        "point": [
+          -116.45541,
+          33.22151
+        ],
+        "guide": "https://www.mountainproject.com/route/118681554/thunderbolt",
+        "grade": "V4",
+        "aka": "Thunderbolt"
+      }
+    ]
   },
   {
     "id": "nTCZlI41ivs",
@@ -15492,19 +16872,54 @@
     "id": "JZPer_nb8CE",
     "title": "Hueco Problem CVPC FA V7 \"Steel Toe\" - Culp Valley Bouldering",
     "seconds": 80,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Hilltop Boulders",
+        "crag": "The Boot",
+        "point": [
+          -116.45287,
+          33.22256
+        ],
+        "guide": "https://www.mountainproject.com/route/112432066/steel-toe",
+        "aka": "Steel Toe"
+      }
+    ]
   },
   {
     "id": "D7FZi6TVyxs",
     "title": "Chocolate Boulder Left Arete - Culp Valley Bouldering",
     "seconds": 75,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Cottonwood Camp",
+        "crag": "Chocolate Boulder",
+        "point": [
+          -116.46153,
+          33.21279
+        ],
+        "guide": "https://www.mountainproject.com/route/108053309/chocolate-left-arete",
+        "grade": "V-easy"
+      }
+    ]
   },
   {
     "id": "rwSepymofIA",
     "title": "Unnamed Slab V3 - Culp Valley Bouldering",
     "seconds": 43,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Cottonwood Camp",
+        "crag": "Chocolate Boulder",
+        "point": [
+          -116.46153,
+          33.21279
+        ],
+        "guide": "https://www.mountainproject.com/route/107986070/unnamed-slab"
+      }
+    ]
   },
   {
     "id": "8Xu0205yd4w",
@@ -15627,7 +17042,19 @@
     "id": "ZraZ8S7SJMw",
     "title": "The Talon V4-5 - Culp Valley Bouldering",
     "seconds": 52,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Primitive Campground",
+        "crag": "Talon Boulder",
+        "point": [
+          -116.45256,
+          33.22276
+        ],
+        "guide": "https://www.mountainproject.com/route/109208844/the-talon",
+        "aka": "The Talon"
+      }
+    ]
   },
   {
     "id": "NA685DyGH-w",
@@ -15683,7 +17110,19 @@
     "id": "YaDLRIcx72Q",
     "title": "Thanos V5, Marvel Area - Culp Valley Bouldering",
     "seconds": 38,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "Marvel at the View",
+        "crag": "Villain HQ",
+        "point": [
+          -116.45211,
+          33.22208
+        ],
+        "guide": "https://www.mountainproject.com/route/109208835/thanos",
+        "aka": "Thanos"
+      }
+    ]
   },
   {
     "id": "95B-Q5nSdas",
