@@ -285,7 +285,7 @@ try {
     const sheet = page.waitForEvent('download')
     await btn('Spreadsheet').click()
     const rows = readFileSync(await (await sheet).path(), 'utf8')
-    assert.ok(rows.includes('Yes,2024-05-01,' + written), rows)
+    assert.ok(rows.includes('>' + written.replace('&', '&amp;') + '<'))
     await page.getByRole('searchbox').fill('spotter')
     await expectCount(1)
     await btn('Clear search').click()

@@ -1,5 +1,5 @@
 // Sunrise and sunset, worked out on the device so that they are there without a signal.
-import type { Point } from './catalog.ts'
+import { areas, type Point } from './catalog.ts'
 
 const sin = (degrees: number) => Math.sin((degrees * Math.PI) / 180)
 const cos = (degrees: number) => Math.cos((degrees * Math.PI) / 180)
@@ -24,10 +24,31 @@ export function daylight([east, north]: Point, date: string) {
   const half = (Math.acos(turn) * 180) / Math.PI / 360
   return { rise: epoch + (noon - half) * day, set: epoch + (noon + half) * day }
 }
-/** The clock at a place that is `offset` seconds ahead of UTC. */
-export const clock = (time: number, offset: number) =>
-  new Date(time + offset * 1000).toLocaleTimeString([], {
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone: 'UTC',
-  })
+/** The clocks of each region in the catalog. */
+const zones: Record<string, string> = {
+  CA: 'America/Los_Angeles',
+  NV: 'America/Los_Angeles',
+  WA: 'America/Los_Angeles',
+  BC: 'America/Vancouver',
+  UT: 'America/Denver',
+  CO: 'America/Denver',
+  AZ: 'America/Phoenix',
+  HI: 'Pacific/Honolulu',
+  TN: 'America/New_York',
+  GA: 'America/New_York',
+  SC: 'America/New_York',
+  AL: 'America/Chicago',
+  Spain: 'Europe/Madrid',
+  Portugal: 'Europe/Lisbon',
+}
+/** Today at an area, by its own clocks. */
+export function sunTimes(name: string, now = Date.now()) {
+  const { center, region } = areas[name] ?? {}
+  const timeZone = zones[region]
+  if (!center || !timeZone) return null
+  // Swedes write their dates in this order.
+  const light = daylight(center, new Date(now).toLocaleDateString('sv', { timeZone }))
+  const clock = (time: number) =>
+    new Date(time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone })
+  return light && { rise: clock(light.rise), set: clock(light.set) }
+}

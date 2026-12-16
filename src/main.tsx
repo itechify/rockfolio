@@ -27,7 +27,6 @@ import {
 } from 'lucide-react'
 import {
   type Climb,
-  areas,
   climbs,
   heading,
   channel,
@@ -77,7 +76,8 @@ import { AreaCard } from './AreaCard'
 import { inSeason } from './season'
 import { useForecast, weekendRain } from './forecast'
 import { Credit, Week } from './Weather'
-import { download, follow, gpx, pageLink, share, sharesNatively, spreadsheet } from './share'
+import { download, follow, gpx, pageLink, share, sharesNatively } from './share'
+import { spreadsheet } from './sheet'
 import { Dropdown, Options, Rating } from './ui'
 import { Row, type RowActions } from './Row'
 import { WalkNote } from './WalkNote'
@@ -181,9 +181,7 @@ function App() {
   const { here, locating, problem, locate: findMe, dismiss } = useHere()
   const [live, setLive] = useState<(typeof lives)[number] | ''>('')
   const nearest = live === 'Nearest' && !!here
-  const { forecasts, offset, fell, pending, since } = useForecast(
-    page === 'Areas' || scope?.kind === 'area',
-  )
+  const { forecasts, fell, pending, since } = useForecast(page === 'Areas' || scope?.kind === 'area')
   /** Frame this climb alone, though the list holds its whole area. */
   const [center, centerOn] = useState<Climb | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -510,7 +508,7 @@ function App() {
         onClick={() =>
           download(
             // Only the Saved page shows notes, so only its file has them.
-            gpx(results, 'Rockfolio · ' + title, page === 'Saved' ? noted : {}),
+            [gpx(results, 'Rockfolio · ' + title, page === 'Saved' ? noted : {})],
             'rockfolio-' + file + '.gpx',
             'application/gpx+xml',
           )
@@ -521,7 +519,11 @@ function App() {
       </button>
     )
   const exportSheet = () =>
-    download(spreadsheet(results, marks), 'rockfolio-' + channel.key + '.csv', 'text/csv')
+    download(
+      spreadsheet(results, marks),
+      'rockfolio-' + channel.key + '.xlsx',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    )
   const unsaved = shared?.filter((id) => !saved.includes(id)) ?? []
   const newlySent = done.filter((id) => !isSent(marks, id))
   const newDates = done.filter((id) => dates[id] && isSent(marks, id) && !marks.dates[id]).length
@@ -899,14 +901,7 @@ function App() {
               </div>
             )}
             {week?.[0] && (
-              <Week
-                days={week}
-                at={areas[inArea].center!}
-                offset={offset(inArea)}
-                fell={fell[inArea]}
-                sandstone={sandstone(inArea)}
-                since={since}
-              />
+              <Week days={week} fell={fell[inArea]} sandstone={sandstone(inArea)} since={since} />
             )}
             {inArea && count > 0 && <About key={inArea} area={inArea} />}
             {planned > 0 && (

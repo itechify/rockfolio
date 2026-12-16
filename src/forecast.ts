@@ -166,8 +166,6 @@ export function useForecast(needed: boolean) {
   const split = useMemo(() => reading && fromToday(reading.places, Date.now()), [reading])
   return {
     forecasts: split?.forecasts ?? null,
-    /** Seconds ahead of UTC at an area. */
-    offset: (area: string) => reading?.places[area]?.offset ?? 0,
     /** Rain and melted snow at each area over the last three days. */
     fell: split?.fell ?? {},
     pending: needed && !reading && !failed,

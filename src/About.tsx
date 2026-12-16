@@ -1,12 +1,13 @@
-import { ArrowUpRight, CalendarDays, Landmark } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, Landmark, Sunset } from 'lucide-react'
 import { areas } from './catalog'
 import { celsius, metric } from './here'
 import { bestTime, land, months, pleasant, seasonName, years } from './season'
+import { sunTimes } from './sun'
 
 const degrees = (f: number) => (celsius ? Math.round(((f - 32) * 5) / 9) : f) + '°'
 const height = (meters: number) =>
   (metric ? meters : Math.round((meters * 3.28084) / 50) * 50).toLocaleString('en-US') +
-  (metric ? ' m' : ' ft')
+  (metric ? '\u00a0m' : '\u00a0ft')
 
 /** What to know about an area before a trip: its season, and whose land it is. */
 export function About({ area }: { area: string }) {
@@ -14,8 +15,17 @@ export function About({ area }: { area: string }) {
   const season = year && bestTime(seasonName(year))
   const { manager, page, need } = land[area] ?? {}
   if (!year && !manager) return null
+  const light = sunTimes(area)
   return (
     <section className="about" aria-label={'About ' + area}>
+      {light && (
+        <p className="light" title="Cliffs and trees can hide the sun earlier">
+          <Sunset size={16} />
+          <span>
+            Sunrise {light.rise}, <b>sunset {light.set}</b>
+          </span>
+        </p>
+      )}
       {year && (
         <details>
           <summary>

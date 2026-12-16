@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react'
 import { areas, channel, locationName, ratingName, slug, type Climb, type Point } from './catalog.ts'
-import { isSent, sentOn, type Marks, type Notes } from './marks.ts'
+import type { Notes } from './marks.ts'
 
 /** Published climbs and areas have pages of their own. Development only has the app. */
 const published = (path: string) => new URL(path, location.origin + location.pathname).href
@@ -78,38 +78,9 @@ ${points.join('\n')}
 </gpx>
 `
 }
-/** A row for each climb, for a spreadsheet or another logbook. */
-export function spreadsheet(list: Climb[], marks: Marks) {
-  const rows = list.map((c) => [
-    c.name,
-    c.grade ?? '',
-    c.rating === null ? '' : ratingName(c.rating),
-    c.type,
-    locationName(c),
-    c.crag || c.sector || '',
-    isSent(marks, c.id) ? 'Yes' : 'No',
-    sentOn(marks, c.id),
-    marks.notes[c.id] ?? '',
-    youtube(c),
-    c.guide ?? '',
-    // Only where they point at the climb itself.
-    c.precise && c.point ? c.point[1] : '',
-    c.precise && c.point ? c.point[0] : '',
-  ])
-  const cell = (value: string | number) => {
-    if (typeof value === 'number') return String(value)
-    // Spreadsheets would read these as the start of a formula.
-    const text = /^[=+\-@\t\r]/.test(value) ? "'" + value : value
-    return /[",\n\r]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text
-  }
-  const titles = ['Climb', 'Grade', 'Rating', 'Type', 'Area', 'Boulder or sector', 'Sent', 'Sent on']
-  titles.push('Note', 'Video', 'Guide', 'Latitude', 'Longitude')
-  // Excel needs the mark at the start to read accents.
-  return '\ufeff' + [titles, ...rows].map((row) => row.map(cell).join(',')).join('\r\n') + '\r\n'
-}
-export function download(text: string, filename: string, type: string) {
+export function download(content: BlobPart[], filename: string, type: string) {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([text], { type }))
+  link.href = URL.createObjectURL(new Blob(content, { type }))
   link.download = filename
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)

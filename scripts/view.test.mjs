@@ -33,9 +33,10 @@ import {
 } from '../src/view.ts'
 import { isDate, isSent, joinDates, joinNotes, noMarks, sentOn, today } from '../src/marks.ts'
 import { toggleSaved, toggleSent, writeDate, writeNote } from '../src/marks.ts'
-import { gpx, spreadsheet } from '../src/share.ts'
+import { gpx } from '../src/share.ts'
+import { spreadsheet } from '../src/sheet.ts'
 import { seasonName } from '../src/season.ts'
-import { daylight } from '../src/sun.ts'
+import { daylight, sunTimes } from '../src/sun.ts'
 import {
   amount,
   dayName,
@@ -376,14 +377,23 @@ test('a date comes with a send, can be corrected and leaves with the mark', () =
     [b]: '2021-01-01',
   })
 })
-test('a spreadsheet keeps quotes, accents and lines, and never starts a formula', () => {
-  const list = climbs.slice(0, 2)
-  let marks = toggleSent(noMarks, list[0].id, '2026-05-01')
-  marks = writeNote(marks, list[0].id, '=SUM(A1), "tres"\nsí')
-  const file = spreadsheet(list, marks)
-  assert.ok(file.startsWith('\ufeffClimb,Grade,'))
-  assert.ok(file.includes(',Yes,2026-05-01,"\'=SUM(A1), ""tres""\nsí",https://www.youtube.com/'))
-  assert.equal(file.trim().split('\r\n').length, 3)
+test('a workbook keeps grades, notes and dates as they are', () => {
+  const route = jared.find((c) => c.grade === '5.10')
+  let marks = toggleSent(noMarks, route.id, '2026-05-01')
+  marks = writeNote(marks, route.id, '=SUM(A1) & "tres"\nsí\u0007')
+  const parts = spreadsheet([route, climbs[0]], marks)
+  const file = Buffer.concat(parts)
+  // Stored without compression, so its contents can be read directly.
+  const text = file.toString('utf8')
+  assert.ok(text.includes('<t xml:space="preserve">5.10</t>'))
+  assert.ok(text.includes('=SUM(A1) &amp; &quot;tres&quot;\nsí</t>'))
+  assert.match(text, /<c r="H2" s="2"><v>46143<\/v>/)
+  assert.ok(!text.includes('<c r="H3"'))
+  // The list at the end says where each file starts.
+  const end = file.length - 22
+  assert.equal(file.readUInt32LE(end), 0x06054b50)
+  assert.equal(file.readUInt32LE(end + 16) + file.readUInt32LE(end + 12), end)
+  assert.equal(file.readUInt32LE(file.readUInt32LE(end + 16)), 0x02014b50)
 })
 test('climbs without a position follow the located ones in their area', () => {
   const at = (name, area, point, precise = true) => ({ ...climbs[0], name, area, point, precise })
@@ -532,6 +542,10 @@ test('the sun rises and sets on time', () => {
   close(at([-115.14, 36.17], '2026-12-21', -8), ['06:48', '16:30'])
   close(at([-115.14, 36.17], '2026-06-21', -7), ['05:24', '20:01'])
   close(at([0, 51.48], '2026-12-21', 0), ['08:03', '15:53'])
+  // Every outdoor area has a clock, and a day that begins at its own midnight.
+  for (const c of [...climbs, ...jared]) if (c.point && c.type !== 'Gym') assert.ok(sunTimes(c.area))
+  const late = Date.parse('2026-12-22T06:00Z')
+  assert.equal(sunTimes('Red Rock', late).set.replace(/\s/, ' '), '4:30 PM')
   // The far north has no sunset in June.
   assert.equal(daylight([18.95, 69.65], '2026-06-21'), null)
 })

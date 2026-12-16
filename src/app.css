@@ -1776,7 +1776,6 @@ iframe {
 .week em {
   margin-top: 3px;
 }
-.light,
 .fell {
   display: flex;
   gap: 7px;
@@ -1784,17 +1783,10 @@ iframe {
   font-size: 13.5px;
   line-height: 1.4;
 }
-.light svg,
 .fell svg {
   flex: none;
   margin-top: 1px;
   color: #1c66b0;
-}
-.light svg {
-  color: var(--muted);
-}
-.light + .fell {
-  margin-top: 6px;
 }
 .credit-weather {
   margin-top: 11px;
@@ -1819,6 +1811,12 @@ iframe {
   gap: 9px;
   min-height: 40px;
   font-weight: 650;
+}
+.about .light {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
 }
 .about summary {
   cursor: pointer;
@@ -1896,12 +1894,12 @@ iframe {
 .about li small {
   font-size: 11px;
 }
-.about p:not(.manager) {
+.about details p {
   padding: 9px 0 10px;
   color: var(--muted);
   font-size: 12px;
 }
-.about p:not(.manager) a {
+.about details p a {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
