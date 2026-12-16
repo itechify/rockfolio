@@ -530,7 +530,7 @@ try {
   })
   await check('filters follow the climber', {}, async ({ page, btn }) => {
     await page.goto(base + '?area=Tramway&grade=V3-V5')
-    const more = page.locator('.elsewhere')
+    const more = page.locator('.elsewhere').filter({ hasText: 'Jared Sartini' })
     const filmed = (c) => c.area === 'Tramway' && c.filters.some((g) => /^V[345]$/.test(g))
     assert.match(await more.innerText(), new RegExp('^' + jared.filter(filmed).length + ' more climbs'))
     await more.click()
@@ -540,9 +540,9 @@ try {
     await btn('Grade: V3–V5').waitFor()
     await page.locator('nav a').filter({ hasText: 'Saved' }).click()
     assert.doesNotMatch(page.url(), /grade/)
-    // A climb that only the other channel has.
+    // A climb that only other channels have.
     await page.goto(base + '?q=el+diablo')
-    await page.locator('.empty .elsewhere').click()
+    await page.locator('.empty .elsewhere').filter({ hasText: 'Jared Sartini' }).click()
     await page.locator('.row').filter({ hasText: 'El Diablo' }).first().waitFor()
   })
   await check(

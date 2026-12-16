@@ -21,6 +21,7 @@ import {
   channels,
   portfolios,
   otherBeta,
+  rated,
   groupBy,
   sandstone,
   slug,
@@ -48,7 +49,6 @@ import {
   gains,
   isSent,
   joinMarks,
-  savedFrom,
   sentOn,
   toggleSaved,
   toggleSent,
@@ -83,7 +83,7 @@ import {
   rightChannel,
 } from './address'
 import { Compare } from './Compare'
-import { Empty, SavedThere } from './Empty'
+import { Empty, OnChannel, SavedThere, type Elsewhere } from './Empty'
 import { Filters, grades } from './Filters'
 import { Header } from './Header'
 import { Toast, type Message } from './Toast'
@@ -493,21 +493,30 @@ function App() {
   const actions = useRef<RowActions>(null!)
   actions.current = { play, toggle, toggleSent: mark, hover: setHover }
   /** The same search on another channel, in the same area if that channel has been there. */
-  const other = channels.find((profile) => profile !== channel)!
-  const there = portfolios[other.key]
-  const abroad: View = {
-    ...blank,
-    ...{ q: typed, grade, rating, type },
-    page: page === 'Areas' ? 'Areas' : 'Explore',
-    scope: scope?.kind === 'area' && there.some((c) => c.area === scope.label) ? scope : null,
+  const abroad = (profile: Channel): View => {
+    const theirs = portfolios[profile.key]
+    return {
+      ...blank,
+      ...{ q: typed, grade, type },
+      // Some channels don't rate climbs.
+      rating: rating !== null && theirs.some((c) => c.rating === rating) ? rating : -1,
+      page: page === 'Areas' ? 'Areas' : 'Explore',
+      scope: scope?.kind === 'area' && theirs.some((c) => c.area === scope.label) ? scope : null,
+    }
   }
   const across = (profile: Channel, to: Partial<View> = {}) =>
-    '?channel=' + profile.key + writeView({ ...abroad, q: '', ...to }, '').replace('?', '&')
-  const elsewhere = useMemo(
+    '?channel=' + profile.key + writeView({ ...abroad(profile), q: '', ...to }, '').replace('?', '&')
+  const elsewhere = useMemo<Elsewhere>(
     () =>
-      page === 'Saved' || paired || (results.length > 0 && !abroad.scope)
-        ? 0
-        : filterClimbs(there, abroad).length,
+      page === 'Saved' || paired
+        ? []
+        : channels.flatMap((profile) => {
+            const to = abroad(profile)
+            if (profile === channel || (results.length > 0 && !to.scope)) return []
+            if (to.rating !== rating) return []
+            const count = filterClimbs(portfolios[profile.key], to).length
+            return count ? [{ profile, count, href: across(profile, { q: typed }) }] : []
+          }),
     [results, filterKey],
   )
   const wider = useMemo(
@@ -632,7 +641,9 @@ function App() {
                         'In season',
                         ...(forecasts ? ['Driest weekend'] : []),
                       ]
-                    : Object.keys(sorts).filter((name) => name !== walking || walkable)),
+                    : Object.keys(sorts).filter(
+                        (name) => (name !== walking || walkable) && (name !== 'Highest rated' || rated),
+                      )),
                   ...(datable ? ['Last sent'] : []),
                   'Nearest',
                 ]}
@@ -784,15 +795,15 @@ function App() {
               </a>
             )}
             {walk && <WalkNote walk={walk} />}
-            {elsewhere > 0 && count > 0 && !isAreas && (
-              <a className="elsewhere" href={across(other, { q: typed })}>
-                <img src={other.avatar} alt="" />
-                <span>
-                  {number(elsewhere)} more {elsewhere === 1 ? 'climb' : 'climbs'} here by {other.name}
-                </span>
-                <ChevronRight size={16} />
-              </a>
-            )}
+            {count > 0 &&
+              !isAreas &&
+              elsewhere.map(({ profile, count, href }) => (
+                <OnChannel
+                  key={profile.key}
+                  {...{ profile, href }}
+                  text={number(count) + ' more ' + (count === 1 ? 'climb' : 'climbs') + ' here'}
+                />
+              ))}
             {!count && (
               <Empty
                 {...{
@@ -808,7 +819,6 @@ function App() {
                   bring,
                 }}
                 none={!saved.length}
-                there={across(other, { q: typed })}
               />
             )}
             {isAreas
@@ -866,7 +876,7 @@ function App() {
                   </Fragment>
                 ))}
             {isAreas && forecasts && count > 0 && <Credit since={since} />}
-            {tracked && count > 0 && savedFrom(other) > 0 && <SavedThere />}
+            {tracked && count > 0 && <SavedThere />}
             {!isAreas && !waiting && limit < results.length && (
               <button
                 className="more"

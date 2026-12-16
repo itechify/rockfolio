@@ -207,5 +207,207 @@
     "manager": "Pinares de Rodeno Protected Landscape",
     "page": "https://www.rednaturaldearagon.com/regulacion-escalada/",
     "need": "Bouldering is allowed in marked zones only, from sunrise to sunset."
+  },
+  "Mount Rubidoux": {
+    "manager": "City of Riverside",
+    "page": "https://riversideca.gov/park_rec/facilities-parks/mt-rubidoux"
+  },
+  "Purple Stones": {
+    "manager": "California State Parks (Topanga State Park)",
+    "page": "https://www.parks.ca.gov/?page_id=629"
+  },
+  "Malibu Tunnels": {
+    "manager": "California State Parks (Malibu Creek State Park)",
+    "page": "https://www.parks.ca.gov/?page_id=614"
+  },
+  "The Temporals": {
+    "manager": "California State Parks (Leo Carrillo State Park)",
+    "page": "https://www.parks.ca.gov/?page_id=616",
+    "need": "The park closes after heavy rain. Check its page before you go."
+  },
+  "Deerhorn Valley": {
+    "manager": "Private land",
+    "need": "Ask the owner before you visit."
+  },
+  "Suicide Rock": {
+    "manager": "John Wayne National Forest, formerly San Bernardino",
+    "page": "https://www.fs.usda.gov/r05/johnwayne/recreation/san-jacinto-wilderness",
+    "need": "The wilderness needs a free day-use permit."
+  },
+  "Simpson Park": {
+    "manager": "City of Hemet",
+    "page": "https://www.hemetca.gov/616/Simpson-Park",
+    "need": "The gates close at 8 p.m."
+  },
+  "Lake Perris": {
+    "manager": "California State Parks",
+    "page": "https://www.parks.ca.gov/?page_id=651",
+    "need": "Entering the park has a fee."
+  },
+  "Snow Valley": {
+    "manager": "John Wayne National Forest, formerly San Bernardino",
+    "page": "https://www.fs.usda.gov/r05/johnwayne"
+  },
+  "New Jack City": {
+    "manager": "Bureau of Land Management",
+    "page": "https://www.blm.gov/visit/sawtooth-canyon-campground",
+    "need": "Keep away from golden eagle nests between mid-January and mid-September."
+  },
+  "Spy Mountain": {
+    "manager": "Bureau of Land Management",
+    "page": "https://www.blm.gov/office/barstow-field-office"
+  },
+  "Pine Mountain": {
+    "manager": "Los Padres National Forest",
+    "page": "https://www.fs.usda.gov/r05/lospadres/recreation/pine-mountain-campground",
+    "need": "The road is open from May 1 to December 15, or until snow closes it."
+  },
+  "Skofield Park": {
+    "manager": "City of Santa Barbara",
+    "page": "https://sbparksandrec.santabarbaraca.gov/parks/skofield-park"
+  },
+  "The Needles": {
+    "manager": "Sequoia National Forest",
+    "page": "https://www.fs.usda.gov/r05/sequoia/recreation/trails/needles-lookout-trail",
+    "need": "The road usually opens from about June to November."
+  },
+  "Dome Rock": {
+    "manager": "Sequoia National Forest",
+    "page": "https://www.fs.usda.gov/r05/sequoia/recreation/western-divide-ranger-district",
+    "need": "The road usually opens from late May to November 15."
+  },
+  "Owens River Gorge": {
+    "manager": "Los Angeles Department of Water and Power",
+    "page": "https://www.ladwp.com/who-we-are/ladwp-eastern-sierra/recreation-eastern-sierra",
+    "need": "Sometimes closed while water is released."
+  },
+  "Mammoth Lakes": {
+    "manager": "Inyo National Forest",
+    "page": "https://www.fs.usda.gov/r05/inyo",
+    "need": "Lake Mary Road closes with the first big snow."
+  },
+  "Crystal Ridge": {
+    "manager": "Inyo National Forest",
+    "page": "https://www.fs.usda.gov/r05/inyo"
+  },
+  "Rock Creek": {
+    "manager": "Inyo National Forest",
+    "page": "https://www.fs.usda.gov/r05/inyo/recreation/opportunities/climbing-and-caving"
+  },
+  "Saline Valley": {
+    "manager": "Death Valley National Park",
+    "page": "https://www.nps.gov/deva/index.htm",
+    "need": "Entering the park needs a pass."
+  },
+  "Smith Rock": {
+    "manager": "Smith Rock State Park",
+    "page": "https://stateparks.oregon.gov/park_51.php",
+    "need": "Parking needs a day-use permit. Some routes close Jan 15 to Aug 1 for nesting raptors."
+  },
+  "Meadow Camp": {
+    "manager": "Deschutes National Forest",
+    "page": "https://www.fs.usda.gov/r06/deschutes/recreation/meadow-day-use-area",
+    "need": "Parking needs a $5 day pass or a recreation pass."
+  },
+  "Leavenworth": {
+    "manager": "Okanogan-Wenatchee National Forest",
+    "page": "https://www.fs.usda.gov/r06/okanogan-wenatchee/recreation/opportunities/climbing-and-caving"
+  },
+  "Vantage": {
+    "manager": "Washington Department of Fish and Wildlife",
+    "page": "https://wdfw.wa.gov/places-to-go/wildlife-areas/quincy-lakes-wildlife-area-unit",
+    "need": "Parking needs a Discover Pass."
+  },
+  "Gold Bar": {
+    "manager": "Washington Department of Natural Resources",
+    "page": "https://dnr.wa.gov/forest-and-trust-lands/reiter-foothills-and-walker-valley",
+    "need": "Parking needs a Discover Pass."
+  },
+  "Little Cottonwood Canyon": {
+    "manager": "Uinta-Wasatch-Cache National Forest",
+    "page": "https://www.fs.usda.gov/r04/uinta-wasatch-cache/recreation/little-cottonwood-canyon-scenic-byway",
+    "need": "The canyon supplies drinking water, so dogs aren't allowed."
+  },
+  "Joe's Valley": {
+    "manager": "Manti-La Sal National Forest",
+    "page": "https://www.fs.usda.gov/r04/manti-lasal/recreation/joes-valley-bouldering"
+  },
+  "Big Bend": {
+    "manager": "Bureau of Land Management",
+    "page": "https://www.blm.gov/visit/upper-big-bend-campground"
+  },
+  "Canyonlands": {
+    "manager": "Canyonlands National Park",
+    "page": "https://www.nps.gov/cany/planyourvisit/climbing.htm",
+    "need": "Park pass and White Rim day permit needed. Moses and Zeus closed Mar 15 to Aug 31."
+  },
+  "Horsetooth Reservoir": {
+    "manager": "Larimer County Natural Resources",
+    "need": "Parking needs a county entrance permit."
+  },
+  "Evergreen": {
+    "manager": "Jeffco Open Space",
+    "page": "https://jeffco.us/open-space/parks/alderfer-three-sisters-park/"
+  },
+  "Electric Hills": {
+    "manager": "Bureau of Land Management",
+    "page": "https://www.blm.gov/office/uncompahgre-field-office",
+    "need": "Much of this land closes Dec 1 to April 15, on foot too, for wintering wildlife."
+  },
+  "Flagstaff": {
+    "manager": "City of Flagstaff and Coconino National Forest",
+    "page": "https://www.flagstaff.az.gov/1923/Parks"
+  },
+  "Kelly Canyon": {
+    "manager": "Coconino National Forest",
+    "page": "https://www.fs.usda.gov/r03/coconino/recreation/flagstaff-ranger-district"
+  },
+  "The Gunks": {
+    "manager": "Mohonk Preserve",
+    "page": "https://www.mohonkpreserve.org/visit/activities/",
+    "need": "Buy a day pass or join. Some Trapps climbs close in spring for falcons."
+  },
+  "McKenzie Pond": {
+    "manager": "New York State DEC",
+    "page": "https://dec.ny.gov/places/saranac-lakes-wild-forest",
+    "need": "Park in the small signed pull-off on McKenzie Pond Road."
+  },
+  "Crane Mountain": {
+    "manager": "New York State DEC",
+    "page": "https://dec.ny.gov/places/wilcox-lake-wild-forest",
+    "need": "Some cliff routes close for nesting peregrine falcons; check DEC before climbing."
+  },
+  "Snowy Mountain": {
+    "manager": "New York State DEC",
+    "page": "https://dec.ny.gov/places/jessup-river-wild-forest"
+  },
+  "Lincoln Woods": {
+    "manager": "Rhode Island DEM",
+    "page": "https://www.ri.gov/press/view/35326"
+  },
+  "Fremont Canyon": {
+    "manager": "BLM, Bureau of Reclamation and private owners",
+    "page": "https://www.blm.gov/office/casper-field-office",
+    "need": "Some popular crags are on private land; get permission before climbing there."
+  },
+  "Devils Tower": {
+    "manager": "National Park Service",
+    "page": "https://www.nps.gov/deto/planyourvisit/climbing.htm",
+    "need": "Entry needs a pass; register free to climb. Climbers are asked to stay off in June."
+  },
+  "Virgin Gorda": {
+    "manager": "National Parks Trust of the Virgin Islands",
+    "page": "https://www.bvinationalparkstrust.org/",
+    "need": "The Baths charges an entry fee."
+  },
+  "Fontainebleau": {
+    "manager": "Office National des Forêts (ONF)",
+    "page": "https://www.onf.fr/vivre-la-foret/enjeux-foret/feux-foret/+/2d9a::foret-de-fontainebleau-carte-des-sentiers-et-routes-forestieres-accessibles.html",
+    "need": "Parts burnt in July 2026 are closed. Check the ONF map before you go."
+  },
+  "Val Masino": {
+    "manager": "Comune di Val Masino",
+    "page": "https://www.valmasino.info/faq/",
+    "need": "Parking is paid, and driving into Val di Mello needs a pass."
   }
 }

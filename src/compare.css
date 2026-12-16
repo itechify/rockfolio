@@ -18,6 +18,7 @@
   border-radius: 10px;
   width: 100%;
   justify-content: flex-start;
+  text-align: left;
   font-weight: 700;
   font-size: 14px;
 }
@@ -131,6 +132,34 @@ article.over .split img {
 .comparison button:not(:disabled):hover,
 .comparison a:hover {
   color: #ffae8c;
+}
+.partners {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.partners button {
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 13px 4px 5px;
+  border-radius: 18px;
+  background: #333630;
+  font-size: 14px;
+  font-weight: 650;
+}
+.partners button[aria-pressed='true'] {
+  background: #f4f5f0;
+  color: #1d1f1c;
+}
+.comparison .partners button[aria-pressed='true']:hover {
+  color: #1d1f1c;
+}
+.partners img {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 .angles {
   display: grid;
@@ -305,6 +334,17 @@ article.over .split img {
   }
   .comparison .screening {
     --inset: 14px;
+  }
+  .partners {
+    flex-wrap: nowrap;
+    margin: 2px calc(-1 * var(--inset)) 10px;
+    padding: 4px var(--inset);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .partners button {
+    flex-shrink: 0;
+    font-size: 13px;
   }
   .angles {
     gap: 10px;

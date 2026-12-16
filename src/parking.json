@@ -1,6 +1,7 @@
 {
   "Idyllwild": [
     [-116.7343, 33.73526, "Camp Emerson Visitor Parking"],
+    [-116.75635, 33.82637, "Day use parking"],
     [-116.75063, 33.73376, "The Hub"],
     [-116.68715, 33.76454, ""],
     [-116.72278, 33.75308, ""],
@@ -44,8 +45,11 @@
   ],
   "Whitney Portal": [[-118.23867, 36.58734, "Overflow Parking"]],
   "June Lake": [
+    [-119.09192, 37.76899, "June Mountain Parking Lot"],
+    [-119.08693, 37.77454, ""],
     [-119.07627, 37.78196, ""],
-    [-119.07259, 37.78297, ""]
+    [-119.07259, 37.78297, ""],
+    [-119.02653, 37.75781, ""]
   ],
   "Tuolumne": [
     [-119.47051, 37.82565, "Sunrise Lakes Parking Lot"],
@@ -61,6 +65,8 @@
     [-119.58493, 37.74434, "Day Use Parking"],
     [-119.56646, 37.73501, "Valley Trailhead Parking"],
     [-119.57308, 37.72035, "Washburn Point Parking"],
+    [-119.73632, 37.7143, "Old Big Oak Flat Road Trailhead Parking Lot"],
+    [-119.7122, 37.72387, "The Cascades Parking"],
     [-119.66509, 37.71519, ""],
     [-119.65215, 37.71696, ""],
     [-119.64492, 37.72106, ""],
@@ -68,12 +74,26 @@
     [-119.63112, 37.72021, ""],
     [-119.62438, 37.72292, ""],
     [-119.62937, 37.72068, ""],
-    [-119.6091, 37.72704, ""]
+    [-119.6091, 37.72704, ""],
+    [-119.70804, 37.70935, ""],
+    [-119.71246, 37.70284, ""],
+    [-119.7052, 37.72236, ""]
   ],
-  "Truckee": [[-120.19257, 39.30997, "Lower Sawtooth Trailhead"]],
+  "Truckee": [
+    [-120.22221, 39.33638, "Bermgarten Parking"],
+    [-120.19257, 39.30997, "Lower Sawtooth Trailhead"],
+    [-120.34328, 39.33911, "Donner Summit California State Snopark"],
+    [-120.33321, 39.30822, "East Bay"],
+    [-120.35197, 39.3361, "Boreal/Woodward"],
+    [-120.22255, 39.32593, ""],
+    [-120.24384, 39.32256, ""],
+    [-120.29077, 39.33339, ""],
+    [-120.34764, 39.34083, ""]
+  ],
   "Snowshed Boulders": [[-120.33321, 39.30822, "East Bay"]],
   "Lake Tahoe": [
-    [-120.19257, 39.30997, "Lower Sawtooth Trailhead"],
+    [-120.03919, 38.82853, "Berkeley Camp Parking Lot"],
+    [-120.11752, 38.80385, "Mount Ralston Parking Lot"],
     [-119.98967, 38.86464, ""],
     [-120.10697, 38.9832, ""],
     [-120.10016, 38.97554, ""]
@@ -115,6 +135,7 @@
     [-118.44728, 37.41378, "Happy Boulders Parking Lot"],
     [-118.43271, 37.41762, "Sad Boulders Parking"],
     [-118.60446, 37.22207, "Sabrina Basin Backpacker Parking"],
+    [-118.52382, 37.31144, "Buttermilk Bishop"],
     [-118.57932, 37.32995, ""],
     [-118.5757, 37.32746, ""]
   ],
@@ -126,8 +147,22 @@
     [-116.15634, 34.02277, "Echo T Parking Area"],
     [-116.18567, 34.04094, "Boy Scout Trail Parking"],
     [-116.17508, 34.02574, "Hemingway Parking Area"],
+    [-116.02283, 33.98988, "Twin Tanks Parking Lot"],
+    [-116.15867, 34.09735, "Group 3 Parking"],
+    [-116.16493, 34.09664, "Group 11 Parking"],
+    [-116.16117, 34.09698, "Group 6 Parking"],
+    [-116.1625, 34.09677, "Group 8 Parking"],
+    [-116.15683, 34.09712, "Group 1 Parking"],
     [-116.16527, 33.97659, "Juniper Flats"],
-    [-116.16697, 34.03351, "Desert Queen Ranch"]
+    [-116.16697, 34.03351, "Desert Queen Ranch"],
+    [-116.16857, 34.09463, "Day Use"],
+    [-116.1564, 34.09207, "Day Use"],
+    [-116.15302, 34.09247, "Day Use"],
+    [-116.15424, 34.09285, "Day Use"],
+    [-116.15758, 34.09469, "Day Use"],
+    [-116.14035, 34.08531, "Day Use"],
+    [-116.14272, 34.08638, "Day Use"],
+    [-116.06612, 33.99252, ""]
   ],
   "Black Mountain": [
     [-116.75635, 33.82637, "Day use parking"],
@@ -154,6 +189,10 @@
     [-117.0243, 32.84623, ""],
     [-117.00427, 32.83389, ""]
   ],
+  "Lake Ramona": [
+    [-116.93803, 32.99967, "Free Street Parking"],
+    [-116.95812, 33.00793, ""]
+  ],
   "Red Rock": [
     [-115.42116, 36.1568, "Kraft Mountain Parking Area"],
     [-115.4502, 36.16214, "Sandstone Quarry Parking"],
@@ -161,10 +200,13 @@
     [-115.47539, 36.16626, "White Rock Trailhead"],
     [-115.47333, 36.12914, "Pine Creek Trailhead"],
     [-115.46627, 36.11094, "Oak Creek Trailhead Parking"],
+    [-115.44677, 35.99723, "Cottonwood Valley/Dead Horse Trailhead Parking Lot"],
     [-115.43745, 36.15188, "Calico Hills II"],
     [-115.43149, 36.14642, "Calico I"],
     [-115.41872, 36.14695, "Red Spring"],
-    [-115.484, 36.15027, "Ice Box Canyon"]
+    [-115.484, 36.15027, "Ice Box Canyon"],
+    [-115.44985, 36.10196, "Middle Oak Creek"],
+    [-115.44915, 36.08982, "South Oak Creek"]
   ],
   "Squamish": [
     [-123.15692, 49.67552, "Sea to Sky Parking"],
@@ -188,5 +230,180 @@
     [-9.43666, 38.76697, ""],
     [-9.42834, 38.75874, ""]
   ],
-  "Albarracín": [[-1.40676, 40.38715, "El Navazo"]]
+  "Albarracín": [[-1.40676, 40.38715, "El Navazo"]],
+  "Mount Rubidoux": [
+    [-117.37224, 33.98128, "Life Arts Parking - Lot 44"],
+    [-117.36757, 33.97677, "Metrolink Overflow Parking"],
+    [-117.3814, 33.97369, "Lot Y"],
+    [-117.37893, 33.97197, "Lot K"],
+    [-117.38003, 33.96903, "Lot E"],
+    [-117.38321, 33.9702, "Lot B"],
+    [-117.37777, 33.96796, "Lot U"],
+    [-117.37958, 33.9679, "Lot Q"],
+    [-117.37726, 33.96944, "Lot H"],
+    [-117.36655, 33.97768, "Mission Lofts"]
+  ],
+  "Riverside": [
+    [-117.38003, 33.96903, "Lot E"],
+    [-117.38321, 33.9702, "Lot B"],
+    [-117.37777, 33.96796, "Lot U"],
+    [-117.37958, 33.9679, "Lot Q"],
+    [-117.37726, 33.96944, "Lot H"]
+  ],
+  "Snow Valley": [[-117.04379, 34.20798, "Children's Forest Trailhead"]],
+  "Purple Stones": [
+    [-118.601, 34.09462, "Dead Horse Trailhead"],
+    [-118.58777, 34.09339, "Trippet Ranch Parking Lot"]
+  ],
+  "Malibu Tunnels": [[-118.70373, 34.08, "Piuma Lot"]],
+  "The Temporals": [[-118.90646, 34.07066, ""]],
+  "Skofield Park": [[-119.70442, 34.43925, "Belmond El Encanto Tesla Chargers"]],
+  "Suicide Rock": [[-116.68715, 33.76454, ""]],
+  "Owens River Gorge": [
+    [-118.5716, 37.50997, "Central and Inner Gorge Parking"],
+    [-118.56546, 37.49827, "Lower Gorge Parking"],
+    [-118.57533, 37.50935, ""],
+    [-118.56352, 37.49111, ""]
+  ],
+  "Mammoth Lakes": [
+    [-118.98136, 37.64779, "Business Parking"],
+    [-118.96548, 37.6445, "Mammoth Lakes Park & Ride"],
+    [-118.97086, 37.62161, "Staging Area"],
+    [-118.96297, 37.64731, "Staging Area"],
+    [-118.96312, 37.63396, "Staging Area"],
+    [-118.96338, 37.62926, "Staging Area"],
+    [-118.97428, 37.63227, ""],
+    [-118.96348, 37.64595, ""],
+    [-118.94564, 37.62454, ""]
+  ],
+  "Rock Creek": [[-118.71251, 37.51569, ""]],
+  "Smith Rock": [[-121.13348, 44.36907, "Overflow"]],
+  "The Depot": [
+    [-121.33281, 44.0431, "Century Parking"],
+    [-121.33825, 44.04603, "Simpson Parking"],
+    [-121.33405, 44.04522, "Innovation District Parking"],
+    [-121.3407, 44.03657, ""],
+    [-121.33971, 44.03767, ""],
+    [-121.32776, 44.03761, ""]
+  ],
+  "Meadow Camp": [
+    [-121.37528, 44.01744, "Rimrock Trailhead"],
+    [-121.38511, 43.99729, ""]
+  ],
+  "Leavenworth": [
+    [-120.76405, 47.55065, "Eightmile Group Camp Parking"],
+    [-120.71003, 47.54424, "Snow Lakes Trailhead Parking"],
+    [-120.67483, 47.55856, "Hatchery Parking"],
+    [-120.67186, 47.55991, "Fishing Access Parking"],
+    [-120.71368, 47.59971, "Castle Rock Trailhead"],
+    [-120.69474, 47.54735, "Lower Icicle Canyon Rock climbing pullout"],
+    [-120.67, 47.56083, "Fishing Access / Boat Landing"],
+    [-120.72708, 47.65284, ""]
+  ],
+  "Vantage": [[-119.96814, 47.02529, "Frenchman Coulee parking"]],
+  "Gold Bar": [
+    [-121.60516, 47.83029, "Reiter Foothills ORV 4x4 Parking Area"],
+    [-121.60275, 47.82555, "Reiter Foothills ORV ATV Parking Area"],
+    [-121.6277, 47.84493, "Gold Bar Bouldering"]
+  ],
+  "Little Cottonwood Canyon": [
+    [-111.77532, 40.57272, "LCC Park-N-Ride"],
+    [-111.76586, 40.57225, "Grit Mill Trailhead Parking"],
+    [-111.75267, 40.57171, "Gate Buttress Parking Lot"],
+    [-111.7265, 40.57271, "Lisa Fall Parking Lot"],
+    [-111.74259, 40.57113, ""],
+    [-111.7512, 40.57132, ""],
+    [-111.74519, 40.57111, ""],
+    [-111.74841, 40.57196, ""]
+  ],
+  "Joe's Valley": [[-111.11378, 39.30419, "New Joe's Boulder Area Parking"]],
+  "Flagstaff": [
+    [-111.58383, 35.11097, ""],
+    [-111.58429, 35.11316, ""],
+    [-111.57864, 35.11062, ""],
+    [-111.55983, 35.10187, ""],
+    [-111.55744, 35.10051, ""]
+  ],
+  "Horsetooth Reservoir": [
+    [-105.15496, 40.56656, "Rotary Park"],
+    [-105.15894, 40.5802, "Sunrise"],
+    [-105.17381, 40.5652, ""]
+  ],
+  "Morrison": [
+    [-105.19633, 39.6469, "Mount Falcon Park Morrison Trailhead"],
+    [-105.18804, 39.66867, "RV Parking Area \"North\""],
+    [-105.1854, 39.65697, "Red Key Parking"],
+    [-105.18479, 39.65918, "RV Parking Area \"B\""],
+    [-105.18406, 39.65133, "Mount Glennon Park Trailhead"],
+    [-105.20593, 39.66192, "Upper South Lot"],
+    [-105.20598, 39.66325, "Accessible Lot"],
+    [-105.20418, 39.66872, "Lower North Lot"],
+    [-105.19926, 39.66188, "Lower South Lot 2"],
+    [-105.20064, 39.66285, "Lower South Lot 1"],
+    [-105.18794, 39.66746, "Private Area"],
+    [-105.18857, 39.66221, "Pit Area"],
+    [-105.18703, 39.65844, "Staging Area"],
+    [-105.18695, 39.65709, "Pit area"]
+  ],
+  "Evergreen": [
+    [-105.36011, 39.62261, "Alderfer/Three Sisters Park West Trailhead"],
+    [-105.34647, 39.62319, "Alderfer/Three Sisters Park East Trailhead"],
+    [-105.3322, 39.63919, "Evergreen Park-n-Ride"],
+    [-105.32628, 39.62465, ""]
+  ],
+  "Dynamite Shacks": [[-108.60516, 39.05034, "Tabaguache Trailhead"]],
+  "Devils Tower": [
+    [-104.72394, 44.59872, ""],
+    [-104.71963, 44.58271, ""],
+    [-104.7097, 44.58456, ""],
+    [-104.70785, 44.58582, ""],
+    [-104.70647, 44.58694, ""]
+  ],
+  "The Gunks": [
+    [-74.19904, 41.73656, "West Trapps Parking"],
+    [-74.18475, 41.73679, "Wawarsing Parking"],
+    [-74.19237, 41.73587, "Route 44/55 Overlook"],
+    [-74.18407, 41.73807, "Hairpin Pull-Off"],
+    [-74.20885, 41.73415, ""],
+    [-74.18117, 41.73451, ""],
+    [-74.15714, 41.73693, ""]
+  ],
+  "McKenzie Pond": [
+    [-74.11321, 44.30766, ""],
+    [-74.10201, 44.31463, ""],
+    [-74.08349, 44.29813, ""]
+  ],
+  "Crane Mountain": [[-73.96777, 43.53766, "Crane Mountain Trailhead Parking"]],
+  "Snowy Mountain": [
+    [-74.33473, 43.70125, "Snowy Mountain Trail Parking"],
+    [-74.34301, 43.68943, "Watch Hill Trailhead"]
+  ],
+  "Lincoln Woods": [
+    [-71.44023, 41.88848, "State Police Parking"],
+    [-71.41995, 41.90354, ""],
+    [-71.41595, 41.90832, ""]
+  ],
+  "Fontainebleau": [
+    [2.63828, 48.42978, "Parking des Gorges d'Apremont"],
+    [2.66555, 48.46341, "Parking Rocher Canon"],
+    [2.50968, 48.37323, "Parking des Trois Pignons"],
+    [2.5192, 48.3877, "Parking de la Croix St Jérôme"],
+    [2.5269, 48.36366, "Parking de la Vallée de la Mée"],
+    [2.53519, 48.35937, "Parking Cailleau"],
+    [2.63614, 48.40859, "Parking des Gorges de Franchard"],
+    [2.6243, 48.44057, "Allée Aux Vaches"],
+    [2.63734, 48.44617, "Bas Cuvier"],
+    [2.66743, 48.4625, "Rocher Canon"],
+    [2.56532, 48.39938, "Chanfroy"],
+    [2.59896, 48.41095, "Isatis"],
+    [2.63317, 48.39929, "Arbor&Sens"],
+    [2.60536, 48.44429, ""],
+    [2.60814, 48.4428, ""]
+  ],
+  "Val Masino": [
+    [9.65875, 46.21546, "Parcheggio di Valbiore"],
+    [9.64089, 46.21928, ""],
+    [9.6358, 46.22476, ""],
+    [9.63772, 46.21651, ""]
+  ]
 }

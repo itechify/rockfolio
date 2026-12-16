@@ -49,7 +49,10 @@ test('zooming preserves the exact set of mapped climbs across clusters', () => {
   }
 })
 
-import { portfolios, gradeFilters, otherBeta } from '../src/catalog.ts'
+import { parseAlexTitle, placeAlex } from '../src/alex.ts'
+import { allBeta, betaBeyond, channels, portfolios, gradeFilters, otherBeta } from '../src/catalog.ts'
+import { parseGemsTitle } from '../src/gems.ts'
+import { american } from '../src/grades.ts'
 import { parseJaredTitle } from '../src/jared.ts'
 test('Jared uses asterisks, including Classic, and missing ratings stay unranked', () => {
   for (const [stars, expected] of [
@@ -70,7 +73,58 @@ test('Jared uses asterisks, including Classic, and missing ratings stay unranked
   assert.equal(parseJaredTitle('Holds V8/9 - Red Rocks Bouldering')[0].grade, 'V8/9')
   assert.deepEqual(gradeFilters('V8/9'), ['V8', 'V9'])
   assert.deepEqual(gradeFilters('V10'), ['V10'])
-  assert.deepEqual(gradeFilters('6b+'), ['6b+'])
+})
+test("Fontainebleau's grades keep their name and go with the V grades", () => {
+  for (const [grade, filters] of [
+    ['6b+', ['V4']],
+    ['7a/+', ['V6', 'V7']],
+    ['6C', ['V5']],
+    ['5', ['V1']],
+    ['4b', ['V0']],
+    ['8A', ['V11']],
+  ])
+    assert.deepEqual(gradeFilters(grade), filters, grade)
+  // Grades for routes look alike, and a title can have both.
+  for (const grade of ['5.10a', 'V7', '6C/V5', 'V-Easy', '']) assert.equal(american(grade), '', grade)
+  const font = portfolios.adistefano91.find((c) => c.name === 'Graviton')
+  assert.deepEqual([font.grade, font.filters, font.gradeFrom], ['7a', ['V6'], ''])
+})
+test('BoulderingGems gives the place first, and several climbs in one title', () => {
+  const read = (title) => parseGemsTitle(title).map((p) => p.name)
+  const [arm] = parseGemsTitle('Joshua Tree - Scam Artist (First Ascent)')
+  assert.deepEqual([arm.area, arm.name, arm.first, arm.grade], ['Joshua Tree', 'Scam Artist', true, ''])
+  const [cue] = parseGemsTitle('Happy Boulders - Cue Ball')
+  assert.deepEqual([cue.area, cue.sector, cue.first], ['Bishop', 'Happy Boulders', false])
+  const [darshan] = parseGemsTitle('Owens River Gorge - Darshan AKA Ripoff')
+  assert.deepEqual([darshan.name, darshan.aka], ['Darshan', 'Ripoff'])
+  assert.deepEqual(read('Mount Rubidoux - Circle Crack onsight & Circle Crack Arete onsight'), [
+    'Circle Crack',
+    'Circle Crack Arete',
+  ])
+  assert.deepEqual(read('Stoney Point - Hoof & Mouth, Slime, Pliers'), [
+    'Hoof & Mouth',
+    'Slime',
+    'Pliers',
+  ])
+  for (const name of ['Jump, Stick & Suffer', 'Tar & Feathers', 'Really, Lily?'])
+    assert.deepEqual(read('Suicide - ' + name), [name])
+  assert.deepEqual(read('Smith Rock - Tom redpoints Toxic'), ['Toxic'])
+  assert.equal(parseGemsTitle('Whitney Portal Campground Crack')[0].area, 'Whitney Portal')
+  assert.deepEqual(parseGemsTitle('Clair de Lune'), [])
+})
+test("Alex Di Stefano's titles end in the grade, and the place is in the description", () => {
+  const read = (title) => parseAlexTitle(title).map((p) => [p.name, p.grade])[0]
+  assert.deepEqual(read('Squozimodo V9/10'), ['Squozimodo', 'V9/10'])
+  assert.deepEqual(read('Holey Moley 7a/+'), ['Holey Moley', '7a/+'])
+  assert.deepEqual(read('Gargantoit Assis 7b+'), ['Gargantoit Assis', '7b+'])
+  assert.deepEqual(read('squamish 2025'), ['squamish 2025', ''])
+  // A number at the end is a grade only where Fontainebleau has one without a letter.
+  assert.deepEqual(read('Roche aux Sabots 4+'), ['Roche aux Sabots', '4+'])
+  assert.deepEqual(read('Boulder 9'), ['Boulder 9', ''])
+  assert.deepEqual(placeAlex('Bishop, CA\nHappy Boulders'), { area: 'Bishop' })
+  assert.deepEqual(placeAlex('Split Rock\nTruckee, CA'), { area: 'Truckee' })
+  assert.deepEqual(placeAlex('Donner Lake\nLake Tahoe, CA'), { area: 'Truckee' })
+  assert.equal(placeAlex('One of the best!'), undefined)
 })
 test('Jared entries preserve media IDs, per-climb links, stars and map grouping', () => {
   const js = portfolios.jaredsartini
@@ -98,6 +152,53 @@ test('Jared entries preserve media IDs, per-climb links, stars and map grouping'
   }
 })
 
+test('BoulderingGems and Alex Di Stefano have complete entries of their own', () => {
+  const [gems, alex] = [portfolios.boulderinggems, portfolios.adistefano91]
+  assert.ok(gems.length > 950 && alex.length > 250)
+  for (const c of [...gems, ...alex]) {
+    assert.match(c.videoId, /^[\w-]{11}$/)
+    assert.ok(existsSync(new URL('../public/' + c.thumb, import.meta.url)), c.title)
+    assert.ok(c.name && c.seconds > 0, c.title)
+    assert.ok(areas[c.area] || ['Buildering', 'Area unknown'].includes(c.area), c.title + ': ' + c.area)
+    if (c.precise) assert.ok(c.guide || c.near, c.id)
+    // Every time these channels give no rating, and BoulderingGems no grade, the app says where from.
+    assert.equal(c.rating, null)
+    assert.ok(c.creatorPoint || !c.grade || alex.includes(c) || c.gradeFrom, c.title)
+    assert.ok(c.start + c.length <= c.seconds, c.title)
+    // A climb inside a longer video ends where the next one starts.
+    const next = [...gems, ...alex].filter(
+      (b) => c.start && b.videoId === c.videoId && b.timed && b.start > c.start,
+    )
+    for (const b of next) assert.ok(c.start + c.length <= b.start, c.title)
+  }
+  for (const list of [gems, alex]) assert.equal(new Set(list.map((c) => c.id)).size, list.length)
+})
+test('a climb lists every other channel that filmed it, and a namesake of another grade is not it', () => {
+  const on = (key) => channels.find((c) => c.key === key)
+  for (const home of channels) {
+    const others = betaBeyond(home)
+    for (const c of portfolios[home.key]) {
+      const found = others(c).map((b) => b.channel.key)
+      assert.ok(!found.includes(home.key) && new Set(found).size === found.length, c.title)
+      // There is nothing to play side by side in a long video until someone finds the climb in it.
+      assert.ok(
+        others(c).every((b) => b.climb.timed),
+        c.title,
+      )
+    }
+  }
+  // A second name in parentheses finds it too.
+  const cube = portfolios.betabyj.find((c) => c.name === 'The Cube (aka Dancing Queen)')
+  assert.ok(betaBeyond(on('betabyj'))(cube).length >= 2)
+  const most = Math.max(...portfolios.betabyj.map((c) => betaBeyond(on('betabyj'))(c).length))
+  assert.ok(most >= 2)
+  // Jared filmed two climbs called The Wave at the tramway, V2 and V5.
+  const waves = portfolios.jaredsartini.filter((c) => c.name === 'The Wave' && c.area === 'Tramway')
+  const gems = waves.map((c) =>
+    betaBeyond(on('jaredsartini'))(c).some((b) => b.channel.key === 'boulderinggems'),
+  )
+  assert.deepEqual(Object.fromEntries(waves.map((c, i) => [c.grade, gems[i]])), { V2: false, V5: true })
+})
 test('a position belongs to its climb, not to a whole section of a guide', () => {
   // Mountain Project gives every climb in a section without boulders the section's own coordinate.
   const all = Object.values(portfolios).flat()
@@ -158,14 +259,15 @@ test('land managers and typical years belong to mapped areas', () => {
   for (const [area, { manager, page, need = '' }] of Object.entries(land)) {
     assert.ok(areas[area], area)
     assert.ok(manager.length <= 52 && need.length <= 90, area)
-    assert.match(page, /^https:/)
+    // Private land and some cities have no page about it.
+    if (page) assert.match(page, /^https:/)
   }
 })
 test('sandstone is known, and a search finds it', () => {
   const all = Object.values(portfolios).flat()
   const found = all.filter((c) => c.search.includes('sandstone'))
   const places = new Set(found.map((c) => c.area))
-  assert.ok(places.size === 12 && [...places].every(sandstone))
+  assert.ok(places.size === 24 && [...places].every(sandstone))
   for (const area of ['Red Rock', 'Horse Pens 40', "Moe's Valley", 'Albarracín'])
     assert.ok(places.has(area), area)
   assert.ok(!sandstone('Joshua Tree') && !sandstone('Nowhere'))

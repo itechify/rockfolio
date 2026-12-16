@@ -35,9 +35,12 @@ export type Box = [number, number, number, number]
 export function mapRegion(c: Climb) {
   if (c.region === 'HI') return 'Hawaii'
   if (c.region === 'CO') return 'Colorado'
+  if (c.region === 'WY') return 'Wyoming'
   if (['AL', 'GA', 'SC', 'TN'].includes(c.region)) return 'Southeast'
-  if (['BC', 'WA'].includes(c.region)) return 'Pacific Northwest'
-  if (['Portugal', 'Spain'].includes(c.region)) return 'Europe'
+  if (['NY', 'RI'].includes(c.region)) return 'Northeast'
+  if (['BC', 'WA', 'OR'].includes(c.region)) return 'Pacific Northwest'
+  if (c.region === 'British Virgin Islands') return 'Caribbean'
+  if (['France', 'Italy', 'Portugal', 'Spain', 'Switzerland'].includes(c.region)) return 'Europe'
   if (c.region === 'CA' && c.point && c.point[1] > 37.55) return 'NorCal & Sierra'
   return 'Southwest'
 }
@@ -62,6 +65,10 @@ export function clusters(climbs: Climb[], zoom: number) {
   const mapped = climbs.filter((c) => c.point)
   const bigBear = mapped.some((m) => m.group === 'Big Bear')
   const southernUtah = mapped.some((m) => m.group === 'Southern Utah')
+  // One area by itself keeps its own name.
+  const flagstaff = new Set(mapped.filter((c) => c.group === 'Flagstaff').map((c) => c.area)).size > 1
+  const groupOf = (c: Climb) => (c.group === 'Flagstaff' && !flagstaff ? '' : c.group)
+  const inSouthernUtah = (c: Climb) => southernUtah && c.region === 'UT' && c.point![1] < 37.7
   const perArea = groupBy(mapped, (c) => c.area)
   // One area alone splits into its sectors as soon as it is opened, however far out that is.
   const fine = zoom >= 10.5 || perArea.length === 1
@@ -79,18 +86,19 @@ export function clusters(climbs: Climb[], zoom: number) {
     if (zoom < 4) return region
     if (zoom < 5.5) {
       if (region === 'NorCal & Sierra') return 'NorCal & Sierra'
-      if (region === 'Southeast' || region === 'Colorado') return region
+      if (['Southeast', 'Northeast', 'Colorado'].includes(region)) return region
       if (c.region === 'CA') return c.point![1] > 36 ? 'Eastern Sierra' : 'SoCal'
       if (c.region === 'WA') return 'Washington'
-      if (c.region === 'UT' && southernUtah) return 'Southern Utah'
-      return c.area
+      if (c.region === 'OR') return 'Oregon'
+      if (inSouthernUtah(c)) return 'Southern Utah'
+      return groupOf(c) === 'Flagstaff' ? 'Flagstaff' : c.area
     }
     if (zoom < 6.9) {
       if (c.group === 'Big Bear' || (c.group === 'Idyllwild' && bigBear)) return 'Inland Empire'
       if (c.group === 'High Sierra') return 'High Sierra'
-      if (c.region === 'UT' && southernUtah) return 'Southern Utah'
+      if (inSouthernUtah(c)) return 'Southern Utah'
     }
-    return (zoom < 8 && c.group) || c.area
+    return (zoom < 8 && groupOf(c)) || c.area
   })
   const sizes = new Map(perArea.map(([area, items]) => [area, items.length]))
   return groups.map(([key, items]): Cluster => {
@@ -131,6 +139,7 @@ export function arrange(
   const wideRegion: Record<string, Point> = {
     'Southern Utah': [0.12, -0.27],
     'Priest Draw': [-0.76, 0.68],
+    Flagstaff: [-0.76, 0.68],
     'Eastern Sierra': [0.34, 0.5],
     'NorCal & Sierra': [0.45, 0.14],
     'Red Rock': [0.1, 0.21],

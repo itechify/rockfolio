@@ -162,7 +162,7 @@ function shelf(of: Channel) {
 }
 const own = shelf(channel)
 const others = new Map<Channel, ReturnType<typeof shelf>>()
-/** The other channel's marks, which this page shows no more of than their number. */
+/** Another channel's marks, which this page shows no more of than their number. */
 export function shelfOf(other: Channel) {
   if (!others.has(other)) others.set(other, shelf(other))
   return others.get(other)!

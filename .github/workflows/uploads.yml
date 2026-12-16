@@ -1,6 +1,6 @@
 name: Check for new uploads
 
-# Adds new videos from both channels and opens a pull request. Nothing is published until it is merged.
+# Adds new videos from every channel and opens a pull request. Nothing is published until it is merged.
 on:
   schedule:
     - cron: '17 14 * * 1' # Mondays, early morning in California
@@ -48,8 +48,10 @@ jobs:
           pipx install yt-dlp
           node scripts/sync.mjs @BetaByJ
           node scripts/sync.mjs @jaredsartini
+          node scripts/sync.mjs @BoulderingGems
+          node scripts/sync.mjs @Adistefano91
           cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
-          git add scripts/videos.json scripts/jared.json public/thumbs
+          git add scripts/{videos,jared,gems,alex}.json public/thumbs
           if ! git diff --cached --quiet; then
             git diff --cached --binary > "$RUNNER_TEMP/uploads/uploads.patch"
             echo "found=true" >> "$GITHUB_OUTPUT"

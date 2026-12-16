@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
 import { Check, Mountain, Search, Star, X } from 'lucide-react'
-import { channel, channels, climbs, otherBeta, ratingName, type Climb } from './catalog'
+import { allBeta, channel, channels, climbs, otherBeta, rated, ratingName, type Climb } from './catalog'
 import { GradeFilter } from './GradeFilter'
 import { Dropdown, Options, Rating } from './ui'
 import { gradeOrder, isFiltered, type View } from './view'
@@ -11,6 +11,7 @@ const allRatings = [-1, 4, 3, 2, 1, 0, null].filter(
   (n) => n === -1 || climbs.some((c) => c.rating === n),
 )
 const matches = climbs.filter(otherBeta)
+const partners = channels.filter((p) => matches.some((c) => allBeta(c).some((b) => b.channel === p)))
 
 /** The search field and the filters below it. */
 export function Filters({
@@ -40,14 +41,15 @@ export function Filters({
       {paired && (
         <div className="duo">
           <div>
-            {channels.map((profile) => (
+            {[channel, ...partners].map((profile) => (
               <img key={profile.key} src={profile.avatar} alt="" />
             ))}
           </div>
           <div>
             <strong>Compare beta</strong>
             <p>
-              {channel.name} and {channels.find((p) => p !== channel)?.name} on the same climb
+              {channel.name} and {partners.length === 1 ? partners[0].name : 'other channels'} on the
+              same climb
             </p>
           </div>
         </div>
@@ -100,31 +102,33 @@ export function Filters({
           grade={grade}
           choose={(next) => update({ grade: next })}
         />
-        <Dropdown
-          active={rating !== -1}
-          kind="rating-filter"
-          name={rating === -1 ? '' : 'Rating: ' + ratingName(rating)}
-          label={
-            <>
-              <Star />
-              {rating === -1 ? 'Rating' : ratingName(rating)}
-            </>
-          }
-        >
-          {allRatings
-            .filter((n) => n === -1 || !paired || matches.some((c) => c.rating === n))
-            .map((n) => (
-              <button
-                key={String(n)}
-                aria-label={n === -1 ? 'All ratings' : ratingName(n)}
-                aria-pressed={rating === n}
-                onClick={() => update({ rating: n })}
-              >
-                {n === -1 ? 'All ratings' : <Rating value={n} />}
-                {n === rating && <Check size={16} />}
-              </button>
-            ))}
-        </Dropdown>
+        {rated && (
+          <Dropdown
+            active={rating !== -1}
+            kind="rating-filter"
+            name={rating === -1 ? '' : 'Rating: ' + ratingName(rating)}
+            label={
+              <>
+                <Star />
+                {rating === -1 ? 'Rating' : ratingName(rating)}
+              </>
+            }
+          >
+            {allRatings
+              .filter((n) => n === -1 || !paired || matches.some((c) => c.rating === n))
+              .map((n) => (
+                <button
+                  key={String(n)}
+                  aria-label={n === -1 ? 'All ratings' : ratingName(n)}
+                  aria-pressed={rating === n}
+                  onClick={() => update({ rating: n })}
+                >
+                  {n === -1 ? 'All ratings' : <Rating value={n} />}
+                  {n === rating && <Check size={16} />}
+                </button>
+              ))}
+          </Dropdown>
+        )}
         {(!paired || new Set(matches.map((c) => c.type)).size > 1) && (
           <Dropdown
             active={!!type}

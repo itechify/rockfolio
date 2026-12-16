@@ -2,22 +2,60 @@
 // Listings and the channel feed supply everything, because YouTube refuses video pages to servers.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
+import { parseAlexTitle, placeAlex } from '../src/alex.ts'
 import { areas, channels, parseTitle } from '../src/catalog.ts'
+import { parseGemsTitle } from '../src/gems.ts'
 import { parseJaredTitle } from '../src/jared.ts'
 import { guideLink, quoted, readFeed, timedLines } from './feed.mjs'
 
 const key = (process.argv[2] ?? 'betabyj').replace(/^@/, '').toLowerCase()
 const channel = channels.find((c) => c.key === key)
-if (!channel) throw new Error('Choose @BetaByJ or @jaredsartini')
-const jared = channel.key === 'jaredsartini'
+if (!channel) throw new Error('Choose ' + channels.map((c) => c.handle).join(' or '))
 const source = {
-  betabyj: { id: 'UCew0TDudoL5nH3_cqYSzPwg', notClimbs: ['Gf-ya5psCcM'] },
+  betabyj: {
+    id: 'UCew0TDudoL5nH3_cqYSzPwg',
+    file: 'videos.json',
+    parse: (title) => [parseTitle(title)].filter(Boolean),
+    notClimbs: ['Gf-ya5psCcM'],
+  },
   jaredsartini: {
     id: 'UCWF-th-N6jaSiLzf3kJPGOQ',
+    file: 'jared.json',
+    parse: parseJaredTitle,
     notClimbs: ['vaVo4nfjvnA', 'aBy84bx7B0Q', 'kSz3hHxsFd4', 'dfH88sORMI0'],
   },
+  boulderinggems: {
+    id: 'UCJL3Hr76eBj-T7IWWrzGqCA',
+    file: 'gems.json',
+    parse: parseGemsTitle,
+    // Music, workouts and falls.
+    notClimbs: [
+      'SFIE52aDIdE',
+      '0587jHSrnKo',
+      'wGGqacBBGAI',
+      'n-LVvV-AXDA',
+      '0l4336n25oU',
+      'oj_IOeLiUao',
+      'b4FIJId2z1o',
+      'cArJGncGhxg',
+      'fAxKsH9pNts',
+      'RtF-2gegowE',
+      'CcDSFk1LupY',
+      'aRQ4qm1yd7Y',
+    ],
+  },
+  adistefano91: {
+    id: 'UCecjhR-C6GMk-wtN9jvBK3w',
+    file: 'alex.json',
+    parse: parseAlexTitle,
+    // The titles don't say where the climbs are.
+    place: placeAlex,
+    notClimbs: [],
+  },
 }[channel.key]
-const target = new URL(jared ? './jared.json' : './videos.json', import.meta.url)
+/** The first channel's videos hold one climb each. The others follow the order of their uploads. */
+const several = source.file !== 'videos.json'
+const target = new URL(source.file, import.meta.url)
 const videos = JSON.parse(readFileSync(target, 'utf8'))
 
 function yt(...args) {
@@ -71,7 +109,7 @@ const link = (id) => '[watch](https://www.youtube.com/watch?v=' + id + ')'
 for (const entry of rows.reverse()) {
   const { id, title } = entry
   if (existing.has(id) || source.notClimbs.includes(id)) continue
-  const parsed = jared ? parseJaredTitle(title) : [parseTitle(title)].filter(Boolean)
+  const parsed = source.parse(title)
   if (!parsed.length || parsed.some((p) => !p.name) || !/^[-_a-zA-Z0-9]{11}$/.test(id)) {
     problems.push(
       quoted(title) +
@@ -90,21 +128,32 @@ for (const entry of rows.reverse()) {
     const image = await photograph(entry)
     writeFileSync(new URL('../public/thumbs/' + id + '.webp', import.meta.url), image)
     const guide = guideLink(description)
+    const found = source.place?.(description)
+    const place = source.place && (found ?? { area: 'Area unknown' })
     videos.unshift({
       id,
       title,
       date,
       seconds,
       short: entry.url.includes('/shorts/'),
-      ...(jared
-        ? { details: parsed.length === 1 ? [{ guide }] : [] }
+      ...(several
+        ? { details: parsed.length === 1 ? [{ guide, ...place }] : [] }
         : { guide, point: null, crag: '' }),
     })
-    const notes = [...new Set(parsed.map((p) => p.area))]
-      .filter((area) => !areas[area])
+    const notes = (place ? [found?.area] : [...new Set(parsed.map((p) => p.area))])
+      .filter((area) => area && !areas[area])
       .map((area) => quoted(area) + ' is a new area. Add its center to `src/catalog.ts`.')
+    if (source.place && !found)
+      notes.push('The description names no place the catalog knows. Set its `area` by hand.')
+    // These titles are whatever the channel wrote, so talks and trips look like climbs.
+    if (source.place && !parsed.every((p) => p.grade))
+      notes.push(
+        'Has no grade. If it isn’t a climb, take it out and add `' +
+          id +
+          '` to `notClimbs` in `scripts/sync.mjs`.',
+      )
     const times = timedLines(description)
-    if (jared && times.length)
+    if (several && times.length)
       notes.push('Names climbs inside it. Copy them to `chapters`: ' + times.map(quoted).join(', '))
     added.push(
       quoted(title) +
@@ -121,7 +170,7 @@ for (const entry of rows.reverse()) {
 for (const v of gone) problems.push(quoted(v.title) + ' is in the catalog but no longer on the channel.')
 
 if (added.length) {
-  if (jared)
+  if (several)
     videos.sort(
       (a, b) => (uploads.get(a.id)?.index ?? Infinity) - (uploads.get(b.id)?.index ?? Infinity),
     )
@@ -134,6 +183,6 @@ const section = (heading, items) =>
 const report =
   section(channel.name + ': added', added) + section(channel.name + ': needs a look', problems)
 if (report) console.log(report)
-// The weekly check collects both channels in one file.
+// The weekly check collects every channel in one file.
 if (report && process.env.REPORT) appendFileSync(process.env.REPORT, report)
 console.log(rows.length + ' uploads checked, ' + added.length + ' videos added.')

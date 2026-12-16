@@ -1,5 +1,14 @@
 import type { MouseEvent } from 'react'
-import { areas, channel, locationName, ratingName, slug, type Climb, type Point } from './catalog.ts'
+import {
+  areas,
+  channel,
+  locationName,
+  rated,
+  ratingName,
+  slug,
+  type Climb,
+  type Point,
+} from './catalog.ts'
 import type { Notes } from './marks.ts'
 
 /** Published climbs and areas have pages of their own. Development only has the app. */
@@ -67,7 +76,7 @@ export function gpx(list: Climb[], name: string, notes: Notes = {}, ways: Point[
     .map((c) => {
       const about = [
         c.grade || 'Ungraded',
-        ratingName(c.rating),
+        rated ? ratingName(c.rating) : '',
         [c.crag, locationName(c)].filter(Boolean).join(', '),
         c.precise ? '' : 'Approximate area, not the climb itself',
         notes[c.id],

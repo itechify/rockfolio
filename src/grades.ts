@@ -31,6 +31,21 @@ export function european(grade: string) {
   if (easiest < hardest) return low[0] + '–' + high.at(-1)
   return /\d\+/.test(grade) ? low.at(-1)! : /\d-$/.test(grade) ? low[0] : low.join('/')
 }
+/**
+ * The V grade for one from Fontainebleau, such as "7a+" or "7a/+", which channels use in their
+ * titles. Empty for any other grade.
+ */
+export function american(grade: string) {
+  const [, number, letter = '', plus, either] = grade.match(/^([3-9])([abc])?(\+)?(\/\+)?$/i) ?? []
+  if (!number || (Number(number) > 5 && !letter)) return ''
+  // Easier ones are "4b" in some places and "4" in others, and only "5+" has a grade of its own.
+  const name = number + (Number(number) > 5 ? letter.toUpperCase() : '')
+  const own = plus || (number === '5' && /c/i.test(letter)) ? '+' : ''
+  const found = [name + own, ...(either ? [name + '+'] : [])].map((n) =>
+    font.findIndex((names) => names.includes(n) || (n === '4+' && names[0] === '4')),
+  )
+  return found[0] < 0 ? 'V-Easy' : 'V' + [...new Set(found)].join('/')
+}
 /** The V grade someone means by "6c" or "7a+", or -1. Lower ones have no letter, so "5" stays a word. */
 export const fromFont = (word: string) =>
   /^\d[abc]\+?$/i.test(word) ? font.findIndex((names) => names.includes(word.toUpperCase())) : -1

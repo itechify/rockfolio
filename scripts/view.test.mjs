@@ -195,6 +195,9 @@ test('an address with unknown values falls back to the whole catalog', () => {
   assert.equal(readView('?page=areas&sort=Most+to+do', '', climbs).sort, 'Most to do')
   const query = '?page=nope&grade=V99x&rating=9&type=Ice&sort=Best&area=Nowhere&map=1,2,x,4&list=bad'
   assert.deepEqual(readView(query, '', climbs), blank)
+  // Two channels give no stars, so there is nothing for a rating to choose.
+  assert.equal(readView('?rating=3', '', climbs).rating, 3)
+  assert.equal(readView('?rating=3', '', portfolios.boulderinggems).rating, -1)
 })
 test('a pin scopes to its whole place even when chosen through a filter', () => {
   for (const list of [climbs, jared])
@@ -704,7 +707,8 @@ test('a walk follows the trails that help', () => {
   assert.match(tracks, /OpenStreetMap contributors/)
 })
 test('climbs far above or below their area say how the weather differs', () => {
-  const spots = new Map([...climbs, ...jared].map((c) => [c.precise && c.point.join(), c.area]))
+  const all = Object.values(portfolios).flat()
+  const spots = new Map(all.map((c) => [c.precise && c.point.join(), c.area]))
   for (const [spot, meters] of Object.entries(heights)) {
     assert.ok(spots.has(spot), 'Run scripts/heights.mjs, since no climb is at ' + spot)
     assert.ok(Math.abs(meters - years[spots.get(spot)].elevation) >= 300, spot)

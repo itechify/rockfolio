@@ -18,13 +18,13 @@ import {
   X,
 } from 'lucide-react'
 import {
+  allBeta,
   channel,
   chaptersOf,
   climbs,
   duration,
   guideName,
   locationName,
-  otherBeta,
   photoAlt,
   type Climb,
   type Point,
@@ -124,7 +124,7 @@ export function Watch({
     if (await share(link, c.name + ' · ' + channel.name)) setShared(!sharesNatively())
     else setManual(true)
   }
-  const alternate = otherBeta(c)
+  const others = allBeta(c)
   const neighbors = nearby(c, climbs)
   const parking = parkingNear(c)
   const away = awayLabel(here, c, metric)
@@ -213,14 +213,16 @@ export function Watch({
             {c.grade && <Grade grade={c.grade} from={c.gradeFrom} />}
             <Rating value={c.rating} />
             <span className="discipline">
-              {c.type}
-              {c.gradeFrom ? ' · Grade from ' + c.gradeFrom : ''}
+              {[c.type, c.first && 'First ascent', c.gradeFrom && 'Grade from ' + c.gradeFrom]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
           </div>
-          {alternate && (
+          {others.length > 0 && c.timed && (
             <button className="compare-link" onClick={comparePair}>
               <Columns2 size={18} />
-              Compare with {alternate.channel.name}
+              Compare with{' '}
+              {others.length > 1 ? others.length + ' other channels' : others[0].channel.name}
               <ChevronRight size={16} />
             </button>
           )}
@@ -365,18 +367,19 @@ export function Watch({
               <ArrowUpRight size={15} />
             </a>
           )}
-          {alternate && (
+          {others.map(({ channel: profile, climb }) => (
             <a
+              key={profile.key}
               className="other-beta"
-              href={'?channel=' + alternate.channel.key + '#climb/' + alternate.climb.id}
+              href={'?channel=' + profile.key + '#climb/' + climb.id}
             >
-              <img src={alternate.channel.avatar} alt="" />
+              <img src={profile.avatar} alt="" />
               <span>
-                Also filmed by <b>{alternate.channel.name}</b>
+                Also filmed by <b>{profile.name}</b>
               </span>
               <ChevronRight size={15} />
             </a>
-          )}
+          ))}
         </div>
         {related && (
           <div className="related">
@@ -390,7 +393,7 @@ export function Watch({
                     aria-current={climb === c ? 'true' : undefined}
                     onClick={follow(() => climb !== c && watch(climb))}
                   >
-                    <time>{duration(climb.start)}</time>
+                    {climb.timed && <time>{duration(climb.start)}</time>}
                     <b>{climb.name}</b>
                     {climb.grade && <small>{gradeText(climb.grade)}</small>}
                   </a>

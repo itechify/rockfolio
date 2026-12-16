@@ -1,23 +1,39 @@
 import { Bookmark, ChevronRight, CircleCheck, ListFilter } from 'lucide-react'
-import { channel, channels } from './catalog'
+import { channel, channels, type Channel } from './catalog'
 import { ImportMenu, type Bring } from './Transfer'
 import { number } from './here'
 import { savedFrom } from './marks'
 import { isFiltered, type Page, type View } from './view'
 
-const other = channels.find((profile) => profile !== channel)!
-/** Each channel has its own saved climbs, which are easily taken for lost on the other. */
-export function SavedThere() {
-  const count = savedFrom(other)
+/** A line that leads to another channel. */
+export function OnChannel({ profile, href, text }: { profile: Channel; href: string; text: string }) {
   return (
-    <a className="elsewhere" href={'?channel=' + other.key + '&page=saved'}>
-      <img src={other.avatar} alt="" />
+    <a className="elsewhere" href={href}>
+      <img src={profile.avatar} alt="" />
       <span>
-        {number(count)} saved {count === 1 ? 'climb' : 'climbs'} by {other.name}
+        {text} by {profile.name}
       </span>
       <ChevronRight size={16} />
     </a>
   )
+}
+/** What other channels have for the same search. */
+export type Elsewhere = { profile: Channel; count: number; href: string }[]
+/** Each channel has its own saved climbs, which are easily taken for lost on another. */
+export function SavedThere() {
+  return channels
+    .filter((profile) => profile !== channel && savedFrom(profile) > 0)
+    .map((profile) => {
+      const count = savedFrom(profile)
+      return (
+        <OnChannel
+          key={profile.key}
+          profile={profile}
+          href={'?channel=' + profile.key + '&page=saved'}
+          text={number(count) + ' saved ' + (count === 1 ? 'climb' : 'climbs')}
+        />
+      )
+    })
 }
 /** What to do when nothing is listed. */
 export function Empty({
@@ -32,7 +48,6 @@ export function Empty({
   correction,
   wider,
   elsewhere,
-  there,
 }: {
   view: View
   /** Nothing is saved at all. */
@@ -43,11 +58,9 @@ export function Empty({
   navigate: (to: Page) => void
   /** A search that would find something. */
   correction: string
-  /** How many climbs match outside the open place, and on the other channel. */
+  /** How many climbs match outside the open place. */
   wider: number
-  elsewhere: number
-  /** The same search on the other channel. */
-  there: string
+  elsewhere: Elsewhere
 } & Bring) {
   const { page, show: part, list: shared } = view
   const tracked = page === 'Saved' && !shared
@@ -59,7 +72,7 @@ export function Empty({
           <Bookmark />
           <h2>Save your next climb</h2>
           <p>Use the bookmark beside a climb to keep it here on this device.</p>
-          {savedFrom(other) > 0 && <SavedThere />}
+          <SavedThere />
           <button onClick={() => navigate('Explore')}>Explore climbs</button>
           <ImportMenu {...{ say, bring }} />
         </>
@@ -114,15 +127,9 @@ export function Empty({
               Search everywhere
             </button>
           )}
-          {elsewhere > 0 && (
-            <a className="elsewhere" href={there}>
-              <img src={other.avatar} alt="" />
-              <span>
-                {number(elsewhere)} by {other.name}
-              </span>
-              <ChevronRight size={16} />
-            </a>
-          )}
+          {elsewhere.map(({ profile, count, href }) => (
+            <OnChannel key={profile.key} {...{ profile, href }} text={number(count)} />
+          ))}
           <button onClick={reset}>Clear filters</button>
         </>
       )}

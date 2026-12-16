@@ -50,9 +50,12 @@ const places = [
   'Southwest',
   'NorCal & Sierra',
   'Colorado',
+  'Wyoming',
   'Southeast',
+  'Northeast',
   'Hawaii',
   'Pacific Northwest',
+  'Caribbean',
   'Europe',
   'World',
 ].filter((p) => p === 'World' || climbs.some((c) => c.point && mapRegion(c) === p))
@@ -77,7 +80,7 @@ function fit(map: GLMap, items: Climb[], from?: Point) {
 function southwest(map: GLMap, instant = false) {
   const { clientHeight: h, clientWidth: w } = map.getContainer()
   const mobile = w < 650
-  const wider = channel.key === 'jaredsartini'
+  const wider = channel.key !== 'betabyj'
   const zoom = Math.log2(
     mobile ? Math.min(h / 14.6, w / (wider ? 15.2 : 12.5)) : Math.min(h / 11.6, w / 10.8),
   )

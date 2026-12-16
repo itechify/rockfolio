@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
-import { climbs as catalog, portfolios, otherBeta } from '../src/catalog.ts'
+import { channels, climbs as catalog, portfolios, otherBeta } from '../src/catalog.ts'
 import { blank, filterClimbs, sorts } from '../src/view.ts'
 import { service, weather } from './weather.mjs'
 
@@ -392,6 +392,33 @@ try {
     await btn('Close video').click()
     await loc('nav a').last().click()
     await expectCount(1)
+    // A channel without ratings has no filter for them, and a climb can have several partners.
+    const gems = portfolios.boulderinggems
+    await page.goto(app.resolvedUrls.local[0] + '?channel=boulderinggems')
+    await expectCount(gems.length)
+    assert.equal(await loc('.rating-filter').count(), 0)
+    await loc('.sort .toggle').click()
+    assert.equal(await btn('Highest rated').count(), 0)
+    await page.keyboard.press('Escape')
+    await page.getByRole('searchbox').fill('crack o pop')
+    await loc('.row').filter({ hasText: 'Crack O Pop' }).first().click()
+    const partners = await loc('.other-beta').count()
+    assert.ok(partners >= 2)
+    assert.match(await loc('.discipline').innerText(), /Grade from /)
+    await btn('Compare with ' + partners + ' other channels').click()
+    await loc('.partners button').nth(1).click()
+    const named = await loc('.partners [aria-pressed=true]').innerText()
+    assert.equal(await loc('.angle .credit a').nth(1).innerText(), named)
+    const guest = channels.find((c) => c.name === named).key
+    assert.ok(page.url().endsWith('/' + guest))
+    await page.reload()
+    assert.equal(await loc('.partners [aria-pressed=true]').innerText(), named)
+    // European grades show the V grade beside them, and the filter knows both.
+    await page.goto(app.resolvedUrls.local[0] + '?channel=adistefano91&area=Fontainebleau&q=duroxmanie')
+    await expectCount(1)
+    assert.equal((await loc('.row .grade').innerText()).replace(/\s+/g, ' '), '6c V5')
+    await page.goto(app.resolvedUrls.local[0] + '?channel=adistefano91&area=Fontainebleau&grade=V5')
+    await loc('.row').filter({ hasText: 'Duroxmanie' }).waitFor()
     assert.deepEqual(errors, [])
     console.log(width + 'px passed')
     await page.close()

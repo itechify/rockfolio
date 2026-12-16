@@ -352,7 +352,8 @@ export function readView(query: string, hash: string, list: Climb[]): View {
     page: shared.length ? 'Saved' : page,
     q: get('q'),
     grade: gradeRange(grade) || list.some((c) => c.filters.includes(grade)) ? grade : '',
-    rating: stars,
+    // A filter without a control would be hard to undo.
+    rating: list.some((c) => c.rating !== null) ? stars : -1,
     type: list.some((c) => c.type === get('type')) ? get('type') : '',
     sort: sort ?? blank.sort,
     scope,

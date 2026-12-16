@@ -1,6 +1,11 @@
 import videos from '../scripts/videos.json' with { type: 'json' }
 
+import alexVideos from '../scripts/alex.json' with { type: 'json' }
+import gemsVideos from '../scripts/gems.json' with { type: 'json' }
 import jaredVideos from '../scripts/jared.json' with { type: 'json' }
+import { parseAlexTitle } from './alex.ts'
+import { parseGemsTitle } from './gems.ts'
+import { american } from './grades.ts'
 import { parseJaredTitle } from './jared.ts'
 
 export type Point = [number, number]
@@ -19,6 +24,20 @@ export const channels = [
     handle: '@jaredsartini',
     url: 'https://www.youtube.com/@jaredsartini',
     avatar: './jared.jpg',
+  },
+  {
+    key: 'boulderinggems',
+    name: 'BoulderingGems',
+    handle: '@BoulderingGems',
+    url: 'https://www.youtube.com/@BoulderingGems',
+    avatar: './gems.jpg',
+  },
+  {
+    key: 'adistefano91',
+    name: 'Alex Di Stefano',
+    handle: '@Adistefano91',
+    url: 'https://www.youtube.com/@Adistefano91',
+    avatar: './alex.jpg',
   },
 ]
 export type Channel = (typeof channels)[number]
@@ -145,7 +164,7 @@ export const areas: Record<string, Area> = {
     group: 'Lake Tahoe',
     rock: 'Granite',
   },
-  'Lake Tahoe': { region: 'CA', center: [-120.055, 39.08], group: 'Lake Tahoe', rock: 'Granite' },
+  'Lake Tahoe': { region: 'CA', center: [-120.0, 38.86], group: 'Lake Tahoe', rock: 'Granite' },
   'Zion National Park': {
     region: 'UT',
     center: [-112.974, 37.23],
@@ -158,7 +177,7 @@ export const areas: Record<string, Area> = {
     group: 'Southern Utah',
     rock: 'Sandstone',
   },
-  'Priest Draw': { region: 'AZ', center: [-111.601, 35.0819], rock: 'Limestone' },
+  'Priest Draw': { region: 'AZ', center: [-111.601, 35.0819], group: 'Flagstaff', rock: 'Limestone' },
   'Waimea Bay': { region: 'HI', center: [-158.066, 21.64] },
   'Satellite Boulders': { region: 'CO', center: [-105.29029, 39.9895], rock: 'Sandstone' },
   'Estes Park': { region: 'CO', center: [-105.57, 40.37], rock: 'Granite' },
@@ -188,6 +207,128 @@ export const areas: Record<string, Area> = {
   Sintra: { region: 'Portugal', center: [-9.427819, 38.777072], rock: 'Granite' },
   Albarracín: { region: 'Spain', center: [-1.4, 40.385], rock: 'Sandstone' },
   MoonBoard: { region: '2024 Benchmarks', center: null },
+  'MoonBoard 2016': { region: '', center: null },
+  'Mount Rubidoux': {
+    region: 'CA',
+    center: [-117.39268, 33.98421],
+    group: 'Riverside',
+    rock: 'Quartz monzonite',
+  },
+  Riverside: { region: 'CA', center: [-117.3962, 33.9534], group: 'Riverside' },
+  'Juniper Flats': { region: 'CA', center: [-117.13635, 33.78368], group: 'Riverside' },
+  'Simpson Park': { region: 'CA', center: [-116.91982, 33.70353], group: 'Riverside' },
+  'Lake Perris': { region: 'CA', center: [-117.17265, 33.83803], group: 'Riverside', rock: 'Granite' },
+  'Snow Valley': { region: 'CA', center: [-117.05504, 34.22007], group: 'Big Bear' },
+  'New Jack City': { region: 'CA', center: [-116.9853, 34.66666], rock: 'Volcanic' },
+  'Spy Mountain': { region: 'CA', center: [-116.39807, 34.33083], rock: 'Granite' },
+  'Stoney Point': { region: 'CA', center: [-118.60396, 34.27066], group: 'LA Basin', rock: 'Sandstone' },
+  'Purple Stones': {
+    region: 'CA',
+    center: [-118.59162, 34.07691],
+    group: 'LA Basin',
+    rock: 'Sandstone',
+  },
+  'Malibu Tunnels': {
+    region: 'CA',
+    center: [-118.70419, 34.07393],
+    group: 'LA Basin',
+    rock: 'Sandstone',
+  },
+  'The Temporals': { region: 'CA', center: [-118.93271, 34.06552], group: 'LA Basin' },
+  'Pine Mountain': { region: 'CA', center: [-119.31619, 34.6391], rock: 'Sandstone' },
+  'Skofield Park': {
+    region: 'CA',
+    center: [-119.6949, 34.45606],
+    group: 'Santa Barbara',
+    rock: 'Sandstone',
+  },
+  'Deerhorn Valley': { region: 'CA', center: [-116.76, 32.69], group: 'San Diego', rock: 'Granite' },
+  'Suicide Rock': { region: 'CA', center: [-116.6958, 33.77072], group: 'Idyllwild', rock: 'Granite' },
+  'The Needles': {
+    region: 'CA',
+    center: [-118.48474, 36.10945],
+    group: 'Southern Sierra',
+    rock: 'Granite',
+  },
+  'Dome Rock': {
+    region: 'CA',
+    center: [-118.52882, 36.06681],
+    group: 'Southern Sierra',
+    rock: 'Granite',
+  },
+  'Owens River Gorge': {
+    region: 'CA',
+    center: [-118.57067, 37.5151],
+    group: 'Eastern Sierra',
+    rock: 'Volcanic tuff',
+  },
+  'Mammoth Lakes': {
+    region: 'CA',
+    center: [-118.9455, 37.62273],
+    group: 'Eastern Sierra',
+    rock: 'Granite and volcanic',
+  },
+  'Rock Creek': {
+    region: 'CA',
+    center: [-118.72235, 37.49966],
+    group: 'Eastern Sierra',
+    rock: 'Granite',
+  },
+  'Crystal Ridge': { region: 'CA', center: [-118.16043, 36.94032], group: 'Eastern Sierra' },
+  'Saline Valley': { region: 'CA', center: [-117.8, 36.75] },
+  'Smith Rock': {
+    region: 'OR',
+    center: [-121.13926, 44.3689],
+    group: 'Central Oregon',
+    rock: 'Volcanic tuff and basalt',
+  },
+  'The Depot': { region: 'OR', center: [-121.33324, 44.03134], group: 'Central Oregon' },
+  'Meadow Camp': {
+    region: 'OR',
+    center: [-121.37788, 44.00144],
+    group: 'Central Oregon',
+    rock: 'Basalt',
+  },
+  Leavenworth: { region: 'WA', center: [-120.76386, 47.65265], rock: 'Granite' },
+  Vantage: { region: 'WA', center: [-119.96847, 47.02471], rock: 'Basalt' },
+  'Gold Bar': { region: 'WA', center: [-121.61213, 47.84341], rock: 'Granite' },
+  'Little Cottonwood Canyon': { region: 'UT', center: [-111.74972, 40.57259], rock: 'Granite' },
+  "Joe's Valley": { region: 'UT', center: [-111.2236, 39.28766], rock: 'Sandstone' },
+  'Big Bend': { region: 'UT', center: [-109.48425, 38.65074], group: 'Moab', rock: 'Sandstone' },
+  Canyonlands: { region: 'UT', center: [-109.91068, 38.47554], group: 'Moab', rock: 'Sandstone' },
+  Flagstaff: { region: 'AZ', center: [-111.6287, 35.2191], group: 'Flagstaff', rock: 'Volcanic' },
+  'Kelly Canyon': {
+    region: 'AZ',
+    center: [-111.69776, 35.06585],
+    group: 'Flagstaff',
+    rock: 'Sandstone',
+  },
+  'Horsetooth Reservoir': { region: 'CO', center: [-105.15633, 40.56326], rock: 'Sandstone' },
+  Morrison: { region: 'CO', center: [-105.18671, 39.6529], rock: 'Sandstone' },
+  Evergreen: { region: 'CO', center: [-105.3496, 39.62613], rock: 'Granite' },
+  'Dynamite Shacks': { region: 'CO', center: [-108.6067, 39.05019] },
+  'Electric Hills': { region: 'CO', center: [-107.98632, 38.41759] },
+  'Fremont Canyon': { region: 'WY', center: [-106.80601, 42.47678], rock: 'Granite' },
+  'Devils Tower': { region: 'WY', center: [-104.71571, 44.59047], rock: 'Phonolite' },
+  'The Gunks': { region: 'NY', center: [-74.18354, 41.74113], rock: 'Conglomerate' },
+  'McKenzie Pond': {
+    region: 'NY',
+    center: [-74.09669, 44.30822],
+    group: 'Adirondacks',
+    rock: 'Granite',
+  },
+  'Crane Mountain': { region: 'NY', center: [-73.96352, 43.54016], group: 'Adirondacks' },
+  'Snowy Mountain': {
+    region: 'NY',
+    center: [-74.33472, 43.7012],
+    group: 'Adirondacks',
+    rock: 'Anorthosite',
+  },
+  'Lincoln Woods': { region: 'RI', center: [-71.43341, 41.89838], rock: 'Granite' },
+  'Virgin Gorda': { region: 'British Virgin Islands', center: [-64.4454, 18.42937], rock: 'Granite' },
+  Fontainebleau: { region: 'France', center: [2.60038, 48.40969], rock: 'Sandstone' },
+  'Val Masino': { region: 'Italy', center: [9.6397, 46.2191], rock: 'Granite' },
+  Brione: { region: 'Switzerland', center: [8.79, 46.29], rock: 'Gneiss' },
 }
 /** What climbers type instead of the full name. */
 const nicknames: Record<string, string> = {
@@ -215,6 +356,10 @@ export const regions: Record<string, string> = {
   SC: 'South Carolina',
   GA: 'Georgia',
   AL: 'Alabama',
+  OR: 'Oregon',
+  WY: 'Wyoming',
+  NY: 'New York',
+  RI: 'Rhode Island',
 }
 // Vertical framing for portrait Shorts in the list and on map markers.
 const framing: Record<string, number> = {
@@ -272,6 +417,9 @@ const cragName = (crag = '') =>
 export function guideName(guide: string) {
   if (guide.includes('openbeta.io')) return 'OpenBeta'
   if (guide.includes('mountainproject')) return 'Mountain Project'
+  if (guide.includes('boolder')) return 'Boolder'
+  if (guide.includes('bleau.info')) return 'Bleau.info'
+  if (guide.includes('madboulder')) return 'MadBoulder'
   return guide.includes('kaya') ? 'KAYA' : 'theCrag'
 }
 export type Video = {
@@ -286,8 +434,12 @@ export type Video = {
   chapters?: Chapter[]
 }
 type Detail = {
+  /** Where it is, when the title names a wider area or none. */
+  area?: string
   /** Another spelling, such as the guide's. */
   aka?: string
+  /** Routes look like boulders in titles without a grade. */
+  type?: string
   guide?: string
   /** A guide page for the same boulder, where the climb has none of its own. */
   near?: string
@@ -301,20 +453,29 @@ type Detail = {
   creatorGrade?: boolean
   /** The other channel, when the grade comes from its video of the same climb. */
   gradeFrom?: string
+  /** When it begins, in a video of several climbs. */
+  start?: number
+  /** Nobody is known to have climbed it before. */
+  first?: boolean
 }
-type Chapter = Detail & { name: string; start: number }
-type Parsed = {
+/** Without a start, it is somewhere in the video. */
+type Chapter = Detail & { name: string }
+export type Parsed = {
   area: string
   name: string
   grade: string
   sector: string
   type: string
   rating: number | null
+  /** A second name in the title. */
+  aka?: string
+  first?: boolean
 }
-export function gradeFilters(grade: string) {
-  if (!grade) return ['Ungraded']
+/** What the grade filter lists a climb under. Fontainebleau's grades go with their V grades. */
+export function gradeFilters(title: string): string[] {
+  if (!title) return ['Ungraded']
+  const grade = american(title) || title
   if (grade.includes(', ')) return grade.split(', ')
-  if (grade === '6b+') return [grade]
   if (/^V-easy$/i.test(grade)) return ['V-Easy']
   const match = grade.match(/V(\d+)(?:[/-](\d+))?/)
   if (match)
@@ -334,8 +495,7 @@ const ydsStart: Record<number, [number, number]> = {
   15: [14, 1],
 }
 export function difficulty(grade: string) {
-  if (grade === '6b+') return 4
-  if (/^V-easy$/i.test(grade)) return -1
+  if (gradeFilters(grade)[0] === 'V-Easy') return -1
   const route = grade.match(/^5\.(\d+)([a-d])?(?:\/([a-d]))?/)
   if (route) {
     const number = Number(route[1])
@@ -363,13 +523,17 @@ function makeClimb(
   position: number,
   part = 0,
   split = false,
-  /** Where a climb inside a longer video begins and ends. */
+  /** One of the climbs listed for a longer video. */
+  chapter = false,
+  /** Where in the video it begins and ends, if known. */
   clip?: [number, number],
 ) {
   const grade = parsed.grade || details.grade || ''
   const rating = parsed.rating ?? details.rating ?? null
   const filters = gradeFilters(grade)
-  const { area } = parsed
+  const area = details.area ?? parsed.area
+  const type = details.type ?? parsed.type
+  const first = parsed.first || !!details.first
   const sector = parsed.sector || details.sector || ''
   const crag = cragName(details.crag)
   const { region, center, group, rock } = areas[area] ?? { region: '', center: null }
@@ -382,6 +546,7 @@ function makeClimb(
       split ? parsed.name : video.title,
       crag,
       parsed.name,
+      parsed.aka,
       details.aka,
       grade,
       area,
@@ -390,14 +555,18 @@ function makeClimb(
       region,
       regions[region],
       country,
-      parsed.type,
+      type,
+      first ? 'first ascent FA' : '',
       group,
       rock,
-      rating === 4 ? 'classic' : rating === null ? 'unrated' : '',
+      rating === 4 ? 'classic' : '',
     ].join(' '),
   )
   return {
     ...parsed,
+    area,
+    type,
+    first,
     sector,
     grade,
     rating,
@@ -412,8 +581,11 @@ function makeClimb(
     seconds: video.seconds,
     start: clip?.[0] ?? 0,
     length: clip ? clip[1] - clip[0] : video.seconds,
-    chapter: !!clip,
-    aka: details.aka ?? '',
+    chapter,
+    /** Where it begins is known, or it has the video to itself. */
+    timed: !chapter || !!clip,
+    aka: details.aka ?? parsed.aka ?? '',
+    also: parsed.aka ?? '',
     guide: details.guide ?? '',
     near: details.near ?? '',
     crag,
@@ -442,26 +614,36 @@ const beta = videos.map((video, index) => {
   const pick = featured.indexOf(video.id)
   return makeClimb(video, parsed, video, pick < 0 ? index : picked + pick, newest.indexOf(video))
 })
-export function jaredCatalog(uploads: Video[]) {
+/** From a climb's start to the next one's, whether the title or the description names that. */
+function clipOf(video: Video, { start }: Detail): [number, number] | undefined {
+  if (start === undefined) return
+  const parts = [...(video.details ?? []), ...(video.chapters ?? [])]
+  const later = parts.flatMap((p) => (p.start !== undefined && p.start > start ? [p.start] : []))
+  return [start, Math.min(video.seconds, ...later)]
+}
+/** For channels that name several climbs in one title or list those in a longer video. */
+export function catalogOf(uploads: Video[], parse: (title: string) => Parsed[]) {
   const list = uploads.flatMap((video, index) => {
-    const parts = parseJaredTitle(video.title)
+    const parts = parse(video.title)
     if (!parts.length) throw new Error('Review video title: ' + video.title)
-    const whole = parts.map((p, i) =>
-      makeClimb(
-        video,
-        p,
-        video.details?.[i] ?? {},
-        video.featured === undefined ? index : picked + video.featured,
-        index,
-        i,
-        parts.length > 1,
-      ),
-    )
-    const chapters = (video.chapters ?? []).map((c, i, all) => {
-      const { area, sector } = parts[0]
-      const parsed = { area, sector, name: c.name, grade: '', rating: null, type: 'Boulder' }
-      const clip: [number, number] = [c.start, all[i + 1]?.start ?? video.seconds]
-      return makeClimb(video, parsed, c, uploads.length + index, index, parts.length + i, true, clip)
+    const details = video.details ?? []
+    const whole = parts.map((p, i) => {
+      const clip = clipOf(video, details[i] ?? {})
+      const turn = video.featured === undefined ? index : picked + video.featured
+      return makeClimb(video, p, details[i] ?? {}, turn, index, i, parts.length > 1, !!clip, clip)
+    })
+    const chapters = (video.chapters ?? []).map((c, i) => {
+      const { area, sector } = { ...parts[0], ...details[0] }
+      const parsed = {
+        area,
+        sector: sector ?? '',
+        name: c.name,
+        grade: '',
+        rating: null,
+        type: 'Boulder',
+      }
+      const turn = uploads.length + index
+      return makeClimb(video, parsed, c, turn, index, parts.length + i, true, true, clipOf(video, c))
     })
     return [...whole, ...chapters]
   })
@@ -471,13 +653,20 @@ export function jaredCatalog(uploads: Video[]) {
     if (shown.has(c.videoId)) c.rank += 60000
     shown.add(c.videoId)
   }
+  // Where no climb has a rating, the lack of one says nothing.
+  if (list.some((c) => c.rating !== null))
+    for (const c of list) if (c.rating === null) c.search += ' unrated'
   return list
 }
 export const portfolios: Record<string, typeof beta> = {
   betabyj: beta,
-  jaredsartini: jaredCatalog(jaredVideos),
+  jaredsartini: catalogOf(jaredVideos, parseJaredTitle),
+  boulderinggems: catalogOf(gemsVideos, parseGemsTitle),
+  adistefano91: catalogOf(alexVideos, parseAlexTitle),
 }
 export const climbs = portfolios[channel.key]
+/** Not every channel gives its climbs stars. */
+export const rated = climbs.some((c) => c.rating !== null)
 export type Climb = (typeof climbs)[number]
 /** A longer video has one photograph, which may show any of its climbs. */
 export const photoAlt = (c: Climb) => (c.chapter ? 'From ' + c.title : 'Climbing ' + c.name)
@@ -492,37 +681,70 @@ export const slug = (area: string) =>
     .replace(/^-|-$/g, '')
 export const ratingName = (n: number | null) =>
   n === null ? 'Unrated' : ['No stars', '1 star', '2 stars', '3 stars', 'Classic'][n]
-type Beta = { channel: Channel; climb: Climb }
+export type Beta = { channel: Channel; climb: Climb }
 /** What two channels or a guide would agree on: "The Swedge" and "Swedge", or "Up Dog" and "Updog". */
 export const bareName = ({ name, aka }: { name: string; aka?: string }) =>
   normalize((aka || name).replace(/\s*\((?:two betas|alt\. angle|2nd view)\)/i, ''))
     .replace(/^the /, '')
     .replace(/[\s-]/g, '')
-function sameName(c: Climb) {
+function sameNames(c: Climb) {
   // Humber Park is the trailhead above Idyllwild, and the channels file its boulders differently.
   const area = c.area === 'Humber Park' ? 'Idyllwild' : c.area
-  return area + '|' + bareName(c)
+  // Guides put a second name in parentheses: "Dancing Queen (aka The Cube)".
+  const spelled = [c.name, c.aka].flatMap((name) => {
+    const [, one, other] = name.match(/^(.+?)\s*\(a\.?k\.?a\.?,?\s*(.+)\)$/i) ?? []
+    return one ? [one, other] : []
+  })
+  const names = [
+    bareName(c),
+    ...[...spelled, ...(c.also ? [c.also, c.name] : [])].map((name) => bareName({ name })),
+  ]
+  return [...new Set(names)].map((name) => area + '|' + name)
 }
-/** Look up the same climb on the other channels. Prefer guide IDs over normalized names. */
+/** Two climbs in an area can share a name. Grades this far apart tell them apart. */
+function gradesClash(a: Climb, b: Climb) {
+  const [one, other] = [difficulty(a.grade), difficulty(b.grade)]
+  return one !== null && other !== null && Math.abs(one - other) > 2.5
+}
+/** Look up the same climb on every other channel. Prefer guide pages over normalized names. */
 export function betaBeyond(home: Channel) {
-  const byRoute = new Map<string, Beta>()
-  const byName = new Map<string, Beta>()
-  for (const profile of channels) {
-    if (profile === home) continue
-    // A video of its own is a better match than a moment in a longer one.
-    const list = portfolios[profile.key]
-    for (const climb of [...list.filter((c) => !c.chapter), ...list.filter((c) => c.chapter)]) {
-      const entry = { channel: profile, climb }
-      const name = sameName(climb)
-      const route = climb.area + '|' + climb.guide
-      if (climb.guide.includes('/route/') && !byRoute.has(route)) byRoute.set(route, entry)
-      if (!/^unnamed|^unknown/i.test(climb.name) && !byName.has(name)) byName.set(name, entry)
-    }
-  }
+  const others = channels
+    .filter((profile) => profile !== home)
+    .map((profile) => {
+      const byRoute = new Map<string, Beta[]>()
+      const byName = new Map<string, Beta[]>()
+      // A video of its own is a better match than a moment in a longer one.
+      const list = portfolios[profile.key]
+      for (const climb of [...list.filter((c) => !c.chapter), ...list.filter((c) => c.chapter)]) {
+        // Nobody wants to search a long video for it.
+        if (!climb.timed) continue
+        const entry = { channel: profile, climb }
+        const route = climb.area + '|' + climb.guide
+        if (/\/(route|climb)\//.test(climb.guide))
+          byRoute.set(route, [...(byRoute.get(route) ?? []), entry])
+        if (/^unnamed|^unknown/i.test(climb.name)) continue
+        for (const name of sameNames(climb)) byName.set(name, [...(byName.get(name) ?? []), entry])
+      }
+      return { byRoute, byName }
+    })
   return (current: Climb) =>
-    byRoute.get(current.area + '|' + current.guide) ?? byName.get(sameName(current)) ?? null
+    others.flatMap(({ byRoute, byName }) => {
+      const named = sameNames(current).flatMap((name) => byName.get(name) ?? [])
+      const likely = named.find(({ climb }) => !gradesClash(current, climb))
+      // Variations can share a guide page. The one with the same name comes first.
+      const linked = byRoute.get(current.area + '|' + current.guide) ?? []
+      return linked.find((b) => named.includes(b)) ?? linked[0] ?? likely ?? []
+    })
 }
-export const otherBeta = betaBeyond(channel)
+const beyond = betaBeyond(channel)
+const found = new Map<Climb, Beta[]>()
+/** The same climb on each of the other channels that filmed it. */
+export function allBeta(c: Climb) {
+  if (!found.has(c)) found.set(c, beyond(c))
+  return found.get(c)!
+}
+/** The one to compare with first. There is nothing to line up until this climb's own start is known. */
+export const otherBeta = (c: Climb): Beta | null => (c.timed && allBeta(c)[0]) || null
 const byVideo = groupBy(
   climbs.filter((c) => c.chapter),
   (c) => c.videoId,

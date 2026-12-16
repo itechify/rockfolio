@@ -13,12 +13,18 @@ import {
   MapPin,
   ChevronDown,
 } from 'lucide-react'
-import { channel, duration, locationName, otherBeta, type Climb } from './catalog'
+import { allBeta, channel, duration, locationName, type Beta, type Climb } from './catalog'
 import { gradeText } from './ui'
 import { controlled, forgetPlayers, loadPlayers } from './players'
 import { pairLink, share, sharesNatively, youtube } from './share'
 
 type Pair = [number, number]
+/** The address names the other channel after the starts, unless it's the first one that has the climb. */
+const named = () =>
+  location.hash
+    .split('/')
+    .slice(2)
+    .find((part) => /[a-z]/i.test(part))
 function starts(first: Climb, second: Climb): Pair {
   const [, , a, b] = location.hash.split('/')
   const valid = (s: string, c: Climb) =>
@@ -37,9 +43,47 @@ type Props = {
   ready: () => void
 }
 
-export function Compare({ c, close, solo, step, arrived, total, ready: loaded }: Props) {
-  const alternate = otherBeta(c)!
-  const pair = [{ channel, climb: c }, alternate]
+export function Compare(props: Props) {
+  const { c } = props
+  const others = allBeta(c)
+  const [other, choose] = useState(() => others.find((o) => o.channel.key === named()) ?? others[0])
+  const [chosen, setChosen] = useState(false)
+  return (
+    <Comparison
+      key={other.channel.key}
+      {...props}
+      {...{ others, other, chosen }}
+      choose={(next) => {
+        const [, , first] = location.hash.split('/')
+        const marks = [first ?? c.start, next.climb.start, next.channel.key]
+        history.replaceState(history.state, '', ['#compare/' + c.id, ...marks].join('/'))
+        choose(next)
+        setChosen(true)
+      }}
+    />
+  )
+}
+function Comparison({
+  c,
+  close,
+  solo,
+  step,
+  arrived,
+  total,
+  ready: loaded,
+  others,
+  other,
+  chosen,
+  choose,
+}: Props & {
+  /** Every channel with this climb, and the one to compare with. */
+  others: Beta[]
+  other: Beta
+  /** The visitor picked the other channel here, so its button keeps focus. */
+  chosen: boolean
+  choose: (other: Beta) => void
+}) {
+  const pair = [{ channel, climb: c }, other]
   const ref = useRef<HTMLDialogElement>(null)
   const pressed = useRef<EventTarget | null>(null)
   const players = useRef<YT.Player[]>([])
@@ -48,7 +92,7 @@ export function Compare({ c, close, solo, step, arrived, total, ready: loaded }:
   const [playing, setPlaying] = useState([false, false])
   const [error, setError] = useState(false)
   const [speed, setSpeed] = useState(1)
-  const [marks, setMarks] = useState(() => starts(c, alternate.climb))
+  const [marks, setMarks] = useState(() => starts(c, other.climb))
   const initial = useRef(marks).current
   const [shared, setShared] = useState(false)
   const [manual, setManual] = useState(false)
@@ -58,7 +102,8 @@ export function Compare({ c, close, solo, step, arrived, total, ready: loaded }:
   useLayoutEffect(() => {
     const el = ref.current!
     el.showModal()
-    if (arrived)
+    if (chosen) el.querySelector<HTMLElement>('.partners [aria-pressed=true]')?.focus()
+    else if (arrived)
       el.querySelector<HTMLElement>(
         '.pair-nav > :' + (arrived > 0 ? 'last' : 'first') + '-child',
       )?.focus()
@@ -160,11 +205,9 @@ export function Compare({ c, close, solo, step, arrived, total, ready: loaded }:
       const t = reset ? pair[i].climb.start : Math.floor((p.getCurrentTime() || 0) * 10) / 10
       return Math.min(t, pair[i].climb.seconds - 0.1)
     }) as Pair
-    history.replaceState(
-      history.state,
-      '',
-      '#compare/' + c.id + (reset ? '' : '/' + positions.join('/')),
-    )
+    const usual = other === others[0]
+    const address = [c.id, ...(reset && usual ? [] : positions), ...(usual ? [] : [other.channel.key])]
+    history.replaceState(history.state, '', '#compare/' + address.join('/'))
     setMarks(positions)
     setShared(false)
     setManual(false)
@@ -232,6 +275,20 @@ export function Compare({ c, close, solo, step, arrived, total, ready: loaded }:
             value={pairLink()}
             onFocus={(e) => e.target.select()}
           />
+        )}
+        {others.length > 1 && (
+          <div className="partners" role="group" aria-label="Compare with">
+            {others.map((o) => (
+              <button
+                key={o.channel.key}
+                aria-pressed={o === other}
+                onClick={() => o !== other && choose(o)}
+              >
+                <img src={o.channel.avatar} alt="" />
+                {o.channel.name}
+              </button>
+            ))}
+          </div>
         )}
         <div className={'angles ' + (pair.every((p) => !p.climb.short) ? 'horizontal' : '')}>
           {pair.map(({ channel: profile, climb }, i) => (

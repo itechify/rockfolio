@@ -31,6 +31,7 @@ const kinds: Record<string, string> = {
   Route: 'route',
   MoonBoard: 'MoonBoard problem',
   Gym: 'gym climb',
+  Buildering: 'buildering problem',
 }
 
 type Channel = (typeof channels)[number]
@@ -115,7 +116,7 @@ export function climbPage(template: string, c: Climb, channel: Channel) {
       `<p>${html(summary)}</p><p>${link(youtube(c), 'Watch on YouTube')}` +
       (areas[c.area] ? ` · ${link(paths.area(channel, c.area), 'More climbs at ' + c.area)}` : '') +
       '</p>',
-    // Search engines ask for the upload date, which the catalog has for one channel.
+    // Search engines ask for the upload date, which the catalog doesn't have for every channel.
     data: c.date
       ? {
           '@context': 'https://schema.org',
@@ -130,9 +131,12 @@ export function climbPage(template: string, c: Climb, channel: Channel) {
       : undefined,
   })
 }
-export function pairPage(template: string, c: Climb, channel: Channel, other: Channel) {
+export function pairPage(template: string, c: Climb, channel: Channel, others: Channel[]) {
+  const [other] = others
+  const names = [channel, ...others].map((profile) => profile.name)
   const summary =
-    channel.name + ' and ' + other.name + ' on the same climb. Compare their beta side by side.'
+    names.join(', ').replace(/, ([^,]+)$/, ' and $1') +
+    ' on the same climb. Compare their beta side by side.'
   return appPage(template, {
     path: paths.pair(c),
     canonical: paths.climb(c),
@@ -267,7 +271,7 @@ export function publish(): Plugin {
         index.source = template.replace(/ *<!-- \/?card -->\n/g, '')
         const listed = ['']
         for (const channel of channels) {
-          const otherBeta = betaBeyond(channel)
+          const allBeta = betaBeyond(channel)
           const climbs = portfolios[channel.key]
           for (const [area, items] of groupBy(climbs, (c) => c.area)) {
             if (!areas[area]) continue
@@ -278,10 +282,16 @@ export function publish(): Plugin {
           for (const c of climbs) {
             emit(paths.climb(c) + 'index.html', climbPage(template, c, channel))
             listed.push(paths.climb(c))
-            const other = otherBeta(c)
-            if (!other) continue
-            emit(paths.pair(c) + 'index.html', pairPage(template, c, channel, other.channel))
-            emit(paths.pair(c) + 'pair.jpg', await pairPhoto(c, other.climb))
+            const others = allBeta(c)
+            if (!others.length || !c.timed) continue
+            const page = pairPage(
+              template,
+              c,
+              channel,
+              others.map((other) => other.channel),
+            )
+            emit(paths.pair(c) + 'index.html', page)
+            emit(paths.pair(c) + 'pair.jpg', await pairPhoto(c, others[0].climb))
           }
         }
         emit(

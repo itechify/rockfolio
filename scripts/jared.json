@@ -10508,12 +10508,12 @@
     "short": false,
     "chapters": [
       {
+        "area": "Truckee",
         "start": 0,
         "name": "Ho Chi Mihn",
         "grade": "V7",
         "creatorGrade": true,
         "aka": "Ho Chi Minh",
-        "sector": "Donner/Truckee",
         "crag": "Memorial Boulder",
         "point": [
           -120.18854,
@@ -10522,11 +10522,11 @@
         "guide": "https://www.mountainproject.com/route/124030770/ho-chi-minh"
       },
       {
+        "area": "Truckee",
         "start": 31,
         "name": "Manhattan Project",
         "grade": "V6",
         "creatorGrade": true,
-        "sector": "Donner/Truckee",
         "crag": "Memorial Boulder",
         "point": [
           -120.18854,
@@ -10535,11 +10535,11 @@
         "guide": "https://www.mountainproject.com/route/115136833/manhattan-project"
       },
       {
+        "area": "Truckee",
         "start": 75,
         "name": "Little Boy",
         "grade": "V5",
         "creatorGrade": true,
-        "sector": "Donner/Truckee",
         "crag": "Memorial Boulder",
         "point": [
           -120.18854,
@@ -10548,11 +10548,11 @@
         "guide": "https://www.mountainproject.com/route/115137691/little-boy"
       },
       {
+        "area": "Truckee",
         "start": 105,
         "name": "Allied Forces",
         "grade": "V4",
         "creatorGrade": true,
-        "sector": "Donner/Truckee",
         "crag": "Memorial Boulder",
         "point": [
           -120.18854,
@@ -10561,11 +10561,11 @@
         "guide": "https://www.mountainproject.com/route/115136709/allied-forces"
       },
       {
+        "area": "Truckee",
         "start": 147,
         "name": "Rat Poison",
         "grade": "V3",
         "creatorGrade": true,
-        "sector": "Donner/Truckee",
         "crag": "Memorial Boulder",
         "point": [
           -120.18854,
@@ -10574,11 +10574,11 @@
         "guide": "https://www.mountainproject.com/route/202622779/rat-poison"
       },
       {
+        "area": "Truckee",
         "start": 181,
         "name": "Enola Gay",
         "grade": "V3",
         "creatorGrade": true,
-        "sector": "Donner/Truckee",
         "crag": "Memorial Boulder",
         "point": [
           -120.18854,
@@ -10587,11 +10587,11 @@
         "guide": "https://www.mountainproject.com/area/115131842/memorial-boulder"
       },
       {
+        "area": "Truckee",
         "start": 235,
         "name": "Iwo Jima",
         "grade": "V2",
         "creatorGrade": true,
-        "sector": "Donner/Truckee",
         "crag": "Memorial Boulder",
         "point": [
           -120.18854,
@@ -10602,7 +10602,7 @@
     ],
     "details": [
       {
-        "sector": "Donner/Truckee",
+        "area": "Truckee",
         "crag": "Memorial Boulder",
         "point": [
           -120.18854,

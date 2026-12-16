@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { build, preview } from 'vite'
-import { climbs, otherBeta, portfolios } from '../src/catalog.ts'
+import { channels, climbs, otherBeta, portfolios } from '../src/catalog.ts'
 import { service, weather } from './weather.mjs'
 
 /** An area kept on a phone before a trip, then opened with no signal and with a hopeless one. */
@@ -184,6 +184,20 @@ try {
     .locator('.summary h1')
     .filter({ hasText: horsePens + ' climbs' })
     .waitFor()
+  // Every channel's climbs and areas have pages.
+  for (const { key, name } of channels) {
+    const c = portfolios[key].find((c) => c.rank < 0)
+    const text = page(c.id)
+    assert.ok(text.includes('filmed by ' + name + '.'), name)
+    // Jared Sartini's upload dates aren't known, and search engines want one with every video.
+    if (key !== 'jaredsartini') assert.ok(text.includes('"uploadDate":"' + c.date + '"'), name)
+    await tab.goto(base + 'climb/' + c.id + '/')
+    await tab.waitForURL('**/?channel=' + key + '#climb/' + c.id)
+    await tab.locator('dialog h1').filter({ hasText: c.name }).waitFor()
+  }
+  await tab.goto(base + 'area/adistefano91/fontainebleau/')
+  await tab.waitForURL('**/?channel=adistefano91&area=Fontainebleau')
+  await tab.locator('.row').first().waitFor()
   await tab.goto(base + '?channel=jaredsartini&page=areas')
   await tab.locator('.area').first().waitFor()
   const areaLinks = await tab.locator('.area').evaluateAll((links) => links.map((a) => a.href))

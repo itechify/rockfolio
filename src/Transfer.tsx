@@ -39,7 +39,7 @@ export async function pasteLink(say: (text: string) => void) {
 
 /**
  * Read the ticks or to-dos someone exported from Mountain Project. That covers everything they have
- * climbed, so it goes to both channels.
+ * climbed, so it goes to every channel.
  */
 export async function bringTicks(file: File, keep: (change: (marks: Marks) => Marks) => void) {
   const wrong: Message = { text: 'That isn’t a file of ticks or to-dos from Mountain Project.' }

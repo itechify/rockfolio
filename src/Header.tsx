@@ -16,6 +16,7 @@ import { follow } from './share'
 import { Dropdown } from './ui'
 import { blank, pages, type Page, type View } from './view'
 
+const classics = climbs.filter((c) => c.rating === 4).length
 export function Header({
   page,
   saved,
@@ -106,13 +107,9 @@ export function Header({
         <a href={channel.url} target="_blank" rel="noreferrer">
           YouTube channel <ExternalLink size={15} />
         </a>
-        <button
-          onClick={() => {
-            navigate('Explore', { rating: 4 })
-          }}
-        >
-          🌟 View {climbs.filter((c) => c.rating === 4).length} Classics
-        </button>
+        {classics > 0 && (
+          <button onClick={() => navigate('Explore', { rating: 4 })}>🌟 View {classics} Classics</button>
+        )}
         <button onClick={switchUnits}>
           Use {otherUnits} <Ruler size={15} />
         </button>
