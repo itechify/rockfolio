@@ -159,6 +159,13 @@ export function parseTitle(title: string) {
           : 'Boulder'
   return { name, grade, rating, area, sector, type }
 }
+/** Guides file some names as "Cave Area, The". */
+const cragName = (crag = '') => crag.replace(/^(.+), (The|A|An)$/, '$2 $1')
+export function guideName(guide: string) {
+  if (guide.includes('openbeta.io')) return 'OpenBeta'
+  if (guide.includes('mountainproject')) return 'Mountain Project'
+  return guide.includes('kaya') ? 'KAYA' : 'theCrag'
+}
 export type Video = {
   id: string
   title: string
@@ -166,8 +173,12 @@ export type Video = {
   short: boolean
   featured?: number
   details?: Detail[]
+  /** Climbs inside a longer video, in order. Their place in this list is part of their links. */
+  chapters?: Chapter[]
 }
 type Detail = {
+  /** Another spelling, such as the guide's. */
+  aka?: string
   guide?: string
   grade?: string
   crag?: string
@@ -175,7 +186,10 @@ type Detail = {
   point?: number[] | null
   creatorPoint?: boolean
   creatorGrade?: boolean
+  /** The other channel, when the grade comes from its video of the same climb. */
+  gradeFrom?: string
 }
+type Chapter = Detail & { name: string; start: number }
 type Parsed = {
   area: string
   name: string
@@ -233,19 +247,23 @@ function makeClimb(
   position: number,
   part = 0,
   split = false,
+  /** Where a climb inside a longer video begins and ends. */
+  clip?: [number, number],
 ) {
   const grade = parsed.grade || details.grade || ''
   const rating = parsed.rating ?? details.rating ?? null
   const filters = gradeFilters(grade)
   const { area, sector } = parsed
+  const crag = cragName(details.crag)
   const { region, center, group } = areas[area] ?? { region: '', center: null }
   const point = (details.point as Point | null) ?? center
   const country = region === 'BC' ? 'Canada' : regions[region] ? 'United States USA' : region
   const search = normalize(
     [
       split ? parsed.name : video.title,
-      details.crag,
+      crag,
       parsed.name,
+      details.aka,
       grade,
       area,
       sector,
@@ -269,10 +287,18 @@ function makeClimb(
     title: video.title,
     short: video.short,
     seconds: video.seconds,
+    start: clip?.[0] ?? 0,
+    length: clip ? clip[1] - clip[0] : video.seconds,
+    chapter: !!clip,
+    aka: details.aka ?? '',
     guide: details.guide ?? '',
-    crag: details.crag ?? '',
+    crag,
     creatorPoint: !!details.creatorPoint,
-    guideGrade: !parsed.grade && !!details.grade && !details.creatorGrade,
+    /** Where the grade comes from when it isn't in the video title. */
+    gradeFrom:
+      parsed.grade || !details.grade || details.creatorGrade
+        ? ''
+        : (details.gradeFrom ?? guideName(details.guide ?? '')),
     crop: '50% ' + (framing[video.id] ?? 47) + '%',
     region,
     point,
@@ -302,17 +328,18 @@ export function jaredCatalog(uploads: Video[]) {
   return uploads.flatMap((video, index) => {
     const parts = parseJaredTitle(video.title)
     if (!parts.length) throw new Error('Review video title: ' + video.title)
-    return parts.map((p, i) =>
-      makeClimb(
-        video,
-        p,
-        video.details?.[i] ?? {},
-        video.featured ?? 100 + index,
-        index,
-        i,
-        parts.length > 1,
-      ),
+    const rank = video.featured ?? 100 + index
+    const whole = parts.map((p, i) =>
+      makeClimb(video, p, video.details?.[i] ?? {}, rank, index, i, parts.length > 1),
     )
+    const chapters = (video.chapters ?? []).map((c, i, all) => {
+      const { area, sector } = parts[0]
+      const parsed = { area, sector, name: c.name, grade: '', rating: null, type: 'Boulder' }
+      const clip: [number, number] = [c.start, all[i + 1]?.start ?? video.seconds]
+      // Featured order shows every video once before the climbs inside the longer ones.
+      return makeClimb(video, parsed, c, rank + uploads.length, index, parts.length + i, true, clip)
+    })
+    return [...whole, ...chapters]
   })
 }
 export const portfolios: Record<string, typeof beta> = {
@@ -321,30 +348,45 @@ export const portfolios: Record<string, typeof beta> = {
 }
 export const climbs = portfolios[channel.key]
 export type Climb = (typeof climbs)[number]
+/** A longer video has one photograph, which may show any of its climbs. */
+export const photoAlt = (c: Climb) => (c.chapter ? 'From ' + c.title : 'Climbing ' + c.name)
 export const locationName = (c: Climb) => [c.area, c.region].filter(Boolean).join(', ')
 export const ratingName = (n: number | null) =>
   n === null ? 'Unrated' : ['No stars', '1 star', '2 stars', '3 stars', 'Classic'][n]
 type Beta = { channel: (typeof channels)[number]; climb: Climb }
+/** What two channels would agree on: "The Swedge" and "Swedge", or "Up Dog" and "Updog". */
+function sameName(c: Climb) {
+  const name = (c.aka || c.name).replace(/\s*\((?:two betas|alt\. angle|2nd view)\)/i, '')
+  // Humber Park is the trailhead above Idyllwild, and the channels file its boulders differently.
+  const area = c.area === 'Humber Park' ? 'Idyllwild' : c.area
+  return area + '|' + normalize(name).replace(/^the /, '').replace(/[\s-]/g, '')
+}
 /** Look up the same climb on the other channels. Prefer guide IDs over normalized names. */
 export function betaBeyond(home: (typeof channels)[number]) {
   const byRoute = new Map<string, Beta>()
   const byName = new Map<string, Beta>()
   for (const profile of channels) {
     if (profile === home) continue
-    for (const climb of portfolios[profile.key]) {
+    // A video of its own is a better match than a moment in a longer one.
+    const list = portfolios[profile.key]
+    for (const climb of [...list.filter((c) => !c.chapter), ...list.filter((c) => c.chapter)]) {
       const entry = { channel: profile, climb }
-      const name = climb.area + '|' + normalize(climb.name)
+      const name = sameName(climb)
       const route = climb.area + '|' + climb.guide
       if (climb.guide.includes('/route/') && !byRoute.has(route)) byRoute.set(route, entry)
       if (!/^unnamed|^unknown/i.test(climb.name) && !byName.has(name)) byName.set(name, entry)
     }
   }
   return (current: Climb) =>
-    byRoute.get(current.area + '|' + current.guide) ??
-    byName.get(current.area + '|' + normalize(current.name)) ??
-    null
+    byRoute.get(current.area + '|' + current.guide) ?? byName.get(sameName(current)) ?? null
 }
 export const otherBeta = betaBeyond(channel)
+const byVideo = groupBy(
+  climbs.filter((c) => c.chapter),
+  (c) => c.videoId,
+)
+/** Climbs found inside the same longer video, in the order they appear. */
+export const chaptersOf = (c: Climb) => byVideo.find(([id]) => id === c.videoId)?.[1] ?? []
 export const duration = (s: number) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
 export function groupBy<T>(list: T[], key: (item: T) => string) {
   const groups = new Map<string, T[]>()

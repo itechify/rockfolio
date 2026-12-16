@@ -86,6 +86,7 @@ test('views survive a trip through the address', () => {
     { scope: spot },
     { scope: { kind: 'climb', label: climbs[0].name, id: climbs[0].id } },
     { page: 'Saved', list: shared },
+    { page: 'Saved', list: shared, done: [shared[1]] },
     { page: 'Saved', show: 'todo' },
   ]) {
     const view = { ...blank, ...patch }

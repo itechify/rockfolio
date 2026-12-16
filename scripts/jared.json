@@ -272,7 +272,13 @@
     "id": "SQEeIr1VXIA",
     "title": "Updog - Black Mountain Bouldering",
     "seconds": 29,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "grade": "V4/5",
+        "gradeFrom": "Beta by J"
+      }
+    ]
   },
   {
     "id": "koUpanEAulw",
@@ -474,7 +480,21 @@
     "id": "rFzC2cHpHGo",
     "title": "Bear Ridge 1st Session - San Diego Bouldering",
     "seconds": 338,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "Floop Boulder"
+      },
+      {
+        "start": 140,
+        "name": "Sun Dagger Direct (squat start)"
+      },
+      {
+        "start": 191,
+        "name": "Golden Boulder"
+      }
+    ]
   },
   {
     "id": "03SW1OQ84AE",
@@ -545,7 +565,18 @@
     "id": "y99wUIQ1lOs",
     "title": "Pickpocket - Mt. Woodson Bouldering",
     "seconds": 40,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.9666,
+          33.00533
+        ],
+        "guide": "https://openbeta.io/climb/23f7feb6-3d5c-58c7-905a-fef8b9b1db6a",
+        "crag": "Uncertainty Principle Area",
+        "grade": "5.10b"
+      }
+    ]
   },
   {
     "id": "93PLjEehv7s",
@@ -586,7 +617,18 @@
     "id": "RCIkFmJjSp8",
     "title": "Jaws - Mt. Woodson Bouldering",
     "seconds": 78,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.96748,
+          33.00579
+        ],
+        "guide": "https://openbeta.io/climb/b4499462-a963-5580-ae4e-908c18efada3",
+        "crag": "Jaws Vicinity",
+        "grade": "5.11a"
+      }
+    ]
   },
   {
     "id": "hafpe-Rmqsw",
@@ -598,7 +640,18 @@
     "id": "xU6qJjzCpng",
     "title": "The Big Squeak - Mt. Woodson Bouldering",
     "seconds": 170,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.96769,
+          33.00759
+        ],
+        "guide": "https://openbeta.io/climb/b99b8e01-35ac-5412-b412-cbb2d33f4ee5",
+        "crag": "Poison Oak Boulder Area",
+        "grade": "5.10a"
+      }
+    ]
   },
   {
     "id": "RQ9JzzeAOW4",
@@ -633,7 +686,13 @@
     "id": "qxXA-0MtIwI",
     "title": "The Nose - Idyllwild Bouldering",
     "seconds": 56,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "grade": "V3",
+        "gradeFrom": "Beta by J"
+      }
+    ]
   },
   {
     "id": "V2VwKWuE5qs",
@@ -645,7 +704,13 @@
     "id": "JSzU4UUWH84",
     "title": "Spiral Tree Face - Idyllwild Bouldering",
     "seconds": 75,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "grade": "5.9",
+        "gradeFrom": "Beta by J"
+      }
+    ]
   },
   {
     "id": "utXqNjFqI30",
@@ -728,7 +793,18 @@
     "id": "CKfLwRDwcDI",
     "title": "Tight and Light - Mt. Woodson Bouldering",
     "seconds": 76,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.96635,
+          33.00779
+        ],
+        "guide": "https://openbeta.io/climb/b99a8e5c-e9bd-50c2-9b0e-60ae7f4f112d",
+        "crag": "Central Oaks Area",
+        "grade": "V6-7"
+      }
+    ]
   },
   {
     "id": "7xUrUgimQ0c",
@@ -822,7 +898,14 @@
     "id": "04SWs2YGBfU",
     "title": "Dining Room Squeeze - Mt. Woodson Bouldering",
     "seconds": 35,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "grade": "V4/5",
+        "gradeFrom": "Beta by J",
+        "aka": "Dining Room Squeezer"
+      }
+    ]
   },
   {
     "id": "Gs5bZo7ev8U",
@@ -857,7 +940,13 @@
     "id": "kPqWddbGnSY",
     "title": "Renaissance Man - Mt. Woodson Bouldering",
     "seconds": 37,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "grade": "V5",
+        "creatorGrade": true
+      }
+    ]
   },
   {
     "id": "zWXsNFw5XJI",
@@ -910,7 +999,240 @@
     "id": "79y2d15eWes",
     "title": "Horse Pens Bouldering: First Impressions",
     "seconds": 1673,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 41,
+        "name": "Ketchup",
+        "grade": "V1",
+        "guide": "https://openbeta.io/climb/6eab1031-c180-59a9-804a-005c7b0e7a98",
+        "crag": "Ten Pins Area",
+        "point": [
+          -86.30755,
+          33.92116
+        ]
+      },
+      {
+        "start": 94,
+        "name": "Merlin",
+        "grade": "V1",
+        "guide": "https://openbeta.io/climb/7c352643-0aaf-5e2c-ae34-c72acfcc8dc8",
+        "crag": "Skywalker Area",
+        "point": [
+          -86.30913,
+          33.92051
+        ]
+      },
+      {
+        "start": 130,
+        "name": "Genesis"
+      },
+      {
+        "start": 193,
+        "name": "700 Club"
+      },
+      {
+        "start": 227,
+        "name": "Man with a Slow Hand"
+      },
+      {
+        "start": 265,
+        "name": "Crisifix",
+        "grade": "V4",
+        "guide": "https://openbeta.io/climb/629acc34-8609-5107-a369-261d3731e16e",
+        "crag": "Flat Roof Boulder",
+        "point": [
+          -86.3102,
+          33.92032
+        ],
+        "aka": "Crucifix"
+      },
+      {
+        "start": 416,
+        "name": "JB Groove",
+        "grade": "V2",
+        "guide": "https://openbeta.io/climb/cf839537-9205-50d7-9a5f-b69611865828",
+        "crag": "Supa Coola Area"
+      },
+      {
+        "start": 447,
+        "name": "Bumboy",
+        "grade": "V3",
+        "guide": "https://openbeta.io/climb/86074029-a4f8-5175-a98d-28d830397c50",
+        "crag": "Supa Coola Area/ Millipede Boulder",
+        "point": [
+          -86.30898,
+          33.92053
+        ]
+      },
+      {
+        "start": 513,
+        "name": "The Green Ramp",
+        "grade": "V2+",
+        "guide": "https://openbeta.io/climb/d7de5313-5dea-5c94-b83a-fb979a155b7a",
+        "crag": "Mortal Combat Area/ Mortal Combat boulders"
+      },
+      {
+        "start": 561,
+        "name": "Hammerhead",
+        "grade": "V5",
+        "guide": "https://openbeta.io/climb/b5d4a884-077e-52fd-a8d7-56ee630d32ec",
+        "crag": "Deck Area/Front Slabs"
+      },
+      {
+        "start": 609,
+        "name": "Sometimes",
+        "grade": "V3",
+        "guide": "https://openbeta.io/climb/28303005-aa57-5466-85f0-0ed7cfd1f78e",
+        "crag": "Ten Pins Area",
+        "point": [
+          -86.30755,
+          33.92116
+        ]
+      },
+      {
+        "start": 683,
+        "name": "Swirls",
+        "grade": "V4",
+        "guide": "https://openbeta.io/climb/ca765518-6145-5e70-942c-39096ff2518a",
+        "crag": "Kiss boulders"
+      },
+      {
+        "start": 798,
+        "name": "Slag",
+        "grade": "V5",
+        "guide": "https://openbeta.io/climb/f665cbee-adb6-5a2e-9b15-51cc8ba6cbb9",
+        "crag": "Kiss boulders"
+      },
+      {
+        "start": 820,
+        "name": "Grooverider",
+        "grade": "V3",
+        "guide": "https://openbeta.io/climb/23a5f499-2147-530e-8898-83bcbaad44b7",
+        "crag": "Turtle Rock/ Natural Boulder",
+        "point": [
+          -86.30889,
+          33.92097
+        ]
+      },
+      {
+        "start": 898,
+        "name": "Moms",
+        "grade": "V2+",
+        "guide": "https://openbeta.io/climb/d07852eb-8889-59f8-aa26-98581028d540",
+        "crag": "Turtle Rock Area/ Landslide Boulders"
+      },
+      {
+        "start": 925,
+        "name": "Dope",
+        "grade": "V2",
+        "guide": "https://openbeta.io/climb/c1137b9b-0145-5330-b81f-97adc0ba119b",
+        "crag": "Supa Coola Area"
+      },
+      {
+        "start": 961,
+        "name": "Honky Tonkin'",
+        "grade": "V4",
+        "guide": "https://openbeta.io/climb/403eca44-5090-5a8f-8e82-77a0156e8ea1",
+        "crag": "Flat Roof Boulder",
+        "point": [
+          -86.3102,
+          33.92032
+        ]
+      },
+      {
+        "start": 1000,
+        "name": "Uniball",
+        "grade": "V4",
+        "guide": "https://openbeta.io/climb/5fa25b38-2d83-5814-9cbb-5c4f2f001427",
+        "crag": "Uniball Area",
+        "point": [
+          -86.31074,
+          33.91979
+        ]
+      },
+      {
+        "start": 1123,
+        "name": "WASP",
+        "grade": "V2",
+        "guide": "https://openbeta.io/climb/b05747ee-008a-51e6-b830-639290d5f21d",
+        "crag": "Point Boulders (Highlife Boulder)",
+        "point": [
+          -86.3108,
+          33.91986
+        ]
+      },
+      {
+        "start": 1189,
+        "name": "Eight Ball",
+        "grade": "V2",
+        "guide": "https://openbeta.io/climb/29c58a08-b3fb-5fbc-8723-e959000436f6",
+        "crag": "Point Boulders (Eight Ball Boulder)",
+        "point": [
+          -86.31075,
+          33.91987
+        ]
+      },
+      {
+        "start": 1225,
+        "name": "Never Trust a Mustache",
+        "grade": "V4",
+        "guide": "https://openbeta.io/climb/1a354f1b-8482-5c23-8175-9e709b2ced66",
+        "crag": "Roadside Boulders/Cadillac Thrills Boulder",
+        "point": [
+          -86.30839,
+          33.92134
+        ]
+      },
+      {
+        "start": 1405,
+        "name": "Red Arrow"
+      },
+      {
+        "start": 1511,
+        "name": "Spirit",
+        "grade": "V3",
+        "guide": "https://openbeta.io/climb/f11b2e97-7345-5cad-baba-e76b7550a596",
+        "crag": "Spirit Area",
+        "point": [
+          -86.30788,
+          33.92092
+        ]
+      },
+      {
+        "start": 1540,
+        "name": "The Beach",
+        "grade": "V4",
+        "guide": "https://openbeta.io/climb/19f167ce-ec8f-540f-8936-7533050a9cd6",
+        "crag": "Ten Pins Area",
+        "point": [
+          -86.30755,
+          33.92116
+        ]
+      },
+      {
+        "start": 1595,
+        "name": "Sandbox",
+        "grade": "V2+",
+        "guide": "https://openbeta.io/climb/e7b7a6a0-bf99-53bd-8f56-34df96df02f9",
+        "crag": "Ten Pins Area",
+        "point": [
+          -86.30755,
+          33.92116
+        ]
+      },
+      {
+        "start": 1629,
+        "name": "Copa Cabana",
+        "grade": "V2-3",
+        "guide": "https://openbeta.io/climb/3918db31-b37b-5146-b803-4570485f2227",
+        "crag": "Ten Pins Area",
+        "point": [
+          -86.30755,
+          33.92116
+        ]
+      }
+    ]
   },
   {
     "id": "DIJ9aaJQ--A",
@@ -1541,7 +1863,18 @@
     "id": "ig-kClKsrp4",
     "title": "The Crown - Bishop Bouldering",
     "seconds": 48,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -118.56254,
+          37.15492
+        ],
+        "guide": "https://openbeta.io/climb/f35a90fa-fe9e-54ad-8e2c-d8f327a48c01",
+        "crag": "Hurd Lake",
+        "grade": "V1"
+      }
+    ]
   },
   {
     "id": "FFL8PZD8LLw",
@@ -1665,10 +1998,7 @@
     "short": true,
     "details": [
       {
-        "point": [
-          -116.63663,
-          33.82028
-        ],
+        "point": null,
         "guide": "https://openbeta.io/climb/96a3320f-55bf-5c13-a236-3206dd8dec67",
         "crag": "Suicide Boulder",
         "grade": "V0-"
@@ -2102,7 +2432,18 @@
     "id": "oBFUnmOdbBc",
     "title": "Hear My Train A Comin' - Mt Woodson Climbing",
     "seconds": 111,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.96139,
+          33.00639
+        ],
+        "guide": "https://openbeta.io/climb/54e88ad1-84f6-5394-b42e-8343d94a3794",
+        "crag": "Hear My Train A Comin' Boulder",
+        "grade": "5.11d"
+      }
+    ]
   },
   {
     "id": "-_TASeAZmuw",
@@ -2122,7 +2463,9 @@
           -116.96811,
           33.00713
         ],
-        "crag": "Hamburger Crack Area"
+        "crag": "Hamburger Crack Area",
+        "grade": "V5",
+        "gradeFrom": "Beta by J"
       }
     ]
   },
@@ -2165,7 +2508,18 @@
     "id": "akTrmxJQo4E",
     "title": "John's Crack - Mt Woodson Bouldering",
     "seconds": 67,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.96944,
+          33.00766
+        ],
+        "guide": "https://openbeta.io/climb/2395ed04-1e52-5520-95df-e1d842d91dfb",
+        "crag": "Cave Area, The",
+        "grade": "5.9"
+      }
+    ]
   },
   {
     "id": "f9of67uVKn4",
@@ -2189,7 +2543,18 @@
     "id": "c5EYamS_h5E",
     "title": "Black Finger - Mt Woodson Bouldering",
     "seconds": 33,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.96139,
+          33.00639
+        ],
+        "guide": "https://openbeta.io/climb/b638cf27-e215-5079-9eba-03ab9c75b7a7",
+        "crag": "Hear My Train A Comin' Boulder",
+        "grade": "5.10a"
+      }
+    ]
   },
   {
     "id": "X9F8H9q5XvA",
@@ -2230,7 +2595,18 @@
     "id": "zqTjsJI0BQo",
     "title": "Mexican Dinner Mantle - Mt Woodson Bouldering",
     "seconds": 43,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.96944,
+          33.00766
+        ],
+        "guide": "https://openbeta.io/climb/68143d47-cba6-5628-97f2-fbddec5f436a",
+        "crag": "Cave Area, The",
+        "grade": "5.10+"
+      }
+    ]
   },
   {
     "id": "QpgHZ_XI1hQ",
@@ -2282,7 +2658,19 @@
     "id": "YkJHtpoTaH0",
     "title": "\"Meat Your Maker\" (Possible FA) - Culp Valley Bouldering",
     "seconds": 62,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.45321,
+          33.22734
+        ],
+        "crag": "Allegory Boulder, The",
+        "guide": "https://www.mountainproject.com/area/118709359/the-allegory-boulder",
+        "grade": "V3",
+        "gradeFrom": "Beta by J"
+      }
+    ]
   },
   {
     "id": "nQtO1aGG8gk",
@@ -2688,7 +3076,18 @@
     "id": "z_geJIfdIU8",
     "title": "Automator Sit - Blair Valley Bouldering",
     "seconds": 58,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.3978,
+          33.03645
+        ],
+        "guide": "https://openbeta.io/climb/ad0655ae-e3fe-5ddd-af0d-325e8cda7d86",
+        "crag": "Octagon North Face, The",
+        "grade": "V6+"
+      }
+    ]
   },
   {
     "id": "YkoCa0CzW9g",
@@ -2768,19 +3167,52 @@
     "id": "H9sipdQHves",
     "title": "Morroccan Menace - Mt Woodson Bouldering",
     "seconds": 81,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.96309,
+          33.00591
+        ],
+        "guide": "https://openbeta.io/climb/379bf1b0-1c71-566c-9284-8b74bc3049b6",
+        "crag": "Masters of the Universe",
+        "grade": "5.11a",
+        "aka": "Moroccan Menace"
+      }
+    ]
   },
   {
     "id": "gbpv8NySeCw",
     "title": "Chopper Mantles - Mt Woodson Bouldering",
     "seconds": 109,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.96449,
+          33.0053
+        ],
+        "guide": "https://openbeta.io/climb/f1ba4bfe-6226-5310-88da-0f73433a2896",
+        "crag": "Tower Two Area"
+      }
+    ]
   },
   {
     "id": "M9amJZIomVE",
     "title": "He Man - Mt Woodson Bouldering",
     "seconds": 43,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.96309,
+          33.00591
+        ],
+        "guide": "https://openbeta.io/climb/9cce3ebf-0f7f-5c19-9b22-9e093c7518f4",
+        "crag": "Masters of the Universe",
+        "grade": "5.11+"
+      }
+    ]
   },
   {
     "id": "c8DrYwHJ-5w",
@@ -2832,13 +3264,35 @@
     "id": "F51PN9ag2rw",
     "title": "Kamikazee Mantle - Mt Woodson Bouldering",
     "seconds": 29,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.96449,
+          33.0053
+        ],
+        "guide": "https://openbeta.io/climb/024bd8dc-def8-5215-9028-1ed34133a200",
+        "crag": "Tower Two Area",
+        "grade": "5.11+",
+        "aka": "Kamikaze Mantle"
+      }
+    ]
   },
   {
     "id": "NUKfPpcFApE",
     "title": "Ciotti Problem V8 - Blair Valley Bouldering",
     "seconds": 83,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.3978,
+          33.03645
+        ],
+        "guide": "https://openbeta.io/climb/8bf1deac-12f5-523c-837f-2bd3109e93f0",
+        "crag": "Octagon North Face, The"
+      }
+    ]
   },
   {
     "id": "DcqcIT2WG0Q",
@@ -2861,7 +3315,18 @@
     "id": "cE5CDCilvzA",
     "title": "Elephant Face - Mt Woodson Bouldering",
     "seconds": 33,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.96309,
+          33.00591
+        ],
+        "guide": "https://openbeta.io/climb/1addb8b8-e696-5f8a-836b-fd7420b7fe2f",
+        "crag": "Masters of the Universe",
+        "grade": "5.10a"
+      }
+    ]
   },
   {
     "id": "ibyjQ4wC40E",
@@ -3006,7 +3471,18 @@
     "id": "605zcScIGMg",
     "title": "Bobby Brown Arete - Mt Woodson Bouldering",
     "seconds": 33,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.9666,
+          33.00533
+        ],
+        "guide": "https://openbeta.io/climb/61977e9f-aa4e-5af1-b88a-5fc945e852b0",
+        "crag": "Uncertainty Principle Area",
+        "grade": "5.11a/b"
+      }
+    ]
   },
   {
     "id": "CGLlpdykrdE",
@@ -3070,7 +3546,18 @@
     "id": "mtTJzFZL94w",
     "title": "Razor's Edge - Mt Woodson Bouldering",
     "seconds": 61,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.96139,
+          33.00639
+        ],
+        "guide": "https://openbeta.io/climb/8cb73632-024d-59d2-b58a-5877d3d60803",
+        "crag": "Hear My Train A Comin' Boulder",
+        "grade": "5.10c"
+      }
+    ]
   },
   {
     "id": "Fk7ObdVC1o0",
@@ -3221,7 +3708,18 @@
     "id": "7YYsqVWG0HA",
     "title": "Eric's Face - Mt. Woodson",
     "seconds": 150,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.96588,
+          33.0056
+        ],
+        "guide": "https://openbeta.io/climb/19851ca6-c5bd-58fa-b225-a1ea91772add",
+        "crag": "Robbins Boulder",
+        "grade": "5.11a/b"
+      }
+    ]
   },
   {
     "id": "Q08X25npBao",
@@ -3947,7 +4445,19 @@
     "id": "6WZDp4Dovus",
     "title": "Momento Mori - Holcomb Valley Bouldering",
     "seconds": 61,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.87888,
+          34.31308
+        ],
+        "guide": "https://openbeta.io/climb/5d613157-517b-5e75-94c2-d9eb6c193dcd",
+        "crag": "Deadwood Boulder",
+        "grade": "V2",
+        "aka": "Memento Mori"
+      }
+    ]
   },
   {
     "id": "nknX6FuMniQ",
@@ -4526,7 +5036,21 @@
     "id": "rygCsWLEZM0",
     "title": "Rest In Ponderosa Boulder (Possible FAs) - Idyllwild Bouldering",
     "seconds": 279,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 29,
+        "name": "Rest in Ponderosa"
+      },
+      {
+        "start": 150,
+        "name": "Stumped Mantle"
+      },
+      {
+        "start": 205,
+        "name": "Legacy By Lichen"
+      }
+    ]
   },
   {
     "id": "8lMBHzYrjxc",
@@ -4732,7 +5256,17 @@
     "id": "0H-cNFMQkXs",
     "title": "Peak Fitness Boulder - Idyllwild Bouldering",
     "seconds": 484,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "Peak Fitness"
+      },
+      {
+        "start": 268,
+        "name": "Broken Back, Broken Heart"
+      }
+    ]
   },
   {
     "id": "3iIorGGcI5w",
@@ -4801,7 +5335,17 @@
     "id": "_B2fhmr3pRk",
     "title": "Day 2 at McCain Valley - San Diego Bouldering",
     "seconds": 240,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "Carrizo Overlook Problems"
+      },
+      {
+        "start": 177,
+        "name": "Refuge"
+      }
+    ]
   },
   {
     "id": "XfCQGBwBUYM",
@@ -4891,7 +5435,19 @@
     "id": "C3xera3pKxk",
     "title": "A day at McCain Valley - San Diego Bouldering",
     "seconds": 561,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 288,
+        "name": "Broken Scissor",
+        "guide": "https://openbeta.io/climb/59ad4a84-6513-5c8a-a72c-3fde829602d3",
+        "crag": "Broken Scissors boulder",
+        "point": [
+          -116.33871,
+          32.81177
+        ]
+      }
+    ]
   },
   {
     "id": "1md6pBBG8DE",
@@ -5126,7 +5682,19 @@
     "id": "iqWYxTuxeLw",
     "title": "Secret Samuri - Joshua Tree Bouldering",
     "seconds": 40,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.14474,
+          34.02746
+        ],
+        "guide": "https://openbeta.io/climb/640e0333-d2f7-55ae-8c79-5263712f1f1a",
+        "crag": "Ninja Boulder",
+        "grade": "V4",
+        "aka": "Secret Samurai"
+      }
+    ]
   },
   {
     "id": "SLCwoITyWoQ",
@@ -5317,7 +5885,14 @@
     "short": false,
     "details": [
       {
-        "rating": 4
+        "rating": 4,
+        "point": [
+          -116.16861,
+          34.01247
+        ],
+        "guide": "https://openbeta.io/climb/361a92d7-ef32-59c3-9962-2af036a00ebe",
+        "crag": "Betty Jo Rock",
+        "grade": "5.10a"
       }
     ]
   },
@@ -5404,7 +5979,25 @@
     "id": "1Vb8v0KtazI",
     "title": "Two Winter Sessions at Jasper",
     "seconds": 398,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "Peace Frog"
+      },
+      {
+        "start": 37,
+        "name": "Prowed"
+      },
+      {
+        "start": 238,
+        "name": "Wild Child"
+      },
+      {
+        "start": 281,
+        "name": "Up Before Breakfast and Out Past Midnight"
+      }
+    ]
   },
   {
     "id": "ZtLrwiuMai4",
@@ -5750,7 +6343,18 @@
     "id": "js3katnG2m8",
     "title": "Lost Horse Mantel - Joshua Tree Bouldering",
     "seconds": 24,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.179,
+          34.0211
+        ],
+        "guide": "https://openbeta.io/climb/5dfe6a2c-a189-512d-b93a-3f3891e27bc4",
+        "crag": "Lost Horse Mantle Boulder",
+        "grade": "V4"
+      }
+    ]
   },
   {
     "id": "B8NYydhJ5zM",
@@ -5871,13 +6475,73 @@
     "id": "psTEOaHkUPQ",
     "title": "My First Day in Tuolomne (Bouldering)",
     "seconds": 421,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 29,
+        "name": "Double Dyno Sit",
+        "grade": "V4",
+        "guide": "https://openbeta.io/climb/917761ab-0e6c-58e4-96db-99917b24e8dc",
+        "crag": "Eliminator Boulder",
+        "point": [
+          -119.44141,
+          37.85273
+        ]
+      },
+      {
+        "start": 73,
+        "name": "Kauk Problem",
+        "grade": "V5",
+        "guide": "https://openbeta.io/climb/1dab4543-f07b-56ae-8a3e-311a27555bd2",
+        "crag": "Eliminator Boulder",
+        "point": [
+          -119.44141,
+          37.85273
+        ]
+      },
+      {
+        "start": 104,
+        "name": "Skywalker",
+        "grade": "V1",
+        "guide": "https://openbeta.io/climb/a0620bbd-028f-59cc-b3bd-6bf64d86404a",
+        "crag": "Scoop Boulder, The",
+        "point": [
+          -119.44102,
+          37.85309
+        ]
+      },
+      {
+        "start": 265,
+        "name": "The Gallery",
+        "grade": "V0",
+        "guide": "https://openbeta.io/climb/20c89092-9b3e-5917-835f-589e00039f0b",
+        "crag": "J.B.'s Boulder",
+        "point": [
+          -119.3456,
+          37.8742
+        ]
+      },
+      {
+        "start": 378,
+        "name": "One Try Wall"
+      }
+    ]
   },
   {
     "id": "Gm-TfVIo014",
     "title": "The World's Hardest V1 - Tramway Bouldering",
     "seconds": 37,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.64885,
+          33.81414
+        ],
+        "guide": "https://openbeta.io/climb/c9914bb9-79ce-56c1-af3d-63fad9c13a65",
+        "crag": "Warm up Boulder"
+      }
+    ]
   },
   {
     "id": "WltjCbdC8h8",
@@ -6273,7 +6937,17 @@
     "id": "XXHvfUV8Odk",
     "title": "Greenpeace V8 - Tramway Bouldering",
     "seconds": 33,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.653,
+          33.8145
+        ],
+        "guide": "https://openbeta.io/climb/e3c1683c-c817-54c9-9850-b318ce1702f2",
+        "crag": "Iceberg 2"
+      }
+    ]
   },
   {
     "id": "s7Wlr0X1LNk",
@@ -6604,7 +7278,32 @@
     "id": "yKK1ni__sfY",
     "title": "An Afternoon At Mt. Baldy, CA - Bouldering",
     "seconds": 199,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 90,
+        "name": "Straightforward",
+        "grade": "V3-4",
+        "guide": "https://openbeta.io/climb/cd508f3b-29a2-5fb4-b221-e9af2d2d8dae",
+        "crag": "Barrett-Stoddard Boulders",
+        "point": [
+          -117.66635,
+          34.22105
+        ]
+      },
+      {
+        "start": 133,
+        "name": "Undercling",
+        "grade": "V5",
+        "creatorGrade": true
+      },
+      {
+        "start": 157,
+        "name": "Roof",
+        "grade": "V3",
+        "creatorGrade": true
+      }
+    ]
   },
   {
     "id": "eg-t0i9EOY4",
@@ -7738,7 +8437,53 @@
     "id": "VOpoyNgKYaY",
     "title": "Magic School Bus Area - Culp Valley Bouldering",
     "seconds": 149,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "Frizzle Roof",
+        "grade": "V4",
+        "guide": "https://openbeta.io/climb/1d00490e-c480-5436-a398-ae05134fcd4f",
+        "crag": "Magic School Bus Area",
+        "point": [
+          -116.46571,
+          33.20598
+        ]
+      },
+      {
+        "start": 33,
+        "name": "Post Problem",
+        "grade": "V3",
+        "guide": "https://openbeta.io/climb/e3e1c62a-91bf-57e3-a589-00d3b707b569",
+        "crag": "Magic School Bus Area",
+        "point": [
+          -116.46571,
+          33.20598
+        ]
+      },
+      {
+        "start": 65,
+        "name": "Dyslexic Xenophobia",
+        "grade": "V0",
+        "guide": "https://openbeta.io/climb/c1e18d77-2095-505a-b2ce-7bcbaa0ae59b",
+        "crag": "Magic School Bus Area",
+        "point": [
+          -116.46571,
+          33.20598
+        ]
+      },
+      {
+        "start": 106,
+        "name": "El Chasmo",
+        "grade": "V3",
+        "guide": "https://openbeta.io/climb/eac2b2d4-823c-5c60-b890-4ed7d1dc1a1a",
+        "crag": "Magic School Bus Area",
+        "point": [
+          -116.46571,
+          33.20598
+        ]
+      }
+    ]
   },
   {
     "id": "gVN7GbRNyzg",
@@ -8037,7 +8782,21 @@
     "id": "I4l7xxUw6oo",
     "title": "Possible FAs - Blair Valley Bouldering",
     "seconds": 344,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "Agave Face",
+        "grade": "V3",
+        "creatorGrade": true
+      },
+      {
+        "start": 45,
+        "name": "Agave Arete",
+        "grade": "V0",
+        "creatorGrade": true
+      }
+    ]
   },
   {
     "id": "FZ-u4bN_neg",
@@ -8081,7 +8840,39 @@
     "id": "j-OrEpOWAq8",
     "title": "Old Castle Bouldering (1st Session) - San Diego Bouldering",
     "seconds": 296,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 40,
+        "name": "Cracker Jack",
+        "grade": "V2",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/eb9c4171-5903-512e-bdbb-9dc9feae8171",
+        "crag": "Lonely Tree Boulder, The",
+        "point": [
+          -117.12866,
+          33.25243
+        ]
+      },
+      {
+        "start": 202,
+        "name": "More Please",
+        "grade": "V3",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/2abf83d4-367b-5aed-9f0b-e32017a3c9da",
+        "crag": "Road Side Cirque",
+        "point": [
+          -117.12356,
+          33.25171
+        ]
+      },
+      {
+        "start": 240,
+        "name": "Roadside",
+        "grade": "V4",
+        "creatorGrade": true
+      }
+    ]
   },
   {
     "id": "0JXRl1pxx7o",
@@ -8116,7 +8907,52 @@
     "id": "E8-02D7TStc",
     "title": "Truckee Veterans Memorial Boulder - Tahoe Bouldering",
     "seconds": 275,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "Ho Chi Mihn",
+        "grade": "V7",
+        "creatorGrade": true,
+        "aka": "Ho Chi Minh"
+      },
+      {
+        "start": 31,
+        "name": "Manhattan Project",
+        "grade": "V6",
+        "creatorGrade": true
+      },
+      {
+        "start": 75,
+        "name": "Little Boy",
+        "grade": "V5",
+        "creatorGrade": true
+      },
+      {
+        "start": 105,
+        "name": "Allied Forces",
+        "grade": "V4",
+        "creatorGrade": true
+      },
+      {
+        "start": 147,
+        "name": "Rat Poison",
+        "grade": "V3",
+        "creatorGrade": true
+      },
+      {
+        "start": 181,
+        "name": "Enola Gay",
+        "grade": "V3",
+        "creatorGrade": true
+      },
+      {
+        "start": 235,
+        "name": "Iwo Jima",
+        "grade": "V2",
+        "creatorGrade": true
+      }
+    ]
   },
   {
     "id": "y2J-kU-Qaac",
@@ -8158,10 +8994,7 @@
     "short": true,
     "details": [
       {
-        "point": [
-          -116.63663,
-          33.82028
-        ],
+        "point": null,
         "guide": "https://openbeta.io/climb/1e0f7fc7-9cc1-5976-9cac-e5ae57b69ab6",
         "crag": "Ebonic Woman"
       }
@@ -8303,7 +9136,18 @@
     "id": "xpSDgWan-JY",
     "title": "The Automator - Blair Valley Bouldering",
     "seconds": 75,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.3978,
+          33.03645
+        ],
+        "guide": "https://openbeta.io/climb/b6e7230a-adf5-53cc-a4ed-ca04a7f154b8",
+        "crag": "Octagon North Face, The",
+        "grade": "V5+"
+      }
+    ]
   },
   {
     "id": "qyh2EfLCu-I",
@@ -8786,10 +9630,7 @@
     "short": false,
     "details": [
       {
-        "point": [
-          -116.63663,
-          33.82028
-        ],
+        "point": null,
         "guide": "https://openbeta.io/climb/05a3aa6b-8d81-5986-bec3-dac203953284",
         "crag": "Transportation Boulder",
         "grade": "V4"
@@ -8915,10 +9756,7 @@
     "short": false,
     "details": [
       {
-        "point": [
-          -116.63663,
-          33.82028
-        ],
+        "point": null,
         "guide": "https://openbeta.io/climb/881d1602-bdc8-5894-affe-dcbe204a69e7",
         "crag": "Black Cauldron Boulder"
       }
@@ -9225,7 +10063,18 @@
     "id": "wQ6OtrA1bBs",
     "title": "House Arete (Unnamed) - Tramway Bouldering",
     "seconds": 44,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.64829,
+          33.81167
+        ],
+        "guide": "https://openbeta.io/climb/d9cc03c4-2f40-565c-af4c-0f4d76a1647f",
+        "crag": "House Boulder",
+        "grade": "V3"
+      }
+    ]
   },
   {
     "id": "z1T-UOTtxwA",
@@ -9342,7 +10191,19 @@
     "id": "GKUPvrHXFuM",
     "title": "Morrocan Roll - Black Mountain Bouldering",
     "seconds": 60,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "point": [
+          -116.75409,
+          33.82725
+        ],
+        "guide": "https://openbeta.io/climb/920ccebf-ce73-5838-90e0-871c450054a3",
+        "crag": "Moroccan Boulder",
+        "grade": "V5",
+        "aka": "Moroccan Roll"
+      }
+    ]
   },
   {
     "id": "EGm4732I5JM",
@@ -9579,7 +10440,17 @@
     "id": "nUWmV198hkk",
     "title": "Kingdom In A Princess V6 - Tramway Bouldering",
     "seconds": 26,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.6484,
+          33.81175
+        ],
+        "guide": "https://openbeta.io/climb/31711c1c-d673-56bd-bb1f-55c963aaaa88",
+        "crag": "Game of Death Boulder"
+      }
+    ]
   },
   {
     "id": "071z3EBcaJg",
@@ -9865,10 +10736,7 @@
     "short": false,
     "details": [
       {
-        "point": [
-          -116.63663,
-          33.82028
-        ],
+        "point": null,
         "guide": "https://openbeta.io/climb/dd3c6955-c656-52f9-8628-922ab97a1b60",
         "crag": "Suicide Boulder"
       }
@@ -9917,7 +10785,85 @@
     "id": "tqgVdnYOeO4",
     "title": "1st 2022 Tram Session - Tramway Bouldering",
     "seconds": 264,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 11,
+        "name": "March Arete",
+        "rating": 4,
+        "grade": "V2+",
+        "guide": "https://openbeta.io/climb/a143254c-49a7-5074-af36-5fef152c6c33",
+        "crag": "March Boulder",
+        "point": [
+          -116.64844,
+          33.81388
+        ]
+      },
+      {
+        "start": 76,
+        "name": "Mystic Rhythms",
+        "rating": 3,
+        "grade": "V6",
+        "guide": "https://openbeta.io/climb/1d5145e8-df25-5612-a293-08e12cb2888c",
+        "crag": "Mystic Rhythms Boulder",
+        "point": [
+          -116.64911,
+          33.8159
+        ]
+      },
+      {
+        "start": 113,
+        "name": "Power Windows",
+        "grade": "V6",
+        "creatorGrade": true,
+        "rating": 4,
+        "guide": "https://openbeta.io/climb/75d331c9-fde9-597b-b59b-ad828d7e3d75",
+        "crag": "Dead Tree Boulder",
+        "point": [
+          -116.64795,
+          33.81614
+        ]
+      },
+      {
+        "start": 170,
+        "name": "Propane",
+        "grade": "V2",
+        "creatorGrade": true,
+        "rating": 1,
+        "guide": "https://openbeta.io/climb/0f6bcf56-46d3-505c-a569-fce92080c8e1",
+        "crag": "Methane Boulder",
+        "point": [
+          -116.64831,
+          33.81669
+        ]
+      },
+      {
+        "start": 203,
+        "name": "Paul's Cock",
+        "grade": "V3",
+        "creatorGrade": true,
+        "rating": 1,
+        "guide": "https://openbeta.io/climb/27fb8e22-85e5-5c57-adfe-ecd2e69221b2",
+        "crag": "Paul's Rock",
+        "point": [
+          -116.64839,
+          33.81671
+        ]
+      },
+      {
+        "start": 235,
+        "name": "Flash Gordon",
+        "grade": "V3",
+        "creatorGrade": true,
+        "rating": 1,
+        "guide": "https://openbeta.io/climb/b58bba2d-984e-5002-8ebd-a86704fb2f30",
+        "crag": "Flash Gordon Boulder",
+        "point": [
+          -116.64506,
+          33.81345
+        ]
+      }
+    ]
   },
   {
     "id": "fUZ5AQJnbZw",
@@ -9940,7 +10886,75 @@
     "id": "InHvju9y9vs",
     "title": "An April Santee Session - Santee Bouldering",
     "seconds": 308,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "Bread Loaf",
+        "grade": "5.11-",
+        "guide": "https://openbeta.io/climb/bb2ea35f-f9c3-5dcd-868f-c2a7d713d6e4",
+        "crag": "Bread Loaf Boulder",
+        "point": [
+          -117.0202,
+          32.85022
+        ]
+      },
+      {
+        "start": 39,
+        "name": "Bullet Hole Face",
+        "grade": "5.10+",
+        "guide": "https://openbeta.io/climb/698dee21-5d83-5bc1-b170-0be39457e080",
+        "crag": "Bullet Hole Wall",
+        "point": [
+          -117.02107,
+          32.85081
+        ]
+      },
+      {
+        "start": 68,
+        "name": "Bullet Hole Wall Crack",
+        "grade": "5.7",
+        "guide": "https://openbeta.io/climb/5f5cb7c9-7059-5a93-ae4b-728bb39fff9a",
+        "crag": "Bullet Hole Wall",
+        "point": [
+          -117.02107,
+          32.85081
+        ]
+      },
+      {
+        "start": 168,
+        "name": "Black Spot",
+        "grade": "V2",
+        "guide": "https://openbeta.io/climb/49932e18-2fa5-508f-b6de-ddb377a0f704",
+        "crag": "Moon Boulder, The",
+        "point": [
+          -117.02259,
+          32.851
+        ]
+      },
+      {
+        "start": 199,
+        "name": "Lieback Rock Dyno",
+        "grade": "5.10a",
+        "guide": "https://openbeta.io/climb/c6df3f4b-5312-5e53-83ae-4f541d2b171a",
+        "crag": "Lieback Rock",
+        "point": [
+          -117.02071,
+          32.85126
+        ]
+      },
+      {
+        "start": 244,
+        "name": "Lieback Rock Lieback",
+        "grade": "5.11a",
+        "guide": "https://openbeta.io/climb/9c7a5a6f-e05c-5b9f-b27a-09dedde92f8e",
+        "crag": "Lieback Rock",
+        "point": [
+          -117.02071,
+          32.85126
+        ]
+      }
+    ]
   },
   {
     "id": "PSgYz9PBW4Y",
@@ -10406,13 +11420,123 @@
     "id": "tjahxFMCQdw",
     "title": "Chip Flakey Boulder - Joshua Tree Bouldering",
     "seconds": 146,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "Key Largo",
+        "grade": "V2",
+        "creatorGrade": true,
+        "rating": 2
+      },
+      {
+        "start": 51,
+        "name": "Peanut Crack",
+        "grade": "5.7",
+        "creatorGrade": true,
+        "rating": 2
+      },
+      {
+        "start": 82,
+        "name": "Chip Flakey",
+        "grade": "V4",
+        "creatorGrade": true,
+        "rating": 2,
+        "guide": "https://openbeta.io/climb/9f49c0cb-6a8f-5ecd-9375-2eacffa9e0fe",
+        "crag": "Chip Flakey Boulder",
+        "point": [
+          -116.16092,
+          34.01445
+        ]
+      }
+    ]
   },
   {
     "id": "eaLSzOzUHMw",
     "title": "Mullet Bloc Boulder - Joshua Tree Bouldering",
     "seconds": 324,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "Liquor in the Rear",
+        "grade": "V7",
+        "creatorGrade": true,
+        "rating": 2,
+        "guide": "https://openbeta.io/climb/3418d05a-f50d-5437-9c3d-5613dd365c7f",
+        "crag": "Mullet Bloc",
+        "point": [
+          -116.10464,
+          34.04548
+        ]
+      },
+      {
+        "start": 50,
+        "name": "Midnite",
+        "grade": "5.9",
+        "creatorGrade": true,
+        "rating": 2
+      },
+      {
+        "start": 86,
+        "name": "The Mullet",
+        "grade": "V0",
+        "creatorGrade": true,
+        "rating": 3,
+        "guide": "https://openbeta.io/climb/0943ac8e-5e2c-59da-9033-f346ff9aa89c",
+        "crag": "Mullet Bloc",
+        "point": [
+          -116.10464,
+          34.04548
+        ]
+      },
+      {
+        "start": 138,
+        "name": "Tinkerbell's Anus",
+        "grade": "V2",
+        "creatorGrade": true,
+        "rating": 3,
+        "guide": "https://openbeta.io/climb/ee590bfd-8dbe-5534-a3eb-7afe4b4e796f",
+        "crag": "Mullet Bloc",
+        "point": [
+          -116.10464,
+          34.04548
+        ]
+      },
+      {
+        "start": 209,
+        "name": "Compression Expression",
+        "grade": "V3",
+        "creatorGrade": true,
+        "rating": 1
+      },
+      {
+        "start": 236,
+        "name": "Moral Wasteland",
+        "grade": "V3",
+        "creatorGrade": true,
+        "rating": 2,
+        "guide": "https://openbeta.io/climb/c26f1c74-d4fa-58bd-b059-97c3cc389251",
+        "crag": "Mullet Bloc",
+        "point": [
+          -116.10464,
+          34.04548
+        ]
+      },
+      {
+        "start": 282,
+        "name": "Poker in the Front",
+        "grade": "V4",
+        "creatorGrade": true,
+        "rating": 2,
+        "guide": "https://openbeta.io/climb/dcb3886a-360b-54aa-b655-e58cf3dc9e09",
+        "crag": "Mullet Bloc",
+        "point": [
+          -116.10464,
+          34.04548
+        ]
+      }
+    ]
   },
   {
     "id": "Mtpl3e9JF1o",
@@ -10538,7 +11662,81 @@
     "id": "H5dcPVHLIR0",
     "title": "A Day Of Moderate Classics at Echo Tee - Joshua Tree Bouldering",
     "seconds": 355,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "Master Cylinder",
+        "grade": "V5",
+        "creatorGrade": true,
+        "rating": 4,
+        "guide": "https://openbeta.io/climb/b55952d5-9f9f-5402-8afe-d11ec7f74edb",
+        "crag": "Master Cylinder",
+        "point": [
+          -116.15522,
+          34.02594
+        ]
+      },
+      {
+        "start": 91,
+        "name": "Classic Thin Crack",
+        "grade": "V2",
+        "creatorGrade": true,
+        "rating": 3,
+        "guide": "https://openbeta.io/climb/3f698772-f378-58ed-ae90-c7dbac27a25b",
+        "crag": "Classic Thin Crack Boulder",
+        "point": [
+          -116.15881,
+          34.02534
+        ]
+      },
+      {
+        "start": 153,
+        "name": "Monkeyflower",
+        "grade": "V3",
+        "creatorGrade": true,
+        "rating": 2,
+        "guide": "https://openbeta.io/climb/195977f7-1d4f-5890-92fe-4b3449393799",
+        "crag": "Land of the Lost Boulder",
+        "point": [
+          -116.15844,
+          34.0261
+        ]
+      },
+      {
+        "start": 201,
+        "name": "Chorizo Tacos",
+        "grade": "V4",
+        "creatorGrade": true,
+        "rating": 3,
+        "guide": "https://openbeta.io/climb/6190e30f-2f35-5125-bd5c-3482292f067a",
+        "crag": "Land of the Lost Boulder",
+        "point": [
+          -116.15844,
+          34.0261
+        ]
+      },
+      {
+        "start": 254,
+        "name": "Flake Dyno",
+        "grade": "V3",
+        "creatorGrade": true,
+        "rating": 3,
+        "guide": "https://openbeta.io/climb/b593c2fc-06fe-5bbb-b1c4-86ab238c29c1",
+        "crag": "Beak Rock",
+        "point": [
+          -116.1552,
+          34.02415
+        ]
+      },
+      {
+        "start": 311,
+        "name": "Bizarn",
+        "grade": "5.7",
+        "creatorGrade": true,
+        "rating": 2
+      }
+    ]
   },
   {
     "id": "Ku23qAX-zB8",
@@ -10578,7 +11776,56 @@
     "id": "O1p0K2Yjgc0",
     "title": "A Chill Day at Lost Horse - Joshua Tree Bouldering",
     "seconds": 323,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "Bardini Crack",
+        "grade": "V4",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/1765e615-cf25-5f07-b8e3-4f3f15195bcb",
+        "crag": "Blas Beemer Boulder",
+        "point": [
+          -116.1787,
+          34.02787
+        ]
+      },
+      {
+        "start": 90,
+        "name": "Mel's Traverse",
+        "grade": "V-easy",
+        "guide": "https://openbeta.io/climb/8b8f913e-366c-51fd-89fe-4c2bb50d0a92",
+        "crag": "Mel's Diner Boulder",
+        "point": [
+          -116.18199,
+          34.0283
+        ]
+      },
+      {
+        "start": 152,
+        "name": "Mel's Drive Thru",
+        "grade": "V3-4",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/fd1047fc-5e22-587a-b642-06eb36783644",
+        "crag": "Mel's Diner Boulder",
+        "point": [
+          -116.18199,
+          34.0283
+        ]
+      },
+      {
+        "start": 273,
+        "name": "Spleef",
+        "grade": "V5",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/0306ccdc-0808-5a0a-a43b-9b9b73f066ba",
+        "crag": "Equine Boulder",
+        "point": [
+          -116.17885,
+          34.01236
+        ]
+      }
+    ]
   },
   {
     "id": "lmzfeDcK9v8",
@@ -10669,7 +11916,39 @@
     "id": "sYVFVkvd5PY",
     "title": "A Few Fun Moderates - Lake Ramona Bouldering",
     "seconds": 120,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "The Turtle",
+        "grade": "V0",
+        "creatorGrade": true
+      },
+      {
+        "start": 49,
+        "name": "Serrated Crack",
+        "grade": "5.9",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/79dede52-9524-5c62-909b-16db9c91daf2",
+        "crag": "South Slope",
+        "point": [
+          -116.99943,
+          33.03112
+        ]
+      },
+      {
+        "start": 76,
+        "name": "Joyous",
+        "grade": "V1",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/53d82274-be57-574a-9417-665bcceb6c39",
+        "crag": "South Slope",
+        "point": [
+          -116.99943,
+          33.03112
+        ]
+      }
+    ]
   },
   {
     "id": "XJRNo0y7nko",
@@ -10829,7 +12108,18 @@
     "id": "1zBXkUe9ufE",
     "title": "The Bardini Crack - Joshua Tree Bouldering",
     "seconds": 49,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.1787,
+          34.02787
+        ],
+        "guide": "https://openbeta.io/climb/b29279de-ab57-5da9-84bc-b20e348aa128",
+        "crag": "Blas Beemer Boulder",
+        "grade": "V2"
+      }
+    ]
   },
   {
     "id": "PI-Vbd6mrlM",
@@ -10863,7 +12153,45 @@
     "id": "UiW9Vgt6a5k",
     "title": "An Afternoon Session at the Manx / Pig Sty Boulders - Joshua Tree Bouldering",
     "seconds": 248,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 73,
+        "name": "Off Camber",
+        "grade": "V4",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/f0147e4a-5ef2-579c-bb5f-19955d024627",
+        "crag": "Manx Boulders - Northwest Face",
+        "point": [
+          -116.15814,
+          34.01431
+        ]
+      },
+      {
+        "start": 112,
+        "name": "The Boxer Problem",
+        "grade": "V2",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/42e0469e-514f-5aec-8762-a2cb37b4a313",
+        "crag": "Manx Boulders - Northwest Face",
+        "point": [
+          -116.15814,
+          34.01431
+        ]
+      },
+      {
+        "start": 165,
+        "name": "Undertow",
+        "grade": "V3",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/8944d4e2-c135-5962-a8ee-8b5b56fc7655",
+        "crag": "Manx Boulders - Northwest Face",
+        "point": [
+          -116.15814,
+          34.01431
+        ]
+      }
+    ]
   },
   {
     "id": "3WTC8yf3MbM",
@@ -10931,7 +12259,51 @@
     "id": "8EtlgmL_S7Y",
     "title": "Painted Savage 2 Boulder Problems - Joshua Tree Bouldering",
     "seconds": 161,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "Ceremonial Campus Problem",
+        "grade": "V3",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/45ac0d60-ccd9-59c5-ac1e-df71ad9150ab",
+        "crag": "Sacred Land Boulder",
+        "point": [
+          -116.15085,
+          33.98331
+        ]
+      },
+      {
+        "start": 50,
+        "name": "Sacred Land",
+        "grade": "V0",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/91046b8e-762e-543c-bb38-51ae0459fb27",
+        "crag": "Sacred Land Boulder",
+        "point": [
+          -116.15085,
+          33.98331
+        ]
+      },
+      {
+        "start": 88,
+        "name": "Mukat",
+        "grade": "V0",
+        "creatorGrade": true
+      },
+      {
+        "start": 127,
+        "name": "Coyote",
+        "grade": "V0",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/eb6c8162-0fcc-5b63-a105-71e6e2316a84",
+        "crag": "Sacred Land Boulder",
+        "point": [
+          -116.15085,
+          33.98331
+        ]
+      }
+    ]
   },
   {
     "id": "oQiATt_J0Ts",
@@ -11001,7 +12373,42 @@
     "id": "ccV5eLNwSTU",
     "title": "Chocolate Roof Boulder Problems - Joshua Tree Bouldering",
     "seconds": 199,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "Chocolate Roof Left",
+        "grade": "V4",
+        "guide": "https://openbeta.io/climb/eda28991-cd96-571d-853f-0191a09f12ce",
+        "crag": "Chocolate Roof",
+        "point": [
+          -116.22616,
+          34.06282
+        ]
+      },
+      {
+        "start": 41,
+        "name": "Chocolate Roof Center",
+        "grade": "V5",
+        "guide": "https://openbeta.io/climb/6ee19eea-734f-5763-a23a-694473d4c3bc",
+        "crag": "Chocolate Roof",
+        "point": [
+          -116.22616,
+          34.06282
+        ]
+      },
+      {
+        "start": 121,
+        "name": "Chocolate Roof Right",
+        "grade": "V3",
+        "guide": "https://openbeta.io/climb/5766f5dd-45e2-5147-94d5-da4eecb5a3ab",
+        "crag": "Chocolate Roof",
+        "point": [
+          -116.22616,
+          34.06282
+        ]
+      }
+    ]
   },
   {
     "id": "jD05SVDZkPU",
@@ -11468,7 +12875,59 @@
     "id": "K7PU3nqqU-c",
     "title": "Trailside Boulders (First Trip) - Black Mountain Bouldering",
     "seconds": 242,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "When Unicorns Attack",
+        "grade": "V-Green",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/39b59bf9-2433-53db-9624-1a26e17357a9",
+        "crag": "Juju Boulder",
+        "point": [
+          -116.78196,
+          33.82744
+        ]
+      },
+      {
+        "start": 79,
+        "name": "Trailside Arete",
+        "grade": "V-Blue",
+        "creatorGrade": true,
+        "rating": 4,
+        "guide": "https://openbeta.io/climb/b74a179b-8283-5770-b551-a0b2a845a159",
+        "crag": "Trailside Boulder",
+        "point": [
+          -116.78196,
+          33.82744
+        ]
+      },
+      {
+        "start": 123,
+        "name": "Blind Spot",
+        "grade": "V-Blue",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/686afabf-ad52-56ae-9abc-bb2f05e53b26",
+        "crag": "Trailside Boulder",
+        "point": [
+          -116.78196,
+          33.82744
+        ]
+      },
+      {
+        "start": 163,
+        "name": "Diamond Zen Face",
+        "grade": "V-Green",
+        "creatorGrade": true,
+        "rating": 4,
+        "guide": "https://openbeta.io/climb/3637a0ca-3ab3-5d11-83d6-31fff3c9f7c1",
+        "crag": "Trailside Boulder",
+        "point": [
+          -116.78196,
+          33.82744
+        ]
+      }
+    ]
   },
   {
     "id": "R_JBnWmD41Q",
@@ -11688,7 +13147,57 @@
     "id": "2R8wEfMNT34",
     "title": "Center Mast Boulder Problems - Culp Valley Bouldering",
     "seconds": 159,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "The Crows Nest (sit start)",
+        "grade": "V5",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/85ec3730-c49b-5655-a3ec-d1343dd91e63",
+        "crag": "Center Mast",
+        "point": [
+          -116.45582,
+          33.22302
+        ]
+      },
+      {
+        "start": 33,
+        "name": "The Crows Nest (sit start low)",
+        "grade": "V6",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/c0742973-cb8d-5f31-ba26-6aefc0475a2a",
+        "crag": "Center Mast",
+        "point": [
+          -116.45582,
+          33.22302
+        ]
+      },
+      {
+        "start": 70,
+        "name": "Poop Deck Direct",
+        "grade": "V7",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/9187163f-7b0d-5f3c-9651-f5107abdfae7",
+        "crag": "Center Mast",
+        "point": [
+          -116.45582,
+          33.22302
+        ]
+      },
+      {
+        "start": 107,
+        "name": "Poop Deck",
+        "grade": "V5",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/5217e7c2-0833-50f4-b13c-ac9623d50372",
+        "crag": "Center Mast",
+        "point": [
+          -116.45582,
+          33.22302
+        ]
+      }
+    ]
   },
   {
     "id": "F8QjlOGNKnU",
@@ -11778,13 +13287,95 @@
     "id": "kZ9hqbQwKII",
     "title": "Snow Summit Bouldering - Big Bear Lake Area Bouldering",
     "seconds": 207,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "Olympic",
+        "grade": "V5",
+        "creatorGrade": true
+      },
+      {
+        "start": 33,
+        "name": "Zzyzx",
+        "grade": "V0",
+        "creatorGrade": true
+      },
+      {
+        "start": 75,
+        "name": "Snowonder",
+        "grade": "V3",
+        "creatorGrade": true
+      },
+      {
+        "start": 111,
+        "name": "Endless Winter",
+        "grade": "V2",
+        "creatorGrade": true
+      }
+    ]
   },
   {
     "id": "9VvU25s_q-4",
     "title": "Snow Valley Bouldering - Big Bear Lake Area Bouldering",
     "seconds": 212,
-    "short": false
+    "short": false,
+    "chapters": [
+      {
+        "start": 0,
+        "name": "New Moon SDS",
+        "grade": "V3",
+        "creatorGrade": true
+      },
+      {
+        "start": 39,
+        "name": "Moonwalk",
+        "grade": "V0-",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/bfd19e69-9f4e-54a0-b574-9f80622738c4",
+        "crag": "Blue Moon Boulder",
+        "point": [
+          -117.05415,
+          34.22201
+        ]
+      },
+      {
+        "start": 100,
+        "name": "Tidal Wave",
+        "grade": "V3",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/94f12a08-8fba-54e4-b655-7bfbae62a97a",
+        "crag": "Wave Boulder",
+        "point": [
+          -117.0542,
+          34.22201
+        ]
+      },
+      {
+        "start": 133,
+        "name": "Lowball",
+        "grade": "V0",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/432a3f2b-c769-502c-b8b5-00ba05a1baa5",
+        "crag": "Highball Boulder",
+        "point": [
+          -117.05227,
+          34.22063
+        ]
+      },
+      {
+        "start": 177,
+        "name": "Pineball",
+        "grade": "V1",
+        "creatorGrade": true,
+        "guide": "https://openbeta.io/climb/95af76fd-94d3-55ec-8ec5-d9d4192873d4",
+        "crag": "Highball Boulder",
+        "point": [
+          -117.05227,
+          34.22063
+        ]
+      }
+    ]
   },
   {
     "id": "yfEsWRlKIgE",
@@ -12017,7 +13608,55 @@
     "id": "MoYs7KDWX3Y",
     "title": "Fake Eppulator Boulder Problems - Mt. Woodson Bouldering",
     "seconds": 210,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.96823,
+          33.00589
+        ],
+        "guide": "https://openbeta.io/climb/8164ce3e-2849-53c6-be0b-a8067a7517f8",
+        "crag": "Eppulator Vicinity"
+      }
+    ],
+    "chapters": [
+      {
+        "start": 0,
+        "name": "Fake Eppulator",
+        "rating": 4,
+        "grade": "V7",
+        "guide": "https://openbeta.io/climb/8164ce3e-2849-53c6-be0b-a8067a7517f8",
+        "crag": "Eppulator Vicinity",
+        "point": [
+          -116.96823,
+          33.00589
+        ]
+      },
+      {
+        "start": 76,
+        "name": "Fake Eppulator Arete",
+        "rating": 3,
+        "grade": "V5",
+        "guide": "https://openbeta.io/climb/3441c982-8444-5ca3-be2f-8e31534a7f1b",
+        "crag": "Eppulator Vicinity",
+        "point": [
+          -116.96823,
+          33.00589
+        ]
+      },
+      {
+        "start": 130,
+        "name": "Two Move Threadur",
+        "rating": 1,
+        "grade": "V2",
+        "guide": "https://openbeta.io/climb/622d0237-0802-53f1-af8b-7a0c48c2ad50",
+        "crag": "Eppulator Vicinity",
+        "point": [
+          -116.96823,
+          33.00589
+        ]
+      }
+    ]
   },
   {
     "id": "eezEuxS6G5c",
@@ -12294,7 +13933,17 @@
     "id": "x_Jly3bkz4U",
     "title": "Ok Problem (V-Blue) - Black Mountain Bouldering",
     "seconds": 59,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.75309,
+          33.81528
+        ],
+        "guide": "https://www.mountainproject.com/route/106300862/ok-problem",
+        "crag": "H Boulder (aka Reed's Boulder)"
+      }
+    ]
   },
   {
     "id": "ZiieKRq-T1c",
@@ -12620,10 +14269,7 @@
       {
         "crag": "Consumption Boulder",
         "guide": "https://www.mountainproject.com/route/110330638/consumption-junction",
-        "point": [
-          -116.72178,
-          33.91363
-        ]
+        "point": null
       }
     ]
   },
@@ -13043,7 +14689,17 @@
     "id": "8D0uuwFZeJk",
     "title": "Border Patrol V6 - Joshua Tree Bouldering",
     "seconds": 48,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.1698,
+          34.0181
+        ],
+        "guide": "https://openbeta.io/climb/4f1a29ef-52d5-544e-a9f4-d8ca9043d470",
+        "crag": "Texas Boulder"
+      }
+    ]
   },
   {
     "id": "uEwbcqDE_Js",
@@ -13228,7 +14884,18 @@
     "id": "vOocEALO8z0",
     "title": "Rockwork Orange - Mt. Woodson Climbing",
     "seconds": 114,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -116.96965,
+          33.00567
+        ],
+        "guide": "https://openbeta.io/climb/a14408d7-df92-5bc1-8d0d-aced56170eab",
+        "crag": "Rockwork Orange Boulder",
+        "grade": "5.10a"
+      }
+    ]
   },
   {
     "id": "o4-oIyiUFZk",
@@ -13246,7 +14913,17 @@
     "id": "JhKZmRTCDrY",
     "title": "The Ramp 5.10d V2 - Santee Bouldering",
     "seconds": 58,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -117.02412,
+          32.8506
+        ],
+        "guide": "https://www.mountainproject.com/route/106838153/the-ramp",
+        "crag": "20 Point Boulder"
+      }
+    ]
   },
   {
     "id": "az5T4YHmZOg",
@@ -13414,7 +15091,17 @@
     "id": "IABd2hby_tU",
     "title": "Circus Tent Traverse V5 FA - Calavera Lake Bouldering",
     "seconds": 36,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -117.28285,
+          33.1613
+        ],
+        "guide": "https://openbeta.io/climb/c81b6b89-416f-5262-829d-7f9cd5deb15c",
+        "crag": "Circus Tent Boulder"
+      }
+    ]
   },
   {
     "id": "pG5bjVGr8HE",
@@ -13458,7 +15145,17 @@
     "id": "hST42-tlcnE",
     "title": "Tea, Earl Gray, Hot V5 - Rancho Penasquitos Canyon Bouldering",
     "seconds": 69,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "point": [
+          -117.17792,
+          32.92668
+        ],
+        "guide": "https://openbeta.io/climb/3bf18aac-c7b0-5fa7-ae0e-d5e6b949079e",
+        "crag": "Data and Picard"
+      }
+    ]
   },
   {
     "id": "IAfNNkQ75I4",

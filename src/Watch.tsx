@@ -13,7 +13,18 @@ import {
   Share2,
   X,
 } from 'lucide-react'
-import { channel, climbs, locationName, otherBeta, type Climb, type Point } from './catalog'
+import {
+  channel,
+  chaptersOf,
+  climbs,
+  duration,
+  guideName,
+  locationName,
+  otherBeta,
+  photoAlt,
+  type Climb,
+  type Point,
+} from './catalog'
 import { distance, distanceLabel, nearby } from './geo'
 import { metric, useOnline } from './here'
 import { climbLink, share, sharesNatively, youtube } from './share'
@@ -69,13 +80,7 @@ export function Watch({
   }
   const alternate = otherBeta(c)
   const neighbors = nearby(c, climbs)
-  const guide = c.guide.includes('openbeta.io')
-    ? 'OpenBeta'
-    : c.guide.includes('mountainproject')
-      ? 'Mountain Project'
-      : c.guide.includes('kaya')
-        ? 'KAYA'
-        : 'theCrag'
+  const chapters = chaptersOf(c)
   return (
     <dialog
       aria-label={c.name + ' beta video'}
@@ -104,7 +109,7 @@ export function Watch({
               <img
                 key={c.id}
                 src={c.thumb}
-                alt={'Climbing ' + c.name}
+                alt={photoAlt(c)}
                 // The list's smaller copy is more likely to be stored.
                 onError={(e) => {
                   if (!e.currentTarget.src.includes('/small/')) e.currentTarget.src = c.small
@@ -118,7 +123,10 @@ export function Watch({
               key={c.id}
               title={c.title}
               src={
-                'https://www.youtube-nocookie.com/embed/' + c.videoId + '?autoplay=1&playsinline=1&rel=0'
+                'https://www.youtube-nocookie.com/embed/' +
+                c.videoId +
+                '?autoplay=1&playsinline=1&rel=0' +
+                (c.start ? '&start=' + c.start : '')
               }
               referrerPolicy="strict-origin-when-cross-origin"
               allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
@@ -134,14 +142,14 @@ export function Watch({
           <h1>{c.name}</h1>
           <div className="meta">
             {c.grade && (
-              <span className="grade" title={c.guideGrade ? 'Grade from climbing guide' : undefined}>
+              <span className="grade" title={c.gradeFrom ? 'Grade from ' + c.gradeFrom : undefined}>
                 {c.grade}
               </span>
             )}
             <Rating value={c.rating} />
             <span className="discipline">
               {c.type}
-              {c.guideGrade ? ' · Grade from ' + guide : ''}
+              {c.gradeFrom ? ' · Grade from ' + c.gradeFrom : ''}
             </span>
           </div>
           {alternate && (
@@ -208,7 +216,7 @@ export function Watch({
           {c.guide && (
             <a href={c.guide} target="_blank" rel="noreferrer">
               <Mountain size={17} />
-              {guide}
+              {guideName(c.guide)}
               <ArrowUpRight size={15} />
             </a>
           )}
@@ -234,6 +242,22 @@ export function Watch({
               </span>
               <ChevronRight size={15} />
             </a>
+          )}
+          {chapters.length > 0 && (
+            <section className="chapters" aria-label="Climbs in this video">
+              <h2>In this video</h2>
+              {chapters.map((climb) => (
+                <button
+                  key={climb.id}
+                  aria-current={climb === c ? 'true' : undefined}
+                  onClick={() => climb !== c && watch(climb)}
+                >
+                  <time>{duration(climb.start)}</time>
+                  <b>{climb.name}</b>
+                  {climb.grade && <small>{climb.grade}</small>}
+                </button>
+              ))}
+            </section>
           )}
           {neighbors.length > 0 && (
             <section className="neighbors" aria-label="Nearby climbs">

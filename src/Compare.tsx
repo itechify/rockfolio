@@ -15,7 +15,7 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { channel, duration, locationName, otherBeta, type Climb } from './catalog'
-import { pairLink, share, sharesNatively } from './share'
+import { pairLink, share, sharesNatively, youtube } from './share'
 
 declare global {
   interface Window {
@@ -45,7 +45,7 @@ type Pair = [number, number]
 function starts(first: Climb, second: Climb): Pair {
   const [, , a, b] = location.hash.split('/')
   const valid = (s: string, c: Climb) =>
-    /^\d+(?:\.\d)?$/.test(s) && Number(s) < c.seconds ? Number(s) : 0
+    /^\d+(?:\.\d)?$/.test(s) && Number(s) < c.seconds ? Number(s) : c.start
   return [valid(a, first), valid(b, second)]
 }
 type Props = {
@@ -155,7 +155,7 @@ export function Compare({ c, close, solo, step, total }: Props) {
   function mark(reset = false) {
     pause()
     const positions = players.current.map((p, i) => {
-      const t = reset ? 0 : Math.floor((p.getCurrentTime() || 0) * 10) / 10
+      const t = reset ? pair[i].climb.start : Math.floor((p.getCurrentTime() || 0) * 10) / 10
       return Math.min(t, pair[i].climb.seconds - 0.1)
     }) as Pair
     history.replaceState(
@@ -167,7 +167,7 @@ export function Compare({ c, close, solo, step, total }: Props) {
     setShared(false)
     setManual(false)
     setMarked(!reset)
-    if (reset) players.current.forEach((p) => p.seekTo(0, true))
+    if (reset) players.current.forEach((p, i) => p.seekTo(positions[i], true))
   }
   async function copy() {
     if (await share(pairLink(), c.name + ' · Compare beta')) setShared(!sharesNatively())
@@ -231,17 +231,13 @@ export function Compare({ c, close, solo, step, total }: Props) {
           {pair.map(({ channel: profile, climb }, i) => (
             <div className="angle" key={profile.key}>
               <div className="credit">
-                <a
-                  href={'https://www.youtube.com/watch?v=' + climb.videoId}
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                <a href={youtube(climb)} target="_blank" rel="noreferrer">
                   <img src={profile.avatar} alt="" />
                   {profile.name}
                   <ArrowUpRight size={13} />
                 </a>
                 {climb.grade && (
-                  <span title={climb.guideGrade ? 'Grade from climbing guide' : undefined}>
+                  <span title={climb.gradeFrom ? 'Grade from ' + climb.gradeFrom : undefined}>
                     {climb.grade}
                   </span>
                 )}
@@ -318,7 +314,7 @@ export function Compare({ c, close, solo, step, total }: Props) {
             'Shared controls unavailable. Try each video separately or open it on YouTube.'
           ) : !enabled ? (
             'Connecting both players…'
-          ) : marked || marks.some(Boolean) ? (
+          ) : marked || marks.some((at, i) => at !== pair[i].climb.start) ? (
             <>
               Replay and shared links use these starts. <button onClick={() => mark(true)}>Reset</button>
             </>

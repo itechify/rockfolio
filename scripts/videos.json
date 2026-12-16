@@ -6,8 +6,11 @@
     "seconds": 40,
     "short": false,
     "guide": "https://www.mountainproject.com/area/118709359/the-allegory-boulder",
-    "point": null,
-    "crag": ""
+    "point": [
+      -116.45321,
+      33.22734
+    ],
+    "crag": "Allegory Boulder, The"
   },
   {
     "id": "9TWqTNhgS6k",

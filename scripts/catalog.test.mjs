@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { climbs, parseTitle, normalize } from '../src/catalog.ts'
-import { clusters } from '../src/geo.ts'
+import { areas, climbs, parseTitle, normalize } from '../src/catalog.ts'
+import { clusters, distance } from '../src/geo.ts'
+import { youtube } from '../src/share.ts'
 test('ratings use the channel scale including Classic and no stars', () => {
   for (const [n, mark] of ['', '⭐', '⭐⭐', '⭐⭐⭐', '🌟'].entries()) {
     assert.equal(parseTitle('Arete (V5) ' + mark + ' - Bishop, CA').rating, n)
@@ -79,7 +80,7 @@ test('Jared entries preserve media IDs, per-climb links, stars and map grouping'
     assert.ok(c.name && c.area && c.seconds > 0)
     if (c.point) assert.ok(Math.abs(c.point[0]) <= 180 && Math.abs(c.point[1]) <= 85)
     if (c.precise) assert.ok(c.guide || c.creatorPoint)
-    if (c.guideGrade) assert.ok(c.guide)
+    if (c.gradeFrom) assert.ok(c.guide || c.gradeFrom === 'Beta by J')
   }
   const pair = js.filter((c) => c.title.startsWith('Cole Arete ** /'))
   assert.equal(pair.length, 2)
@@ -95,17 +96,55 @@ test('Jared entries preserve media IDs, per-climb links, stars and map grouping'
   }
 })
 
-test('beta pairs link distinct videos in the same area', () => {
+test('beta pairs link distinct videos of the same climb', () => {
   const paired = climbs.filter(otherBeta)
-  assert.ok(paired.length >= 46)
+  assert.ok(paired.length >= 57)
   for (const c of paired) {
-    const alt = otherBeta(c)
-    assert.notEqual(alt.climb.videoId, c.videoId)
-    assert.equal(alt.climb.area, c.area)
-    assert.ok(
-      normalize(alt.climb.name) === normalize(c.name) || (c.guide && alt.climb.guide === c.guide),
-    )
+    const alt = otherBeta(c).climb
+    assert.notEqual(alt.videoId, c.videoId)
+    if (c.point && alt.point) assert.ok(distance(c.point, alt.point) < 6000, c.name)
   }
+  const other = (name) => otherBeta(climbs.find((c) => c.name === name))?.climb.title
+  // Articles, spacing, notes about the video and the two names for one trailhead.
+  assert.equal(other('The Swedge'), 'Swedge V5 - Tramway Bouldering')
+  assert.equal(other('Up Dog'), 'Updog - Black Mountain Bouldering')
+  assert.equal(other('La Migra'), 'La Migra (Two Betas) - Joshua Tree Bouldering')
+  assert.equal(other('Spiral Tree Face'), 'Spiral Tree Face - Idyllwild Bouldering')
+  // Another line on the same boulder is a different climb.
+  assert.equal(other('Buttermilk Face Right'), undefined)
+  assert.equal(other("Don's Scoop Right"), undefined)
+})
+test('climbs inside longer videos have their own entry and start', () => {
+  const js = portfolios.jaredsartini
+  const chapters = js.filter((c) => c.chapter)
+  assert.ok(chapters.length >= 130)
+  for (const [id, list] of Object.entries(Object.groupBy(chapters, (c) => c.videoId))) {
+    const whole = js.find((c) => c.id === id)
+    assert.ok(whole && !whole.chapter && whole.start === 0, id)
+    for (const [i, c] of list.entries()) {
+      assert.equal(c.id, id + '~' + (i + 2))
+      assert.ok(c.length > 0 && c.start + c.length === (list[i + 1]?.start ?? c.seconds), c.name)
+      assert.ok(c.rank > whole.rank)
+    }
+  }
+  const windows = chapters.find((c) => c.name === 'Power Windows')
+  assert.deepEqual([windows.start, windows.grade, windows.rating], [113, 'V6', 4])
+  assert.ok(youtube(windows).endsWith('watch?v=tqgVdnYOeO4&t=113s'))
+  assert.equal(chapters.find((c) => c.name === 'Ketchup').gradeFrom, 'OpenBeta')
+  // The guide's spelling finds a title spelled another way.
+  assert.ok(js.find((c) => c.id === 'H9sipdQHves').search.includes('moroccan menace'))
+})
+test('pins stay near their area and borrowed grades name their source', () => {
+  for (const c of Object.values(portfolios).flat()) {
+    const center = areas[c.area]?.center
+    if (c.precise && center) assert.ok(distance(c.point, center) < 30000, c.title)
+    assert.doesNotMatch(c.crag, /, (The|A|An)$/)
+  }
+  const js = portfolios.jaredsartini
+  const from = (title) => js.find((c) => c.title.startsWith(title)).gradeFrom
+  assert.equal(from('Updog'), 'Beta by J')
+  assert.equal(from('Jaws'), 'OpenBeta')
+  assert.equal(from('Swedge V5'), '')
 })
 
 import { areaInfo } from '../src/catalog.ts'

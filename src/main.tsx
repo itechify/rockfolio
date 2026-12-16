@@ -15,6 +15,7 @@ import {
   ListFilter,
   Map as MapIcon,
   MapPinned,
+  MonitorSmartphone,
   Mountain,
   Search,
   Share2,
@@ -102,7 +103,7 @@ function useSame<T>(next: T[]) {
 function App() {
   const [home, recenter] = useState(0)
   const [view, setView] = useState(currentView)
-  const { page, q, grade, rating, type, sort, scope, list: shared, show: part } = view
+  const { page, q, grade, rating, type, sort, scope, list: shared, done, show: part } = view
   const [limit, setLimit] = useState(150)
   const [hover, setHover] = useState('')
   const { marks, keep, temporary } = useMarks()
@@ -136,7 +137,7 @@ function App() {
     }
   }
   const update = (patch: Partial<View>) => show({ ...view, ...patch })
-  const reset = () => show({ ...blank, page, sort, list: shared, show: part })
+  const reset = () => show({ ...blank, page, sort, list: shared, done, show: part })
   function navigate(to: Page, patch: Partial<View> = {}, mode: 'push' | 'replace' = 'push') {
     show({ ...blank, sort, page: to, ...patch }, mode)
     recenter((x) => x + 1)
@@ -297,12 +298,32 @@ function App() {
     else if (!sharesNatively())
       say('Link to ' + ids.length + (ids.length === 1 ? ' climb' : ' climbs') + ' copied')
   }
+  /** Saves stay in one browser, so this link carries all of them and which were sent. */
+  async function shareMarks() {
+    const sent = saved.filter((id) => isSent(marks, id))
+    const own: View = { ...blank, page: 'Saved', list: saved, done: sent }
+    const link = pageLink(writeView(own, '').replace('?', '&'))
+    if (!(await share(link, 'My climbs on Rockfolio'))) prompt('Copy this link', link)
+    else if (!sharesNatively()) say('Link copied. Open it on your other device and choose Save all.')
+  }
+  function saveShared() {
+    keep({
+      saved: [...saved, ...unsaved],
+      sent: [...marks.sent, ...newlySent.filter((id) => !marks.sent.includes(id))],
+    })
+    const counts = [
+      unsaved.length && unsaved.length + ' saved',
+      newlySent.length && newlySent.length + ' marked sent',
+    ]
+    say(counts.filter(Boolean).join(', '))
+  }
   const actions = useRef<RowActions>(null!)
   actions.current = { play, toggle, toggleSent: mark, hover: setHover }
   const isAreas = page === 'Areas'
   const order = nearest ? 'Nearest' : isAreas ? (driest ? 'Driest weekend' : 'Most climbs') : sort
   const week = scope?.kind === 'area' && !isAreas ? forecasts?.[scope.label] : undefined
   const unsaved = shared?.filter((id) => !saved.includes(id)) ?? []
+  const newlySent = done.filter((id) => !isSent(marks, id))
   function random() {
     const others = results.filter((c) => c !== now)
     play(others[Math.floor(Math.random() * others.length)] ?? results[0])
@@ -561,10 +582,12 @@ function App() {
           )}
           {page === 'Saved' && results.length > 0 && (
             <div className="list-tools">
-              {shared && unsaved.length > 0 && (
-                <button onClick={() => keep({ ...marks, saved: [...saved, ...unsaved] })}>
+              {shared && (unsaved.length > 0 || newlySent.length > 0) && (
+                <button onClick={saveShared}>
                   <Bookmark size={16} />
-                  Save {unsaved.length === shared.length ? 'all' : unsaved.length + ' more'}
+                  {done.length > 0 || unsaved.length === shared.length
+                    ? 'Save all'
+                    : 'Save ' + unsaved.length + ' more'}
                 </button>
               )}
               {shared ? (
@@ -573,10 +596,19 @@ function App() {
                   My saved climbs
                 </button>
               ) : (
-                <button onClick={shareList}>
-                  {sharesNatively() ? <Share2 size={16} /> : <Link2 size={16} />}
-                  Share list
-                </button>
+                <>
+                  <button onClick={shareList}>
+                    {sharesNatively() ? <Share2 size={16} /> : <Link2 size={16} />}
+                    Share list
+                  </button>
+                  <button
+                    title="Get a link that brings your saved and sent climbs to another device"
+                    onClick={shareMarks}
+                  >
+                    <MonitorSmartphone size={16} />
+                    Other device
+                  </button>
+                </>
               )}
               {results.some((c) => c.point) && (
                 <button

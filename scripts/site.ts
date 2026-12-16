@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import type { Plugin } from 'vite'
-import { betaBeyond, channels, locationName, portfolios, type Climb } from '../src/catalog.ts'
+import { betaBeyond, channels, locationName, photoAlt, portfolios, type Climb } from '../src/catalog.ts'
 
 const root = new URL('../', import.meta.url)
 const { homepage } = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'))
@@ -69,7 +69,7 @@ export function climbPage(c: Climb, channel: Channel) {
       channel.name +
       '. Watch the beta on Rockfolio.',
     image: c.thumb.slice(2),
-    alt: 'Climbing ' + c.name,
+    alt: photoAlt(c),
     app: '../../?channel=' + channel.key + '#climb/' + c.id,
   })
 }

@@ -27,6 +27,8 @@ export type View = {
   show: (typeof shows)[number]
   /** Climbs in a list someone shared. */
   list: string[] | null
+  /** Which of those were sent. Only a link to your own other device carries this. */
+  done: string[]
 }
 
 const last = (n: number | null) => n ?? -Infinity
@@ -49,6 +51,7 @@ export const blank: View = {
   scope: null,
   show: 'all',
   list: null,
+  done: [],
 }
 
 const boulderGrade = (g: string) => (g === 'V-Easy' ? -1 : /^V\d+$/.test(g) ? Number(g.slice(1)) : null)
@@ -220,6 +223,7 @@ const keys = [
   'pin',
   'show',
   'list',
+  'done',
 ]
 /** Write a view into the current query, leaving the channel and unrelated parameters alone. */
 export function writeView(view: View, query: string) {
@@ -245,7 +249,10 @@ export function writeView(view: View, query: string) {
   }
   if (scope && 'box' in scope) set('map', scope.box.map((n) => Number(n.toFixed(5))).join(','))
   if (view.page === 'Saved' && view.show !== 'all') set('show', view.show)
-  if (view.list) set('list', view.list.join('.'))
+  if (view.list) {
+    set('list', view.list.join('.'))
+    set('done', view.done.join('.'))
+  }
   const text = params.toString().replaceAll('%2C', ',')
   return text && '?' + text
 }
@@ -271,9 +278,8 @@ export function readView(query: string, hash: string, list: Climb[]): View {
   else if (get('place')) scope = { kind: 'place', label: get('place'), level: Number(get('level')) || 7 }
   if (scope && scope.kind !== 'map' && !scopeItems(scope, list).length) scope = null
   const ids = new Set(list.map((c) => c.id))
-  const shared = get('list')
-    .split('.')
-    .filter((id) => ids.has(id))
+  const listed = (key: string) => [...new Set(get(key).split('.'))].filter((id) => ids.has(id))
+  const shared = listed('list')
   return {
     page: shared.length ? 'Saved' : page,
     q: get('q'),
@@ -283,7 +289,8 @@ export function readView(query: string, hash: string, list: Climb[]): View {
     sort: sort ?? blank.sort,
     scope,
     show: shows.find((s) => s === get('show')) ?? 'all',
-    list: shared.length ? [...new Set(shared)] : null,
+    list: shared.length ? shared : null,
+    done: listed('done').filter((id) => shared.includes(id)),
   }
 }
 

@@ -1471,6 +1471,47 @@ iframe {
 .list-tools button:hover {
   background: #e8eae3;
 }
+.chapters {
+  width: 100%;
+  margin-top: 16px;
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+.chapters h2 {
+  margin-bottom: 7px;
+  font: 800 15px var(--head);
+  letter-spacing: -0.02em;
+}
+.chapters button {
+  width: calc(100% + 16px);
+  min-height: 38px;
+  margin-inline: -8px;
+  padding: 6px 8px;
+  gap: 11px;
+  justify-content: flex-start;
+  text-align: left;
+  border-radius: 9px;
+}
+.chapters button:hover {
+  background: #f7f6f2;
+}
+.chapters [aria-current] {
+  background: #f1f2ee;
+}
+.chapters time {
+  min-width: 36px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.chapters b {
+  flex: 1;
+  font-size: 14px;
+}
+.chapters small {
+  font-size: 13px;
+  font-weight: 650;
+}
 .neighbors {
   width: 100%;
   margin-top: 16px;

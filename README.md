@@ -19,6 +19,8 @@ Play both videos or use their individual controls. Scrub each to a move, choose 
 - The video panel lists other filmed climbs within half a mile. It compares guide and creator coordinates only, never area centers.
 - Mark climbs as sent from the video or the Saved page, which then splits into **To do** and **Sent**. Removing a climb from Saved keeps its sent mark in case you save it again.
 - **Saved** can share the list as a link or download it as GPX waypoints for a GPS app. Approximate positions are labeled in the file. A shared list opens separately from your own saves.
+- **Other device** makes a link with all your saves and which ones you sent. Open it elsewhere and choose **Save all**. It adds to what is there and removes nothing. Anyone with the link can see both, so use **Share list** for other people.
+- Longer videos list the climbs inside them under **In this video**. Each one has its own entry, location and link, and starts at its moment in the video.
 
 ## Offline and link previews
 
@@ -53,7 +55,7 @@ Run `npm test` for parsing, filters, map grouping and forecasts. For browser che
 
 ### Beta by J
 
-The December 15, 2026 snapshot has 135 climb videos from 136 uploads. It excludes the failed mantle clip. 114 entries have coordinates for the associated boulder, crag or guide area. Another 16 use approximate local centers. Five MoonBoard benchmarks have no known location and remain in the index. These coordinates are for discovery. They do not establish the exact line, access, or a safe approach.
+The December 15, 2026 snapshot has 135 climb videos from 136 uploads. It excludes the failed mantle clip. 115 entries have coordinates for the associated boulder, crag or guide area. Another 15 use approximate local centers. Five MoonBoard benchmarks have no known location and remain in the index. These coordinates are for discovery. They do not establish the exact line, access, or a safe approach.
 
 - Public YouTube titles supply the names, grades and ratings. 🌟 sorts above three stars. Titles without a star fall under No stars. Dates reflect upload dates. Featured order is an editorial selection. The original title is stored with each record.
 - [scripts/videos.json](scripts/videos.json) contains IDs, metadata and guide links. The local thumbnails are YouTube frames for those IDs. Guide links came from the video descriptions and name/grade/area searches. The linked Mountain Project route's parent boulder or sector supplied coordinates when route coordinates disagreed. Points are longitude then latitude.
@@ -62,12 +64,12 @@ The December 15, 2026 snapshot has 135 climb videos from 136 uploads. It exclude
 
 ### Jared Sartini
 
-The December 15, 2026 import checked 1,108 uploads and included 1,104 climbing videos and Shorts. It omits Duck Pass Loop, Scenes From Mt. Whitney and two Tramway scenery videos. The index has 1,134 entries across 60 mapped areas. A named climb gets its own entry when a title clearly separates problems. Some sessions are indexed as one entry, and alternate takes keep their own videos. The entries are not a count of distinct ascents.
+The December 15, 2026 import checked 1,108 uploads and included 1,104 climbing videos and Shorts. It omits Duck Pass Loop, Scenes From Mt. Whitney and two Tramway scenery videos. The index has 1,264 entries across 60 mapped areas. A named climb gets its own entry when a title clearly separates problems. Another 130 entries are climbs inside 28 longer videos, taken from the times listed in their descriptions. Unnamed, generic and uncertain lines stay part of the session, and sessions without listed times are one entry. Alternate takes keep their own videos. The entries are not a count of distinct ascents.
 
-- [scripts/jared.json](scripts/jared.json) follows the public YouTube uploads playlist order. Each video's optional `details` array corresponds to the parts returned by [src/jared.ts](src/jared.ts). Keep the order stable when correcting the parser.
+- [scripts/jared.json](scripts/jared.json) follows the public YouTube uploads playlist order. Each video's optional `details` array corresponds to the parts returned by [src/jared.ts](src/jared.ts). Keep the order stable when correcting the parser. A session's `chapters` hold the climbs inside it with their start in seconds. Links number them in order after the parts, so inserting one changes the links of those that follow.
 - An asterisk is one star and four mark a Classic. A missing score is Unrated. All titles were checked. YouTube rate-limited individual watch pages after 390 descriptions. Eleven explicit ratings from the descriptions were manually added where the title had none. Ratings outside the supported scale, ambiguous scores and guidebook ratings are excluded.
-- 658 entries have boulder, crag, sector or creator coordinates. Sources include [OpenBeta](https://openbeta.io/), [Mountain Project](https://www.mountainproject.com/), and Jared's video descriptions. Guide matching used normalized names within the relevant area. Title grades take precedence and the player identifies supplemental guide grades. The other 473 mapped entries use approximate area centers. Two woodland sessions and a multi-area compilation have no single verified location.
-- Cross-channel suggestions use matching climb names within an area or the same Mountain Project route URL. The region filter, channel-specific bookmarks, shareable links and video IDs are covered by the browser tests.
+- 770 entries have boulder, crag, sector or creator coordinates. Sources include [OpenBeta](https://openbeta.io/), [Mountain Project](https://www.mountainproject.com/), and Jared's video descriptions. Guide matching used normalized names within the relevant area. Respellings were matched by hand and keep the guide's version in `aka`, so a search finds either. Title grades take precedence and the player names the source of any other grade, including Beta by J's video of the same climb. The other 491 mapped entries use approximate area centers. They include a few whose guide coordinates fell far from every neighboring boulder. Two woodland sessions and a multi-area compilation have no single verified location.
+- Cross-channel suggestions use the same Mountain Project route URL or matching climb names within an area. Articles, spacing and notes such as “(Two Betas)” are ignored, and Humber Park counts as Idyllwild. Variations such as left, right or sit remain separate climbs. The region filter, channel-specific bookmarks, shareable links and video IDs are covered by the browser tests.
 
 ## Refresh
 

@@ -52,7 +52,7 @@ export const Row = memo(function Row({
           ) : (
             <span aria-hidden="true">
               <Play size={10} fill="white" />
-              {duration(c.seconds)}
+              {duration(c.length)}
             </span>
           )}
         </span>
@@ -65,7 +65,7 @@ export const Row = memo(function Row({
           </span>{' '}
           <span className="meta">
             {c.grade ? (
-              <span className="grade" title={c.guideGrade ? 'Grade from climbing guide' : undefined}>
+              <span className="grade" title={c.gradeFrom ? 'Grade from ' + c.gradeFrom : undefined}>
                 {c.grade}
               </span>
             ) : (

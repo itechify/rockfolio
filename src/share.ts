@@ -37,7 +37,8 @@ export async function share(url: string, title: string) {
 
 const escapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
 const xml = (s: string) => s.replace(/[&<>"]/g, (c) => escapes[c])
-export const youtube = (c: Climb) => 'https://www.youtube.com/watch?v=' + c.videoId
+export const youtube = (c: Climb) =>
+  'https://www.youtube.com/watch?v=' + c.videoId + (c.start ? '&t=' + c.start + 's' : '')
 /** Waypoints for GPS apps. Climbs without coordinates are left out. */
 export function gpx(list: Climb[], name: string) {
   const points = list

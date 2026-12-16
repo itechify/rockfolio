@@ -54,6 +54,8 @@ for (const raw of rows.reverse()) {
       : { guide, point: null, crag: '' }),
   })
   console.log('Review guide and location:', id, title, guide)
+  // A session can name several climbs. Copy the named ones into this video's `chapters`.
+  for (const c of meta.chapters ?? []) console.log('  Chapter', Math.round(c.start_time), c.title)
   existing.add(id)
   added++
 }
