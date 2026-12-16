@@ -1,4 +1,5 @@
 import { groupBy, type Climb, type Point } from './catalog.ts'
+import { number } from './here.ts'
 import parking from './parking.json' with { type: 'json' }
 import starts from './starts.json' with { type: 'json' }
 
@@ -197,12 +198,11 @@ export function distance([lng1, lat1]: Point, [lng2, lat2]: Point) {
   return 12742000 * Math.asin(Math.sqrt(a))
 }
 export function distanceLabel(meters: number, metric = false) {
-  const unit = metric ? 1000 : 1609.344
-  const far = meters / unit
-  if (far >= 10) return Math.round(far).toLocaleString('en-US') + (metric ? ' km' : ' mi')
-  if (far >= 0.1) return far.toFixed(1) + (metric ? ' km' : ' mi')
   // Coordinates are not precise enough to tell apart anything closer than this.
-  return metric ? 'Within 100 m' : 'Within 500 ft'
+  if (meters < (metric ? 100 : 160.9344)) return metric ? 'Within 100 m' : 'Within 500 ft'
+  if (metric && meters < 975) return Math.round(meters / 50) * 50 + ' m'
+  const far = meters / (metric ? 1000 : 1609.344)
+  return number(far, far < 10 ? 1 : 0) + (metric ? ' km' : ' mi')
 }
 /** Nothing where an area's center would pass for the climb itself. From further away it will do. */
 export function awayLabel(from: Point | null, c: Climb, metric = false) {

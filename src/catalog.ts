@@ -22,10 +22,36 @@ export const channels = [
   },
 ]
 export type Channel = (typeof channels)[number]
-export const channel =
-  channels.find(
-    (c) => c.key === new URLSearchParams(globalThis.location?.search).get('channel')?.toLowerCase(),
-  ) ?? channels[0]
+/**
+ * The channel an address is about. The app's own address and the saved climbs on this device name
+ * none, so they open the last one used. Any other address without a name is about the first.
+ */
+export function channelFor(search: string, hash: string, last: string | null) {
+  const params = new URLSearchParams(search)
+  const own = !hash && [...params.keys()].every((key) => ['page', 'show', 'sort'].includes(key))
+  const key = params.get('channel')?.toLowerCase() ?? (own ? last : null)
+  return channels.find((c) => c.key === key) ?? channels[0]
+}
+const lastKey = 'rockfolio:channel'
+function lastChannel() {
+  // Back to an address without a name opens what was there.
+  if (history.state?.channel) return history.state.channel
+  try {
+    return localStorage.getItem(lastKey)
+  } catch {
+    return null
+  }
+}
+export const channel = globalThis.document
+  ? channelFor(location.search, location.hash, lastChannel())
+  : channels[0]
+export function rememberChannel() {
+  try {
+    localStorage.setItem(lastKey, channel.key)
+  } catch {
+    /* The app's own address goes on opening the first channel. */
+  }
+}
 export const areas: Record<string, Area> = {
   Idyllwild: { region: 'CA', center: [-116.7225, 33.7441], group: 'Idyllwild', rock: 'Granite' },
   'Jupiter Boulders': {

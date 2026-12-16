@@ -42,12 +42,13 @@ import {
   type Page,
   type View,
 } from './view'
-import { metric, useHere, useOnline } from './here'
+import { metric, number, useHere, useOnline } from './here'
 import { useNews } from './news'
 import {
   isSent,
   joinDates,
   joinNotes,
+  savedFrom,
   sentOn,
   toggleSaved,
   toggleSent,
@@ -75,12 +76,13 @@ import {
   hidden,
   identity,
   linked,
+  nameChannel,
   pairLink,
   remember,
   rightChannel,
 } from './address'
 import { Compare } from './Compare'
-import { Empty } from './Empty'
+import { Empty, SavedThere } from './Empty'
 import { Filters, grades } from './Filters'
 import { Header } from './Header'
 import { Toast, type Message } from './Toast'
@@ -213,7 +215,8 @@ function App() {
   const tracked = page === 'Saved' && !shared
   const datable = tracked && listed.some((c) => sentOn(marks, c.id))
   const logged = sort === 'Last sent' && datable
-  const walkable = page === 'Saved' || (!!scope && page !== 'Areas')
+  /** What has been sent needs no plan. */
+  const walkable = page === 'Saved' ? part !== 'sent' : !!scope && !isAreas
   const onFoot = walkable && sort === walking
   // Within one area its name says nothing new, so rows name the boulder.
   const oneArea = !!scope && listed.every((c) => c.area === listed[0].area)
@@ -443,7 +446,7 @@ function App() {
     if (own && scope?.label === c.area) close()
     else {
       watch(undefined)
-      navigate(own ? page : 'Explore', { ...(own && view), scope: area }, 'replace')
+      navigate(own ? page : 'Explore', { ...(own && view), scope: area })
     }
     expand(false)
     listOnly(false)
@@ -595,8 +598,7 @@ function App() {
           />
           <div className="summary">
             <h1 ref={heard} tabIndex={-1} aria-live="polite" aria-atomic="true">
-              {count.toLocaleString('en-US')}{' '}
-              {shared ? 'shared ' : tracked && part === 'all' ? 'saved ' : ''}
+              {number(count)} {shared ? 'shared ' : tracked && part === 'all' ? 'saved ' : ''}
               {name}
               {count === 1 ? '' : 's'}
               {tracked && (part === 'todo' ? ' to do' : part === 'sent' ? ' sent' : '')}
@@ -646,69 +648,6 @@ function App() {
             Skip to map
           </button>
           {temporary && <div className="notice">Saved for this session only. Storage is disabled.</div>}
-          {tracked && (sentCount > 0 || part !== 'all') && (
-            <div className="parts" role="group" aria-label="Saved climbs to show">
-              {(
-                [
-                  ['all', 'All', parts.length],
-                  ['todo', 'To do', parts.filter((c) => !isSent(marks, c.id)).length],
-                  ['sent', 'Sent', parts.filter((c) => isSent(marks, c.id)).length],
-                ] as const
-              ).map(([key, label, n]) => (
-                <button key={key} aria-pressed={part === key} onClick={() => update({ show: key })}>
-                  {label} <small>{n}</small>
-                </button>
-              ))}
-            </div>
-          )}
-          {page === 'Saved' && results.length > 0 && (
-            <div className="list-tools">
-              {shared &&
-                (unsaved.length > 0 || newlySent.length > 0 || newDates > 0 || newNotes > 0) && (
-                  <button onClick={saveShared}>
-                    <Bookmark size={16} />
-                    {done.length > 0 || newNotes > 0 || unsaved.length === shared.length
-                      ? 'Save all'
-                      : 'Save ' + unsaved.length + ' more'}
-                  </button>
-                )}
-              {shared ? (
-                <button onClick={() => navigate('Saved')}>
-                  <List size={16} />
-                  My saved climbs
-                </button>
-              ) : (
-                <>
-                  <button aria-label="Share list" onClick={shareList}>
-                    {sharesNatively() ? <Share2 size={16} /> : <Link2 size={16} />}
-                    Share
-                  </button>
-                  <Devices send={shareMarks} say={say} />
-                </>
-              )}
-              {shared ? (
-                waypoints(channel.name, channel.key)
-              ) : (
-                <Dropdown
-                  kind="export"
-                  name="Export"
-                  label={
-                    <>
-                      <Download size={16} />
-                      Export
-                    </>
-                  }
-                >
-                  {waypoints(channel.name, channel.key)}
-                  <button title="With dates, notes and links" onClick={exportSheet}>
-                    <Sheet size={16} />
-                    Spreadsheet
-                  </button>
-                </Dropdown>
-              )}
-            </div>
-          )}
-          {tracked && saved.length > 0 && <Reminder send={shareMarks} />}
           <div
             ref={list}
             className="results"
@@ -718,6 +657,69 @@ function App() {
                 draw(limit + more)
             }}
           >
+            {tracked && (sentCount > 0 || part !== 'all') && (
+              <div className="parts" role="group" aria-label="Saved climbs to show">
+                {(
+                  [
+                    ['all', 'All', parts.length],
+                    ['todo', 'To do', parts.filter((c) => !isSent(marks, c.id)).length],
+                    ['sent', 'Sent', parts.filter((c) => isSent(marks, c.id)).length],
+                  ] as const
+                ).map(([key, label, n]) => (
+                  <button key={key} aria-pressed={part === key} onClick={() => update({ show: key })}>
+                    {label} <small>{n}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+            {page === 'Saved' && results.length > 0 && (
+              <div className="list-tools">
+                {shared &&
+                  (unsaved.length > 0 || newlySent.length > 0 || newDates > 0 || newNotes > 0) && (
+                    <button onClick={saveShared}>
+                      <Bookmark size={16} />
+                      {done.length > 0 || newNotes > 0 || unsaved.length === shared.length
+                        ? 'Save all'
+                        : 'Save ' + unsaved.length + ' more'}
+                    </button>
+                  )}
+                {shared ? (
+                  <button onClick={() => navigate('Saved')}>
+                    <List size={16} />
+                    My saved climbs
+                  </button>
+                ) : (
+                  <>
+                    <button aria-label="Share list" onClick={shareList}>
+                      {sharesNatively() ? <Share2 size={16} /> : <Link2 size={16} />}
+                      Share
+                    </button>
+                    <Devices send={shareMarks} say={say} />
+                  </>
+                )}
+                {shared ? (
+                  waypoints(channel.name, channel.key)
+                ) : (
+                  <Dropdown
+                    kind="export"
+                    name="Export"
+                    label={
+                      <>
+                        <Download size={16} />
+                        Export
+                      </>
+                    }
+                  >
+                    {waypoints(channel.name, channel.key)}
+                    <button title="With dates, notes and links" onClick={exportSheet}>
+                      <Sheet size={16} />
+                      Spreadsheet
+                    </button>
+                  </Dropdown>
+                )}
+              </div>
+            )}
+            {tracked && saved.length > 0 && <Reminder send={shareMarks} />}
             {inArea && (count > 0 || inArea in kept) && (
               <div className="list-tools">
                 <KeepArea area={inArea} say={say} />
@@ -746,7 +748,7 @@ function App() {
               >
                 <Sparkles size={20} />
                 <span>
-                  {news.count.toLocaleString('en-US')} new {news.count === 1 ? 'climb' : 'climbs'} since{' '}
+                  {number(news.count)} new {news.count === 1 ? 'climb' : 'climbs'} since{' '}
                   {dateLabel(news.since)}
                 </span>
                 <ChevronRight size={16} />
@@ -781,8 +783,7 @@ function App() {
               <a className="elsewhere" href={across(other, { q: typed })}>
                 <img src={other.avatar} alt="" />
                 <span>
-                  {elsewhere.toLocaleString('en-US')} more {elsewhere === 1 ? 'climb' : 'climbs'} here by{' '}
-                  {other.name}
+                  {number(elsewhere)} more {elsewhere === 1 ? 'climb' : 'climbs'} here by {other.name}
                 </span>
                 <ChevronRight size={16} />
               </a>
@@ -846,6 +847,7 @@ function App() {
                   </Fragment>
                 ))}
             {isAreas && forecasts && count > 0 && <Credit since={since} />}
+            {tracked && count > 0 && savedFrom(other) > 0 && <SavedThere />}
             {!isAreas && !waiting && limit < results.length && (
               <button
                 className="more"
@@ -964,4 +966,5 @@ for (const type of ['pointerdown', 'keydown'])
     () => document.documentElement.toggleAttribute('data-pointer', type === 'pointerdown'),
     { capture: true, passive: true },
   )
+nameChannel()
 if (rightChannel()) createRoot(document.getElementById('root')!).render(<App />)

@@ -1,7 +1,7 @@
 // Climbs far above or below the point that their area's forecast and season are for.
 import { climbs, type Climb } from './catalog.ts'
 import heights from './heights.json' with { type: 'json' }
-import { celsius, metric } from './here.ts'
+import { celsius, metric, number } from './here.ts'
 import { years } from './season.ts'
 
 const known: Record<string, number> = heights
@@ -13,9 +13,9 @@ export function sharedHeight(items: Climb[]) {
   return all[0] && all.every((m) => Math.abs(m - all[0]) < 150) ? all[0] : 0
 }
 export const heightLabel = (meters: number) =>
-  (metric ? Math.round(meters / 10) * 10 : Math.round((meters * 3.28084) / 50) * 50).toLocaleString(
-    'en-US',
-  ) + (metric ? ' m' : ' ft')
+  metric
+    ? number(Math.round(meters / 10) * 10) + ' m'
+    : number(Math.round((meters * 3.28084) / 50) * 50) + ' ft'
 /** Air cools by about 6.5 °C with each kilometer. */
 export function warmth(meters: number, area: string) {
   const cooler = ((meters - years[area].elevation) / 1000) * 6.5 * (celsius ? 1 : 1.8)

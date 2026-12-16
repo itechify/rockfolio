@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { climbs, difficulty, portfolios } from '../src/catalog.ts'
+import { channelFor, climbs, difficulty, portfolios } from '../src/catalog.ts'
 import { added } from '../src/news.ts'
 import {
   arrange,
@@ -287,6 +287,8 @@ test('distances and nearby climbs use verified points only', () => {
   assert.ok(Math.abs(distance(bishop, vegas) / 1000 - 318) < 5)
   assert.equal(distanceLabel(16093.44), '10 mi')
   assert.equal(distanceLabel(1500, true), '1.5 km')
+  assert.equal(distanceLabel(130, true), '150 m')
+  assert.equal(distanceLabel(980, true), '1.0 km')
   assert.equal(distanceLabel(20), 'Within 500 ft')
   for (const c of jared) {
     const near = nearby(c, jared)
@@ -596,4 +598,16 @@ test('news counts only what came after the last climb seen', () => {
     added({ id: newest[3].videoId, day: '2026-01-05' }).toSorted(sorts.Newest),
     newest.slice(0, 3),
   )
+})
+
+test('the app opens the channel used last, and links open their own', () => {
+  const open = (search, hash = '') => channelFor(search, hash, 'jaredsartini').key
+  assert.equal(open(''), 'jaredsartini')
+  assert.equal(open('?page=saved&show=todo'), 'jaredsartini')
+  assert.equal(open('?channel=betabyj'), 'betabyj')
+  // Links to the first channel have never named it.
+  assert.equal(open('?area=Bishop'), 'betabyj')
+  assert.equal(open('?page=saved&list=JevxefOyzNc'), 'betabyj')
+  assert.equal(open('', '#climb/JevxefOyzNc'), 'betabyj')
+  assert.equal(channelFor('', '', null).key, 'betabyj')
 })

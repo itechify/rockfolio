@@ -1,6 +1,16 @@
-import { Bookmark, Check, Columns2, Compass, ExternalLink, MapPinned, Shuffle } from 'lucide-react'
+import {
+  Bookmark,
+  Check,
+  Columns2,
+  Compass,
+  ExternalLink,
+  MapPinned,
+  Ruler,
+  Shuffle,
+} from 'lucide-react'
 import { address } from './address'
 import { channel, channels, climbs, portfolios, type Channel } from './catalog'
+import { number, otherUnits, switchUnits } from './here'
 import { follow } from './share'
 import { Dropdown } from './ui'
 import { blank, pages, type Page, type View } from './view'
@@ -83,7 +93,7 @@ export function Header({
                 <span>
                   <b>{profile.name}</b>
                   <small>
-                    {entries.length.toLocaleString('en-US')} entries ·{' '}
+                    {number(entries.length)} entries ·{' '}
                     {new Set(entries.filter((c) => c.point).map((c) => c.area)).size} mapped areas
                   </small>
                 </span>
@@ -101,6 +111,9 @@ export function Header({
           }}
         >
           🌟 View {climbs.filter((c) => c.rating === 4).length} Classics
+        </button>
+        <button onClick={switchUnits}>
+          Use {otherUnits} <Ruler size={15} />
         </button>
       </Dropdown>
     </header>

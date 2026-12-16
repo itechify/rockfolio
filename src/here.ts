@@ -1,11 +1,40 @@
 import { useState, useSyncExternalStore } from 'react'
 import type { Point } from './catalog'
 
+const unitsKey = 'rockfolio:units'
+function chosenUnits() {
+  try {
+    return globalThis.document ? localStorage.getItem(unitsKey) : null
+  } catch {
+    return null
+  }
+}
+const chosen = chosenUnits()
+const american = navigator.language === 'en'
 /** Countries that sign roads in miles. */
-export const metric = !/-(US|GB|LR|MM)$/i.test(navigator.language) && navigator.language !== 'en'
+const kilometers = !/-(US|GB|LR|MM)$/i.test(navigator.language) && !american
 /** Few countries give temperatures in Fahrenheit, and Britain is not one of them. */
-export const celsius =
-  !/-(US|LR|BS|BZ|KY|PW|FM|MH)$/i.test(navigator.language) && navigator.language !== 'en'
+const centigrade = !/-(US|LR|BS|BZ|KY|PW|FM|MH)$/i.test(navigator.language) && !american
+export const metric = chosen ? chosen === 'metric' : kilometers
+export const celsius = chosen ? chosen === 'metric' : centigrade
+const unitNames = (metric: boolean, celsius: boolean) =>
+  (metric ? 'kilometers' : 'miles') + ' and ' + (celsius ? '°C' : '°F')
+/** Away from the units of the visitor's country, or back to them. */
+export const otherUnits = chosen
+  ? unitNames(kilometers, centigrade)
+  : unitNames(!kilometers, !kilometers)
+export function switchUnits() {
+  try {
+    if (chosen) localStorage.removeItem(unitsKey)
+    else localStorage.setItem(unitsKey, kilometers ? 'miles' : 'metric')
+    location.reload()
+  } catch {
+    /* Without storage the choice could not last. */
+  }
+}
+/** Written as in the visitor's country. */
+export const number = (n: number, digits = 0) =>
+  n.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })
 /** The visitor's position, asked for only when a control needs it. It stays in this tab. */
 export function useHere() {
   const [here, setHere] = useState<Point | null>(null)

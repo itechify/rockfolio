@@ -1,8 +1,24 @@
 import { Bookmark, ChevronRight, CircleCheck, ListFilter } from 'lucide-react'
 import { channel, channels } from './catalog'
 import { pasteLink } from './Devices'
+import { number } from './here'
+import { savedFrom } from './marks'
 import { isFiltered, type Page, type View } from './view'
 
+const other = channels.find((profile) => profile !== channel)!
+/** Each channel has its own saved climbs, which are easily taken for lost on the other. */
+export function SavedThere() {
+  const count = savedFrom(other)
+  return (
+    <a className="elsewhere" href={'?channel=' + other.key + '&page=saved'}>
+      <img src={other.avatar} alt="" />
+      <span>
+        {number(count)} saved {count === 1 ? 'climb' : 'climbs'} by {other.name}
+      </span>
+      <ChevronRight size={16} />
+    </a>
+  )
+}
 /** What to do when nothing is listed. */
 export function Empty({
   view,
@@ -36,7 +52,6 @@ export function Empty({
   const { page, show: part, list: shared } = view
   const tracked = page === 'Saved' && !shared
   const here = view.scope ? ' here' : ''
-  const other = channels.find((profile) => profile !== channel)!
   return (
     <div className="empty">
       {page === 'Saved' && none && !shared ? (
@@ -44,6 +59,7 @@ export function Empty({
           <Bookmark />
           <h2>Save your next climb</h2>
           <p>Use the bookmark beside a climb to keep it here on this device.</p>
+          {savedFrom(other) > 0 && <SavedThere />}
           <button onClick={() => navigate('Explore')}>Explore climbs</button>
           <button onClick={() => pasteLink(say)}>Paste a link from another device</button>
         </>
@@ -101,7 +117,7 @@ export function Empty({
             <a className="elsewhere" href={there}>
               <img src={other.avatar} alt="" />
               <span>
-                {elsewhere.toLocaleString('en-US')} by {other.name}
+                {number(elsewhere)} by {other.name}
               </span>
               <ChevronRight size={16} />
             </a>

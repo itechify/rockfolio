@@ -1,6 +1,6 @@
 // A visitor's saved and sent climbs and their notes, kept on this device for each channel.
 import { useEffect, useRef, useState } from 'react'
-import { channel, climbs } from './catalog.ts'
+import { channel, climbs, portfolios, type Channel } from './catalog.ts'
 
 export type Notes = Record<string, string>
 /** The day each climb was sent, such as 2026-12-16. Climbs marked before dates were kept have none. */
@@ -71,6 +71,12 @@ export function joinDates(own: Marks, brought: Dates): Dates {
 
 const key = 'rockfolio:' + channel.handle
 const keys = { saved: key, sent: key + ':sent', notes: key + ':notes', dates: key + ':dates' }
+/** How many climbs this device has saved from another channel. */
+export function savedFrom(other: Channel) {
+  const ids = stored('rockfolio:' + other.handle)
+  const there = new Set(portfolios[other.key].map((c) => c.id))
+  return Array.isArray(ids) ? ids.filter((id) => there.has(id)).length : 0
+}
 const known = new Set(climbs.map((c) => c.id))
 function stored(key: string): unknown {
   try {

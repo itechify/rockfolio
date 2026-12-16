@@ -194,10 +194,16 @@ export function Watch({
           </div>
         </div>
         <div className="details">
-          <div className="author">
+          <a
+            className="author"
+            href={channel.url}
+            target="_blank"
+            rel="noreferrer"
+            title="YouTube channel"
+          >
             <img src={channel.avatar} alt="" />
             {channel.name}
-          </div>
+          </a>
           <h1 aria-live="polite">{c.name}</h1>
           <div className="meta">
             {c.grade && (
@@ -230,10 +236,10 @@ export function Watch({
                   c.sector !== c.crag && c.sector,
                   c.crag,
                   c.creatorPoint
-                    ? 'Channel coordinates'
+                    ? 'Position from the channel'
                     : c.point
                       ? c.precise
-                        ? 'Guide location'
+                        ? 'Position from a guide'
                         : 'Approximate area'
                       : 'No map location',
                 ]
@@ -312,7 +318,10 @@ export function Watch({
           </label>
           <a href={youtube(c)} target="_blank" rel="noreferrer">
             <CirclePlay size={17} />
-            Watch on YouTube
+            <span>
+              Watch on YouTube
+              <small className="by">Filmed by {channel.name}</small>
+            </span>
             <ArrowUpRight size={15} />
           </a>
           {(c.guide || c.near) && (

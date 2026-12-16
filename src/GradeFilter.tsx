@@ -1,9 +1,10 @@
 import { BarChart3 } from 'lucide-react'
 import { groupBy, type Climb } from './catalog'
 import { extendGrade, gradeLabel, isBoulderGrade, matchesGrade } from './view'
+import { number } from './here'
 import { Dropdown } from './ui'
 
-const plural = (n: number) => n.toLocaleString('en-US') + (n === 1 ? ' climb' : ' climbs')
+const plural = (n: number) => number(n) + (n === 1 ? ' climb' : ' climbs')
 /** `items` are the climbs that pass every other filter, so each bar shows what it would list. */
 export function GradeFilter({
   grades,

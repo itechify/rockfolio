@@ -919,7 +919,7 @@ iframe {
   background: #ffeadf;
   color: #ba3611;
 }
-.details a {
+.details a:not(.author) {
   margin: 8px 0;
   font-size: 14px;
   font-weight: 600;
@@ -2022,7 +2022,7 @@ article .sent.marked {
 .parts {
   display: flex;
   gap: 3px;
-  margin: 10px var(--pad) 2px;
+  margin: 4px 0 2px;
   padding: 3px;
   border-radius: 10px;
   background: #eff0ec;
@@ -2341,12 +2341,19 @@ body:has(.page) {
   overflow-wrap: anywhere;
 }
 
-.parking small {
+.parking small,
+.by {
   display: block;
   margin-top: 2px;
   color: var(--muted);
   font-size: 12.5px;
   font-weight: 500;
+}
+/* A phone has no room for the channel above the climb's name. */
+@media (min-width: 781px) {
+  .by {
+    display: none;
+  }
 }
 .details .parking {
   justify-content: flex-start;
@@ -2462,7 +2469,7 @@ body:has(.page) {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin: 4px var(--pad) 6px;
+  margin: 4px 0 6px;
   padding: 10px 6px 10px 12px;
   border-radius: 9px;
   background: #fff2e9;

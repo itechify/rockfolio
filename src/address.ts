@@ -1,11 +1,20 @@
 // How the app and the address bar keep in step.
-import { channels, climbs, portfolios } from './catalog'
+import { channel, channels, climbs, portfolios, rememberChannel } from './catalog'
 import { fold, folded, readView, writeView, type View } from './view'
 
 export function linked() {
   const [mode, id] = location.hash.split('/')
   if (mode !== '#climb' && mode !== '#compare') return
   return climbs.find((c) => c.id === id)
+}
+/** Opens this channel again next time, and names it in an address that left it out. */
+export function nameChannel() {
+  rememberChannel()
+  const named = channel === channels[0] || new URLSearchParams(location.search).has('channel')
+  const query = named
+    ? location.search
+    : location.search.replace(/^\??/, '?channel=' + channel.key + '&')
+  remember('replace', location.pathname + query.replace(/&$/, '') + location.hash, history.state)
 }
 let leaving = ''
 /** A link can name a climb without its channel. Open the channel that filmed it. */
@@ -35,7 +44,8 @@ export const address = (view: View) =>
 export const identity = (view: View) => view.page + writeView(view, '')
 
 /** Safari limits how often the address can change. What it points to still opens. */
-export function remember(mode: 'push' | 'replace', url: string, state: unknown = null) {
+export function remember(mode: 'push' | 'replace', url: string, extra: object | null = null) {
+  const state = { ...extra, channel: channel.key }
   try {
     if (mode === 'push') history.pushState(state, '', url)
     else history.replaceState(state, '', url)
