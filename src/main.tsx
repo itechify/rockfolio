@@ -56,7 +56,7 @@ import {
   type View,
 } from './view'
 import { metric, useHere } from './here'
-import { isSent, toggleSaved, toggleSent, useMarks } from './marks'
+import { isSent, joinNotes, toggleSaved, toggleSent, useMarks, writeNote } from './marks'
 import { keepPhotos, useKept, watchPhotos } from './offline'
 import { KeepArea } from './Offline'
 import { About } from './About'
@@ -133,7 +133,7 @@ function remember(mode: 'push' | 'replace', url: string, state: unknown = null) 
 function App() {
   const [home, recenter] = useState(0)
   const [view, setView] = useState(currentView)
-  const { page, q, grade, rating, type, sort, scope, list: shared, done, show: part } = view
+  const { page, q, grade, rating, type, sort, scope, list: shared, done, notes, show: part } = view
   const [limit, setLimit] = useState(150)
   const [hover, setHover] = useState('')
   const { marks, keep, temporary } = useMarks()
@@ -180,7 +180,7 @@ function App() {
   }
   const update = (patch: Partial<View>) => show({ ...view, ...patch })
   const reset = () => {
-    show({ ...blank, page, sort, list: shared, done, show: part })
+    show({ ...blank, page, sort, list: shared, done, notes, show: part })
     toResults()
   }
   function navigate(to: Page, patch: Partial<View> = {}, mode: 'push' | 'replace' = 'push') {
@@ -383,10 +383,10 @@ function App() {
     else if (!sharesNatively())
       say('Link to ' + ids.length + (ids.length === 1 ? ' climb' : ' climbs') + ' copied')
   }
-  /** Saves stay in one browser, so this link carries all of them and which were sent. */
+  /** Saves stay in one browser, so this link carries all of them, which were sent and any notes. */
   async function shareMarks() {
     const sent = saved.filter((id) => isSent(marks, id))
-    const own: View = { ...blank, page: 'Saved', list: saved, done: sent }
+    const own: View = { ...blank, page: 'Saved', list: saved, done: sent, notes: marks.notes }
     const link = pageLink(fold(writeView(own, '')).replace('?', '&'))
     if (!(await share(link, 'My climbs on Rockfolio'))) prompt('Copy this link', link)
     else if (!sharesNatively()) say('Link copied. Open it on your other device and choose Save all.')
@@ -395,10 +395,12 @@ function App() {
     keep({
       saved: [...saved, ...unsaved],
       sent: [...marks.sent, ...newlySent.filter((id) => !marks.sent.includes(id))],
+      notes: joined,
     })
     const counts = [
       unsaved.length && unsaved.length + ' saved',
       newlySent.length && newlySent.length + ' marked sent',
+      newNotes && newNotes + (newNotes === 1 ? ' note' : ' notes'),
     ]
     say(counts.filter(Boolean).join(', '))
   }
@@ -433,13 +435,14 @@ function App() {
   const inArea = scope?.kind === 'area' && !isAreas ? scope.label : ''
   const week = forecasts?.[inArea]
   const kept = useKept()
+  const noted = shared ? notes : marks.notes
   const waypoints = (title: string, file: string) =>
     results.some((c) => c.point) && (
       <button
         title="Waypoints for Gaia GPS, onX and other map apps"
         onClick={() =>
           download(
-            gpx(results, 'Rockfolio · ' + title),
+            gpx(results, 'Rockfolio · ' + title, noted),
             'rockfolio-' + file + '.gpx',
             'application/gpx+xml',
           )
@@ -451,6 +454,8 @@ function App() {
     )
   const unsaved = shared?.filter((id) => !saved.includes(id)) ?? []
   const newlySent = done.filter((id) => !isSent(marks, id))
+  const joined = joinNotes(marks.notes, notes)
+  const newNotes = Object.keys(notes).filter((id) => joined[id] !== marks.notes[id]).length
   function random() {
     const others = results.filter((c) => c !== now)
     play(others[Math.floor(Math.random() * others.length)] ?? results[0])
@@ -748,10 +753,10 @@ function App() {
           )}
           {page === 'Saved' && results.length > 0 && (
             <div className="list-tools">
-              {shared && (unsaved.length > 0 || newlySent.length > 0) && (
+              {shared && (unsaved.length > 0 || newlySent.length > 0 || newNotes > 0) && (
                 <button onClick={saveShared}>
                   <Bookmark size={16} />
-                  {done.length > 0 || unsaved.length === shared.length
+                  {done.length > 0 || newNotes > 0 || unsaved.length === shared.length
                     ? 'Save all'
                     : 'Save ' + unsaved.length + ' more'}
                 </button>
@@ -768,7 +773,7 @@ function App() {
                     Share list
                   </button>
                   <button
-                    title="Get a link that brings your saved and sent climbs to another device"
+                    title="Get a link that brings your saved and sent climbs and notes to another device"
                     onClick={shareMarks}
                   >
                     <MonitorSmartphone size={16} />
@@ -952,6 +957,7 @@ function App() {
                       paired={paired}
                       spot={spotOf(c)}
                       away={awayLabel(here, c, metric)}
+                      note={(page === 'Saved' && noted[c.id]) || ''}
                       actions={actions}
                     />
                   ))}
@@ -1031,6 +1037,8 @@ function App() {
             toggle={() => toggle(now)}
             sent={isSent(marks, now.id)}
             toggleSent={() => mark(now)}
+            note={marks.notes[now.id] ?? ''}
+            write={(text) => keep(writeNote(marks, now.id, text))}
             locate={() => locate(now)}
             here={here}
             watch={(c) => {

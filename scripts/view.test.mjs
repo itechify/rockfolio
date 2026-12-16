@@ -28,7 +28,7 @@ import {
   suggest,
   writeView,
 } from '../src/view.ts'
-import { isSent, noMarks, toggleSaved, toggleSent } from '../src/marks.ts'
+import { isSent, joinNotes, noMarks, toggleSaved, toggleSent, writeNote } from '../src/marks.ts'
 import { gpx } from '../src/share.ts'
 import { seasonName } from '../src/season.ts'
 import { dayName, fromToday, readForecast, sky, weekend, weekendRain } from '../src/forecast.ts'
@@ -265,7 +265,7 @@ test('distances and nearby climbs use verified points only', () => {
 test('sent climbs stay saved, and saving again restores a sent mark', () => {
   const [a, b] = climbs.map((c) => c.id)
   let marks = toggleSent(noMarks, a)
-  assert.deepEqual(marks, { saved: [a], sent: [a] })
+  assert.deepEqual(marks, { ...noMarks, saved: [a], sent: [a] })
   marks = toggleSaved(marks, b)
   const list = (show) => names(filterClimbs(climbs, { ...blank, page: 'Saved', show }, marks)).join()
   assert.deepEqual([list('all'), list('todo'), list('sent')], [[a, b].sort().join(), b, a])
@@ -276,7 +276,38 @@ test('sent climbs stay saved, and saving again restores a sent mark', () => {
   assert.equal(list('sent'), '')
   marks = toggleSaved(marks, a)
   assert.ok(isSent(marks, a))
-  assert.deepEqual(toggleSent(marks, a), { saved: [b, a], sent: [] })
+  assert.deepEqual(toggleSent(marks, a), { ...noMarks, saved: [b, a], sent: [] })
+})
+test('a note saves its climb, can be searched and survives taking the climb off the list', () => {
+  const [a, b] = climbs.map((c) => c.id)
+  let marks = writeNote(toggleSaved(noMarks, b), a, 'Left heel, then Ünder-cling')
+  assert.deepEqual(marks.saved, [b, a])
+  const saved = { ...blank, page: 'Saved', q: '' }
+  assert.deepEqual(filterClimbs(climbs, { ...saved, q: 'under-cling heel' }, marks), [climbs[0]])
+  // Notes are private to the saved list, so they never change what Explore finds.
+  assert.deepEqual(filterClimbs(climbs, { ...saved, page: 'Explore', q: 'ünder-cling heel' }, marks), [])
+  marks = toggleSaved(marks, a)
+  assert.deepEqual(marks.saved, [b])
+  assert.ok(marks.notes[a])
+  assert.deepEqual(writeNote(marks, a, '  \n'), { ...noMarks, saved: [b] })
+})
+test('notes travel after the # and never replace ones written here', () => {
+  const [a, b, c] = climbs.map((climb) => climb.id)
+  const notes = { [a]: 'Pads: 2 & a spotter\n50% luck #1', [c]: 'Not on the list' }
+  const address = fold(writeView({ ...blank, page: 'Saved', list: [a, b], done: [b], notes }, ''))
+  const [query, hash] = address.split('#')
+  assert.ok(query.includes(a) && !/note|spotter/.test(query))
+  const back = readView(query, '#' + hash, climbs)
+  assert.deepEqual([back.list, back.done, back.notes], [[a, b], [b], { [a]: notes[a] }])
+  assert.deepEqual(readView('', '#' + hash, climbs).notes, {})
+
+  assert.deepEqual(joinNotes({ [a]: 'Mine' }, { [a]: 'Theirs', [b]: 'New' }), {
+    [a]: 'Mine\nTheirs',
+    [b]: 'New',
+  })
+  // Opening the same link twice adds nothing.
+  assert.deepEqual(joinNotes({ [a]: 'Mine\nTheirs' }, { [a]: 'Theirs' }), { [a]: 'Mine\nTheirs' })
+  assert.deepEqual(joinNotes({ [a]: 'Start' }, { [a]: 'Start left' }), { [a]: 'Start left' })
 })
 test('climbs without a position follow the located ones in their area', () => {
   const at = (name, area, point, precise = true) => ({ ...climbs[0], name, area, point, precise })

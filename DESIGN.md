@@ -94,6 +94,7 @@ Crop results to gently rounded rectangles and pins to circles with a white rim. 
 - Draw the grade filter as a bar for each grade. Fill the chosen range with vermilion and repeat it in words above the bars.
 - Mark the visitor's position and any notable chance of rain in blue, so neither reads as a climb or a rating.
 - Show what is kept on the device in muted ink with a download arrow.
+- A note is a plain field that is always open and saves as it is typed. It has no heading, button or save step.
 - Reserve green for climbs the visitor has sent, always with a check. Saved stays vermilion.
 - List the climbs inside a longer video as start time, name and grade. Shade the current one and leave out photographs, since they would all be the same.
 - Keep Previous and Next in reach when the video details scroll.

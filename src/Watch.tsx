@@ -10,6 +10,7 @@ import {
   MapPin,
   MapPinned,
   Mountain,
+  Pencil,
   Share2,
   X,
 } from 'lucide-react'
@@ -38,6 +39,8 @@ export function Watch({
   toggle,
   sent,
   toggleSent,
+  note,
+  write,
   close,
   step,
   total,
@@ -49,6 +52,8 @@ export function Watch({
   c: Climb
   sent: boolean
   toggleSent: () => void
+  note: string
+  write: (text: string) => void
   close: () => void
   step: (by: number) => void
   total: number
@@ -104,7 +109,7 @@ export function Watch({
         if (e.target === ref.current && pressed.current === ref.current) close()
       }}
       onKeyDown={(e) => {
-        if (total < 2 || e.target instanceof HTMLInputElement) return
+        if (total < 2 || (e.target as Element).matches('input, textarea')) return
         if (e.altKey || e.ctrlKey || e.metaKey) return
         if (e.key === 'ArrowRight') step(1)
         if (e.key === 'ArrowLeft') step(-1)
@@ -218,6 +223,18 @@ export function Watch({
           {manual && (
             <input aria-label="Climb link" readOnly value={link} onFocus={(e) => e.target.select()} />
           )}
+          <label className="note">
+            <Pencil size={16} />
+            <textarea
+              aria-label="Your note"
+              placeholder="Add a note"
+              title="Only on this device"
+              rows={Math.min(6, note.split('\n').length)}
+              maxLength={500}
+              value={note}
+              onChange={(e) => write(e.target.value)}
+            />
+          </label>
           <a href={youtube(c)} target="_blank" rel="noreferrer">
             <CirclePlay size={17} />
             Watch on YouTube

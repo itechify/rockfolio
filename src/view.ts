@@ -2,7 +2,7 @@
 // stepped through with the browser's Back button.
 import { groupBy, normalize, slug, type Climb } from './catalog.ts'
 import { clusters, unplaced, type Box } from './geo.ts'
-import { isSent, noMarks, type Marks } from './marks.ts'
+import { isSent, noMarks, type Marks, type Notes } from './marks.ts'
 
 export const pages = ['Explore', 'Areas', 'Compare', 'Saved'] as const
 export type Page = (typeof pages)[number]
@@ -27,8 +27,9 @@ export type View = {
   show: (typeof shows)[number]
   /** Climbs in a list someone shared. */
   list: string[] | null
-  /** Which of those were sent. Only a link to your own other device carries this. */
+  /** Which of those were sent, and the notes on them. Only a link to your own other device has these. */
   done: string[]
+  notes: Notes
 }
 
 /** For one place or a saved list. Elsewhere the list keeps its featured order. */
@@ -56,6 +57,7 @@ export const blank: View = {
   show: 'all',
   list: null,
   done: [],
+  notes: {},
 }
 
 const boulderGrade = (g: string) => (g === 'V-Easy' ? -1 : /^V\d+$/.test(g) ? Number(g.slice(1)) : null)
@@ -204,7 +206,10 @@ type Skip = 'grade' | 'rating' | 'type'
 export function filterClimbs(list: Climb[], view: View, marks: Marks = noMarks, skip?: Skip) {
   const only = view.page === 'Saved' ? new Set(view.list ?? marks.saved) : null
   const part = view.page === 'Saved' && !view.list ? view.show : 'all'
-  const matches = searchTest(view.q)
+  const test = searchTest(view.q)
+  const notes = view.page !== 'Saved' ? {} : view.list ? view.notes : marks.notes
+  const matches = (c: Climb) =>
+    test(notes[c.id] ? { ...c, search: c.search + ' ' + normalize(notes[c.id]) } : c)
   return (view.scope ? scopeItems(view.scope, list) : list).filter(
     (c) =>
       (!only || only.has(c.id)) &&
@@ -234,10 +239,12 @@ const keys = [
   'list',
   'done',
 ]
+const note = 'note.'
 /** Write a view into the current query, leaving the channel and unrelated parameters alone. */
 export function writeView(view: View, query: string) {
   const params = new URLSearchParams(query)
-  for (const key of keys) params.delete(key)
+  for (const key of [...params.keys()])
+    if (keys.includes(key) || key.startsWith(note)) params.delete(key)
   const set = (key: string, value: string) => value && params.set(key, value)
   const { scope } = view
   if (view.page === 'Areas' || view.page === 'Saved') set('page', view.page.toLowerCase())
@@ -261,24 +268,32 @@ export function writeView(view: View, query: string) {
   if (view.list) {
     set('list', view.list.join('.'))
     set('done', view.done.join('.'))
+    for (const id of view.list) set(note + id, view.notes[id] ?? '')
   }
   const text = params.toString().replaceAll('%2C', ',')
   return text && '?' + text
 }
-/** Servers refuse addresses of about 8,000 characters. A list that long goes after the #, unsent. */
+/**
+ * What follows the # in an address is never sent to a server. Notes are private, so they go there.
+ * So does a long list, since servers refuse addresses of about 8,000 characters.
+ */
 export function fold(query: string) {
-  if (query.length < 6000) return query
   const params = new URLSearchParams(query)
-  const long = new URLSearchParams()
-  for (const key of ['list', 'done']) {
-    long.set(key, params.get(key) ?? '')
-    params.delete(key)
+  const hidden = new URLSearchParams()
+  const hide = (wanted: (key: string) => boolean) => {
+    for (const [key, value] of [...params]) {
+      if (!wanted(key)) continue
+      hidden.set(key, value)
+      params.delete(key)
+    }
   }
-  return '?' + params + '#' + long
+  hide((key) => key.startsWith(note))
+  if (params.toString().length >= 6000) hide((key) => key === 'list' || key === 'done')
+  return hidden.size ? '?' + params + '#' + hidden : query
 }
 /** Read a view back. Anything the catalog does not recognize is ignored. */
 export function readView(query: string, hash: string, list: Climb[]): View {
-  const params = new URLSearchParams(query + (hash.startsWith('#list=') ? '&' + hash.slice(1) : ''))
+  const params = new URLSearchParams(query + (/^#(list=|note\.)/.test(hash) ? '&' + hash.slice(1) : ''))
   const get = (key: string) => params.get(key) ?? ''
   const named = pages.find((p) => p.toLowerCase() === get('page').toLowerCase())
   const page = /^#compare(\/|$)/.test(hash) ? 'Compare' : (named ?? 'Explore')
@@ -317,6 +332,7 @@ export function readView(query: string, hash: string, list: Climb[]): View {
     show: shows.find((s) => s === get('show')) ?? 'all',
     list: shared.length ? shared : null,
     done: listed('done').filter((id) => shared.includes(id)),
+    notes: Object.fromEntries(shared.map((id) => [id, get(note + id)]).filter(([, text]) => text)),
   }
 }
 

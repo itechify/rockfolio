@@ -760,6 +760,8 @@ dialog {
   overflow: auto;
   max-height: 94dvh;
   max-width: 94vw;
+  /* Keep a note being written above the bar along the bottom. */
+  scroll-padding-bottom: 76px;
 }
 dialog[open] {
   animation: rise 0.22s ease-out;
@@ -911,9 +913,11 @@ iframe {
   padding: 8px 0 14px;
 }
 .close {
-  position: absolute;
-  right: 16px;
+  grid-area: 1 / 2 / -1;
+  place-self: start end;
+  position: sticky;
   top: 18px;
+  margin: 18px 16px 0 0;
   width: 34px;
   height: 34px;
   background: #f4f5f1;
@@ -1226,8 +1230,10 @@ iframe {
     padding: 10px 20px 6px;
   }
   .close {
+    display: flex;
     top: 9px;
-    right: 9px;
+    /* Takes no height, so the video starts at the top. */
+    margin: 9px 9px -43px auto;
   }
 }
 @media (max-width: 400px) {
@@ -1572,6 +1578,8 @@ iframe {
 /* Beside a landscape video the details are the taller column, so the climbs go under the video. */
 @media (min-width: 651px) {
   .landscape .related {
+    /* As wide as the video, however long its names are. */
+    contain: inline-size;
     grid-area: 1 / 1 / -1;
     padding: calc(min(60vw, 780px) * 9 / 16 + 10px) var(--edge) 20px;
   }
@@ -2108,4 +2116,54 @@ body:has(.page) {
 .page a {
   display: inline;
   text-decoration: underline;
+}
+
+.note {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #f7f7f4;
+  cursor: text;
+}
+.note svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--muted);
+}
+.note textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  /* Safari on phones zooms in on anything smaller. */
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  resize: none;
+  field-sizing: content;
+  max-height: 9lh;
+}
+.note textarea::placeholder {
+  color: var(--muted);
+}
+.note:focus-within {
+  outline: 2px solid var(--accent);
+}
+.note textarea:focus {
+  outline: 0;
+}
+.noted {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }

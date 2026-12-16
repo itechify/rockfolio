@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react'
 import { areas, channel, locationName, ratingName, slug, type Climb } from './catalog.ts'
+import type { Notes } from './marks.ts'
 
 /** Published climbs and areas have pages of their own. Development only has the app. */
 const published = (path: string) => new URL(path, location.origin + location.pathname).href
@@ -51,7 +52,7 @@ const xml = (s: string) => s.replace(/[&<>"]/g, (c) => escapes[c])
 export const youtube = (c: Climb) =>
   'https://www.youtube.com/watch?v=' + c.videoId + (c.start ? '&t=' + c.start + 's' : '')
 /** Waypoints for GPS apps. Climbs without coordinates are left out. */
-export function gpx(list: Climb[], name: string) {
+export function gpx(list: Climb[], name: string, notes: Notes = {}) {
   const points = list
     .filter((c) => c.point)
     .map((c) => {
@@ -60,6 +61,7 @@ export function gpx(list: Climb[], name: string) {
         ratingName(c.rating),
         [c.crag, locationName(c)].filter(Boolean).join(', '),
         c.precise ? '' : 'Approximate area, not the climb itself',
+        notes[c.id],
       ]
       return `  <wpt lat="${c.point![1]}" lon="${c.point![0]}">
     <name>${xml([c.name, c.grade].filter(Boolean).join(' '))}</name>

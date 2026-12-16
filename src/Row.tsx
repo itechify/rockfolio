@@ -20,6 +20,7 @@ export const Row = memo(function Row({
   paired,
   spot,
   away,
+  note,
   actions,
 }: {
   c: Climb
@@ -33,6 +34,8 @@ export const Row = memo(function Row({
   spot: string
   /** Distance from the visitor, once known. */
   away: string
+  /** What the visitor wrote about it. */
+  note: string
   actions: RefObject<RowActions>
 }) {
   const other = otherBeta(c)
@@ -86,7 +89,8 @@ export const Row = memo(function Row({
                 Sent
               </span>
             )}
-          </span>
+          </span>{' '}
+          {note && <span className="noted">{note}</span>}
         </span>
       </a>
       <SaveButton c={c} saved={saved} toggle={() => actions.current.toggle(c)} />
