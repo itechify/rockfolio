@@ -494,7 +494,7 @@ article.over .thumbnail img {
   color: var(--muted);
   font-size: 14px;
 }
-.empty h3 {
+.empty h2 {
   margin: 15px 0 8px;
   color: var(--ink);
   font: 750 19px var(--head);
@@ -1668,4 +1668,85 @@ iframe {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.actions .copy {
+  flex: 0 0 42px;
+  padding: 10px 0;
+}
+.sent.marked,
+.sent-tag {
+  color: #2f6b2a;
+}
+.actions .sent.marked {
+  background: #e4efde;
+}
+.sent-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+article .sent {
+  position: absolute;
+  right: -8px;
+  bottom: 14px;
+  width: 34px;
+  height: 37px;
+  color: #838881;
+}
+article .sent.marked {
+  color: #2f6b2a;
+}
+.sent.marked svg {
+  fill: #cfe3c5;
+}
+.parts {
+  display: flex;
+  gap: 3px;
+  margin: 10px var(--pad) 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #eff0ec;
+}
+.parts button {
+  flex: 1;
+  min-height: 32px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 6px;
+  color: #555b53;
+}
+.parts button[aria-pressed='true'] {
+  background: white;
+  color: var(--ink);
+  font-weight: 750;
+  box-shadow: 0 1px 3px #29281726;
+}
+.parts small {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.toast button {
+  margin: -6px -8px -6px 12px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  color: #ffb596;
+  font-weight: 700;
+}
+.toast button:not(:disabled):hover {
+  color: white;
+}
+@media (max-width: 780px) {
+  article .sent {
+    bottom: 9px;
+  }
+}
+
+.actions .sent {
+  flex-grow: 1.4;
+  padding-inline: 6px;
 }

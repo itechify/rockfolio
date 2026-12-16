@@ -5,6 +5,13 @@ export const climbLink = (c: Climb) =>
   import.meta.env.PROD
     ? new URL('climb/' + c.id + '/', location.origin + location.pathname).href
     : pageLink('#climb/' + c.id)
+/** A comparison with its marked starts, taken from the current address. */
+export function pairLink() {
+  const [, id, ...starts] = location.hash.split('/')
+  if (!import.meta.env.PROD) return pageLink(location.hash)
+  const page = new URL('compare/' + id + '/', location.origin + location.pathname)
+  return page.href + (starts.length ? '#' + starts.join('/') : '')
+}
 export const pageLink = (rest: string) =>
   location.origin + location.pathname + '?channel=' + channel.key + rest
 /** Phones get the system share sheet. Elsewhere the link is copied. */

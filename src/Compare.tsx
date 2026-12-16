@@ -15,7 +15,7 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { channel, duration, locationName, otherBeta, type Climb } from './catalog'
-import { pageLink, share, sharesNatively } from './share'
+import { pairLink, share, sharesNatively } from './share'
 
 declare global {
   interface Window {
@@ -170,7 +170,7 @@ export function Compare({ c, close, solo, step, total }: Props) {
     if (reset) players.current.forEach((p) => p.seekTo(0, true))
   }
   async function copy() {
-    if (await share(pageLink(location.hash), c.name + ' · Compare beta')) setShared(!sharesNatively())
+    if (await share(pairLink(), c.name + ' · Compare beta')) setShared(!sharesNatively())
     else setManual(true)
   }
   return (
@@ -223,7 +223,7 @@ export function Compare({ c, close, solo, step, total }: Props) {
           <input
             readOnly
             aria-label="Comparison link"
-            value={pageLink(location.hash)}
+            value={pairLink()}
             onFocus={(e) => e.target.select()}
           />
         )}

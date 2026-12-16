@@ -1,17 +1,20 @@
 import { memo, type RefObject } from 'react'
-import { Columns2, MapPin, Play } from 'lucide-react'
+import { CircleCheck, Columns2, MapPin, Play } from 'lucide-react'
 import { duration, locationName, otherBeta, type Climb } from './catalog'
-import { Rating, SaveButton } from './ui'
+import { Rating, SaveButton, SentButton } from './ui'
 
 export type RowActions = {
   play: (c: Climb, replace?: boolean, pair?: boolean) => void
   toggle: (c: Climb) => void
+  toggleSent: (c: Climb) => void
   hover: (id: string) => void
 }
 /** Memoized, since typing or moving between rows would otherwise draw every result again. */
 export const Row = memo(function Row({
   c,
   saved,
+  sent,
+  tracking,
   over,
   paired,
   away,
@@ -19,6 +22,9 @@ export const Row = memo(function Row({
 }: {
   c: Climb
   saved: boolean
+  sent: boolean
+  /** Offer the sent control in place of the shortcut to compare. */
+  tracking: boolean
   over: boolean
   paired: boolean
   /** Distance from the visitor, once known. */
@@ -35,10 +41,10 @@ export const Row = memo(function Row({
     >
       <button className="row" onClick={() => actions.current.play(c)}>
         <span className={'thumbnail' + (paired ? ' split' : '')}>
-          <img src={c.thumb} style={{ objectPosition: c.crop }} alt="" loading="lazy" />
+          <img src={c.small} style={{ objectPosition: c.crop }} alt="" loading="lazy" />
           {paired && other ? (
             <img
-              src={other.climb.thumb}
+              src={other.climb.small}
               style={{ objectPosition: other.climb.crop }}
               alt=""
               loading="lazy"
@@ -65,12 +71,19 @@ export const Row = memo(function Row({
             ) : (
               <span className="discipline">{c.type}</span>
             )}{' '}
-            <Rating value={c.rating} />
+            <Rating value={c.rating} />{' '}
+            {sent && !tracking && (
+              <span className="sent-tag">
+                <CircleCheck size={15} />
+                Sent
+              </span>
+            )}
           </span>
         </span>
       </button>
       <SaveButton c={c} saved={saved} toggle={() => actions.current.toggle(c)} />
-      {!paired && other && (
+      {tracking && <SentButton c={c} sent={sent} toggle={() => actions.current.toggleSent(c)} />}
+      {!paired && !tracking && other && (
         <button
           className="compare-row"
           title="Compare both videos"

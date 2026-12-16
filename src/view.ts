@@ -2,9 +2,11 @@
 // stepped through with the browser's Back button.
 import { groupBy, normalize, type Climb } from './catalog.ts'
 import { clusters, type Box } from './geo.ts'
+import { isSent, noMarks, type Marks } from './marks.ts'
 
 export const pages = ['Explore', 'Areas', 'Compare', 'Saved'] as const
 export type Page = (typeof pages)[number]
+export const shows = ['all', 'todo', 'sent'] as const
 // Areas and places are looked up by name. A spot is a pin drawn at boulder scale or the visible map.
 export type Scope =
   | { kind: 'area'; label: string }
@@ -21,6 +23,8 @@ export type View = {
   type: string
   sort: string
   scope: Scope | null
+  /** Part of the saved list. */
+  show: (typeof shows)[number]
   /** Climbs in a list someone shared. */
   list: string[] | null
 }
@@ -43,6 +47,7 @@ export const blank: View = {
   type: '',
   sort: 'Featured',
   scope: null,
+  show: 'all',
   list: null,
 }
 
@@ -184,12 +189,14 @@ export function scopeOf(label: string, items: Climb[], listed: Climb[], zoom: nu
 
 type Skip = 'grade' | 'rating' | 'type'
 /** Skip one filter to count what each of its options would show. */
-export function filterClimbs(list: Climb[], view: View, saved: string[], skip?: Skip) {
-  const only = view.page === 'Saved' ? new Set(view.list ?? saved) : null
+export function filterClimbs(list: Climb[], view: View, marks: Marks = noMarks, skip?: Skip) {
+  const only = view.page === 'Saved' ? new Set(view.list ?? marks.saved) : null
+  const part = view.page === 'Saved' && !view.list ? view.show : 'all'
   const matches = searchTest(view.q)
   return (view.scope ? scopeItems(view.scope, list) : list).filter(
     (c) =>
       (!only || only.has(c.id)) &&
+      (part === 'all' || isSent(marks, c.id) === (part === 'sent')) &&
       (skip === 'grade' || matchesGrade(c, view.grade)) &&
       (skip === 'rating' || view.rating === -1 || c.rating === view.rating) &&
       (skip === 'type' || !view.type || c.type === view.type) &&
@@ -211,6 +218,7 @@ const keys = [
   'spot',
   'map',
   'pin',
+  'show',
   'list',
 ]
 /** Write a view into the current query, leaving the channel and unrelated parameters alone. */
@@ -236,6 +244,7 @@ export function writeView(view: View, query: string) {
     set('spot', scope.label)
   }
   if (scope && 'box' in scope) set('map', scope.box.map((n) => Number(n.toFixed(5))).join(','))
+  if (view.page === 'Saved' && view.show !== 'all') set('show', view.show)
   if (view.list) set('list', view.list.join('.'))
   const text = params.toString().replaceAll('%2C', ',')
   return text && '?' + text
@@ -273,6 +282,7 @@ export function readView(query: string, hash: string, list: Climb[]): View {
     type: list.some((c) => c.type === get('type')) ? get('type') : '',
     sort: sort ?? blank.sort,
     scope,
+    show: shows.find((s) => s === get('show')) ?? 'all',
     list: shared.length ? [...new Set(shared)] : null,
   }
 }

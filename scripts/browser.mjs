@@ -79,7 +79,7 @@ try {
     assert.equal(await loc('.grade-filter .toggle').innerText(), 'V3–V5')
     await page.keyboard.press('Escape')
     await loc('.grade-filter .popover').waitFor({ state: 'detached' })
-    const classics = filterClimbs(climbs, { ...blank, rating: 4, grade: 'V3-V5' }, []).length
+    const classics = filterClimbs(climbs, { ...blank, rating: 4, grade: 'V3-V5' }).length
     await expectCount(classics)
     // The view is in the address: reload keeps it and Back leaves it.
     assert.match(page.url(), /grade=V3-V5&rating=4$/)
@@ -203,6 +203,39 @@ try {
     await page.goto(link)
     await btn('Close video').click()
     await loc('dialog').waitFor({ state: 'detached' })
+    // Split saved climbs into those to do and those sent.
+    await page.evaluate(() => localStorage.clear())
+    await page.goto(app.resolvedUrls.local[0] + '#climb/' + climbs[0].id)
+    await btn('Mark sent').click()
+    assert.equal(
+      await loc('dialog').getByRole('button', { name: 'Saved' }).getAttribute('aria-pressed'),
+      'true',
+    )
+    await btn('Close video').click()
+    await loc('.sent-tag').first().waitFor()
+    await loc('article[data-id="' + climbs[1].id + '"] .save').click()
+    await page
+      .getByRole('button', { name: /^Saved/ })
+      .first()
+      .click()
+    await expectCount(2)
+    await page.getByRole('button', { name: /^To do/ }).click()
+    await expectCount(1)
+    assert.equal(await loc('.summary h1').innerText(), '1 climb to do')
+    await page.getByRole('button', { name: 'Sent ' + climbs[1].name }).click()
+    await page.getByText('Every saved climb is sent').waitFor()
+    await btn('Show all saved climbs').click()
+    await expectCount(2)
+    await btn('Unsave ' + climbs[1].name).click()
+    await expectCount(1)
+    await btn('Undo').click()
+    await expectCount(2)
+    await page.getByRole('button', { name: /^Sent 2/ }).click()
+    await expectCount(2)
+    await page.reload()
+    assert.match(page.url(), /show=sent/)
+    await expectCount(2)
+    await page.evaluate(() => localStorage.clear())
     // A shared list opens apart from the visitor's own saves.
     const ids = climbs.slice(0, 3).map((c) => c.id)
     await page.goto(app.resolvedUrls.local[0] + '?list=' + ids.join('.'))

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { build, preview } from 'vite'
-import { climbs, portfolios } from '../src/catalog.ts'
+import { climbs, otherBeta, portfolios } from '../src/catalog.ts'
 
 const outDir = mkdtempSync(join(tmpdir(), 'rockfolio-'))
 let server, browser
@@ -39,6 +39,17 @@ try {
   assert.equal(await tab.locator('dialog h1').innerText(), guest.name)
   await tab.goBack()
   await tab.waitForURL(base)
+  await tab.locator('.row').first().waitFor()
+  // Comparisons keep the marked starts that follow the page address.
+  const pair = climbs.find(otherBeta)
+  assert.match(
+    readFileSync(join(outDir, 'compare', pair.id, 'index.html'), 'utf8'),
+    /og:image" content="https:\/\/[^"]+\/pair\.jpg"/,
+  )
+  await tab.goto(base + 'compare/' + pair.id + '/#2/4')
+  await tab.waitForURL('**/?channel=betabyj#compare/' + pair.id + '/2/4')
+  assert.equal(await tab.locator('.credit small').last().innerText(), '0:04')
+  await tab.goto(base)
   await tab.locator('.row').first().waitFor()
   // A climb without its channel opens in the right one.
   await tab.goto(base + '#climb/' + guest.id)

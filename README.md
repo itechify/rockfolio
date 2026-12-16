@@ -17,13 +17,16 @@ Play both videos or use their individual controls. Scrub each to a move, choose 
 - **Nearest** sorts by distance from you, and the target button shows you on the map. Your position is requested when you use either control and stays in the open tab.
 - **Areas** adds a weekend forecast and a **Driest weekend** order. Opening one area shows its next seven days. Forecasts come from [Open-Meteo](https://open-meteo.com/) for the area's center and elevation, and are requested only in those two places.
 - The video panel lists other filmed climbs within half a mile. It compares guide and creator coordinates only, never area centers.
+- Mark climbs as sent from the video or the Saved page, which then splits into **To do** and **Sent**. Removing a climb from Saved keeps its sent mark in case you save it again.
 - **Saved** can share the list as a link or download it as GPX waypoints for a GPS app. Approximate positions are labeled in the file. A shared list opens separately from your own saves.
 
 ## Offline and link previews
 
 The published site can be installed. The first visit stores the app and the whole catalog for use without a signal. Photographs and terrain map you view from then on are kept too, up to a limit that drops the oldest. Videos and satellite imagery need a connection. [src/sw.js](src/sw.js) holds the caching rules, and any change to the built files replaces the stored copy.
 
-**Copy link** on a climb uses `climb/<id>/`, a small page that shows the climb's name, grade and photograph in messages, then opens the app. The build writes one for every climb from [scripts/site.ts](scripts/site.ts). Previews need absolute addresses, taken from `homepage` in `package.json`. Set `SITE_URL` when publishing somewhere else.
+**Copy link** on a climb uses `climb/<id>/`, a small page that shows the climb's name, grade and photograph in messages, then opens the app. Comparisons use `compare/<id>/` with both photographs side by side, and keep marked starts. The build writes these pages from [scripts/site.ts](scripts/site.ts). Previews need absolute addresses, taken from `homepage` in `package.json`. Set `SITE_URL` when publishing somewhere else.
+
+The build also makes a smaller copy of each photograph for lists and pins, which cuts the first visit's photographs by more than half. Development serves the originals.
 
 ## Explore terrain
 

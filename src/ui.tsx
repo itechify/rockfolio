@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Bookmark, Check, ChevronDown, Star } from 'lucide-react'
+import { Bookmark, Check, ChevronDown, CircleCheck, Star } from 'lucide-react'
 import { ratingName, type Climb } from './catalog'
 
 export function Rating({ value }: { value: number | null }) {
@@ -105,13 +105,37 @@ export function SaveButton({
   return (
     <button
       className={'save ' + (saved ? 'marked' : '')}
-      aria-label={(saved ? 'Unsave ' : 'Save ') + c.name}
+      aria-label={large ? undefined : (saved ? 'Unsave ' : 'Save ') + c.name}
       title={saved ? 'Remove from saved' : 'Save climb'}
       aria-pressed={saved}
       onClick={toggle}
     >
       <Bookmark size={19} fill={saved ? 'currentColor' : 'none'} />
       {large && (saved ? 'Saved' : 'Save')}
+    </button>
+  )
+}
+export function SentButton({
+  c,
+  sent,
+  toggle,
+  large = false,
+}: {
+  c: Climb
+  sent: boolean
+  toggle: () => void
+  large?: boolean
+}) {
+  return (
+    <button
+      className={'sent ' + (sent ? 'marked' : '')}
+      aria-label={large ? undefined : 'Sent ' + c.name}
+      title={sent ? 'Mark as not sent' : 'Mark as sent'}
+      aria-pressed={sent}
+      onClick={toggle}
+    >
+      <CircleCheck size={19} />
+      {large && (sent ? 'Sent' : 'Mark sent')}
     </button>
   )
 }

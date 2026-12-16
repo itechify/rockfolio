@@ -16,6 +16,7 @@ import {
   suggest,
   writeView,
 } from '../src/view.ts'
+import { isSent, noMarks, toggleSaved, toggleSent } from '../src/marks.ts'
 import { gpx } from '../src/share.ts'
 import { dayName, readForecast, sky, weekend, weekendRain } from '../src/forecast.ts'
 
@@ -53,10 +54,10 @@ test('two grade choices make a range and a third starts over', () => {
   assert.equal(extendGrade('Ungraded', 'V4'), 'V4')
   assert.equal(gradeLabel('V-Easy-V2'), 'V-Easy–V2')
   assert.equal(gradeLabel('V-Blue'), 'V-Blue')
-  const range = filterClimbs(climbs, { ...blank, grade: 'V3-V5' }, [])
-  const each = ['V3', 'V4', 'V5'].flatMap((grade) => filterClimbs(climbs, { ...blank, grade }, []))
+  const range = filterClimbs(climbs, { ...blank, grade: 'V3-V5' })
+  const each = ['V3', 'V4', 'V5'].flatMap((grade) => filterClimbs(climbs, { ...blank, grade }))
   assert.deepEqual(names(range), names(new Set(each).values().toArray()))
-  assert.ok(filterClimbs(climbs, { ...blank, grade: 'V-Easy-V0' }, []).length >= 6)
+  assert.ok(filterClimbs(climbs, { ...blank, grade: 'V-Easy-V0' }).length >= 6)
   assert.deepEqual(gradeOrder(climbs).slice(0, 3), ['V-Easy', 'V0', 'V1'])
 })
 test('search reads grades as grades and suggests a spelling', () => {
@@ -85,6 +86,7 @@ test('views survive a trip through the address', () => {
     { scope: spot },
     { scope: { kind: 'climb', label: climbs[0].name, id: climbs[0].id } },
     { page: 'Saved', list: shared },
+    { page: 'Saved', show: 'todo' },
   ]) {
     const view = { ...blank, ...patch }
     assert.deepEqual(readView(writeView(view, ''), '', climbs), view)
@@ -133,6 +135,22 @@ test('distances and nearby climbs use verified points only', () => {
     }
   }
   assert.ok(jared.filter((c) => nearby(c, jared).length).length > 300)
+})
+test('sent climbs stay saved, and saving again restores a sent mark', () => {
+  const [a, b] = climbs.map((c) => c.id)
+  let marks = toggleSent(noMarks, a)
+  assert.deepEqual(marks, { saved: [a], sent: [a] })
+  marks = toggleSaved(marks, b)
+  const list = (show) => names(filterClimbs(climbs, { ...blank, page: 'Saved', show }, marks)).join()
+  assert.deepEqual([list('all'), list('todo'), list('sent')], [[a, b].sort().join(), b, a])
+  // Explore ignores the split.
+  assert.equal(filterClimbs(climbs, { ...blank, show: 'sent' }, marks).length, climbs.length)
+  marks = toggleSaved(marks, a)
+  assert.ok(!isSent(marks, a))
+  assert.equal(list('sent'), '')
+  marks = toggleSaved(marks, a)
+  assert.ok(isSent(marks, a))
+  assert.deepEqual(toggleSent(marks, a), { saved: [b, a], sent: [] })
 })
 test('GPX has one escaped waypoint for each mapped climb', () => {
   const file = gpx(jared, 'A & B')

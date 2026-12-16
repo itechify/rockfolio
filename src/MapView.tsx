@@ -290,11 +290,11 @@ export function MapView({
               >
                 {second ? (
                   <span className="pin-photos">
-                    <img src={item.thumb} alt="" style={{ objectPosition: item.crop }} />
-                    <img src={second.thumb} alt="" style={{ objectPosition: second.crop }} />
+                    <img src={item.small} alt="" style={{ objectPosition: item.crop }} />
+                    <img src={second.small} alt="" style={{ objectPosition: second.crop }} />
                   </span>
                 ) : (
-                  <img src={item.thumb} alt="" style={{ objectPosition: item.crop }} />
+                  <img src={item.small} alt="" style={{ objectPosition: item.crop }} />
                 )}
                 <span className="pin-label">
                   {target === hovered ? (active?.name ?? group.label) : group.label}
@@ -496,7 +496,7 @@ function Preview({
     >
       <div>
         {photos.map((c) => (
-          <img key={c.id} src={c.thumb} alt="" style={{ objectPosition: c.crop }} />
+          <img key={c.id} src={c.small} alt="" style={{ objectPosition: c.crop }} />
         ))}
       </div>
       <strong>{single ? items[0].name : label}</strong>

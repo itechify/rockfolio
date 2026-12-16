@@ -281,6 +281,7 @@ function makeClimb(
     precise: !!details.point,
     rank,
     thumb: './thumbs/' + video.id + '.webp',
+    small: './small/' + video.id + '.webp',
   }
 }
 
@@ -323,26 +324,27 @@ export type Climb = (typeof climbs)[number]
 export const locationName = (c: Climb) => [c.area, c.region].filter(Boolean).join(', ')
 export const ratingName = (n: number | null) =>
   n === null ? 'Unrated' : ['No stars', '1 star', '2 stars', '3 stars', 'Classic'][n]
-// Index only the other channels. Prefer guide IDs over normalized names.
-const byRoute = new Map<string, { channel: typeof channel; climb: Climb }>()
-const byName = new Map<string, { channel: typeof channel; climb: Climb }>()
-for (const profile of channels) {
-  if (profile === channel) continue
-  for (const climb of portfolios[profile.key]) {
-    const entry = { channel: profile, climb }
-    const name = climb.area + '|' + normalize(climb.name)
-    const route = climb.area + '|' + climb.guide
-    if (climb.guide.includes('/route/') && !byRoute.has(route)) byRoute.set(route, entry)
-    if (!/^unnamed|^unknown/i.test(climb.name) && !byName.has(name)) byName.set(name, entry)
+type Beta = { channel: (typeof channels)[number]; climb: Climb }
+/** Look up the same climb on the other channels. Prefer guide IDs over normalized names. */
+export function betaBeyond(home: (typeof channels)[number]) {
+  const byRoute = new Map<string, Beta>()
+  const byName = new Map<string, Beta>()
+  for (const profile of channels) {
+    if (profile === home) continue
+    for (const climb of portfolios[profile.key]) {
+      const entry = { channel: profile, climb }
+      const name = climb.area + '|' + normalize(climb.name)
+      const route = climb.area + '|' + climb.guide
+      if (climb.guide.includes('/route/') && !byRoute.has(route)) byRoute.set(route, entry)
+      if (!/^unnamed|^unknown/i.test(climb.name) && !byName.has(name)) byName.set(name, entry)
+    }
   }
-}
-export function otherBeta(current: Climb) {
-  return (
+  return (current: Climb) =>
     byRoute.get(current.area + '|' + current.guide) ??
     byName.get(current.area + '|' + normalize(current.name)) ??
     null
-  )
 }
+export const otherBeta = betaBeyond(channel)
 export const duration = (s: number) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
 export function groupBy<T>(list: T[], key: (item: T) => string) {
   const groups = new Map<string, T[]>()

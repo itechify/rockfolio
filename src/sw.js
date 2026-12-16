@@ -5,7 +5,7 @@ const SHELL_FILES = __SHELL__
 // Every site on this host shares one cache storage, so names carry a prefix.
 const PREFIX = 'rockfolio-'
 const SHELL = PREFIX + 'shell-' + VERSION
-const limits = { photos: 500, terrain: 600, tiles: 900 }
+const limits = { photos: 1500, terrain: 600, tiles: 900 }
 
 self.addEventListener('install', (event) => {
   self.skipWaiting()
@@ -67,8 +67,8 @@ async function openPage(request, url) {
     return await fetch(request)
   } catch (error) {
     // Preview pages only forward to the app, which finds the climb's channel itself.
-    const climb = url.pathname.match(/\/climb\/([\w~-]+)\/$/)
-    if (climb) return Response.redirect(self.registration.scope + '#climb/' + climb[1])
+    const link = url.pathname.match(/\/((?:climb|compare)\/[\w~-]+)\/$/)
+    if (link) return Response.redirect(self.registration.scope + '#' + link[1])
     const page = await caches.match('./', lookup(SHELL))
     if (page) return page
     throw error
@@ -84,7 +84,7 @@ self.addEventListener('fetch', (event) => {
     return
   }
   if (url.origin === self.location.origin) {
-    if (url.pathname.includes('/thumbs/')) event.respondWith(cacheFirst(event, 'photos'))
+    if (/\/(small|thumbs)\//.test(url.pathname)) event.respondWith(cacheFirst(event, 'photos'))
     else event.respondWith(caches.match(request, lookup(SHELL)).then((hit) => hit ?? fetch(request)))
     return
   }

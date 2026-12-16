@@ -5,6 +5,7 @@ import {
   Bookmark,
   Check,
   ChevronRight,
+  CircleCheck,
   Columns2,
   Compass,
   Download,
@@ -49,6 +50,7 @@ import {
   type View,
 } from './view'
 import { metric, useHere } from './here'
+import { isSent, toggleSaved, toggleSent, useMarks } from './marks'
 import { useForecast, weekendRain } from './forecast'
 import { Credit, Week, Weekend } from './Weather'
 import { download, gpx, pageLink, share, sharesNatively } from './share'
@@ -70,16 +72,6 @@ const allRatings = [-1, 4, 3, 2, 1, 0, null].filter(
   (n) => n === -1 || climbs.some((c) => c.rating === n),
 )
 const matches = climbs.filter(otherBeta)
-const storageKey = 'rockfolio:' + channel.handle
-const getSaved = (): string[] => {
-  try {
-    const stored = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
-    if (Array.isArray(stored)) return stored.filter((id) => climbs.some((c) => c.id === id))
-  } catch {
-    /* Local storage may be disabled. */
-  }
-  return []
-}
 function linked() {
   const [mode, id] = location.hash.split('/')
   if (mode !== '#climb' && mode !== '#compare') return
@@ -100,20 +92,28 @@ const address = (view: View) =>
   location.pathname + writeView(view, location.search) + (view.page === 'Compare' ? '#compare' : '')
 const identity = (view: View) => view.page + writeView(view, '')
 
+/** Keep the previous array while its items are the same. */
+function useSame<T>(next: T[]) {
+  const kept = useRef(next)
+  if (next.length !== kept.current.length || next.some((item, i) => item !== kept.current[i]))
+    kept.current = next
+  return kept.current
+}
 function App() {
   const [home, recenter] = useState(0)
   const [view, setView] = useState(currentView)
-  const { page, q, grade, rating, type, sort, scope, list: shared } = view
+  const { page, q, grade, rating, type, sort, scope, list: shared, show: part } = view
   const [limit, setLimit] = useState(150)
   const [hover, setHover] = useState('')
-  const [saved, save] = useState(getSaved)
+  const { marks, keep, temporary } = useMarks()
+  const { saved } = marks
   const [now, watch] = useState(linked)
   const [comparing, setComparing] = useState(pairLink)
   const paired = page === 'Compare'
   const [wide, expand] = useState(false)
   const [fullList, listOnly] = useState(false)
-  const [temporary, temp] = useState(false)
-  const [toast, setToast] = useState('')
+  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null)
+  const say = (text: string) => setToast({ text })
   const { here, locating, problem, locate: findMe, dismiss } = useHere()
   // Orders that depend on the visitor or the weather stay out of shared links.
   const [live, setLive] = useState<'' | 'Nearest' | 'Driest weekend'>('')
@@ -136,7 +136,7 @@ function App() {
     }
   }
   const update = (patch: Partial<View>) => show({ ...view, ...patch })
-  const reset = () => show({ ...blank, page, sort, list: shared })
+  const reset = () => show({ ...blank, page, sort, list: shared, show: part })
   function navigate(to: Page, patch: Partial<View> = {}, mode: 'push' | 'replace' = 'push') {
     show({ ...blank, sort, page: to, ...patch }, mode)
     recenter((x) => x + 1)
@@ -149,15 +149,14 @@ function App() {
   const typed = useDeferredValue(q)
   const filter = { ...view, q: typed }
   const filterKey = identity({ ...filter, sort: blank.sort })
-  const onSaved = page === 'Saved' ? saved : null
+  const onSaved = page === 'Saved' ? marks : null
   const eligible = (c: Climb) => !paired || !!otherBeta(c)
-  // Sorting and saving leave this list alone, so neither moves the map.
-  const listed = useMemo(
-    () => filterClimbs(climbs, filter, saved).filter(eligible),
-    [filterKey, onSaved],
+  // Sorting, saving and marking leave this list alone, so none of them moves the map.
+  const listed = useSame(
+    useMemo(() => filterClimbs(climbs, filter, marks).filter(eligible), [filterKey, onSaved]),
   )
   const anyGrade = useMemo(
-    () => filterClimbs(climbs, filter, saved, 'grade').filter(eligible),
+    () => filterClimbs(climbs, filter, marks, 'grade').filter(eligible),
     [filterKey, onSaved],
   )
   const results = useMemo(() => {
@@ -195,11 +194,11 @@ function App() {
   }, [now, scope])
   useEffect(() => {
     if (!toast) return
-    const timer = setTimeout(() => setToast(''), 3500)
+    const timer = setTimeout(() => setToast(null), toast.undo ? 7000 : 3500)
     return () => clearTimeout(timer)
   }, [toast])
   useEffect(() => {
-    if (problem) setToast(problem)
+    if (problem) say(problem)
     dismiss()
   }, [problem])
   // After stepping through videos, return to the last one instead of where the list was left.
@@ -233,18 +232,13 @@ function App() {
       watch(linked())
       setComparing(pairLink())
     }
-    const store = (e: StorageEvent) => {
-      if (e.key === storageKey) save(getSaved())
-    }
     window.addEventListener('keydown', keys)
     window.addEventListener('popstate', change)
     window.addEventListener('hashchange', change)
-    window.addEventListener('storage', store)
     return () => {
       window.removeEventListener('keydown', keys)
       window.removeEventListener('popstate', change)
       window.removeEventListener('hashchange', change)
-      window.removeEventListener('storage', store)
     }
   }, [])
   function play(c: Climb, replace = false, pair = paired) {
@@ -266,18 +260,13 @@ function App() {
     else history.replaceState(null, '', address(view))
     watch(undefined)
   }
-  function keep(next: string[]) {
-    save(next)
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next))
-      // Ask the browser not to clear saves when it runs short of space.
-      if (next.length) navigator.storage?.persist?.().catch(() => {})
-    } catch {
-      temp(true)
-    }
+  function toggle(c: Climb) {
+    keep(toggleSaved(marks, c.id))
+    // The row disappears from this page, so offer a way back.
+    if (page === 'Saved' && !shared && !now && saved.includes(c.id))
+      setToast({ text: 'Removed ' + c.name, undo: () => keep(marks) })
   }
-  const toggle = (c: Climb) =>
-    keep(saved.includes(c.id) ? saved.filter((id) => id !== c.id) : [...saved, c.id])
+  const mark = (c: Climb) => keep(toggleSent(marks, c.id))
   function select(group: Pick<Cluster, 'label' | 'items'>, zoom: number) {
     setHover('')
     // Choosing a pin again once it is the whole list starts its first video.
@@ -306,10 +295,10 @@ function App() {
     const link = pageLink(writeView({ ...blank, page: 'Saved', list: ids }, '').replace('?', '&'))
     if (!(await share(link, ids.length + ' climbs on Rockfolio'))) prompt('Copy this link', link)
     else if (!sharesNatively())
-      setToast('Link to ' + ids.length + (ids.length === 1 ? ' climb' : ' climbs') + ' copied')
+      say('Link to ' + ids.length + (ids.length === 1 ? ' climb' : ' climbs') + ' copied')
   }
   const actions = useRef<RowActions>(null!)
-  actions.current = { play, toggle, hover: setHover }
+  actions.current = { play, toggle, toggleSent: mark, hover: setHover }
   const isAreas = page === 'Areas'
   const order = nearest ? 'Nearest' : isAreas ? (driest ? 'Driest weekend' : 'Most climbs') : sort
   const week = scope?.kind === 'area' && !isAreas ? forecasts?.[scope.label] : undefined
@@ -318,6 +307,8 @@ function App() {
     const others = results.filter((c) => c !== now)
     play(others[Math.floor(Math.random() * others.length)] ?? results[0])
   }
+  const tracked = page === 'Saved' && !shared
+  const sentCount = saved.filter((id) => isSent(marks, id)).length
   const count = isAreas ? byArea.length : results.length
   const name = isAreas ? 'area' : paired ? 'pair' : 'climb'
   return (
@@ -521,9 +512,11 @@ function App() {
           </div>
           <div className="summary">
             <h1 aria-live="polite">
-              {count.toLocaleString('en-US')} {shared ? 'shared ' : page === 'Saved' ? 'saved ' : ''}
+              {count.toLocaleString('en-US')}{' '}
+              {shared ? 'shared ' : tracked && part === 'all' ? 'saved ' : ''}
               {name}
               {count === 1 ? '' : 's'}
+              {tracked && (part === 'todo' ? ' to do' : part === 'sent' ? ' sent' : '')}
             </h1>
             <Dropdown
               kind="sort"
@@ -551,10 +544,25 @@ function App() {
             </Dropdown>
           </div>
           {temporary && <div className="notice">Saved for this session only. Storage is disabled.</div>}
+          {tracked && (sentCount > 0 || part !== 'all') && (
+            <div className="parts" role="group" aria-label="Saved climbs to show">
+              {(
+                [
+                  ['all', 'All', saved.length],
+                  ['todo', 'To do', saved.length - sentCount],
+                  ['sent', 'Sent', sentCount],
+                ] as const
+              ).map(([key, label, n]) => (
+                <button key={key} aria-pressed={part === key} onClick={() => update({ show: key })}>
+                  {label} <small>{n}</small>
+                </button>
+              ))}
+            </div>
+          )}
           {page === 'Saved' && results.length > 0 && (
             <div className="list-tools">
               {shared && unsaved.length > 0 && (
-                <button onClick={() => keep([...saved, ...unsaved])}>
+                <button onClick={() => keep({ ...marks, saved: [...saved, ...unsaved] })}>
                   <Bookmark size={16} />
                   Save {unsaved.length === shared.length ? 'all' : unsaved.length + ' more'}
                 </button>
@@ -602,14 +610,25 @@ function App() {
                 {page === 'Saved' && !saved.length && !shared ? (
                   <>
                     <Bookmark />
-                    <h3>Save your next climb</h3>
+                    <h2>Save your next climb</h2>
                     <p>Use the bookmark beside a climb to keep it here on this device.</p>
                     <button onClick={() => navigate('Explore')}>Explore climbs</button>
+                  </>
+                ) : tracked && part !== 'all' && !filtered ? (
+                  <>
+                    <CircleCheck />
+                    <h2>{part === 'sent' ? 'Nothing sent yet' : 'Every saved climb is sent'}</h2>
+                    <p>
+                      {part === 'sent'
+                        ? 'Choose the check beside a saved climb once you’ve done it.'
+                        : 'Save another climb to plan what’s next.'}
+                    </p>
+                    <button onClick={() => update({ show: 'all' })}>Show all saved climbs</button>
                   </>
                 ) : (
                   <>
                     <ListFilter />
-                    <h3>No matching climbs</h3>
+                    <h2>No matching climbs</h2>
                     {correction ? (
                       <p>
                         Did you mean{' '}
@@ -636,7 +655,12 @@ function App() {
                         show({ ...view, page: 'Explore', scope: { kind: 'area', label: area } }, 'push')
                       }
                     >
-                      <img src={items[0].thumb} style={{ objectPosition: items[0].crop }} alt="" />
+                      <img
+                        loading="lazy"
+                        src={items[0].small}
+                        style={{ objectPosition: items[0].crop }}
+                        alt=""
+                      />
                       <span>
                         <strong>{area}</strong>
                         <small>
@@ -674,6 +698,8 @@ function App() {
                       key={c.id}
                       c={c}
                       saved={saved.includes(c.id)}
+                      sent={isSent(marks, c.id)}
+                      tracking={page === 'Saved' && !shared}
                       over={hover === c.id || hover === 'pin-' + c.id}
                       paired={paired}
                       away={here && c.point ? distanceLabel(distance(here, c.point), metric) : ''}
@@ -750,6 +776,8 @@ function App() {
             total={results.length}
             saved={saved.includes(now.id)}
             toggle={() => toggle(now)}
+            sent={isSent(marks, now.id)}
+            toggleSent={() => mark(now)}
             locate={() => locate(now)}
             here={here}
             watch={(c) => {
@@ -760,7 +788,23 @@ function App() {
             step={(n) => step(results, n, false)}
           />
         ))}
-      <div role="status">{toast && <div className="toast">{toast}</div>}</div>
+      <div role="status">
+        {toast && (
+          <div className="toast">
+            {toast.text}
+            {toast.undo && (
+              <button
+                onClick={() => {
+                  toast.undo!()
+                  setToast(null)
+                }}
+              >
+                Undo
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </>
   )
 }

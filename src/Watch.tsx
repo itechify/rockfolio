@@ -17,12 +17,14 @@ import { channel, climbs, locationName, otherBeta, type Climb, type Point } from
 import { distance, distanceLabel, nearby } from './geo'
 import { metric, useOnline } from './here'
 import { climbLink, share, sharesNatively, youtube } from './share'
-import { Rating, SaveButton, type SaveProps } from './ui'
+import { Rating, SaveButton, SentButton, type SaveProps } from './ui'
 
 export function Watch({
   c,
   saved,
   toggle,
+  sent,
+  toggleSent,
   close,
   step,
   total,
@@ -32,6 +34,8 @@ export function Watch({
   here,
 }: SaveProps & {
   c: Climb
+  sent: boolean
+  toggleSent: () => void
   close: () => void
   step: (by: number) => void
   total: number
@@ -97,7 +101,15 @@ export function Watch({
         <div className="player">
           {!playable && (
             <div className="offline">
-              <img src={c.thumb} alt={'Climbing ' + c.name} />
+              <img
+                key={c.id}
+                src={c.thumb}
+                alt={'Climbing ' + c.name}
+                // The list's smaller copy is more likely to be stored.
+                onError={(e) => {
+                  if (!e.currentTarget.src.includes('/small/')) e.currentTarget.src = c.small
+                }}
+              />
               <p role="status">You’re offline. The video plays when you reconnect.</p>
             </div>
           )}
@@ -169,7 +181,13 @@ export function Watch({
           </button>
           <div className="actions">
             <SaveButton c={c} saved={saved} toggle={toggle} large />
-            <button onClick={copy}>
+            <SentButton c={c} sent={sent} toggle={toggleSent} large />
+            <button
+              className="copy"
+              onClick={copy}
+              aria-label={shared ? 'Link copied' : sharesNatively() ? 'Share' : 'Copy link'}
+              title={shared ? 'Link copied' : sharesNatively() ? 'Share' : 'Copy link'}
+            >
               {shared ? (
                 <Check size={17} />
               ) : sharesNatively() ? (
@@ -177,7 +195,6 @@ export function Watch({
               ) : (
                 <Link2 size={17} />
               )}
-              {shared ? 'Copied' : sharesNatively() ? 'Share' : 'Copy link'}
             </button>
           </div>
           {manual && (
@@ -223,7 +240,7 @@ export function Watch({
               <h2>Nearby climbs</h2>
               {neighbors.map(({ climb, meters }) => (
                 <button key={climb.id} onClick={() => watch(climb)}>
-                  <img src={climb.thumb} alt="" style={{ objectPosition: climb.crop }} />
+                  <img src={climb.small} alt="" style={{ objectPosition: climb.crop }} />
                   <span>
                     <b>{climb.name}</b>
                     <small>

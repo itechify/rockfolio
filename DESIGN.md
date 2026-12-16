@@ -93,6 +93,7 @@ Crop results to gently rounded rectangles and pins to circles with a white rim. 
 - Highlight the matching pin when a result is hovered. Enlarge the focused pin and invert its label. Draw a leader when a pin moves away from its location.
 - Draw the grade filter as a bar for each grade. Fill the chosen range with vermilion and repeat it in words above the bars.
 - Mark the visitor's position and any notable chance of rain in blue, so neither reads as a climb or a rating.
+- Reserve green for climbs the visitor has sent, always with a check. Saved stays vermilion.
 - Keep Previous and Next in reach when the video details scroll.
 - Suppress CSS transitions and the dialog entrance when reduced motion is requested.
 
