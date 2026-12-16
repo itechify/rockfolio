@@ -369,7 +369,7 @@ try {
     assert.equal(await loc('.summary h1').innerText(), '4 climbs to do')
     assert.match(
       await loc('.walk-note').first().innerText(),
-      /^From .*arking.* on foot .*, back to the car included/s,
+      /^From .*arking.* on foot .* with the way back to the car$/s,
     )
     assert.match(await loc('.row .place').first().innerText(), /from parking$/)
     assert.ok(

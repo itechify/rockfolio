@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { groundOf } from './ground'
 import { useOnline } from './here'
 import { trailsOf, type Trails } from './trails'
 
@@ -9,17 +10,12 @@ export function useTrails(areas: string[]) {
   const online = useOnline()
   useEffect(() => {
     for (const area of areas.filter((name) => !known[name]))
-      import('./ground')
-        .then(({ groundOf }) => groundOf([area]))
-        .then((ground) => {
-          const found = trailsOf(ground)
-          if (!found) return
-          known[area] = found
-          setTrails({ ...known })
-        })
-        .catch(() => {
-          /* The way stays straight. */
-        })
+      groundOf([area]).then((ground) => {
+        const found = trailsOf(ground)
+        if (!found) return
+        known[area] = found
+        setTrails({ ...known })
+      })
   }, [areas.join(), online])
   return trails
 }

@@ -106,7 +106,11 @@ export function Watch({
   useEffect(() => {
     setShared(false)
     setManual(false)
-    ref.current!.scrollTo(0, 0)
+    const el = ref.current!
+    el.scrollTo(0, 0)
+    // The control that had focus can belong to the climb before.
+    if (!el.contains(document.activeElement))
+      el.querySelector<HTMLElement>('.next > :last-child')?.focus({ preventScroll: true })
     if (!carry.current) return
     carry.current = false
     if (!frame.current) return
@@ -427,7 +431,6 @@ export function Watch({
           </button>
           {playable && total > 1 && (
             <Autoplay
-              key={c.id}
               c={c}
               frame={frame}
               on={auto}

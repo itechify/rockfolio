@@ -1,4 +1,5 @@
 import { groupBy, type Climb, type Point } from './catalog.ts'
+import { heightLabel } from './heights.ts'
 import { number } from './here.ts'
 import parking from './parking.json' with { type: 'json' }
 import starts from './starts.json' with { type: 'json' }
@@ -224,23 +225,26 @@ export function nearestOrder(list: Climb[], from: Point) {
     if (!c.precise && c.point) away.set(c, Math.max(away.get(c)!, (furthest.get(c.area) ?? 0) + 1))
   return [...list].sort((a, b) => away.get(a)! - away.get(b)! || a.rank - b.rank)
 }
-/** The closest mapped place to park, in a straight line. Trails can take a longer way. */
-export function parkingNear(c: Climb) {
-  if (!c.precise || !c.point) return null
+/** Mapped places to park for a climb, the closest first, in a straight line. */
+function parkingAround(c: Climb) {
+  if (!c.precise || !c.point) return []
   const { point } = c
-  const [closest] = (lots[c.area] ?? [])
+  return (lots[c.area] ?? [])
     .map((lot) => ({ ...lot, meters: distance(point, lot.at) }))
+    .filter((lot) => lot.meters < lot.reach)
     .sort((a, b) => a.meters - b.meters)
-  return closest?.meters < closest?.reach ? closest : null
 }
+/** The closest of them. Trails can take a longer way. */
+export const parkingNear = (c: Climb) => parkingAround(c)[0] ?? null
 export type Start = { at: Point; name: string; parking: boolean; park?: Point }
 /** The way to a climb, in a straight line unless `path` knows better. */
 export type Leg = {
   /** On foot. Unknown after a drive to a climb without mapped parking. */
   meters?: number
+  up?: number
   from: 'start' | 'parking' | 'last'
   /** On foot to the car before a drive. */
-  back?: number
+  back?: Way
   /** A drive before the walk. Where a list starts, `from` is unknown. */
   drive?: { from?: Point; to: Point; meters: number; lot: Omit<Lot, 'reach'> | null }
   /** On foot along mapped trails, from where the walk before it ended. */
@@ -252,13 +256,17 @@ export type Walk = {
   legs: Map<string, Leg>
   /** Meters in all, with every way back to the car. */
   onFoot: number
-  /** The last way back. Unknown where the car is. */
-  home?: number
-  /** How much of it follows mapped trails. */
+  /** The last way back, unless nobody knows where the car is. */
+  home?: Way
+  /** How much of it follows mapped trails, and how much goes up. */
   onTrail: number
+  up: number
   drives: number
-  driven: number
+  /** Minutes in all, on foot and by car. */
+  time: number
 }
+/** Trying every lot takes too long for more climbs than this, which is no day anyway. */
+const whole = 60
 /** In one area a day starts where the visitor is, once they are there, or at some parking. */
 function startsOf(list: Climb[], here: Point | null): (Start | null)[] {
   const points = list.flatMap((c) => (c.precise && c.point ? [c.point] : []))
@@ -270,23 +278,33 @@ function startsOf(list: Climb[], here: Point | null): (Start | null)[] {
     .map((lot) => ({ ...lot, parking: true }))
     .filter(({ at, reach }) => gap(at) < reach)
     .sort((a, b) => gap(a.at) - gap(b.at))
-  // Trying each one takes too long for a whole area.
-  return close.length ? close.slice(0, points.length > 60 ? 1 : 12) : [null]
+  return close.length ? close.slice(0, points.length > whole ? 1 : 12) : [null]
 }
-/** A way on foot. `onTrail` is how many of its meters follow a mapped trail. */
-export type Way = { meters: number; onTrail: number; path?: Point[] }
+/** A way on foot. Some of its meters follow a mapped trail, and some go up as far as is known. */
+export type Way = { meters: number; onTrail: number; up: number; path?: Point[] }
 /** Finds the way between two places around an area. */
 export type Finder = (from: Point, to: Point, area: string) => Way
-const straight: Finder = (from, to) => ({ meters: distance(from, to), onTrail: 0 })
-/** Minutes for a day's ways. A drive starts with packing up, and no road is straight. */
-const minutes = (onFoot: number, driven = 0, drives = 0) => onFoot / 70 + driven / 450 + drives * 6
+const straight: Finder = (from, to) => ({ meters: distance(from, to), onTrail: 0, up: 0 })
+/** Minutes on foot with pads: four kilometers an hour, and ten minutes for each 100 meters up. */
+export const walkTime = ({ meters, up }: Pick<Way, 'meters' | 'up'>) => meters / 67 + up / 10
+/** Minutes by car. It starts with packing up, and no road is straight. */
+const rideTime = (meters: number) => 6 + meters / 450
+function lotFor(c: Climb, find: Finder, tries: number): [Lot, Way] | [null] {
+  const ways = parkingAround(c)
+    .slice(0, tries)
+    .map((lot): [Lot, Way] => [lot, find(lot.at, c.point!, c.area)])
+  if (!ways.length) return [null]
+  return ways.reduce((best, way) => (walkTime(way[1]) < walkTime(best[1]) ? way : best))
+}
 function walkFrom(start: Start | null, climbs: Climb[], find: Finder): Walk {
   const list = walkingOrder(climbs, start?.at)
   const legs = new Map<string, Leg>()
-  const walk: Walk = { list, start, legs, onFoot: 0, onTrail: 0, drives: 0, driven: 0 }
+  const walk: Walk = { list, start, legs, onFoot: 0, onTrail: 0, up: 0, drives: 0, time: 0 }
   function go(way?: Way) {
     walk.onFoot += way?.meters ?? 0
     walk.onTrail += way?.onTrail ?? 0
+    walk.up += way?.up ?? 0
+    walk.time += way ? walkTime(way) : 0
     return way
   }
   let at = start?.at
@@ -297,72 +315,75 @@ function walkFrom(start: Start | null, climbs: Climb[], find: Finder): Walk {
     const { point, area } = c
     const first = c === list[0]
     const on = at && find(at, point, area)
-    const lot = first && car ? null : parkingNear(c)
-    const up = lot ? find(lot.at, point, area) : undefined
+    // The closest lot can be on the wrong side of a ridge, so a few more are worth a look.
+    const [lot, up] = first && car ? [null] : lotFor(c, find, list.length > whole ? 1 : 4)
     let moves = !!at && !first
     if (up && car && at && on)
       // Either way the day goes back to the car, wherever it is by then.
       moves =
         lot!.at !== car &&
-        minutes(find(at, car, area).meters + 2 * up.meters, distance(car, lot!.at), 1) <
-          minutes(on.meters + find(point, car, area).meters)
+        walkTime(find(at, car, area)) + rideTime(distance(car, lot!.at)) + 2 * walkTime(up) <
+          walkTime(on) + walkTime(find(point, car, area))
     else if (at && distance(at, point) < drive) moves = false
     else if (up) moves = up.meters < (on?.meters ?? Infinity) / 2
     const leg: Leg = { from: moves ? 'parking' : first ? 'start' : 'last' }
     if (moves) {
-      if (car && at) leg.back = go(find(at, car, area))!.meters
+      if (car && at) leg.back = go(find(at, car, area))
       const from = car ?? at
       const to = lot?.at ?? point
       const between = from ? distance(from, to) : 0
       leg.drive = { from, to, meters: between, lot }
-      if (from) walk.drives++
-      walk.driven += between
+      if (from) {
+        walk.drives++
+        walk.time += rideTime(between)
+      }
       car = lot?.at
     }
     const way = go(moves ? up : on)
-    legs.set(c.id, { ...leg, meters: way?.meters, path: way?.path })
+    legs.set(c.id, { ...leg, meters: way?.meters, up: way?.up, path: way?.path })
     at = point
   }
-  if (car && at && legs.size) walk.home = go(find(at, car, list[legs.size - 1].area))!.meters
+  if (car && at && legs.size) walk.home = go(find(at, car, list[legs.size - 1].area))
   return walk
 }
 /** The quickest day among these climbs from any of the places to start. */
 export function planWalk(climbs: Climb[], here: Point | null, find = straight): Walk {
-  const total = (walk: Walk) => minutes(walk.onFoot, walk.driven, walk.drives)
-  const plans = startsOf(climbs, here)
+  const plan = startsOf(climbs, here)
     .map((start) => walkFrom(start, climbs, straight))
-    .sort((a, b) => total(a) - total(b))
-  if (find === straight) return plans[0]
-  // Trails take longer to look up, so only the best starts are tried again along them.
-  return plans
-    .slice(0, 3)
-    .map(({ start }) => walkFrom(start, climbs, find))
-    .reduce((best, walk) => (total(walk) < total(best) ? walk : best))
+    .reduce((best, walk) => (walk.time < best.time ? walk : best))
+  // The order depends on the start, so it holds when the trails load after the list is shown.
+  return find === straight ? plan : walkFrom(plan.start, climbs, find)
 }
 /** The ways on foot and by car through a walk's climbs. A drive starts a new way on foot. */
-export function waysOf({ list, start, legs }: Walk) {
+export function waysOf({ list, start, legs, home }: Walk) {
   const walks: Point[][] = [start?.parking ? [start.at] : []]
   const drives: Point[][] = []
+  let car = start?.parking ? start.at : undefined
+  const add = (to: Point, path?: Point[]) => walks.at(-1)!.push(...(path?.slice(1) ?? [to]))
   for (const c of list) {
     if (!c.precise || !c.point) break
-    const { drive, meters, path } = legs.get(c.id) ?? {}
+    const { back, drive, meters, path } = legs.get(c.id) ?? {}
+    if (back && car) add(car, back.path)
     if (drive) {
+      car = drive.lot?.at
       if (drive.from) drives.push([drive.from, drive.to])
       walks.push(meters === undefined ? [] : [drive.to])
     }
-    walks.at(-1)!.push(...(path?.slice(1) ?? [c.point]))
+    add(c.point, path)
   }
+  if (home && car) add(car, home.path)
   return { walks, drives }
 }
 export function legLabel({ start, legs }: Walk, c: Climb, metric = false) {
-  const { meters, from, drive } = legs.get(c.id) ?? {}
+  const { meters, up = 0, from, drive } = legs.get(c.id) ?? {}
   if (meters === undefined) return ''
   if (from === 'last' && meters < 1) return 'Same spot'
   // Closer than this, the distance reads “Within 500 ft”.
   const link = meters < (metric ? 100 : 160) ? ' of ' : ' from '
   const lot = drive ? drive.lot : start?.parking && start
   const origin = lot ? (lot.park ? 'the top' : 'parking') : 'you'
-  return distanceLabel(meters, metric) + link + (from === 'last' ? 'the last' : origin)
+  const steep = up >= 30 ? ', ' + heightLabel(up) + ' up' : ''
+  return distanceLabel(meters, metric) + link + (from === 'last' ? 'the last' : origin) + steep
 }
 /** Other filmed climbs within a short walk. Area centers are too coarse to compare. */
 export function nearby(c: Climb, list: Climb[], limit = 3) {

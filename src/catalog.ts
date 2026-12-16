@@ -22,14 +22,16 @@ export const channels = [
   },
 ]
 export type Channel = (typeof channels)[number]
+export const isUnnamed = (search: string) =>
+  [...new URLSearchParams(search).keys()].every((key) => ['page', 'show', 'sort'].includes(key))
 /**
  * The channel an address is about. The app's own address and the saved climbs on this device name
  * none, so they open the last one used. Any other address without a name is about the first.
  */
 export function channelFor(search: string, hash: string, last: string | null) {
-  const params = new URLSearchParams(search)
-  const own = !hash && [...params.keys()].every((key) => ['page', 'show', 'sort'].includes(key))
-  const key = params.get('channel')?.toLowerCase() ?? (own ? last : null)
+  const key =
+    new URLSearchParams(search).get('channel')?.toLowerCase() ??
+    (!hash && isUnnamed(search) ? last : null)
   return channels.find((c) => c.key === key) ?? channels[0]
 }
 const lastKey = 'rockfolio:channel'

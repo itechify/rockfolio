@@ -246,9 +246,11 @@ function App() {
   // A day reaches few areas. A longer list is for looking at, and would load them all.
   const toured = planning ? groupBy(ordered, (c) => c.area).map(([area]) => area) : []
   const trails = useTrails(toured.length < 7 ? toured : [])
+  // Remembers the ways it has found, so that marking a climb plans the rest again in no time.
+  const finder = useMemo(() => trailFinder(trails), [trails])
   const walk = useMemo(
-    () => (planning ? planWalk(ordered, here, trailFinder(trails)) : null),
-    [planning, ordered, here, trails],
+    () => (planning ? planWalk(ordered, here, finder) : null),
+    [planning, ordered, here, finder],
   )
   const results = walk?.list ?? ordered
   // Marking the open climb can take it off the list. Stepping goes on from where it was.
@@ -860,7 +862,7 @@ function App() {
                       actions={actions}
                     />
                     {walk?.home && walk.legs.has(c.id) && !walk.legs.has(results[i + 1]?.id) && (
-                      <Home meters={walk.home} />
+                      <Home meters={walk.home.meters} />
                     )}
                   </Fragment>
                 ))}

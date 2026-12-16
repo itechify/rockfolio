@@ -1,19 +1,22 @@
 // Roads, trails and places to park or camp near the climbs, in a small file for each area. They add
 // to the map of an open area, and stand in for its roads where the map's tiles can't load.
-import type { Feature, FeatureCollection, LineString, MultiLineString, Point } from 'geojson'
+import type { FeatureCollection, LineString, MultiLineString, Point } from 'geojson'
 import type { LayerSpecification } from 'maplibre-gl'
 import { slug } from './catalog.ts'
 
-export type Ground = FeatureCollection<MultiLineString | LineString | Point>
+export type Ground = FeatureCollection<MultiLineString | LineString | Point> & {
+  /** In meters, at the climbs and parking. Trails have theirs in each point. */
+  heights?: Record<string, number>
+}
 export const groundFile = (area: string) => './trails/' + slug(area) + '.json'
 
-const files = new Map<string, Promise<Feature[]>>()
+const files = new Map<string, Promise<Ground>>()
 function load(area: string) {
   let file = files.get(area)
   if (!file) {
     file = fetch(groundFile(area)).then(async (response) => {
       if (!response.ok) throw new Error('Nothing for ' + area)
-      return ((await response.json()) as Ground).features
+      return (await response.json()) as Ground
     })
     // Ask again once there is a signal.
     file.catch(() => files.delete(area))
@@ -24,8 +27,12 @@ function load(area: string) {
 /** What is known around these areas. One that can't load leaves the others alone. */
 export async function groundOf(areas: string[]): Promise<Ground> {
   const found = await Promise.allSettled(areas.map(load))
-  const features = found.flatMap((file) => (file.status === 'fulfilled' ? file.value : []))
-  return { type: 'FeatureCollection', features: features as Ground['features'] }
+  const loaded = found.flatMap((file) => (file.status === 'fulfilled' ? [file.value] : []))
+  return {
+    type: 'FeatureCollection',
+    features: loaded.flatMap((file) => file.features),
+    heights: Object.assign({}, ...loaded.map((file) => file.heights)),
+  }
 }
 
 const source = 'ground'

@@ -12,10 +12,15 @@ const patience = (meters: number) => 1.6 + Math.min(1, Math.max(0, meters - 300)
 /** Roads are fine to walk along, but a trail is nicer. Motorways are left out. */
 const cost: Record<string, number> = { path: 1, minor_road: 1.1, major_road: 1.4 }
 
+type Height = [number, number, number?]
 export type Trails = {
   /** Meters east and north, on a sheet flat enough for one area. */
   x: number[]
   y: number[]
+  /** Meters above the sea, where known. */
+  z: number[]
+  /** The same at climbs and parking. */
+  heights: Record<string, number>
   wide: number
   links: { to: number; meters: number; cost: number }[][]
   cells: Map<string, number[]>
@@ -28,13 +33,14 @@ const cellOf = (x: number, y: number) => Math.floor(x / cell) + ',' + Math.floor
 export function trailsOf(ground: Ground): Trails | null {
   const lines = ground.features.flatMap(({ geometry, properties }) =>
     geometry.type === 'MultiLineString' && cost[properties?.kind]
-      ? geometry.coordinates.map((line) => ({ line: line as Point[], price: cost[properties!.kind] }))
+      ? geometry.coordinates.map((line) => ({ line: line as Height[], price: cost[properties!.kind] }))
       : [],
   )
   if (!lines.length) return null
   const wide = high * Math.cos((lines[0].line[0][1] * Math.PI) / 180)
-  const trails: Trails = { x: [], y: [], wide, links: [], cells: new Map() }
-  const { x, y, links, cells } = trails
+  const { heights = {} } = ground
+  const trails: Trails = { x: [], y: [], z: [], heights, wide, links: [], cells: new Map() }
+  const { x, y, z, links, cells } = trails
   const lineOf: number[] = []
   function join(a: number, b: number, price: number) {
     const meters = Math.hypot(x[a] - x[b], y[a] - y[b])
@@ -42,13 +48,14 @@ export function trailsOf(ground: Ground): Trails | null {
     links[b].push({ to: a, meters, cost: meters * price })
   }
   lines.forEach(({ line, price }, index) => {
-    line.forEach(([lng, lat], i) => {
+    line.forEach(([lng, lat, pz = NaN], i) => {
       const [px, py] = [lng * wide, lat * high]
       const parts = i ? Math.ceil(Math.hypot(px - x.at(-1)!, py - y.at(-1)!) / step) || 1 : 1
-      const [fx, fy] = i ? [x.at(-1)!, y.at(-1)!] : [px, py]
+      const [fx, fy, fz] = i ? [x.at(-1)!, y.at(-1)!, z.at(-1)!] : [px, py, pz]
       for (let part = 1; part <= parts; part++) {
         const node = x.push(fx + ((px - fx) * part) / parts) - 1
         y.push(fy + ((py - fy) * part) / parts)
+        z.push(fz + ((pz - fz) * part) / parts)
         links.push([])
         lineOf.push(index)
         if (i || part > 1) join(node - 1, node, price)
@@ -95,9 +102,22 @@ function heap() {
     },
   }
 }
+/** Meters uphill. Less than this much at a time can be an error in the heights. */
+const bump = 5
+function climbed(heights: number[]) {
+  let up = 0
+  let low = NaN
+  for (const height of heights.filter((h) => h === h)) {
+    if (height > low + bump) {
+      up += height - low
+      low = height
+    } else if (!(height >= low)) low = height
+  }
+  return up
+}
 /** The way between two places, along trails as far as they help. */
 export function route(trails: Trails, from: Point, to: Point): Way {
-  const { x, y, wide, links } = trails
+  const { x, y, z, heights, wide, links } = trails
   const [ax, ay, bx, by] = [from[0] * wide, from[1] * high, to[0] * wide, to[1] * high]
   const left = (node: number) => Math.hypot(x[node] - bx, y[node] - by)
   const straight = Math.hypot(ax - bx, ay - by)
@@ -146,7 +166,9 @@ export function route(trails: Trails, from: Point, to: Point): Way {
     return Math.abs(across) > 0.5 * Math.hypot(x[b] - x[a], y[b] - y[a])
   })
   const points = bends.map((node): Point => [x[node] / wide, y[node] / high])
-  return { path: [from, ...points, to], meters: onTrail + off, onTrail }
+  const [start, stop] = [from, to].map((place) => heights[place.join()] ?? NaN)
+  const up = climbed([start, ...nodes.map((node) => z[node]), stop])
+  return { path: [from, ...points, to], meters: onTrail + off, onTrail, up }
 }
 /** Closer than this, a climb is in sight of the last. Further than this, nobody walks. */
 const [near, far] = [40, 5000]
@@ -157,10 +179,10 @@ export function trailFinder(known: Record<string, Trails>): Finder {
     const key = from + ' ' + to
     let way = found.get(key)
     if (!way) {
-      way = { meters: distance(from, to), onTrail: 0 }
+      way = { meters: distance(from, to), onTrail: 0, up: 0 }
       if (known[area] && way.meters > near && way.meters < far) {
         const along = route(known[area], from, to)
-        if (along.onTrail) way = along
+        way = along.onTrail ? along : { ...along, path: undefined }
       }
       found.set(key, way)
     }

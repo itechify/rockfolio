@@ -578,13 +578,26 @@ test('a walk follows the trails that help', () => {
   assert.deepEqual(way(detour, [0, 0], [200, 0]).path, undefined)
   near(way(detour, [0, 0], [200, 0]).meters, 200)
   assert.equal(way([line('highway', [0, 0], [400, 0])], [0, 10], [400, 10]).onTrail, 0)
+  // Over a hill it goes up once, and a step of a few meters may be an error in the map.
+  const hill = line('path', [0, 0], [100, 0], [200, 0], [300, 0], [400, 0])
+  const set = (heights) => hill.geometry.coordinates[0].forEach((point, i) => (point[2] = heights[i]))
+  set([100, 160, 157, 161, 100])
+  assert.equal(Math.round(way([hill], [0, 0], [400, 0]).up), 60)
+  set([100, 103, 100, 104, 100])
+  assert.equal(way([hill], [0, 0], [400, 0]).up, 0)
 
   const bishop = jared.filter((c) => c.area === 'Bishop' && c.precise)
   const file = readFileSync(new URL('../public/trails/bishop.json', import.meta.url), 'utf8')
   const walk = planWalk(bishop, null, trailFinder({ Bishop: trailsOf(JSON.parse(file)) }))
   assert.ok(walk.onTrail > walk.onFoot / 2)
-  const sum = [...walk.legs.values()].reduce((m, leg) => m + (leg.meters ?? 0) + (leg.back ?? 0), 0)
-  near(sum + (walk.home ?? 0), walk.onFoot)
+  assert.ok(walk.up > 150 && walk.up < 600, walk.up + ' m up')
+  const sum = [...walk.legs.values()].reduce(
+    (m, leg) => m + (leg.meters ?? 0) + (leg.back?.meters ?? 0),
+    0,
+  )
+  near(sum + (walk.home?.meters ?? 0), walk.onFoot)
+  // Trails load after the list is shown, and must not shuffle it.
+  assert.deepEqual(walk.list, planWalk(bishop, null).list)
   const { walks } = waysOf(walk)
   assert.equal(walks.length, walk.drives + 1)
   const tracks = gpx(bishop, 'Bishop', {}, walks)

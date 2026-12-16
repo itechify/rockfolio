@@ -1,5 +1,5 @@
 // How the app and the address bar keep in step.
-import { channel, channels, climbs, portfolios, rememberChannel } from './catalog'
+import { channel, channels, climbs, isUnnamed, portfolios, rememberChannel } from './catalog'
 import { fold, folded, readView, writeView, type View } from './view'
 
 export function linked() {
@@ -7,14 +7,16 @@ export function linked() {
   if (mode !== '#climb' && mode !== '#compare') return
   return climbs.find((c) => c.id === id)
 }
-/** Opens this channel again next time, and names it in an address that left it out. */
+/** Says which channel an address is about, where it would open the one used last. */
+function named(search: string) {
+  const plain = search.length < 2 || !isUnnamed(search)
+  if (/[?&]channel=/.test(search) || (channel === channels[0] && plain)) return search
+  return search.replace(/^\??/, '?channel=' + channel.key + '&').replace(/&$/, '')
+}
+/** Opens this channel again next time. */
 export function nameChannel() {
   rememberChannel()
-  const named = channel === channels[0] || new URLSearchParams(location.search).has('channel')
-  const query = named
-    ? location.search
-    : location.search.replace(/^\??/, '?channel=' + channel.key + '&')
-  remember('replace', location.pathname + query.replace(/&$/, '') + location.hash, history.state)
+  remember('replace', location.pathname + named(location.search) + location.hash, history.state)
 }
 let leaving = ''
 /** A link can name a climb without its channel. Open the channel that filmed it. */
@@ -39,7 +41,7 @@ export const currentView = () =>
   readView(location.search + hidden().replace('#', '&'), location.hash, climbs)
 export const address = (view: View) =>
   location.pathname +
-  fold(writeView(view, location.search)) +
+  named(fold(writeView(view, location.search))) +
   (view.page === 'Compare' ? '#compare' : '')
 export const identity = (view: View) => view.page + writeView(view, '')
 

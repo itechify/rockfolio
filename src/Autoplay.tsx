@@ -25,11 +25,13 @@ export function Autoplay({
   const go = useRef(next)
   go.current = next
   useEffect(() => {
+    setLeft(0)
     if (!on) return
     let player: YT.Player | undefined
     let gone = false
     let over = 0
     let at = 0
+    let stopped = false
     let looped = false
     const dialog = frame.current!.closest('dialog')!
     connect(frame.current!).then(
@@ -48,13 +50,11 @@ export function Autoplay({
       // The frame can still hold the climb before.
       if (!player?.getVideoUrl().includes(c.videoId)) return
       const now = player.getCurrentTime()
-      // YouTube starts some short videos over instead of ending them.
-      if (now < 2 && at > Math.max(2, player.getDuration() - 1)) looped = true
+      // YouTube starts some short videos over instead of ending them. After an end, the visitor did.
+      if (!stopped && now < 2 && at > Math.max(2, player.getDuration() - 1)) looped = true
       at = now
-      const ended =
-        looped ||
-        player.getPlayerState() === YT.PlayerState.ENDED ||
-        (c.chapter && now >= c.start + c.length)
+      stopped = player.getPlayerState() === YT.PlayerState.ENDED
+      const ended = looped || stopped || (c.chapter && now >= c.start + c.length)
       if (!ended || document.activeElement?.matches('input, textarea')) {
         busy()
         return setLeft(0)
@@ -73,7 +73,7 @@ export function Autoplay({
       dialog.removeEventListener('pointerdown', busy)
       dialog.removeEventListener('keydown', busy)
     }
-  }, [on])
+  }, [on, c])
   return (
     <>
       <button
