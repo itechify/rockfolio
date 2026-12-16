@@ -20,13 +20,17 @@ Play both videos or use their individual controls. Scrub each to a move, choose 
 - **Areas** adds a weekend forecast and a **Driest weekend** order. Opening one area shows its next seven days. Forecasts come from [Open-Meteo](https://open-meteo.com/) for the area's center and elevation, and are requested only in those two places. They refresh when you return to the app after an hour.
 - The video panel lists other filmed climbs within half a mile. It compares guide and creator coordinates only, never area centers. Choose the location to see the climb on the map among the rest of its area.
 - Mark climbs as sent from the video or the Saved page, which then splits into **To do** and **Sent**. Removing a climb from Saved keeps its sent mark in case you save it again.
-- **Saved** can share the list as a link or download it as GPX waypoints for a GPS app. Approximate positions are labeled in the file. A shared list opens separately from your own saves.
+- **Saved** can share the list as a link. Saved lists and single areas download as GPX waypoints for a GPS app. Approximate positions are labeled in the file. A shared list opens separately from your own saves.
 - **Other device** makes a link with all your saves and which ones you sent. Open it elsewhere and choose **Save all**. It adds to what is there and removes nothing. Long lists follow a `#` in the address, because servers refuse very long ones. Anyone with the link can see both, so use **Share list** for other people.
 - Longer videos list the climbs inside them under **In this video**. Each one has its own entry, location and link, and starts at its moment in the video.
 
 ## Offline and link previews
 
-The published site can be installed. The first visit stores the app and the whole catalog for use without a signal. Photographs and terrain map you view from then on are kept too, up to a limit that drops the oldest. Full photographs of your latest 100 saved climbs are stored ahead of time, unless the device is set to save data. Videos and satellite imagery need a connection. [src/sw.js](src/sw.js) holds the caching rules, and any change to the built files replaces the stored copy.
+The published site can be installed. The first visit stores the app and the whole catalog for use without a signal. Photographs and terrain map you view from then on are kept too, up to a limit that drops the oldest. Full photographs of your latest 100 saved climbs are stored ahead of time, unless the device is set to save data.
+
+**Keep offline** inside an area stores all of its photographs and the terrain around its climbs, so that nothing browsed later can push them out ([src/offline.ts](src/offline.ts)). Roads and trails are kept where you have looked at the map, because [OpenFreeMap](https://openfreemap.org/tos/) only allows offline downloads from apps that can send their own User-Agent, and a web page can't. The last forecast stays readable for four days and says when it was updated. When a signal is too weak to answer within a few seconds, the stored copy opens instead.
+
+Videos and satellite imagery need a connection. [src/sw.js](src/sw.js) holds the caching rules, and any change to the built files replaces the stored copy.
 
 Every climb has a page at `climb/<id>/`, every comparison at `compare/<id>/` and every mapped area at `area/<channel>/<name>/`. Each is the app itself with its own title, description and photograph for messages and search engines. It shows the photograph and name while the app loads, then opens in place. **Copy link** uses these addresses, and comparisons keep marked starts. List entries link to them, so they open in a new tab. The build writes them from [scripts/site.ts](scripts/site.ts), along with `sitemap.xml`. Absolute addresses come from `homepage` in `package.json`. Set `SITE_URL` when publishing somewhere else.
 

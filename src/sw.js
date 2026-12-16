@@ -44,37 +44,53 @@ async function store(name, key, response) {
   // The oldest entries come first.
   await Promise.all(keys.slice(0, Math.max(0, keys.length - limits[name])).map((k) => cache.delete(k)))
 }
-async function cacheFirst(event, name, key = event.request) {
+/** Areas kept for a trip have caches of their own, which later browsing can't push out. */
+async function find(name, key) {
   const hit = await caches.match(key, lookup(PREFIX + name))
+  if (hit) return hit
+  for (const other of await caches.keys()) {
+    const kept = other.startsWith(PREFIX + 'area-') && (await caches.match(key, lookup(other)))
+    if (kept) return kept
+  }
+}
+const after = (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000))
+async function cacheFirst(event, name, key = event.request) {
+  const hit = await find(name, key)
   if (hit) return hit
   const response = await fetch(event.request)
   if (response.ok) event.waitUntil(store(name, key, response.clone()).catch(() => {}))
   return response
 }
+/** With one bar of signal a request can hang for minutes, so a stored copy doesn't wait for it. */
 async function networkFirst(event, name, key) {
-  try {
-    const response = await fetch(event.request)
+  const fresh = fetch(event.request).then((response) => {
     if (response.ok) event.waitUntil(store(name, key, response.clone()).catch(() => {}))
     return response
-  } catch (error) {
-    const hit = await caches.match(key, lookup(PREFIX + name))
-    if (hit) return hit
-    throw error
-  }
+  })
+  event.waitUntil(fresh.catch(() => {}))
+  const hit = await find(name, key)
+  if (!hit) return fresh
+  return Promise.race([fresh.catch(() => hit), after(3).then(() => hit)])
+}
+/** The stored app, opened at the place this address names. */
+function storedPage(url) {
+  // Climbs and areas have pages of their own, but the stored app can open the same place.
+  const { scope } = self.registration
+  const path = decodeURI(url.pathname).replace(/%7E/gi, '~')
+  const link = path.match(/\/((?:climb|compare)\/[\w~-]+)\/?$/)
+  if (link) return Response.redirect(scope + '#' + link[1])
+  const area = path.match(/\/area\/(\w+)\/([\w-]+)\/?$/)
+  if (area) return Response.redirect(scope + '?channel=' + area[1] + '&area=' + area[2])
+  return caches.match('./', lookup(SHELL))
 }
 async function openPage(request, url) {
+  // A page kept by the browser from before an update would ask for files that are gone.
+  const fresh = fetch(request, { cache: 'no-cache' })
+  const slow = after(4).then(async () => (await storedPage(url)) ?? fresh)
   try {
-    // A page kept by the browser from before an update would ask for files that are gone.
-    return await fetch(request, { cache: 'no-cache' })
+    return await Promise.race([fresh, slow])
   } catch (error) {
-    // Climbs and areas have pages of their own, but the stored app can open the same place.
-    const { scope } = self.registration
-    const path = decodeURI(url.pathname).replace(/%7E/gi, '~')
-    const link = path.match(/\/((?:climb|compare)\/[\w~-]+)\/?$/)
-    if (link) return Response.redirect(scope + '#' + link[1])
-    const area = path.match(/\/area\/(\w+)\/([\w-]+)\/?$/)
-    if (area) return Response.redirect(scope + '?channel=' + area[1] + '&area=' + area[2])
-    const page = await caches.match('./', lookup(SHELL))
+    const page = await storedPage(url)
     if (page) return page
     throw error
   }
@@ -82,7 +98,8 @@ async function openPage(request, url) {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event
-  if (request.method !== 'GET') return
+  // Areas being kept store their own files.
+  if (request.method !== 'GET' || request.cache === 'force-cache') return
   const url = new URL(request.url)
   if (request.mode === 'navigate') {
     if (url.href.startsWith(self.registration.scope)) event.respondWith(openPage(request, url))

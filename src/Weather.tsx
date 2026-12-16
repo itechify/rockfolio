@@ -39,7 +39,7 @@ export function Weekend({ days }: { days: Day[] }) {
     </span>
   )
 }
-export function Week({ days }: { days: Day[] }) {
+export function Week({ days, since }: { days: Day[]; since: number }) {
   return (
     <section className="week" aria-label="Forecast">
       <ol>
@@ -55,12 +55,20 @@ export function Week({ days }: { days: Day[] }) {
           </li>
         ))}
       </ol>
-      <Credit />
+      <Credit since={since} />
     </section>
   )
 }
-export const Credit = () => (
+/** `since` is the time of a forecast from before the signal was lost. */
+export const Credit = ({ since }: { since: number }) => (
   <p className="credit-weather">
+    {since > 0 && (
+      <strong>
+        Last updated{' '}
+        {new Date(since).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' })}
+        .{' '}
+      </strong>
+    )}
     Area forecast with chance of rain or snow from{' '}
     <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
       Open-Meteo

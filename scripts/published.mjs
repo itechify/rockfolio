@@ -1,11 +1,113 @@
 // Checks on the built site: link previews and browsing without a connection.
 import assert from 'node:assert/strict'
+import { createServer, get } from 'node:http'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { build, preview } from 'vite'
 import { climbs, otherBeta, portfolios } from '../src/catalog.ts'
+
+/** An area kept on a phone before a trip, then opened with no signal and with a hopeless one. */
+async function trip(base) {
+  // Stands between the phone and the site, and can leave every request hanging.
+  let stalled = false
+  const weak = createServer((request, response) => {
+    if (stalled) return
+    const onward = get(base.slice(0, -1) + request.url, (reply) => {
+      response.writeHead(reply.statusCode, reply.headers)
+      reply.pipe(response)
+    })
+    onward.on('error', () => response.destroy())
+  })
+  await new Promise((ready) => weak.listen(0, '127.0.0.1', ready))
+  const site = 'http://localhost:' + weak.address().port + '/'
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const tab = await context.newPage()
+  tab.setDefaultTimeout(30000)
+  const btn = (name) => tab.getByRole('button', { name })
+  const caught = []
+  tab.on('pageerror', (e) => caught.push(e.message))
+  try {
+    await tab.goto(site + '?channel=jaredsartini&area=Joshua Tree')
+    await tab.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+    await tab.reload()
+    const stored = () =>
+      tab.evaluate(async () => {
+        const name = (await caches.keys()).find((n) => n.startsWith('rockfolio-area-'))
+        return name ? (await (await caches.open(name)).keys()).length : 0
+      })
+    // A lost signal stops the download, and choosing it again goes on from there.
+    await btn('Keep offline').click()
+    await tab.waitForFunction(() =>
+      /Keeping [1-9]/.test(document.querySelector('.list-tools').innerText),
+    )
+    await context.setOffline(true)
+    await btn('Finish keeping offline').waitFor()
+    const part = await stored()
+    assert.ok(part > 0 && part < 400, String(part))
+    await context.setOffline(false)
+    await btn('Finish keeping offline').click()
+    await btn('Stop keeping Joshua Tree offline').click()
+    await btn('Keep offline').waitFor()
+    assert.equal(await stored(), 0)
+
+    await tab.goto(site + '?channel=jaredsartini&area=Horse+Flats')
+    await btn('Keep offline').click()
+    await btn('Kept offline').waitFor()
+    const flats = portfolios.jaredsartini.filter((c) => c.area === 'Horse Flats')
+    const photos = flats.flatMap((c) => [c.small, c.thumb])
+    const missing = () =>
+      tab.evaluate(
+        (paths) =>
+          Promise.all(
+            paths.map((path) =>
+              fetch(path)
+                .then(() => 0)
+                .catch(() => 1),
+            ),
+          ).then((all) => all.reduce((a, b) => a + b, 0)),
+        photos,
+      )
+    await tab.locator('.week li').first().waitFor()
+    await context.setOffline(true)
+    assert.equal(await missing(), 0, 'Every photograph of a kept area opens offline')
+    // The forecast stays readable the next day, and says how old it is.
+    await tab.clock.install({ time: new Date(Date.now() + 25 * 3600000) })
+    await tab.goto(site + 'area/jaredsartini/horse-flats/')
+    await tab.locator('.week li').first().waitFor()
+    assert.equal(await tab.locator('.week li span').first().innerText(), 'Today')
+    assert.match(await tab.locator('.credit-weather').innerText(), /^Last updated \w+day/)
+    await tab.goto(site + '?channel=jaredsartini&page=areas')
+    const area = tab.locator('.area').filter({ has: tab.locator('.on-device') })
+    assert.match(await area.innerText(), /Horse Flats/)
+    // Photographs that were never seen leave no broken icons.
+    await tab.waitForFunction(() =>
+      [...document.querySelectorAll('.area img')]
+        .slice(0, 3)
+        .every((img) => img.naturalWidth || img.style.visibility === 'hidden'),
+    )
+    await context.setOffline(false)
+    await tab.waitForFunction(() => document.querySelector('.area img').naturalWidth > 0)
+
+    stalled = true
+    const started = performance.now()
+    await tab.goto(site + '?channel=jaredsartini&area=Horse+Flats')
+    await tab.locator('.row').first().waitFor()
+    const seconds = (performance.now() - started) / 1000
+    assert.ok(seconds > 3 && seconds < 10, 'Opened after ' + seconds + ' seconds')
+    stalled = false
+    await btn('Kept offline').click()
+    await btn('Remove from this device').click()
+    await btn('Keep offline').waitFor()
+    assert.equal(await stored(), 0)
+    assert.deepEqual(caught, [])
+  } finally {
+    await context.close()
+    weak.closeAllConnections()
+    weak.close()
+  }
+}
 
 const outDir = mkdtempSync(join(tmpdir(), 'rockfolio-'))
 let server, browser
@@ -146,6 +248,8 @@ try {
   await tab.locator('dialog h1').filter({ hasText: guest.name }).waitFor()
   await tab.goto(base + 'area/jaredsartini/moes-valley/')
   await tab.locator('.reset button').filter({ hasText: "Moe's Valley" }).waitFor()
+  await context.close()
+  await trip(base)
   console.log('Published build passed')
 } finally {
   await browser?.close()

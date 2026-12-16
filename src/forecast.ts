@@ -52,17 +52,32 @@ export function sky(code: number): Sky {
 
 const names = [...new Set(climbs.map((c) => c.area))].filter((name) => areas[name]?.center)
 const hour = 3600000
-let request: Promise<Forecasts> | undefined
+type Reading = { time: number; data: Forecasts }
+const key = 'rockfolio:forecast:' + channel.key + (celsius ? ':c' : ':f') + (metric ? ':km' : ':mi')
+let request: Promise<Reading> | undefined
 let asked = 0
-let received = 0
-function load() {
-  const key = 'rockfolio:forecast:' + channel.key + (celsius ? ':c' : ':f') + (metric ? ':km' : ':mi')
+/** The last forecast on this device, from today on. Four days later it says too little. */
+function last(): Reading | null {
   try {
-    const { time, data } = JSON.parse(sessionStorage.getItem(key) ?? '{}')
-    if (Date.now() - time < hour) return Promise.resolve(data as Forecasts)
+    const { time, data } = JSON.parse(localStorage.getItem(key) ?? '{}') as Reading
+    if (!(Date.now() - time < 96 * hour)) return null
+    return { time, data: fromToday(data, new Date()) }
   } catch {
-    /* Fetch it again. */
+    return null
   }
+}
+/** Days that have passed would otherwise be called today. */
+export function fromToday(data: Forecasts, now: Date): Forecasts {
+  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map((part) => String(part).padStart(2, '0'))
+    .join('-')
+  return Object.fromEntries(
+    Object.entries(data).map(([area, days]) => [area, days.filter((day) => day.date >= today)]),
+  )
+}
+function load(): Promise<Reading> {
+  const stored = last()
+  if (stored && Date.now() - stored.time < hour) return Promise.resolve(stored)
   const along = (axis: 0 | 1) => names.map((name) => areas[name].center![axis].toFixed(3)).join(',')
   const query = new URLSearchParams({
     latitude: along(1),
@@ -80,18 +95,21 @@ function load() {
       return response.json()
     })
     .then((json) => {
-      const data = readForecast(names, Array.isArray(json) ? json : [json])
+      const reading = {
+        time: Date.now(),
+        data: readForecast(names, Array.isArray(json) ? json : [json]),
+      }
       try {
-        sessionStorage.setItem(key, JSON.stringify({ time: Date.now(), data }))
+        localStorage.setItem(key, JSON.stringify(reading))
       } catch {
         /* Keep it for this page only. */
       }
-      return data
+      return reading
     })
 }
-/** Nothing is requested until `needed`. A failed request leaves the list as it is without weather. */
+/** Nothing is requested until `needed`. Without a signal it falls back on the last forecast. */
 export function useForecast(needed: boolean) {
-  const [data, setData] = useState<Forecasts | null>(null)
+  const [reading, setReading] = useState<Reading | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     if (!needed) return
@@ -105,15 +123,13 @@ export function useForecast(needed: boolean) {
       request ??= load()
       request
         .then((value) => {
-          received = asked
-          if (current) setData(value)
+          if (current) setReading(value)
         })
         .catch(() => {
           request = undefined
           if (!current) return
           setFailed(true)
-          // Yesterday's forecast would call the wrong day today.
-          if (Date.now() - received > 6 * hour) setData(null)
+          setReading(last())
         })
     }
     refresh()
@@ -123,5 +139,10 @@ export function useForecast(needed: boolean) {
       document.removeEventListener('visibilitychange', refresh)
     }
   }, [needed])
-  return { forecasts: data, pending: needed && !data && !failed }
+  return {
+    forecasts: reading?.data ?? null,
+    pending: needed && !reading && !failed,
+    /** When this forecast was made, if that was a while ago. */
+    since: failed && reading && Date.now() - reading.time > 6 * hour ? reading.time : 0,
+  }
 }

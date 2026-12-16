@@ -9,6 +9,7 @@ import {
   distance,
   distanceLabel,
   nearby,
+  tilesAround,
   walkingOrder,
 } from '../src/geo.ts'
 import {
@@ -28,11 +29,31 @@ import {
 } from '../src/view.ts'
 import { isSent, noMarks, toggleSaved, toggleSent } from '../src/marks.ts'
 import { gpx } from '../src/share.ts'
-import { dayName, readForecast, sky, weekend, weekendRain } from '../src/forecast.ts'
+import { dayName, fromToday, readForecast, sky, weekend, weekendRain } from '../src/forecast.ts'
 
 const jared = portfolios.jaredsartini
 const names = (list) => list.map((c) => c.id).sort()
 const order = (list, sort) => [...list].sort(sorts[sort])
+
+test('a stored forecast starts from today', () => {
+  const day = (date) => ({ date, code: 0, high: 60, low: 40, rain: 0, wind: 3 })
+  const days = ['2026-12-30', '2026-12-31', '2027-01-01'].map(day)
+  const { A } = fromToday({ A: days }, new Date(2026, 11, 31, 23, 30))
+  assert.deepEqual(A, days.slice(1))
+  assert.equal(dayName(A, A[0]), 'Today')
+})
+
+test('a kept area covers the ground around its climbs', () => {
+  assert.deepEqual(tilesAround([], 10, 14), [])
+  // The tile that holds Idyllwild at zoom 12.
+  const tiles = tilesAround([[-116.72, 33.744]], 12, 12)
+  assert.ok(tiles.includes('12/719/1639'))
+  assert.equal(tiles.length, 12)
+  for (const area of new Set(jared.map((c) => c.area))) {
+    const points = jared.filter((c) => c.area === area && c.point).map((c) => c.point)
+    assert.ok(tilesAround(points, 10, 14).length < 300, area)
+  }
+})
 
 test('routes and boulders sort on one difficulty scale', () => {
   const rising = ['5.4', '5.9', 'V0', 'V1-2', 'V2', 'V3-', 'V3', 'V3+', 'V3/4', 'V4', 'V5', 'V10']

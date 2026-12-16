@@ -8,7 +8,6 @@ import {
   CircleCheck,
   Columns2,
   Compass,
-  Download,
   ExternalLink,
   Link2,
   List,
@@ -35,6 +34,7 @@ import {
   ratingName,
   groupBy,
   regions,
+  slug,
 } from './catalog'
 import { awayLabel, distance, distanceLabel, nearestOrder, walkingOrder, type Cluster } from './geo'
 import {
@@ -55,7 +55,8 @@ import {
 } from './view'
 import { metric, useHere } from './here'
 import { isSent, toggleSaved, toggleSent, useMarks } from './marks'
-import { keepPhotos } from './offline'
+import { keepPhotos, useKept, watchPhotos } from './offline'
+import { KeepArea } from './Offline'
 import { useForecast, weekendRain } from './forecast'
 import { Credit, Week, Weekend } from './Weather'
 import { areaLink, download, follow, gpx, pageLink, share, sharesNatively } from './share'
@@ -153,7 +154,7 @@ function App() {
   // Orders that depend on the visitor or the weather stay out of shared links.
   const [live, setLive] = useState<'' | 'Nearest' | 'Driest weekend'>('')
   const nearest = live === 'Nearest' && !!here
-  const { forecasts, pending } = useForecast(page === 'Areas' || scope?.kind === 'area')
+  const { forecasts, pending, since } = useForecast(page === 'Areas' || scope?.kind === 'area')
   /** Frame this climb alone, though the list holds its whole area. */
   const [center, centerOn] = useState<Climb | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -422,7 +423,25 @@ function App() {
   const isAreas = page === 'Areas'
   const listOrder = sort === walking && !onFoot ? blank.sort : sort
   const order = nearest ? 'Nearest' : isAreas ? (driest ? 'Driest weekend' : 'Most climbs') : listOrder
-  const week = scope?.kind === 'area' && !isAreas ? forecasts?.[scope.label] : undefined
+  const inArea = scope?.kind === 'area' && !isAreas ? scope.label : ''
+  const week = forecasts?.[inArea]
+  const kept = useKept()
+  const waypoints = (title: string, file: string) =>
+    results.some((c) => c.point) && (
+      <button
+        title="Waypoints for Gaia GPS, onX and other map apps"
+        onClick={() =>
+          download(
+            gpx(results, 'Rockfolio · ' + title),
+            'rockfolio-' + file + '.gpx',
+            'application/gpx+xml',
+          )
+        }
+      >
+        <MapPinned size={16} />
+        GPX
+      </button>
+    )
   const unsaved = shared?.filter((id) => !saved.includes(id)) ?? []
   const newlySent = done.filter((id) => !isSent(marks, id))
   function random() {
@@ -750,21 +769,7 @@ function App() {
                   </button>
                 </>
               )}
-              {results.some((c) => c.point) && (
-                <button
-                  title="Waypoints for Gaia GPS, onX and other map apps"
-                  onClick={() =>
-                    download(
-                      gpx(results, 'Rockfolio · ' + channel.name),
-                      'rockfolio-' + channel.key + '.gpx',
-                      'application/gpx+xml',
-                    )
-                  }
-                >
-                  <Download size={16} />
-                  GPX
-                </button>
-              )}
+              {waypoints(channel.name, channel.key)}
             </div>
           )}
           <div
@@ -776,7 +781,13 @@ function App() {
                 setLimit((n) => n + 100)
             }}
           >
-            {week && <Week days={week} />}
+            {inArea && count > 0 && (
+              <div className="list-tools">
+                <KeepArea area={inArea} say={say} />
+                {waypoints(inArea, slug(inArea))}
+              </div>
+            )}
+            {week && <Week days={week} since={since} />}
             {elsewhere > 0 && count > 0 && !isAreas && (
               <a className="elsewhere" href={across(other, { q: typed })}>
                 <img src={other.avatar} alt="" />
@@ -889,12 +900,17 @@ function App() {
                             items[0].point &&
                             ' · ' + distanceLabel(distance(here, items[0].point), metric)}
                         </small>
-                        {(range || classics > 0) && (
+                        {(range || classics > 0 || kept[area] === 1) && (
                           <span className="area-stats">
                             {range && <span className="grade">{range}</span>}
                             {classics > 0 && (
                               <span className="classic">
                                 🌟 {classics} Classic{classics === 1 ? '' : 's'}
+                              </span>
+                            )}
+                            {kept[area] === 1 && (
+                              <span className="on-device">
+                                <Check size={14} /> Offline
                               </span>
                             )}
                           </span>
@@ -925,7 +941,7 @@ function App() {
                       actions={actions}
                     />
                   ))}
-            {isAreas && forecasts && count > 0 && <Credit />}
+            {isAreas && forecasts && count > 0 && <Credit since={since} />}
             {!isAreas && limit < results.length && (
               <button className="more" onClick={() => setLimit((n) => n + 100)}>
                 Show more climbs
@@ -1037,6 +1053,7 @@ function App() {
   )
 }
 
+watchPhotos()
 if (rightChannel()) createRoot(document.getElementById('root')!).render(<App />)
 if (import.meta.env.PROD && 'serviceWorker' in navigator)
   navigator.serviceWorker.register('./sw.js').catch(() => {

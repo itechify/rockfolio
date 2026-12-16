@@ -1,8 +1,9 @@
 import type { StyleSpecification, LayerSpecification, ExpressionSpecification } from 'maplibre-gl'
 
+export const elevationTiles = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 const elevation = {
   type: 'raster-dem' as const,
-  tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+  tiles: [elevationTiles],
   tileSize: 256,
   encoding: 'terrarium' as const,
   maxzoom: 14,

@@ -1482,6 +1482,31 @@ iframe {
 .list-tools button:hover {
   background: #e8eae3;
 }
+.list-tools small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.results > .list-tools {
+  padding: 8px 0 12px;
+}
+.kept .popover {
+  left: 0;
+  width: 250px;
+}
+.kept .popover p {
+  padding: 8px 11px 10px;
+  color: #4d524b;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.on-device {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #2f6b2a;
+  font-size: 13px;
+  font-weight: 650;
+}
 .chapters {
   width: 100%;
   margin-top: 16px;

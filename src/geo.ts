@@ -128,6 +128,23 @@ export function arrange(
     })
 }
 
+/** Map tiles, as zoom/x/y, that show the ground around each point on a phone. */
+export function tilesAround(points: Point[], from: number, to: number) {
+  const tiles = new Set<string>()
+  for (let zoom = from; zoom <= to; zoom++)
+    for (const [lng, lat] of points) {
+      const across = 2 ** zoom
+      const sin = Math.sin((lat * Math.PI) / 180)
+      const x = ((lng + 180) / 360) * across
+      const y = (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * across
+      // Screens are taller than they are wide.
+      for (let column = Math.floor(x - 1); column <= x + 1; column++)
+        for (let row = Math.floor(y - 1.5); row <= y + 1.5; row++)
+          tiles.add([zoom, column, row].join('/'))
+    }
+  return [...tiles]
+}
+
 /** Great-circle distance in meters. */
 export function distance([lng1, lat1]: Point, [lng2, lat2]: Point) {
   const rad = Math.PI / 180
