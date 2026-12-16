@@ -147,14 +147,18 @@ try {
       await page.waitForFunction(() => document.activeElement.matches('.map'))
     },
   )
-  await check('stepping through pairs keeps its button', {}, async ({ page, focused }) => {
+  await check('stepping through pairs keeps its button', {}, async ({ page }) => {
     await page.goto(base + '#compare')
     await page.locator('.row').first().click()
-    await page.locator('.pair-nav .next').focus()
+    const next = page.locator('.pair-nav button').last()
+    // It once shared a class with the white bar under the single player.
+    assert.equal(await next.evaluate((el) => getComputedStyle(el).backgroundImage), 'none')
+    assert.ok((await next.boundingBox()).width < 200)
+    await next.focus()
     const first = page.url()
     await page.keyboard.press('Enter')
     await page.waitForFunction((url) => location.href !== url, first)
-    assert.match(await focused(), /class="next"/)
+    assert.equal(await page.evaluate(() => document.activeElement.innerText), 'Next pair')
   })
   await check('dragging out of the video leaves it open', {}, async ({ page }) => {
     await page.goto(base + '#climb/' + climbs[0].id)

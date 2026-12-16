@@ -79,7 +79,10 @@ export function Compare({ c, close, solo, step, arrived, total }: Props) {
   useLayoutEffect(() => {
     const el = ref.current!
     el.showModal()
-    if (arrived) el.querySelector<HTMLElement>(arrived > 0 ? '.next' : '.previous')?.focus()
+    if (arrived)
+      el.querySelector<HTMLElement>(
+        '.pair-nav > :' + (arrived > 0 ? 'last' : 'first') + '-child',
+      )?.focus()
     return () => el.close()
   }, [])
   useEffect(() => {
@@ -348,12 +351,12 @@ export function Compare({ c, close, solo, step, arrived, total }: Props) {
           )}
         </p>
         <div className="pair-nav">
-          <button className="previous" disabled={total < 2} onClick={() => step(-1)}>
+          <button disabled={total < 2} onClick={() => step(-1)}>
             <ChevronLeft size={17} />
             Previous
           </button>
           <button onClick={solo}>Climb details</button>
-          <button className="next" disabled={total < 2} onClick={() => step(1)}>
+          <button disabled={total < 2} onClick={() => step(1)}>
             Next pair
             <ChevronRight size={17} />
           </button>

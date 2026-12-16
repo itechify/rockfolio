@@ -54,6 +54,10 @@ input:focus-visible {
   outline: 3px solid #db4b1e;
   outline-offset: 2px;
 }
+/* Safari would draw the ring on a dialog opened by touch. */
+[data-pointer] :is(button, a):focus-visible {
+  outline: none;
+}
 button:not(:disabled):hover,
 a:hover {
   color: #c73b14;
