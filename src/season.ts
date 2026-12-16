@@ -1,0 +1,40 @@
+// When an area is usually pleasant to climb in, and what its land manager asks of visitors.
+import access from './access.json' with { type: 'json' }
+import climate from './climate.json' with { type: 'json' }
+
+/** Highs in °F and the share of days with rain or snow, January first. Elevation in meters. */
+export type Year = { elevation: number; high: number[]; wet: number[] }
+export const years: Record<string, Year> = climate
+export type Access = {
+  /** Who looks after the land, with their own page about it. */
+  manager: string
+  page?: string
+  /** Something to arrange before turning up. */
+  need?: string
+}
+export const land: Record<string, Access> = access
+
+export const months = [
+  ...['January', 'February', 'March', 'April', 'May', 'June', 'July'],
+  ...['August', 'September', 'October', 'November', 'December'],
+]
+/** Cool enough for good friction, warm enough for bare hands, and dry on most days. */
+export const pleasant = ({ high, wet }: Year, month: number) =>
+  high[month] >= 48 && high[month] <= 78 && wet[month] <= 40
+export const inSeason = (area: string, month: number) => !!years[area] && pleasant(years[area], month)
+/** "Oct–Apr", "Mar–May and Sep–Nov", "All year" or nothing. */
+export function seasonName(year: Year) {
+  const good = months.map((_, month) => pleasant(year, month))
+  if (!good.includes(true)) return ''
+  if (!good.includes(false)) return 'All year'
+  const short = (month: number) => months[month % 12].slice(0, 3)
+  const runs: string[] = []
+  // A season can run through the new year, so each one starts where the month before it is not good.
+  for (let start = 0; start < 12; start++) {
+    if (!good[start] || good[(start + 11) % 12]) continue
+    let end = start
+    while (good[(end + 1) % 12]) end++
+    runs.push(short(start) + (end > start ? '–' + short(end) : ''))
+  }
+  return runs.join(' and ')
+}

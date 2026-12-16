@@ -30,12 +30,24 @@ import {
 } from '../src/view.ts'
 import { isSent, noMarks, toggleSaved, toggleSent } from '../src/marks.ts'
 import { gpx } from '../src/share.ts'
+import { seasonName } from '../src/season.ts'
 import { dayName, fromToday, readForecast, sky, weekend, weekendRain } from '../src/forecast.ts'
 
 const jared = portfolios.jaredsartini
 const names = (list) => list.map((c) => c.id).sort()
 const order = (list, sort) => [...list].sort(sorts[sort])
 
+test('seasons run through the new year and leave out hot, cold and wet months', () => {
+  const year = (high, wet = Array(12).fill(10)) => ({ elevation: 0, high, wet })
+  const desert = [60, 64, 70, 77, 86, 96, 101, 99, 92, 78, 66, 58]
+  assert.equal(seasonName(year(desert)), 'Oct–Apr')
+  assert.equal(seasonName(year([38, 40, 43, 52, 58, 71, 75, 73, 67, 58, 47, 40])), 'Apr–Oct')
+  assert.equal(seasonName(year([40, 45, 55, 65, 75, 85, 88, 86, 78, 66, 47, 41])), 'Mar–May and Sep–Oct')
+  assert.equal(seasonName(year(Array(12).fill(65))), 'All year')
+  assert.equal(seasonName(year(Array(12).fill(90))), '')
+  const rain = [60, 55, 50, 45, 30, 20, 12, 12, 25, 50, 62, 60]
+  assert.equal(seasonName(year(Array(12).fill(65), rain)), 'May–Sep')
+})
 test('a stored forecast starts from today', () => {
   const day = (date) => ({ date, code: 0, high: 60, low: 40, rain: 0, wind: 3 })
   const days = ['2026-12-30', '2026-12-31', '2027-01-01'].map(day)

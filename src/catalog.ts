@@ -258,11 +258,14 @@ export function difficulty(grade: string) {
   const shade = /\d\+/.test(grade) ? 0.25 : /\d-(?!\d)/.test(grade) ? -0.25 : 0
   return numbers.reduce((a, b) => a + b, 0) / numbers.length + shade
 }
+/** Below any upload's place in the channel, so that hand-picked climbs open the list. */
+const picked = -1000
 function makeClimb(
   video: Video,
   parsed: Parsed,
   details: Detail,
-  rank: number,
+  /** Order among climbs of the same quality. */
+  turn: number,
   position: number,
   part = 0,
   split = false,
@@ -277,6 +280,8 @@ function makeClimb(
   const crag = cragName(details.crag)
   const { region, center, group } = areas[area] ?? { region: '', center: null }
   const point = (details.point as Point | null) ?? center
+  // After the hand-picked ones, the best rated. Among the rest, those that can be looked up and found.
+  const tier = 5 - (rating ? rating + 1 : grade && details.point ? 1 : 0)
   const country = region === 'BC' ? 'Canada' : regions[region] ? 'United States USA' : region
   const search = normalize(
     [
@@ -329,7 +334,7 @@ function makeClimb(
     group,
     search,
     precise: !!details.point,
-    rank,
+    rank: turn < 0 ? turn : tier * 10000 + turn,
     thumb: './thumbs/' + video.id + '.webp',
     small: './small/' + video.id + '.webp',
   }
@@ -339,29 +344,30 @@ const newest = [...videos].sort((a, b) => b.date.localeCompare(a.date))
 const beta = videos.map((video, index) => {
   const parsed = parseTitle(video.title)
   if (!parsed) throw new Error('Review video title: ' + video.title)
-  const rank = featured.indexOf(video.id)
-  return makeClimb(
-    video,
-    parsed,
-    video,
-    rank < 0 ? featured.length + index : rank,
-    newest.indexOf(video),
-  )
+  const pick = featured.indexOf(video.id)
+  return makeClimb(video, parsed, video, pick < 0 ? index : picked + pick, newest.indexOf(video))
 })
 export function jaredCatalog(uploads: Video[]) {
   return uploads.flatMap((video, index) => {
     const parts = parseJaredTitle(video.title)
     if (!parts.length) throw new Error('Review video title: ' + video.title)
-    const rank = video.featured ?? 100 + index
     const whole = parts.map((p, i) =>
-      makeClimb(video, p, video.details?.[i] ?? {}, rank, index, i, parts.length > 1),
+      makeClimb(
+        video,
+        p,
+        video.details?.[i] ?? {},
+        video.featured === undefined ? index : picked + video.featured,
+        index,
+        i,
+        parts.length > 1,
+      ),
     )
     const chapters = (video.chapters ?? []).map((c, i, all) => {
       const { area, sector } = parts[0]
       const parsed = { area, sector, name: c.name, grade: '', rating: null, type: 'Boulder' }
       const clip: [number, number] = [c.start, all[i + 1]?.start ?? video.seconds]
       // Featured order shows every video once before the climbs inside the longer ones.
-      return makeClimb(video, parsed, c, rank + uploads.length, index, parts.length + i, true, clip)
+      return makeClimb(video, parsed, c, uploads.length + index, index, parts.length + i, true, clip)
     })
     return [...whole, ...chapters]
   })

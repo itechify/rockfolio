@@ -1,0 +1,171 @@
+{
+  "Jupiter Boulders": {
+    "manager": "Bureau of Land Management",
+    "page": "https://www.blm.gov/visit/santa-rosa-and-san-jacinto-mountains-national-monument"
+  },
+  "Tahquitz": {
+    "manager": "John Wayne National Forest, formerly San Bernardino",
+    "page": "https://www.fs.usda.gov/r05/johnwayne/recreation/humber-park-trailhead-parking",
+    "need": "Parking at Humber Park needs an Adventure Pass or a national parks pass."
+  },
+  "Cedar Creek Falls": {
+    "manager": "Cleveland National Forest",
+    "page": "https://www.recreation.gov/permits/234735",
+    "need": "Visiting needs a permit. Climbing on the cliffs near the falls is not allowed."
+  },
+  "Mission Gorge": {
+    "manager": "Mission Trails Regional Park",
+    "page": "https://www.sandiego.gov/park-and-recreation/parks/osp/mtrails"
+  },
+  "Rancho Penasquitos": {
+    "manager": "Los Peñasquitos Canyon Preserve",
+    "page": "https://www.sandiego.gov/park-and-recreation/parks/osp/lospenasquitos/penasq2",
+    "need": "Trails close in rain and for at least 48 hours after."
+  },
+  "Descanso": {
+    "manager": "Cleveland National Forest",
+    "page": "https://www.fs.usda.gov/r05/cleveland"
+  },
+  "McCain Valley": {
+    "manager": "Bureau of Land Management",
+    "page": "https://www.blm.gov/office/el-centro-field-office"
+  },
+  "Valley of the Moon": {
+    "manager": "Bureau of Land Management",
+    "page": "https://www.blm.gov/office/el-centro-field-office"
+  },
+  "Glorietta Canyon": {
+    "manager": "Anza-Borrego Desert State Park",
+    "page": "https://www.parks.ca.gov/?page_id=638"
+  },
+  "Anza Borrego": {
+    "manager": "Anza-Borrego Desert State Park",
+    "page": "https://www.parks.ca.gov/?page_id=638"
+  },
+  "Horse Flats": {
+    "manager": "Angeles National Forest",
+    "page": "https://www.fs.usda.gov/r05/angeles/recreation/horse-flat-campground"
+  },
+  "Malibu Creek": {
+    "manager": "Malibu Creek State Park",
+    "page": "https://www.parks.ca.gov/?page_id=614",
+    "need": "Parking in the park has a fee."
+  },
+  "Corona Del Mar": {
+    "manager": "Corona del Mar State Beach",
+    "page": "https://www.parks.ca.gov/?page_id=652"
+  },
+  "Holcomb Valley": {
+    "manager": "John Wayne National Forest, formerly San Bernardino",
+    "page": "https://www.fs.usda.gov/r05/johnwayne"
+  },
+  "Castle Rock": {
+    "manager": "Castle Rock State Park",
+    "page": "https://www.parks.ca.gov/?page_id=538",
+    "need": "Parking in the park has a fee."
+  },
+  "Cottonwood Lakes": {
+    "manager": "Inyo National Forest",
+    "page": "https://www.fs.usda.gov/r05/inyo/recreation/trails/cottonwood-lakes-trail",
+    "need": "Staying overnight needs a wilderness permit all year."
+  },
+  "South Fork Lakes": {
+    "manager": "Inyo National Forest",
+    "page": "https://www.fs.usda.gov/r05/inyo/recreation/trails/cottonwood-lakes-trail",
+    "need": "Staying overnight needs a wilderness permit all year."
+  },
+  "Whitney Portal": {
+    "manager": "Inyo National Forest",
+    "page": "https://www.fs.usda.gov/r05/inyo/recreation/whitney-portal-area",
+    "need": "The road is closed in winter."
+  },
+  "Sequoia National Park": {
+    "manager": "Sequoia National Park",
+    "page": "https://www.nps.gov/seki/planyourvisit/fees.htm",
+    "need": "Entering the park needs a pass."
+  },
+  "Tuolumne": {
+    "manager": "Yosemite National Park",
+    "page": "https://www.nps.gov/yose/planyourvisit/tioga.htm",
+    "need": "Entering the park needs a pass. Tioga Road is closed in winter and spring."
+  },
+  "Yosemite Valley": {
+    "manager": "Yosemite National Park",
+    "page": "https://www.nps.gov/yose/planyourvisit/climbing.htm",
+    "need": "Entering the park needs a pass."
+  },
+  "Zion National Park": {
+    "manager": "Zion National Park",
+    "page": "https://www.nps.gov/zion/planyourvisit/fees.htm",
+    "need": "Entering the park needs a pass, even to drive through."
+  },
+  "Pioneer Park": {
+    "manager": "City of St. George",
+    "page": "https://sgcityutah.gov/activity/parks_andtrails/all_parks.php"
+  },
+  "Priest Draw": {
+    "manager": "Coconino National Forest",
+    "page": "https://www.fs.usda.gov/r03/coconino"
+  },
+  "Satellite Boulders": {
+    "manager": "City of Boulder Open Space",
+    "page": "https://bouldercolorado.gov/services/climbing-open-space"
+  },
+  "Estes Park": {
+    "manager": "Rocky Mountain National Park",
+    "page": "https://www.nps.gov/romo/planyourvisit/climbing.htm"
+  },
+  "Mount Yonah": {
+    "manager": "Chattahoochee-Oconee National Forest",
+    "page": "https://www.fs.usda.gov/r08/chattahoochee-oconee"
+  },
+  "Currahee Mountain": {
+    "manager": "Chattahoochee-Oconee National Forest",
+    "page": "https://www.fs.usda.gov/r08/chattahoochee-oconee"
+  },
+  "Cherokee Bluffs": {
+    "manager": "Hall County Parks",
+    "page": "https://www.hallcounty.org/Facilities/Facility/Details/Cherokee-Bluffs-Park-67"
+  },
+  "Joshua Tree": {
+    "manager": "Joshua Tree National Park",
+    "page": "https://www.nps.gov/jotr/planyourvisit/climbing.htm",
+    "need": "Entering the park needs a pass."
+  },
+  "Black Mountain": {
+    "manager": "John Wayne National Forest, formerly San Bernardino",
+    "page": "https://www.fs.usda.gov/r05/johnwayne"
+  },
+  "Tramway": {
+    "manager": "Mount San Jacinto State Park",
+    "page": "https://www.parks.ca.gov/?page_id=636",
+    "need": "Entering the wilderness needs a permit."
+  },
+  "Humber Park": {
+    "manager": "John Wayne National Forest, formerly San Bernardino",
+    "page": "https://www.fs.usda.gov/r05/johnwayne/recreation/humber-park-trailhead-parking",
+    "need": "Parking at Humber Park needs an Adventure Pass or a national parks pass."
+  },
+  "Culp Valley": {
+    "manager": "Anza-Borrego Desert State Park",
+    "page": "https://www.parks.ca.gov/?page_id=638"
+  },
+  "Blair Valley": {
+    "manager": "Anza-Borrego Desert State Park",
+    "page": "https://www.parks.ca.gov/?page_id=638"
+  },
+  "Mesa Rim Mission Valley": {
+    "manager": "Mesa Rim Mission Valley",
+    "page": "https://mesarim.com/missionvalley/first-visit/",
+    "need": "Every visitor completes a waiver."
+  },
+  "Red Rock": {
+    "manager": "Red Rock Canyon, Bureau of Land Management",
+    "page": "https://www.blm.gov/programs/national-conservation-lands/nevada/red-rock-canyon-national-conservation-area/planning-your-visit",
+    "need": "From October to May the Scenic Drive needs a timed reservation, 8 a.m. to 5 p.m."
+  },
+  "Squamish": {
+    "manager": "Stawamus Chief Provincial Park",
+    "page": "https://bcparks.ca/stawamus-chief-park/"
+  }
+}

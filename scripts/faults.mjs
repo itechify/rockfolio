@@ -160,6 +160,42 @@ try {
     await page.waitForFunction((url) => location.href !== url, first)
     assert.equal(await page.evaluate(() => document.activeElement.innerText), 'Next pair')
   })
+  await check('a move repeats until the visitor goes elsewhere', {}, async ({ page, btn }) => {
+    // A player with a clock of its own, in place of YouTube's.
+    await page.route('https://www.youtube.com/iframe_api', (route) =>
+      route.fulfill({
+        contentType: 'text/javascript',
+        body: `window.YT = { PlayerState: { ENDED: 0, PLAYING: 1 }, Player: class {
+          at = 20; rate = 1; seeks = []; since = performance.now()
+          constructor(frame, { events }) { window.fake = this; setTimeout(() => events.onReady({ target: this }), 50) }
+          getCurrentTime() { return this.at + ((performance.now() - this.since) / 1000) * this.rate }
+          seekTo(to) { this.seeks.push(to); this.at = to; this.since = performance.now() }
+          setPlaybackRate(rate) { this.at = this.getCurrentTime(); this.since = performance.now(); this.rate = rate }
+          getPlayerState() { return 1 }
+          playVideo() {}
+        } }; window.onYouTubeIframeAPIReady()`,
+      }),
+    )
+    await page.goto(base + '#climb/' + climbs[0].id)
+    await btn('Repeat last 5 s').click()
+    await btn('0:15–0:21').waitFor()
+    await page.waitForFunction(() => window.fake.seeks.length === 3, null, { timeout: 15000 })
+    const seeks = await page.evaluate(() => window.fake.seeks)
+    assert.ok(
+      seeks.every((at) => at === seeks[0] && at > 14.5 && at < 16),
+      String(seeks),
+    )
+    await btn('Half speed').click()
+    assert.equal(await page.evaluate(() => window.fake.rate), 0.5)
+    await page.evaluate(() => window.fake.seekTo(40))
+    await btn('Repeat last 5 s').waitFor()
+  })
+  await check('a silent player says so', {}, async ({ page, btn }) => {
+    await page.goto(base + '#climb/' + climbs[0].id)
+    await btn('Half speed').click()
+    await page.locator('.study [role=status]').waitFor()
+    assert.equal(await btn('Half speed').getAttribute('aria-pressed'), 'false')
+  })
   await check('dragging out of the video leaves it open', {}, async ({ page }) => {
     await page.goto(base + '#climb/' + climbs[0].id)
     const box = await page.locator('dialog h1').boundingBox()

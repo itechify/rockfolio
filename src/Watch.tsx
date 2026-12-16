@@ -27,7 +27,9 @@ import {
 } from './catalog'
 import { awayLabel, distanceLabel, nearby } from './geo'
 import { metric, useOnline } from './here'
+import { controlled } from './players'
 import { climbLink, follow, share, sharesNatively, youtube } from './share'
+import { Study } from './Study'
 import { Rating, SaveButton, SentButton, type SaveProps } from './ui'
 
 export function Watch({
@@ -56,6 +58,7 @@ export function Watch({
   here: Point | null
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const frame = useRef<HTMLIFrameElement>(null)
   /** Where a press began. Text selected past the edge should not close the video. */
   const pressed = useRef<EventTarget | null>(null)
   const online = useOnline()
@@ -129,11 +132,13 @@ export function Watch({
           {playable && (
             <iframe
               key={c.id}
+              ref={frame}
               title={c.title}
               src={
                 'https://www.youtube-nocookie.com/embed/' +
                 c.videoId +
                 '?autoplay=1&playsinline=1&rel=0' +
+                controlled() +
                 (c.start ? '&start=' + c.start : '')
               }
               referrerPolicy="strict-origin-when-cross-origin"
@@ -167,6 +172,7 @@ export function Watch({
               <ChevronRight size={16} />
             </button>
           )}
+          {playable && <Study key={c.id} frame={frame} />}
           <button className="location" onClick={locate} disabled={!c.point}>
             <MapPin size={18} />
             <span>
@@ -248,54 +254,58 @@ export function Watch({
               <ChevronRight size={15} />
             </a>
           )}
-          {chapters.length > 0 && (
-            <section className="chapters" aria-label="Climbs in this video">
-              <h2>In this video</h2>
-              {chapters.map((climb) => (
-                <a
-                  key={climb.id}
-                  href={climbLink(climb)}
-                  aria-current={climb === c ? 'true' : undefined}
-                  onClick={follow(() => climb !== c && watch(climb))}
-                >
-                  <time>{duration(climb.start)}</time>
-                  <b>{climb.name}</b>
-                  {climb.grade && <small>{climb.grade}</small>}
-                </a>
-              ))}
-            </section>
-          )}
-          {neighbors.length > 0 && (
-            <section className="neighbors" aria-label="Nearby climbs">
-              <h2>Nearby climbs</h2>
-              {neighbors.map(({ climb, meters }) => (
-                <a key={climb.id} href={climbLink(climb)} onClick={follow(() => watch(climb))}>
-                  <img src={climb.small} alt="" style={{ objectPosition: climb.crop }} />
-                  <span>
+        </div>
+        {(chapters.length > 0 || neighbors.length > 0) && (
+          <div className="related">
+            {chapters.length > 0 && (
+              <section className="chapters" aria-label="Climbs in this video">
+                <h2>In this video</h2>
+                {chapters.map((climb) => (
+                  <a
+                    key={climb.id}
+                    href={climbLink(climb)}
+                    aria-current={climb === c ? 'true' : undefined}
+                    onClick={follow(() => climb !== c && watch(climb))}
+                  >
+                    <time>{duration(climb.start)}</time>
                     <b>{climb.name}</b>
-                    <small>
-                      {[
-                        climb.grade,
-                        c.crag && climb.crag === c.crag ? climb.crag : distanceLabel(meters, metric),
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </small>
-                  </span>
-                </a>
-              ))}
-            </section>
-          )}
-          <div className="next">
-            <button disabled={total < 2} onClick={() => step(-1)}>
-              <ChevronLeft size={17} />
-              Previous
-            </button>
-            <button disabled={total < 2} onClick={() => step(1)}>
-              Next climb
-              <ChevronRight size={17} />
-            </button>
+                    {climb.grade && <small>{climb.grade}</small>}
+                  </a>
+                ))}
+              </section>
+            )}
+            {neighbors.length > 0 && (
+              <section className="neighbors" aria-label="Nearby climbs">
+                <h2>Nearby climbs</h2>
+                {neighbors.map(({ climb, meters }) => (
+                  <a key={climb.id} href={climbLink(climb)} onClick={follow(() => watch(climb))}>
+                    <img src={climb.small} alt="" style={{ objectPosition: climb.crop }} />
+                    <span>
+                      <b>{climb.name}</b>
+                      <small>
+                        {[
+                          climb.grade,
+                          c.crag && climb.crag === c.crag ? climb.crag : distanceLabel(meters, metric),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </small>
+                    </span>
+                  </a>
+                ))}
+              </section>
+            )}
           </div>
+        )}
+        <div className="next">
+          <button disabled={total < 2} onClick={() => step(-1)}>
+            <ChevronLeft size={17} />
+            Previous
+          </button>
+          <button disabled={total < 2} onClick={() => step(1)}>
+            Next climb
+            <ChevronRight size={17} />
+          </button>
         </div>
       </div>
     </dialog>

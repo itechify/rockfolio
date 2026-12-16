@@ -4,6 +4,7 @@ import {
   ArrowDownToLine,
   ArrowDownWideNarrow,
   Bookmark,
+  CalendarDays,
   Check,
   ChevronRight,
   CircleCheck,
@@ -58,6 +59,8 @@ import { metric, useHere } from './here'
 import { isSent, toggleSaved, toggleSent, useMarks } from './marks'
 import { keepPhotos, useKept, watchPhotos } from './offline'
 import { KeepArea } from './Offline'
+import { About } from './About'
+import { inSeason, seasonName, years } from './season'
 import { useForecast, weekendRain } from './forecast'
 import { Credit, Week, Weekend } from './Weather'
 import { areaLink, download, follow, gpx, pageLink, share, sharesNatively } from './share'
@@ -153,7 +156,7 @@ function App() {
   const [held, hold] = useState(false)
   const { here, locating, problem, locate: findMe, dismiss } = useHere()
   // Orders that depend on the visitor or the weather stay out of shared links.
-  const [live, setLive] = useState<'' | 'Nearest' | 'Driest weekend'>('')
+  const [live, setLive] = useState<'' | 'Nearest' | 'Driest weekend' | 'In season'>('')
   const nearest = live === 'Nearest' && !!here
   const { forecasts, pending, since } = useForecast(page === 'Areas' || scope?.kind === 'area')
   /** Frame this climb alone, though the list holds its whole area. */
@@ -228,6 +231,9 @@ function App() {
   const byArea = groupBy(results, (c) => c.area)
   const driest = live === 'Driest weekend' && !!forecasts
   if (!nearest) byArea.sort((a, b) => b[1].length - a[1].length)
+  const seasonal = live === 'In season'
+  const month = new Date().getMonth()
+  if (seasonal) byArea.sort((a, b) => Number(inSeason(b[0], month)) - Number(inSeason(a[0], month)))
   if (driest) byArea.sort((a, b) => weekendRain(forecasts[a[0]]) - weekendRain(forecasts[b[0]]))
   const focus = useMemo(() => {
     if (center && listed.includes(center)) return [center]
@@ -423,7 +429,7 @@ function App() {
   )
   const isAreas = page === 'Areas'
   const listOrder = sort === walking && !onFoot ? blank.sort : sort
-  const order = nearest ? 'Nearest' : isAreas ? (driest ? 'Driest weekend' : 'Most climbs') : listOrder
+  const order = nearest ? 'Nearest' : isAreas ? (driest || seasonal ? live : 'Most climbs') : listOrder
   const inArea = scope?.kind === 'area' && !isAreas ? scope.label : ''
   const week = forecasts?.[inArea]
   const kept = useKept()
@@ -700,7 +706,7 @@ function App() {
               <Options
                 values={[
                   ...(isAreas
-                    ? ['Most climbs', ...(forecasts ? ['Driest weekend'] : [])]
+                    ? ['Most climbs', 'In season', ...(forecasts ? ['Driest weekend'] : [])]
                     : Object.keys(sorts).filter((name) => name !== walking || walkable)),
                   'Nearest',
                 ]}
@@ -709,7 +715,7 @@ function App() {
                   const turn = ++chosen.current
                   if (next === 'Nearest')
                     return findMe(() => turn === chosen.current && setLive('Nearest'))
-                  setLive(next === 'Driest weekend' ? next : '')
+                  setLive(next === 'Driest weekend' || next === 'In season' ? next : '')
                   if (!isAreas) update({ sort: next })
                 }}
               />
@@ -789,6 +795,7 @@ function App() {
               </div>
             )}
             {week && <Week days={week} since={since} />}
+            {inArea && count > 0 && <About key={inArea} area={inArea} />}
             {elsewhere > 0 && count > 0 && !isAreas && (
               <a className="elsewhere" href={across(other, { q: typed })}>
                 <img src={other.avatar} alt="" />
@@ -873,6 +880,7 @@ function App() {
             {isAreas
               ? byArea.map(([area, items]) => {
                   const { range, classics } = areaInfo(items)
+                  const season = years[area] && seasonName(years[area])
                   return (
                     <a
                       key={area}
@@ -901,12 +909,17 @@ function App() {
                             items[0].point &&
                             ' · ' + distanceLabel(distance(here, items[0].point), metric)}
                         </small>
-                        {(range || classics > 0 || kept[area] === 1) && (
+                        {(range || classics > 0 || season || kept[area] === 1) && (
                           <span className="area-stats">
                             {range && <span className="grade">{range}</span>}
                             {classics > 0 && (
                               <span className="classic">
                                 🌟 {classics} Classic{classics === 1 ? '' : 's'}
+                              </span>
+                            )}
+                            {season && (
+                              <span className={'season' + (inSeason(area, month) ? ' now' : '')}>
+                                <CalendarDays size={14} /> {season}
                               </span>
                             )}
                             {kept[area] === 1 && (

@@ -5,6 +5,7 @@
   --muted: #686c66;
   --line: #e6e7e2;
   --accent: #ed5122;
+  --good: #eef0ea;
   --shadow: 0 2px 6px #2928171a, 0 5px 18px #29281714;
   --head: 'Manrope Variable', sans-serif;
   --header: 72px;
@@ -639,19 +640,21 @@ article.over .thumbnail img {
   box-shadow: 0 1px 3px #0003;
   border-radius: 50%;
 }
+/* `arrange` leaves 69 px from one row of these to the next. */
 .compact .pin {
-  --size: 44px;
+  --size: 37px;
 }
 .compact .count {
-  font-size: 12px;
-  line-height: 19px;
-  min-width: 23px;
+  min-width: 21px;
+  padding: 0 4px;
+  font-size: 11px;
+  line-height: 17px;
 }
 .compact .pin-label {
-  font-size: 11px;
+  font-size: 10.5px;
   padding: 3px 6px;
   max-width: 100px;
-  top: calc(100% + 4px);
+  top: calc(100% + 2px);
 }
 .floating {
   background: white;
@@ -775,12 +778,18 @@ dialog::backdrop {
   }
 }
 .watch {
-  display: flex;
+  --side: min(340px, 33.5vw);
+  --edge: clamp(16px, 2.4vw, 30px);
+  display: grid;
+  grid-template-columns: auto var(--side);
+  /* The details take what they need, and the climbs after them the rest. */
+  grid-template-rows: auto 1fr;
   min-height: 470px;
 }
 .player {
   /* Keep the whole picture in view while longer details scroll beside it. */
-  align-self: flex-start;
+  grid-area: 1 / 1 / -1;
+  align-self: start;
   position: sticky;
   top: 0;
   background: #0c0c0b;
@@ -794,6 +803,7 @@ dialog::backdrop {
 .landscape .player {
   width: min(60vw, 780px);
   aspect-ratio: 16/9;
+  z-index: 1;
 }
 iframe {
   border: 0;
@@ -801,12 +811,21 @@ iframe {
   height: 100%;
 }
 .details {
-  padding: 30px;
+  grid-area: 1 / 2;
+  padding: 30px var(--edge) 12px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  width: 340px;
-  min-width: 295px;
+  min-width: 0;
+}
+.details:nth-last-child(2) {
+  padding-bottom: 60px;
+}
+/* The bar below covers the end of whatever comes last. */
+.related {
+  grid-area: 2 / 2;
+  padding: 0 var(--edge) 60px;
+  min-width: 0;
 }
 .author {
   display: flex;
@@ -876,11 +895,11 @@ iframe {
   font-weight: 600;
 }
 .next {
+  grid-area: 1 / 2 / -1;
+  align-self: end;
   display: flex;
   justify-content: space-between;
-  width: 100%;
-  margin-top: auto;
-  padding-top: 24px;
+  padding: 24px var(--edge) 12px;
   font-weight: 650;
   font-size: 13px;
   /* Stay in reach when the details are taller than the window. */
@@ -891,9 +910,6 @@ iframe {
 .next button {
   padding: 8px 0 14px;
 }
-.details {
-  padding-bottom: 12px;
-}
 .close {
   position: absolute;
   right: 16px;
@@ -902,7 +918,8 @@ iframe {
   height: 34px;
   background: #f4f5f1;
   border-radius: 50%;
-  z-index: 1;
+  /* Above the video, which is above what scrolls under it. */
+  z-index: 2;
 }
 .close svg {
   width: 19px;
@@ -1165,19 +1182,6 @@ iframe {
   .profile .popover {
     top: calc(100% + 18px);
   }
-  .map .pin {
-    --size: 37px;
-  }
-  .compact .count {
-    min-width: 21px;
-    padding: 0 4px;
-    font-size: 11px;
-    line-height: 17px;
-  }
-  .compact .pin-label {
-    top: calc(100% + 2px);
-    font-size: 10.5px;
-  }
   dialog {
     width: min(94vw, 460px);
     border-radius: 14px;
@@ -1195,9 +1199,12 @@ iframe {
     height: auto;
     aspect-ratio: 16/9;
   }
-  .details {
+  .details,
+  .details:nth-last-child(2) {
     padding: 18px 20px 6px;
-    width: 100%;
+  }
+  .related {
+    padding: 0 20px;
   }
   .details h1 {
     font-size: 23px;
@@ -1216,7 +1223,7 @@ iframe {
     margin: 12px 0 8px;
   }
   .next {
-    padding-top: 10px;
+    padding: 10px 20px 6px;
   }
   .close {
     top: 9px;
@@ -1277,9 +1284,6 @@ iframe {
 @media (max-width: 780px) {
   .maplibregl-ctrl-bottom-right {
     bottom: 10px !important;
-  }
-  .maplibregl-ctrl-attrib.maplibregl-compact-show {
-    max-width: calc(100vw - 144px);
   }
   .summary .popover {
     max-height: min(25dvh, calc(53dvh - 193px));
@@ -1517,7 +1521,7 @@ iframe {
 }
 .chapters {
   width: 100%;
-  margin-top: 16px;
+  margin-top: 4px;
   padding-top: 17px;
   border-top: 1px solid var(--line);
 }
@@ -1558,9 +1562,27 @@ iframe {
 }
 .neighbors {
   width: 100%;
-  margin-top: 16px;
+  margin-top: 4px;
   padding-top: 17px;
   border-top: 1px solid var(--line);
+}
+.chapters + .neighbors {
+  margin-top: 16px;
+}
+/* Beside a landscape video the details are the taller column, so the climbs go under the video. */
+@media (min-width: 651px) {
+  .landscape .related {
+    grid-area: 1 / 1 / -1;
+    padding: calc(min(60vw, 780px) * 9 / 16 + 10px) var(--edge) 20px;
+  }
+  .landscape .related > :first-child {
+    margin-top: 0;
+    border-top: 0;
+  }
+  .landscape .details {
+    grid-area: 1 / 2 / -1;
+    padding-bottom: 60px;
+  }
 }
 .neighbors h2 {
   margin-bottom: 7px;
@@ -1737,13 +1759,122 @@ iframe {
   text-underline-offset: 2px;
 }
 
-@media (max-width: 650px) {
-  .map .layers {
-    padding: 0;
-  }
-  .layers span {
-    display: none;
-  }
+.about {
+  padding: 4px 0 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.about summary,
+.about .manager {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  font-weight: 650;
+}
+.about summary {
+  cursor: pointer;
+  list-style: none;
+}
+.about summary::-webkit-details-marker {
+  display: none;
+}
+.about summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin: -4px 3px 0 auto;
+  border: solid #5c605a;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.about [open] summary::after {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+.about svg {
+  flex-shrink: 0;
+}
+.about small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 475;
+}
+.about .manager {
+  align-items: flex-start;
+  padding: 8px 0 10px;
+  min-height: 0;
+  line-height: 1.35;
+}
+.about .manager small {
+  display: block;
+  margin-top: 2px;
+}
+.about .manager a {
+  gap: 4px;
+}
+.about ol {
+  display: flex;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.about li {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 0 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.about li.good {
+  background: var(--good);
+}
+.about li abbr {
+  font-weight: 600;
+  text-decoration: none;
+}
+.about li[aria-current] abbr {
+  box-shadow: 0 2px var(--accent);
+}
+.about li strong {
+  font-size: 13px;
+}
+.about li small {
+  font-size: 11px;
+}
+.about p:not(.manager) {
+  padding: 9px 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.about p:not(.manager) a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.season {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.season.now {
+  color: var(--ink);
+}
+
+/* Beside the two buttons in the other corner. */
+.compact .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  max-width: min(250px, calc(100vw - 144px));
+}
+.compact .layers {
+  padding: 0;
+}
+.compact .layers span {
+  display: none;
 }
 
 .sr {
@@ -1834,6 +1965,36 @@ article .sent.marked {
 .actions .sent {
   flex-grow: 1.4;
   padding-inline: 6px;
+}
+
+.study {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 18px;
+}
+.study button {
+  flex: 1;
+  min-height: 38px;
+  gap: 7px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.study button[aria-pressed='true'] {
+  border-color: #f3c3ae;
+  background: #fff2e9;
+  color: #be3b14;
+}
+.study p {
+  width: 100%;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .elsewhere {

@@ -1,4 +1,3 @@
-/// <reference types="youtube" />
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowUpRight,
@@ -15,31 +14,8 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { channel, duration, locationName, otherBeta, type Climb } from './catalog'
+import { controlled, forgetPlayers, loadPlayers } from './players'
 import { pairLink, share, sharesNatively, youtube } from './share'
-
-declare global {
-  interface Window {
-    onYouTubeIframeAPIReady?: () => void
-  }
-}
-
-let api: Promise<void> | undefined
-function loadPlayers() {
-  if (window.YT?.Player) return Promise.resolve()
-  if (!api) {
-    api = new Promise<void>((resolve, reject) => {
-      const tag = document.createElement('script')
-      window.onYouTubeIframeAPIReady = () => resolve()
-      tag.onerror = () => {
-        api = undefined
-        reject()
-      }
-      tag.src = 'https://www.youtube.com/iframe_api'
-      document.head.append(tag)
-    })
-  }
-  return api
-}
 
 type Pair = [number, number]
 function starts(first: Climb, second: Climb): Pair {
@@ -93,11 +69,7 @@ export function Compare({ c, close, solo, step, arrived, total }: Props) {
     }
     let broken = false
     const timer = window.setTimeout(() => {
-      // The script that loads the player may have arrived without the player. Ask again next time.
-      if (!window.YT?.Player) {
-        api = undefined
-        window.YT = undefined as never
-      }
+      forgetPlayers()
       fail()
     }, 12000)
     let connected = 0
@@ -280,8 +252,8 @@ export function Compare({ c, close, solo, step, arrived, total }: Props) {
                 src={
                   'https://www.youtube-nocookie.com/embed/' +
                   climb.videoId +
-                  '?enablejsapi=1&playsinline=1&rel=0&origin=' +
-                  encodeURIComponent(location.origin) +
+                  '?playsinline=1&rel=0' +
+                  controlled() +
                   '&start=' +
                   Math.floor(initial[i])
                 }

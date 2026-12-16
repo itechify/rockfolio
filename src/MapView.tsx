@@ -114,7 +114,8 @@ export function MapView({
         style: mapStyle(false),
         center: [-116.9, 35],
         zoom: 6,
-        minZoom: 1.1,
+        // Far enough out for a phone to show climbs on two continents.
+        minZoom: 0,
         maxZoom: 18,
         attributionControl: false,
         renderWorldCopies: false,

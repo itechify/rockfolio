@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { areas, climbs, parseTitle, normalize } from '../src/catalog.ts'
 import { clusters, distance } from '../src/geo.ts'
+import { land, years } from '../src/season.ts'
 import { youtube } from '../src/share.ts'
 test('ratings use the channel scale including Classic and no stars', () => {
   for (const [n, mark] of ['', '⭐', '⭐⭐', '⭐⭐⭐', '🌟'].entries()) {
@@ -123,6 +124,47 @@ test('beta pairs link distinct videos of the same climb', () => {
   assert.equal(other('Buttermilk Face Right'), undefined)
   assert.equal(other("Don's Scoop Right"), undefined)
 })
+test('land managers and typical years belong to mapped areas', () => {
+  const mapped = Object.values(portfolios)
+    .flat()
+    .filter((c) => areas[c.area]?.center)
+    .map((c) => c.area)
+  assert.deepEqual(
+    [...new Set(mapped)].filter((area) => !years[area]),
+    [],
+    'Run `node scripts/climate.mjs` for these',
+  )
+  for (const { high, wet } of Object.values(years)) {
+    assert.ok(high.length === 12 && high.every((t) => t > -20 && t < 125))
+    assert.ok(wet.length === 12 && wet.every((share) => share >= 0 && share <= 100))
+  }
+  for (const [area, { manager, page, need = '' }] of Object.entries(land)) {
+    assert.ok(areas[area], area)
+    assert.ok(manager.length <= 52 && need.length <= 90, area)
+    assert.match(page, /^https:/)
+  }
+})
+test('featured climbs open with the chosen ones, then go by rating', () => {
+  for (const list of Object.values(portfolios)) {
+    const order = [...list].sort((a, b) => a.rank - b.rank)
+    const chosen = order.filter((c) => c.rank < 0).length
+    assert.ok(chosen >= 10 && chosen < 30)
+    const rest = order.slice(chosen)
+    const stars = rest.map((c) => c.rating || 0)
+    assert.deepEqual(
+      stars,
+      [...stars].sort((a, b) => b - a),
+    )
+    // Climbs that can't be looked up or found come last.
+    const plain = rest.filter((c) => !c.rating).map((c) => !(c.grade && c.precise))
+    assert.equal(plain.lastIndexOf(false), plain.indexOf(true) - 1)
+    // Among equals, each video comes once before the climbs inside the longer ones.
+    for (const tier of Object.values(Object.groupBy(rest, (c) => Math.floor(c.rank / 10000)))) {
+      const inside = tier.map((c) => c.chapter)
+      assert.ok(!inside.includes(true) || inside.lastIndexOf(false) === inside.indexOf(true) - 1)
+    }
+  }
+})
 test('climbs inside longer videos have their own entry and start', () => {
   const js = portfolios.jaredsartini
   const chapters = js.filter((c) => c.chapter)
@@ -133,7 +175,6 @@ test('climbs inside longer videos have their own entry and start', () => {
     for (const [i, c] of list.entries()) {
       assert.equal(c.id, id + '~' + (i + 2))
       assert.ok(c.length > 0 && c.start + c.length === (list[i + 1]?.start ?? c.seconds), c.name)
-      assert.ok(c.rank > whole.rank)
     }
   }
   const windows = chapters.find((c) => c.name === 'Power Windows')
