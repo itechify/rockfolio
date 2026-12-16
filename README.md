@@ -15,6 +15,7 @@ Play both videos or use their individual controls. Scrub each to a move, choose 
 - **Grade** shows how many climbs each grade has under the other filters. Choose one grade, or two for a range. Search reads `v3` and `v3-5` as grades and suggests a spelling when nothing matches.
 - The page, filters, sort and place are kept in the address. Reload, bookmark or share it, and use Back to return to the previous place. For example, `?area=Bishop&grade=V3-V5&rating=4`.
 - **Nearest** sorts by distance from you, and the target button shows you on the map. Your position is requested when you use either control and stays in the open tab.
+- **Walking order** lists one place, or your saves, boulder by boulder, each followed by one close to it. It starts near you when your position is known. Distances are straight lines and ignore terrain and trails. Climbs without a position of their own come last. Within one area, the list names each climb's boulder.
 - **Areas** adds a weekend forecast and a **Driest weekend** order. Opening one area shows its next seven days. Forecasts come from [Open-Meteo](https://open-meteo.com/) for the area's center and elevation, and are requested only in those two places.
 - The video panel lists other filmed climbs within half a mile. It compares guide and creator coordinates only, never area centers.
 - Mark climbs as sent from the video or the Saved page, which then splits into **To do** and **Sent**. Removing a climb from Saved keeps its sent mark in case you save it again.
@@ -24,7 +25,7 @@ Play both videos or use their individual controls. Scrub each to a move, choose 
 
 ## Offline and link previews
 
-The published site can be installed. The first visit stores the app and the whole catalog for use without a signal. Photographs and terrain map you view from then on are kept too, up to a limit that drops the oldest. Videos and satellite imagery need a connection. [src/sw.js](src/sw.js) holds the caching rules, and any change to the built files replaces the stored copy.
+The published site can be installed. The first visit stores the app and the whole catalog for use without a signal. Photographs and terrain map you view from then on are kept too, up to a limit that drops the oldest. Full photographs of your latest 100 saved climbs are stored ahead of time, unless the device is set to save data. Videos and satellite imagery need a connection. [src/sw.js](src/sw.js) holds the caching rules, and any change to the built files replaces the stored copy.
 
 Every climb has a page at `climb/<id>/`, every comparison at `compare/<id>/` and every mapped area at `area/<channel>/<name>/`. Each is the app itself with its own title, description and photograph for messages and search engines. It shows the photograph and name while the app loads, then opens in place. **Copy link** uses these addresses, and comparisons keep marked starts. List entries link to them, so they open in a new tab. The build writes them from [scripts/site.ts](scripts/site.ts), along with `sitemap.xml`. Absolute addresses come from `homepage` in `package.json`. Set `SITE_URL` when publishing somewhere else.
 

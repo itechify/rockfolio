@@ -31,6 +31,8 @@ export type View = {
   done: string[]
 }
 
+/** For one place or a saved list. Elsewhere the list keeps its featured order. */
+export const walking = 'Walking order'
 const last = (n: number | null) => n ?? -Infinity
 export const sorts: Record<string, (a: Climb, b: Climb) => number> = {
   Featured: (a, b) => a.rank - b.rank,
@@ -40,6 +42,8 @@ export const sorts: Record<string, (a: Climb, b: Climb) => number> = {
   Easiest: (a, b) =>
     a.difficulty === b.difficulty ? 0 : (a.difficulty ?? Infinity) - (b.difficulty ?? Infinity),
   'Name (A–Z)': (a, b) => a.name.localeCompare(b.name),
+  // Depends on the whole list, so `walkingOrder` does the work where this makes sense.
+  [walking]: (a, b) => a.rank - b.rank,
 }
 export const blank: View = {
   page: 'Explore',

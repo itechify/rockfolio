@@ -105,6 +105,16 @@ try {
   await tab.locator('.row').first().waitFor()
   await tab.locator('.pin').first().waitFor({ state: 'attached' })
   await tab.waitForFunction(() => document.querySelector('.thumbnail img')?.naturalWidth > 0)
+  // Saving a climb stores its full photograph, though only the small one was shown.
+  const kept = climbs.at(-1)
+  await tab.goto(base + '?q=' + encodeURIComponent(kept.name))
+  await tab.locator('article[data-id="' + kept.id + '"] .save').click()
+  await tab.waitForFunction((photo) => caches.match(photo, { ignoreVary: true }), kept.thumb, {
+    polling: 250,
+    timeout: 12000,
+  })
+  await tab.goto(base)
+  await tab.locator('.pin').first().waitFor({ state: 'attached' })
   await tab.waitForTimeout(2500)
   await context.setOffline(true)
   await tab.reload()

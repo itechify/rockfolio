@@ -159,8 +159,9 @@ export function parseTitle(title: string) {
           : 'Boulder'
   return { name, grade, rating, area, sector, type }
 }
-/** Guides file some names as "Cave Area, The". */
-const cragName = (crag = '') => crag.replace(/^(.+), (The|A|An)$/, '$2 $1')
+/** Guides file some names as "Cave Area, The" and blank out a few. */
+const cragName = (crag = '') =>
+  /^\[redacted\]$/i.test(crag) ? '' : crag.replace(/^(.+), (The|A|An)$/, '$2 $1').replace(/\s+/g, ' ')
 export function guideName(guide: string) {
   if (guide.includes('openbeta.io')) return 'OpenBeta'
   if (guide.includes('mountainproject')) return 'Mountain Project'

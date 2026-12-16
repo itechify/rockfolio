@@ -143,3 +143,42 @@ export function nearby(c: Climb, list: Climb[], limit = 3) {
     .filter(({ climb }) => !seen.has(climb.videoId) && seen.add(climb.videoId))
     .slice(0, limit)
 }
+
+/**
+ * Climbs boulder by boulder, each followed by one close to it. Starts near the visitor, or at the
+ * boulder with the most climbs. Climbs without a position of their own come last.
+ */
+export function walkingOrder(list: Climb[], from: Point | null = null) {
+  const placed = list.filter((c) => c.precise && c.point)
+  const left = groupBy(placed, (c) => c.point!.join())
+    .map(([, items]) => ({ items, point: items[0].point! }))
+    .sort((a, b) => b.items.length - a.items.length)
+  // Straight lines on a flat sheet are close enough to compare distances within a region.
+  const shrink = Math.cos(((left[0]?.point[1] ?? 0) * Math.PI) / 180)
+  const gap = (a: Point, b: Point) => Math.hypot((a[0] - b[0]) * shrink, a[1] - b[1])
+  const route: typeof left = []
+  let at = from ?? left[0]?.point
+  while (left.length) {
+    let next = 0
+    for (let i = 1; i < left.length; i++)
+      if (gap(at, left[i].point) < gap(at, left[next].point)) next = i
+    const [stop] = left.splice(next, 1)
+    route.push(stop)
+    at = stop.point
+  }
+  // Going to the closest boulder each time skips some. Reverse stretches while that saves walking.
+  for (let pass = 0, better = route.length < 400; better && pass < 20; pass++) {
+    better = false
+    for (let i = 0; i < route.length - 2; i++)
+      for (let j = i + 2; j < route.length; j++) {
+        const [a, b, c, d] = [route[i], route[i + 1], route[j], route[j + 1]].map((s) => s?.point)
+        const now = gap(a, b) + (d ? gap(c, d) : 0)
+        const then = gap(a, c) + (d ? gap(b, d) : 0)
+        if (then < now - 1e-9) {
+          route.splice(i + 1, j - i, ...route.slice(i + 1, j + 1).reverse())
+          better = true
+        }
+      }
+  }
+  return [...route.flatMap((stop) => stop.items), ...list.filter((c) => !placed.includes(c))]
+}

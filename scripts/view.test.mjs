@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { climbs, difficulty, portfolios } from '../src/catalog.ts'
-import { clusters, distance, distanceLabel, nearby } from '../src/geo.ts'
+import { clusters, distance, distanceLabel, nearby, walkingOrder } from '../src/geo.ts'
 import {
   blank,
   extendGrade,
@@ -216,4 +216,23 @@ test('forecasts read in order, find the weekend and rank dry areas first', () =>
     'Snow',
     'Thunderstorms',
   ])
+})
+
+test('walking order keeps every climb and shortens the route between boulders', () => {
+  const tramway = jared.filter((c) => c.area === 'Tramway')
+  const walk = walkingOrder(tramway)
+  assert.deepEqual(names(walk).sort(), names(tramway).sort())
+  const length = (list) => {
+    const points = list.filter((c) => c.precise).map((c) => c.point)
+    return points.slice(1).reduce((sum, p, i) => sum + distance(points[i], p), 0)
+  }
+  assert.ok(length(walk) < length(tramway) / 4)
+  // A boulder's climbs stay together, and climbs without a position come last.
+  const stops = walk.filter((c) => c.precise).map((c) => c.point.join())
+  assert.equal(stops.filter((p, i) => p !== stops[i - 1]).length, new Set(stops).size)
+  const first = walk.findIndex((c) => !c.precise)
+  assert.ok(walk.slice(first).every((c) => !c.precise))
+  const last = walk[first - 1].point
+  assert.ok(distance(walkingOrder(tramway, last)[0].point, last) < 1)
+  assert.deepEqual(walkingOrder([]), [])
 })

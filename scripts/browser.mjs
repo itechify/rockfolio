@@ -171,7 +171,17 @@ try {
     }
     await loc('.area').filter({ hasText: 'Joshua Tree' }).click()
     assert.equal(await loc('.week li').count(), 7)
-    await expectCount(climbs.filter((c) => c.area === 'Joshua Tree').length)
+    const trees = climbs.filter((c) => c.area === 'Joshua Tree')
+    await expectCount(trees.length)
+    // Inside one area, rows name the boulder and can follow a walk between them.
+    await loc('.sort .toggle').click()
+    await btn('Walking order').click()
+    assert.match(page.url(), /sort=Walking\+order/)
+    const boulders = await loc('.place').allInnerTexts()
+    assert.ok(boulders.every((name) => trees.some((c) => name.startsWith(c.crag))))
+    assert.equal(boulders.filter((b, i) => b !== boulders[i - 1]).length, new Set(boulders).size)
+    await loc('.sort .toggle').click()
+    await btn('Featured').click()
     await btn('Clear filters').click()
     await btn('Expand map').click()
     await btn('3D terrain').click()

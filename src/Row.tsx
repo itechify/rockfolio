@@ -18,6 +18,7 @@ export const Row = memo(function Row({
   tracking,
   over,
   paired,
+  spot,
   away,
   actions,
 }: {
@@ -28,6 +29,8 @@ export const Row = memo(function Row({
   tracking: boolean
   over: boolean
   paired: boolean
+  /** Shown in place of the area when every row shares it. */
+  spot: string
   /** Distance from the visitor, once known. */
   away: string
   actions: RefObject<RowActions>
@@ -65,7 +68,7 @@ export const Row = memo(function Row({
           <strong>{c.name}</strong>{' '}
           <span className="place">
             <MapPin size={14} />
-            {locationName(c)}
+            {spot || locationName(c)}
             {away && ' · ' + away}
           </span>{' '}
           <span className="meta">

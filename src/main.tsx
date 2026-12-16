@@ -36,7 +36,7 @@ import {
   groupBy,
   regions,
 } from './catalog'
-import { distance, distanceLabel, type Cluster } from './geo'
+import { distance, distanceLabel, walkingOrder, type Cluster } from './geo'
 import {
   blank,
   filterClimbs,
@@ -47,12 +47,14 @@ import {
   scopeOf,
   sorts,
   suggest,
+  walking,
   writeView,
   type Page,
   type View,
 } from './view'
 import { metric, useHere } from './here'
 import { isSent, toggleSaved, toggleSent, useMarks } from './marks'
+import { keepPhotos } from './offline'
 import { useForecast, weekendRain } from './forecast'
 import { Credit, Week, Weekend } from './Weather'
 import { areaLink, download, follow, gpx, pageLink, share, sharesNatively } from './share'
@@ -161,14 +163,19 @@ function App() {
     () => filterClimbs(climbs, filter, marks, 'grade').filter(eligible),
     [filterKey, onSaved],
   )
+  const walkable = page === 'Saved' || (!!scope && page !== 'Areas')
+  const onFoot = walkable && sort === walking
+  // Within one area its name says nothing new, so rows name the boulder.
+  const oneArea = !!scope && listed.every((c) => c.area === listed[0].area)
   const results = useMemo(() => {
     const away = (c: Climb) => (here && c.point ? distance(here, c.point) : Infinity)
     if (nearest) {
       const distances = new Map(listed.map((c) => [c, away(c)]))
       return [...listed].sort((a, b) => distances.get(a)! - distances.get(b)! || a.rank - b.rank)
     }
-    return [...listed].sort((a, b) => sorts[sort](a, b) || a.rank - b.rank)
-  }, [listed, sort, nearest, here])
+    const ordered = [...listed].sort((a, b) => sorts[sort](a, b) || a.rank - b.rank)
+    return onFoot ? walkingOrder(ordered, here) : ordered
+  }, [listed, sort, nearest, here, onFoot])
   const pairs = useMemo(() => results.filter(otherBeta), [results])
   const byArea = groupBy(results, (c) => c.area)
   const driest = live === 'Driest weekend' && !!forecasts
@@ -200,6 +207,7 @@ function App() {
     const timer = setTimeout(() => setToast(null), toast.undo ? 7000 : 3500)
     return () => clearTimeout(timer)
   }, [toast])
+  useEffect(() => keepPhotos(saved), [saved])
   useEffect(() => {
     if (problem) say(problem)
     dismiss()
@@ -322,7 +330,8 @@ function App() {
   const actions = useRef<RowActions>(null!)
   actions.current = { play, toggle, toggleSent: mark, hover: setHover }
   const isAreas = page === 'Areas'
-  const order = nearest ? 'Nearest' : isAreas ? (driest ? 'Driest weekend' : 'Most climbs') : sort
+  const listOrder = sort === walking && !onFoot ? blank.sort : sort
+  const order = nearest ? 'Nearest' : isAreas ? (driest ? 'Driest weekend' : 'Most climbs') : listOrder
   const week = scope?.kind === 'area' && !isAreas ? forecasts?.[scope.label] : undefined
   const unsaved = shared?.filter((id) => !saved.includes(id)) ?? []
   const newlySent = done.filter((id) => !isSent(marks, id))
@@ -559,7 +568,7 @@ function App() {
                 values={[
                   ...(isAreas
                     ? ['Most climbs', ...(forecasts ? ['Driest weekend'] : [])]
-                    : Object.keys(sorts)),
+                    : Object.keys(sorts).filter((name) => name !== walking || walkable)),
                   'Nearest',
                 ]}
                 selected={order}
@@ -742,6 +751,7 @@ function App() {
                       tracking={page === 'Saved' && !shared}
                       over={hover === c.id || hover === 'pin-' + c.id}
                       paired={paired}
+                      spot={oneArea ? c.crag || (c.precise ? '' : 'Approximate location') : ''}
                       away={here && c.point ? distanceLabel(distance(here, c.point), metric) : ''}
                       actions={actions}
                     />
