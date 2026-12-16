@@ -27,6 +27,7 @@ import {
   type Climb,
   areaInfo,
   climbs,
+  heading,
   channel,
   channels,
   portfolios,
@@ -54,7 +55,7 @@ import { metric, useHere } from './here'
 import { isSent, toggleSaved, toggleSent, useMarks } from './marks'
 import { useForecast, weekendRain } from './forecast'
 import { Credit, Week, Weekend } from './Weather'
-import { download, gpx, pageLink, share, sharesNatively } from './share'
+import { areaLink, download, follow, gpx, pageLink, share, sharesNatively } from './share'
 import { Dropdown, Options, Rating } from './ui'
 import { Row, type RowActions } from './Row'
 import { GradeFilter } from './GradeFilter'
@@ -191,7 +192,8 @@ function App() {
     list.current?.scrollTo(0, 0)
   }, [filterKey, sort, live])
   useEffect(() => {
-    document.title = [now?.name ?? scope?.label, channel.name, 'Rockfolio'].filter(Boolean).join(' · ')
+    const name = now ? heading(now) : scope?.label
+    document.title = [name, channel.name, 'Rockfolio'].filter(Boolean).join(' · ')
   }, [now, scope])
   useEffect(() => {
     if (!toast) return
@@ -343,11 +345,16 @@ function App() {
           {pages.map((p, i) => {
             const Icon = [Compass, MapPinned, Columns2, Bookmark][i]
             return (
-              <button key={p} onClick={() => navigate(p)} aria-current={page === p ? 'page' : undefined}>
+              <a
+                key={p}
+                href={address({ ...blank, page: p })}
+                onClick={follow(() => navigate(p))}
+                aria-current={page === p ? 'page' : undefined}
+              >
                 <Icon size={18} />
                 {p}
                 {p === 'Saved' && saved.length > 0 && <small>{saved.length}</small>}
-              </button>
+              </a>
             )
           })}
         </nav>
@@ -678,14 +685,15 @@ function App() {
               ? byArea.map(([area, items]) => {
                   const { range, classics } = areaInfo(items)
                   return (
-                    <button
+                    <a
                       key={area}
                       className="area"
+                      href={areaLink(area)}
                       onMouseEnter={() => setHover('area-' + items[0].id)}
                       onMouseLeave={() => setHover('')}
-                      onClick={() =>
-                        show({ ...view, page: 'Explore', scope: { kind: 'area', label: area } }, 'push')
-                      }
+                      onClick={follow(() =>
+                        show({ ...view, page: 'Explore', scope: { kind: 'area', label: area } }, 'push'),
+                      )}
                     >
                       <img
                         loading="lazy"
@@ -720,7 +728,7 @@ function App() {
                         )}
                       </span>
                       <ChevronRight size={18} />
-                    </button>
+                    </a>
                   )
                 })
               : results

@@ -3,7 +3,20 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import type { Plugin } from 'vite'
-import { betaBeyond, channels, locationName, photoAlt, portfolios, type Climb } from '../src/catalog.ts'
+import {
+  areaInfo,
+  areas,
+  betaBeyond,
+  channels,
+  groupBy,
+  heading,
+  locationName,
+  photoAlt,
+  portfolios,
+  slug,
+  type Climb,
+} from '../src/catalog.ts'
+import { youtube } from '../src/share.ts'
 
 const root = new URL('../', import.meta.url)
 const { homepage } = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'))
@@ -19,23 +32,28 @@ const kinds: Record<string, string> = {
 }
 
 type Channel = (typeof channels)[number]
-/** Apps that unfurl links never see the part after #, so these pages carry the preview and forward. */
-function previewPage(card: {
+type Card = {
   path: string
   title: string
   summary: string
   image: string
   alt: string
+  /** The same place within the app. */
   app: string
-}) {
-  const { path, title, summary, image, alt, app } = card
-  return `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>${html(title)} · Rockfolio</title>
-    <meta name="description" content="${html(summary)}" />
+  /** Shown until the app starts, and to readers that don't run it. */
+  body: string
+  /** The address search engines should list, when this page repeats another. */
+  canonical?: string
+  data?: object
+}
+/**
+ * The app's own page, opened at one climb, pair or area. Apps that unfurl links and search engines
+ * never see the part after #, so each gets an address and a description of its own.
+ */
+function appPage(template: string, card: Card) {
+  const { path, title, summary, image, alt, app, body, canonical = path, data } = card
+  const up = '../'.repeat(path.split('/').length - 1)
+  const meta = `<meta name="description" content="${html(summary)}" />
     <meta property="og:site_name" content="Rockfolio" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="${html(title)}" />
@@ -44,45 +62,106 @@ function previewPage(card: {
     <meta property="og:image" content="${site}${image}" />
     <meta property="og:image:alt" content="${html(alt)}" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" type="image/svg+xml" href="../../icon.svg" />
-    <script>location.replace(${JSON.stringify(app)} + location.hash.replace('#', '/'))</script>
-  </head>
-  <body>
-    <h1>${html(title)}</h1>
-    <p>${html(summary)}</p>
-    <p><a href="${html(app)}">Open in Rockfolio</a></p>
-  </body>
-</html>
-`
+    <link rel="canonical" href="${site}${canonical}" />${
+      data
+        ? '\n    <script type="application/ld+json">' +
+          JSON.stringify(data).replaceAll('<', '\\u003c') +
+          '</script>'
+        : ''
+    }`
+  // The base only serves the first requests. From there the address is the app's own.
+  // Marked starts follow a comparison's address.
+  const starts = path.startsWith('compare/') ? " + location.hash.replace('#', '/')" : ''
+  const start = `<script>history.replaceState(null, '', ${JSON.stringify(app)}${starts});document.querySelector('base').remove()</script>`
+  const parts: [string | RegExp, string][] = [
+    [/<!-- card -->.*<!-- \/card -->/s, meta],
+    ['<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <base href="${up}" />`],
+    [/<title>.*?<\/title>/, `<title>${html(title)} · Rockfolio</title>`],
+    ['</head>', `  ${start}\n  </head>`],
+    ['<div id="root"></div>', `<div id="root"><div class="page">${body}</div></div>`],
+  ]
+  return parts.reduce((page, [from, to]) => {
+    const next = page.replace(from, () => to)
+    if (next === page) throw new Error('index.html no longer has ' + from)
+    return next
+  }, template)
 }
-const heading = (c: Climb) => [c.name, c.grade].filter(Boolean).join(' ') + ' · ' + locationName(c)
-export function climbPage(c: Climb, channel: Channel) {
+const link = (href: string, text: string) => `<a href="${html(href)}">${html(text)}</a>`
+const paths = {
+  climb: (c: Climb) => 'climb/' + c.id + '/',
+  pair: (c: Climb) => 'compare/' + c.id + '/',
+  area: (channel: Channel, area: string) => 'area/' + channel.key + '/' + slug(area) + '/',
+}
+export function climbPage(template: string, c: Climb, channel: Channel) {
   const stars = c.rating === 4 ? 'Classic ' : c.rating ? c.rating + '-star ' : ''
   const lead = stars + (kinds[c.type] ?? 'boulder')
-  return previewPage({
-    path: 'climb/' + c.id + '/',
+  const summary =
+    lead[0].toUpperCase() +
+    lead.slice(1) +
+    ' filmed by ' +
+    channel.name +
+    '. Watch the beta on Rockfolio.'
+  return appPage(template, {
+    path: paths.climb(c),
     title: heading(c),
-    summary:
-      lead[0].toUpperCase() +
-      lead.slice(1) +
-      ' filmed by ' +
-      channel.name +
-      '. Watch the beta on Rockfolio.',
+    summary,
     image: c.thumb.slice(2),
     alt: photoAlt(c),
-    app: '../../?channel=' + channel.key + '#climb/' + c.id,
+    app: '?channel=' + channel.key + '#climb/' + c.id,
+    body:
+      `<img src="${c.small}" alt="${html(photoAlt(c))}" /><h1>${html(heading(c))}</h1>` +
+      `<p>${html(summary)}</p><p>${link(youtube(c), 'Watch on YouTube')}` +
+      (areas[c.area] ? ` · ${link(paths.area(channel, c.area), 'More climbs at ' + c.area)}` : '') +
+      '</p>',
+    // Search engines ask for the upload date, which the catalog has for one channel.
+    data: c.date
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'VideoObject',
+          name: c.title,
+          description: summary,
+          thumbnailUrl: site + c.thumb.slice(2),
+          uploadDate: c.date,
+          duration: 'PT' + c.seconds + 'S',
+          embedUrl: 'https://www.youtube-nocookie.com/embed/' + c.videoId,
+        }
+      : undefined,
   })
 }
-export const pairPage = (c: Climb, channel: Channel, other: Channel) =>
-  previewPage({
-    path: 'compare/' + c.id + '/',
+export function pairPage(template: string, c: Climb, channel: Channel, other: Channel) {
+  const summary =
+    channel.name + ' and ' + other.name + ' on the same climb. Compare their beta side by side.'
+  return appPage(template, {
+    path: paths.pair(c),
+    canonical: paths.climb(c),
     title: heading(c),
-    summary:
-      channel.name + ' and ' + other.name + ' on the same climb. Compare their beta side by side.',
-    image: 'compare/' + c.id + '/pair.jpg',
+    summary,
+    image: paths.pair(c) + 'pair.jpg',
     alt: channel.name + ' and ' + other.name + ' climbing ' + c.name,
-    app: '../../?channel=' + channel.key + '#compare/' + c.id,
+    app: '?channel=' + channel.key + '#compare/' + c.id,
+    body: `<h1>${html(heading(c))}</h1><p>${html(summary)}</p>`,
   })
+}
+export function areaPage(template: string, area: string, items: Climb[], channel: Channel) {
+  const { range } = areaInfo(items)
+  const count = items.length + (items.length === 1 ? ' climb' : ' climbs')
+  const summary = `${count} filmed by ${channel.name}${range ? ', ' + range.replace('–', ' to ') : ''}. Find them on the map and watch the beta.`
+  const [cover] = [...items].sort((a, b) => a.rank - b.rank)
+  return appPage(template, {
+    path: paths.area(channel, area),
+    title: locationName(cover) + ' climbing videos · ' + channel.name,
+    summary,
+    image: cover.thumb.slice(2),
+    alt: photoAlt(cover),
+    app: '?channel=' + channel.key + '&area=' + encodeURIComponent(area),
+    body:
+      `<h1>${html(locationName(cover))}</h1><p>${html(summary)}</p><ul>` +
+      items
+        .map((c) => `<li>${link(paths.climb(c), [c.name, c.grade].filter(Boolean).join(' '))}</li>`)
+        .join('') +
+      '</ul>',
+  })
+}
 
 const source = (c: Climb) => readFileSync(new URL('public/' + c.thumb.slice(2), root))
 /** Two photographs side by side, framed the way the app frames them. */
@@ -161,16 +240,36 @@ export function publish(): Plugin {
         )
         const emit = (fileName: string, source: string | Uint8Array) =>
           this.emitFile({ type: 'asset', fileName, source })
+        const index = bundle['index.html']
+        if (index?.type !== 'asset') throw new Error('Expected the built index.html')
+        const template = String(index.source)
+        index.source = template.replace(/ *<!-- \/?card -->\n/g, '')
+        const listed = ['']
         for (const channel of channels) {
           const otherBeta = betaBeyond(channel)
-          for (const c of portfolios[channel.key]) {
-            emit('climb/' + c.id + '/index.html', climbPage(c, channel))
+          const climbs = portfolios[channel.key]
+          for (const [area, items] of groupBy(climbs, (c) => c.area)) {
+            if (!areas[area]) continue
+            const path = paths.area(channel, area)
+            emit(path + 'index.html', areaPage(template, area, items, channel))
+            listed.push(path)
+          }
+          for (const c of climbs) {
+            emit(paths.climb(c) + 'index.html', climbPage(template, c, channel))
+            listed.push(paths.climb(c))
             const other = otherBeta(c)
             if (!other) continue
-            emit('compare/' + c.id + '/index.html', pairPage(c, channel, other.channel))
-            emit('compare/' + c.id + '/pair.jpg', await pairPhoto(c, other.climb))
+            emit(paths.pair(c) + 'index.html', pairPage(template, c, channel, other.channel))
+            emit(paths.pair(c) + 'pair.jpg', await pairPhoto(c, other.climb))
           }
         }
+        emit(
+          'sitemap.xml',
+          '<?xml version="1.0" encoding="UTF-8"?>\n' +
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+            listed.map((path) => `  <url><loc>${site}${path}</loc></url>\n`).join('') +
+            '</urlset>\n',
+        )
       },
     },
   }

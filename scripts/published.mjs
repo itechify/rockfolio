@@ -1,6 +1,6 @@
 // Checks on the built site: link previews and browsing without a connection.
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
@@ -31,15 +31,59 @@ try {
   tab.setDefaultTimeout(8000)
   const errors = []
   tab.on('pageerror', (e) => errors.push(e.message))
-  // A preview page forwards to its climb, and Back does not return to it.
+  // A climb's own page opens the app in place, in one load, and Back leaves it.
   const guest = portfolios.jaredsartini.find((c) => c.id.includes('~2'))
   await tab.goto(base)
+  const loads = []
+  const missing = []
+  tab.on('request', (r) => {
+    if (r.isNavigationRequest() && r.frame() === tab.mainFrame()) loads.push(r.url())
+  })
+  tab.on('response', (r) => {
+    if (r.url().startsWith(base) && r.status() >= 400) missing.push(r.url())
+  })
   await tab.goto(base + 'climb/' + guest.id + '/')
   await tab.waitForURL('**/?channel=jaredsartini#climb/' + guest.id)
   assert.equal(await tab.locator('dialog h1').innerText(), guest.name)
+  assert.equal(loads.length, 1)
+  // The address has to keep its channel and place after moving around in the app.
+  await tab.getByRole('button', { name: 'Close video' }).click()
+  await tab.locator('.row').first().click()
+  await tab.waitForURL(/\/\?channel=jaredsartini#climb\/[\w~-]+$/)
+  await tab.goBack()
   await tab.goBack()
   await tab.waitForURL(base)
   await tab.locator('.row').first().waitFor()
+  // Rows and areas are links, so they open in a new tab with a page of their own.
+  const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
+  const [opened] = await Promise.all([
+    context.waitForEvent('page'),
+    tab
+      .locator('.row')
+      .first()
+      .click({ modifiers: [modifier] }),
+  ])
+  await opened.locator('dialog h1').waitFor()
+  assert.match(opened.url(), /\?channel=betabyj#climb\//)
+  await opened.close()
+  assert.equal(await tab.locator('dialog').count(), 0)
+  await tab.goto(base + 'area/jaredsartini/horse-pens-40/')
+  await tab.waitForURL('**/?channel=jaredsartini&area=Horse%20Pens%2040')
+  const horsePens = portfolios.jaredsartini.filter((c) => c.area === 'Horse Pens 40').length
+  await tab
+    .locator('.summary h1')
+    .filter({ hasText: horsePens + ' climbs' })
+    .waitFor()
+  await tab.goto(base + '?channel=jaredsartini&page=areas')
+  await tab.locator('.area').first().waitFor()
+  const areaLinks = await tab.locator('.area').evaluateAll((links) => links.map((a) => a.href))
+  for (const href of areaLinks.filter((h) => !h.includes('?')))
+    assert.ok(existsSync(join(outDir, href.slice(base.length), 'index.html')), href)
+  assert.equal(areaLinks.filter((h) => h.includes('?')).length, 2)
+  assert.deepEqual(missing, [])
+  const sitemap = readFileSync(join(outDir, 'sitemap.xml'), 'utf8')
+  for (const [, path] of sitemap.matchAll(/<loc>https:\/\/[^/]+\/rockfolio\/([^<]*)<\/loc>/g))
+    assert.ok(existsSync(join(outDir, path, 'index.html')), path)
   // Comparisons keep the marked starts that follow the page address.
   const pair = climbs.find(otherBeta)
   assert.match(
@@ -90,6 +134,8 @@ try {
     .waitFor()
   await tab.goto(base + 'climb/' + guest.id + '/')
   await tab.locator('dialog h1').filter({ hasText: guest.name }).waitFor()
+  await tab.goto(base + 'area/jaredsartini/moes-valley/')
+  await tab.locator('.reset button').filter({ hasText: "Moe's Valley" }).waitFor()
   console.log('Published build passed')
 } finally {
   await browser?.close()

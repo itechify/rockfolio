@@ -93,6 +93,7 @@ test('views survive a trip through the address', () => {
     assert.deepEqual(readView(writeView(view, ''), '', climbs), view)
   }
   assert.equal(readView('?rating=unrated', '', jared).rating, null)
+  assert.equal(readView('?area=moes-valley', '', climbs).scope.label, "Moe's Valley")
   assert.equal(readView('', '#compare/abc', climbs).page, 'Compare')
   assert.equal(writeView(blank, '?channel=jaredsartini&q=old'), '?channel=jaredsartini')
 })

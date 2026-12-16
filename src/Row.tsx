@@ -1,6 +1,7 @@
 import { memo, type RefObject } from 'react'
 import { CircleCheck, Columns2, MapPin, Play } from 'lucide-react'
 import { duration, locationName, otherBeta, type Climb } from './catalog'
+import { climbLink, compareLink, follow } from './share'
 import { Rating, SaveButton, SentButton } from './ui'
 
 export type RowActions = {
@@ -39,7 +40,11 @@ export const Row = memo(function Row({
       onMouseEnter={() => actions.current.hover(c.id)}
       onMouseLeave={() => actions.current.hover('')}
     >
-      <button className="row" onClick={() => actions.current.play(c)}>
+      <a
+        className="row"
+        href={paired ? compareLink(c) : climbLink(c)}
+        onClick={follow(() => actions.current.play(c))}
+      >
         <span className={'thumbnail' + (paired ? ' split' : '')}>
           <img src={c.small} style={{ objectPosition: c.crop }} alt="" loading="lazy" />
           {paired && other ? (
@@ -80,7 +85,7 @@ export const Row = memo(function Row({
             )}
           </span>
         </span>
-      </button>
+      </a>
       <SaveButton c={c} saved={saved} toggle={() => actions.current.toggle(c)} />
       {tracking && <SentButton c={c} sent={sent} toggle={() => actions.current.toggleSent(c)} />}
       {!paired && !tracking && other && (

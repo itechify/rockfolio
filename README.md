@@ -26,7 +26,9 @@ Play both videos or use their individual controls. Scrub each to a move, choose 
 
 The published site can be installed. The first visit stores the app and the whole catalog for use without a signal. Photographs and terrain map you view from then on are kept too, up to a limit that drops the oldest. Videos and satellite imagery need a connection. [src/sw.js](src/sw.js) holds the caching rules, and any change to the built files replaces the stored copy.
 
-**Copy link** on a climb uses `climb/<id>/`, a small page that shows the climb's name, grade and photograph in messages, then opens the app. Comparisons use `compare/<id>/` with both photographs side by side, and keep marked starts. The build writes these pages from [scripts/site.ts](scripts/site.ts). Previews need absolute addresses, taken from `homepage` in `package.json`. Set `SITE_URL` when publishing somewhere else.
+Every climb has a page at `climb/<id>/`, every comparison at `compare/<id>/` and every mapped area at `area/<channel>/<name>/`. Each is the app itself with its own title, description and photograph for messages and search engines. It shows the photograph and name while the app loads, then opens in place. **Copy link** uses these addresses, and comparisons keep marked starts. List entries link to them, so they open in a new tab. The build writes them from [scripts/site.ts](scripts/site.ts), along with `sitemap.xml`. Absolute addresses come from `homepage` in `package.json`. Set `SITE_URL` when publishing somewhere else.
+
+Search engines can follow the links, but submitting `sitemap.xml` in [Google Search Console](https://search.google.com/search-console) helps them find every page.
 
 The build also makes a smaller copy of each photograph for lists and pins, which cuts the first visit's photographs by more than half. Development serves the originals.
 

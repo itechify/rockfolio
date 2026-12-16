@@ -173,6 +173,7 @@ export type Video = {
   short: boolean
   featured?: number
   details?: Detail[]
+  date?: string
   /** Climbs inside a longer video, in order. Their place in this list is part of their links. */
   chapters?: Chapter[]
 }
@@ -286,6 +287,7 @@ function makeClimb(
     videoId: video.id,
     title: video.title,
     short: video.short,
+    date: video.date ?? '',
     seconds: video.seconds,
     start: clip?.[0] ?? 0,
     length: clip ? clip[1] - clip[0] : video.seconds,
@@ -351,6 +353,14 @@ export type Climb = (typeof climbs)[number]
 /** A longer video has one photograph, which may show any of its climbs. */
 export const photoAlt = (c: Climb) => (c.chapter ? 'From ' + c.title : 'Climbing ' + c.name)
 export const locationName = (c: Climb) => [c.area, c.region].filter(Boolean).join(', ')
+/** "Power Windows V6 · Tramway, CA" */
+export const heading = (c: Climb) =>
+  [c.name, c.grade].filter(Boolean).join(' ') + ' · ' + locationName(c)
+/** An area name as it appears in addresses. */
+export const slug = (area: string) =>
+  normalize(area)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
 export const ratingName = (n: number | null) =>
   n === null ? 'Unrated' : ['No stars', '1 star', '2 stars', '3 stars', 'Classic'][n]
 type Beta = { channel: (typeof channels)[number]; climb: Climb }

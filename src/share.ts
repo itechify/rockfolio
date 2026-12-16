@@ -1,16 +1,27 @@
-import { channel, locationName, ratingName, type Climb } from './catalog.ts'
+import type { MouseEvent } from 'react'
+import { areas, channel, locationName, ratingName, slug, type Climb } from './catalog.ts'
 
-/** A clean address for one climb. Published climbs have a page that previews in messages. */
+/** Published climbs and areas have pages of their own. Development only has the app. */
+const published = (path: string) => new URL(path, location.origin + location.pathname).href
 export const climbLink = (c: Climb) =>
-  import.meta.env.PROD
-    ? new URL('climb/' + c.id + '/', location.origin + location.pathname).href
-    : pageLink('#climb/' + c.id)
+  import.meta.env.PROD ? published('climb/' + c.id + '/') : pageLink('#climb/' + c.id)
+export const compareLink = (c: Climb) =>
+  import.meta.env.PROD ? published('compare/' + c.id + '/') : pageLink('#compare/' + c.id)
+export const areaLink = (area: string) =>
+  import.meta.env.PROD && areas[area]
+    ? published('area/' + channel.key + '/' + slug(area) + '/')
+    : pageLink('&area=' + encodeURIComponent(area))
+/** Act within the app, but let the browser open a new tab or window when asked to. */
+export const follow = (act: () => void) => (e: MouseEvent) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+  e.preventDefault()
+  act()
+}
 /** A comparison with its marked starts, taken from the current address. */
 export function pairLink() {
   const [, id, ...starts] = location.hash.split('/')
   if (!import.meta.env.PROD) return pageLink(location.hash)
-  const page = new URL('compare/' + id + '/', location.origin + location.pathname)
-  return page.href + (starts.length ? '#' + starts.join('/') : '')
+  return published('compare/' + id + '/') + (starts.length ? '#' + starts.join('/') : '')
 }
 export const pageLink = (rest: string) =>
   location.origin + location.pathname + '?channel=' + channel.key + rest

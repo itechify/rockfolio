@@ -1,6 +1,6 @@
 // What the index shows. A view lives in the query string so it can be shared, reloaded and
 // stepped through with the browser's Back button.
-import { groupBy, normalize, type Climb } from './catalog.ts'
+import { groupBy, normalize, slug, type Climb } from './catalog.ts'
 import { clusters, type Box } from './geo.ts'
 import { isSent, noMarks, type Marks } from './marks.ts'
 
@@ -274,8 +274,12 @@ export function readView(query: string, hash: string, list: Climb[]): View {
   else if (boxed && get('spot'))
     scope = { kind: 'spot', label: get('spot'), area: get('area'), box: boxed }
   else if (boxed) scope = { kind: 'map', label: 'Map view', box: boxed }
-  else if (get('area')) scope = { kind: 'area', label: get('area') }
-  else if (get('place')) scope = { kind: 'place', label: get('place'), level: Number(get('level')) || 7 }
+  else if (get('area')) {
+    const wanted = slug(get('area'))
+    const label = list.find((c) => slug(c.area) === wanted)?.area ?? ''
+    scope = { kind: 'area', label }
+  } else if (get('place'))
+    scope = { kind: 'place', label: get('place'), level: Number(get('level')) || 7 }
   if (scope && scope.kind !== 'map' && !scopeItems(scope, list).length) scope = null
   const ids = new Set(list.map((c) => c.id))
   const listed = (key: string) => [...new Set(get(key).split('.'))].filter((id) => ids.has(id))

@@ -66,9 +66,12 @@ async function openPage(request, url) {
   try {
     return await fetch(request)
   } catch (error) {
-    // Preview pages only forward to the app, which finds the climb's channel itself.
+    // Climbs and areas have pages of their own, but the stored app can open the same place.
+    const { scope } = self.registration
     const link = url.pathname.match(/\/((?:climb|compare)\/[\w~-]+)\/$/)
-    if (link) return Response.redirect(self.registration.scope + '#' + link[1])
+    if (link) return Response.redirect(scope + '#' + link[1])
+    const area = url.pathname.match(/\/area\/(\w+)\/([\w-]+)\/$/)
+    if (area) return Response.redirect(scope + '?channel=' + area[1] + '&area=' + area[2])
     const page = await caches.match('./', lookup(SHELL))
     if (page) return page
     throw error

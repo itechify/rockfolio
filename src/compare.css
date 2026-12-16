@@ -325,7 +325,7 @@ article.over .split img {
   .brand {
     font-size: 19px;
   }
-  nav button {
+  nav a {
     width: 45px;
   }
   .compare-link {
@@ -422,7 +422,7 @@ article.over .split img {
     flex: 1;
     justify-content: space-evenly;
   }
-  nav button {
+  nav a {
     width: auto;
     min-width: 42px;
   }

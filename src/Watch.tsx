@@ -27,7 +27,7 @@ import {
 } from './catalog'
 import { distance, distanceLabel, nearby } from './geo'
 import { metric, useOnline } from './here'
-import { climbLink, share, sharesNatively, youtube } from './share'
+import { climbLink, follow, share, sharesNatively, youtube } from './share'
 import { Rating, SaveButton, SentButton, type SaveProps } from './ui'
 
 export function Watch({
@@ -247,15 +247,16 @@ export function Watch({
             <section className="chapters" aria-label="Climbs in this video">
               <h2>In this video</h2>
               {chapters.map((climb) => (
-                <button
+                <a
                   key={climb.id}
+                  href={climbLink(climb)}
                   aria-current={climb === c ? 'true' : undefined}
-                  onClick={() => climb !== c && watch(climb)}
+                  onClick={follow(() => climb !== c && watch(climb))}
                 >
                   <time>{duration(climb.start)}</time>
                   <b>{climb.name}</b>
                   {climb.grade && <small>{climb.grade}</small>}
-                </button>
+                </a>
               ))}
             </section>
           )}
@@ -263,7 +264,7 @@ export function Watch({
             <section className="neighbors" aria-label="Nearby climbs">
               <h2>Nearby climbs</h2>
               {neighbors.map(({ climb, meters }) => (
-                <button key={climb.id} onClick={() => watch(climb)}>
+                <a key={climb.id} href={climbLink(climb)} onClick={follow(() => watch(climb))}>
                   <img src={climb.small} alt="" style={{ objectPosition: climb.crop }} />
                   <span>
                     <b>{climb.name}</b>
@@ -276,7 +277,7 @@ export function Watch({
                         .join(' · ')}
                     </small>
                   </span>
-                </button>
+                </a>
               ))}
             </section>
           )}

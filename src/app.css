@@ -101,7 +101,7 @@ nav {
   gap: 30px;
   margin-left: clamp(18px, 4.2vw, 90px);
 }
-nav button {
+nav a {
   position: relative;
   color: #5c605a;
   font-size: 15px;
@@ -109,10 +109,10 @@ nav button {
   gap: 8px;
   padding: 2px 3px 0;
 }
-nav button[aria-current] {
+nav a[aria-current] {
   color: #c73b14;
 }
-nav button[aria-current]::after {
+nav a[aria-current]::after {
   content: '';
   height: 3px;
   position: absolute;
@@ -960,7 +960,7 @@ iframe {
     gap: 12px;
     margin-left: 3px;
   }
-  nav button {
+  nav a {
     font-size: 13px;
     gap: 5px;
   }
@@ -1119,7 +1119,7 @@ iframe {
     margin-left: auto;
     gap: 3px;
   }
-  nav button {
+  nav a {
     font-size: 10px;
     flex-direction: column;
     gap: 3px;
@@ -1218,7 +1218,7 @@ iframe {
   .brand img {
     width: 28px;
   }
-  nav button {
+  nav a {
     width: 40px;
   }
   .profile img {
@@ -1482,17 +1482,17 @@ iframe {
   font: 800 15px var(--head);
   letter-spacing: -0.02em;
 }
-.chapters button {
+.chapters a {
   width: calc(100% + 16px);
   min-height: 38px;
-  margin-inline: -8px;
+  margin: 0 -8px;
   padding: 6px 8px;
   gap: 11px;
   justify-content: flex-start;
   text-align: left;
   border-radius: 9px;
 }
-.chapters button:hover {
+.chapters a:hover {
   background: #f7f6f2;
 }
 .chapters [aria-current] {
@@ -1523,16 +1523,16 @@ iframe {
   font: 800 15px var(--head);
   letter-spacing: -0.02em;
 }
-.neighbors button {
+.neighbors a {
   width: calc(100% + 16px);
-  margin-inline: -8px;
+  margin: 0 -8px;
   padding: 6px 8px;
   gap: 11px;
   justify-content: flex-start;
   text-align: left;
   border-radius: 9px;
 }
-.neighbors button:hover {
+.neighbors a:hover {
   background: #f7f6f2;
 }
 .neighbors img {
@@ -1790,4 +1790,33 @@ article .sent.marked {
 .actions .sent {
   flex-grow: 1.4;
   padding-inline: 6px;
+}
+
+/* What a climb's or area's own page shows until the app starts. */
+body:has(.page) {
+  overflow: auto;
+}
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 20px;
+  color: var(--ink);
+  font:
+    500 15px/1.5 'DM Sans Variable',
+    sans-serif;
+}
+.page img {
+  width: 100%;
+  height: min(52vh, 440px);
+  object-fit: cover;
+  border-radius: 14px;
+}
+.page h1 {
+  margin: 20px 0 6px;
+  font: 800 26px/1.2 var(--head);
+  letter-spacing: -0.03em;
+}
+.page a {
+  display: inline;
+  text-decoration: underline;
 }
