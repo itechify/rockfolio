@@ -1,8 +1,12 @@
 {
   "Idyllwild": [
     [-116.7343, 33.73526, "Camp Emerson Visitor Parking"],
+    [-116.75063, 33.73376, "The Hub"],
+    [-116.68715, 33.76454, ""],
     [-116.72278, 33.75308, ""],
     [-116.71088, 33.74645, ""],
+    [-116.74858, 33.79879, ""],
+    [-116.74651, 33.78524, ""],
     [-116.69604, 33.73533, ""]
   ],
   "Tahquitz": [[-116.68715, 33.76454, ""]],
@@ -10,35 +14,67 @@
     [-117.28513, 33.15646, "Gold/Senior Permit Parking"],
     [-117.28668, 33.15696, "Lower Loop Lot"]
   ],
-  "Mission Gorge": [[-117.05977, 32.81764, ""]],
+  "Cedar Creek Falls": [[-116.71529, 33.00236, ""]],
+  "Mission Gorge": [
+    [-117.04157, 32.83972, "Old Mission Dam Trailhead Parking"],
+    [-117.07628, 32.82514, "West Fortuna Staging Area"],
+    [-117.07832, 32.82969, ""],
+    [-117.07709, 32.82909, ""],
+    [-117.05977, 32.81764, ""],
+    [-117.03729, 32.83539, ""]
+  ],
   "Glorietta Canyon": [
     [-116.3865, 33.18772, "Glorietta Canyon Trailhead"],
     [-116.38204, 33.18725, ""]
   ],
   "San Felipe Creek": [[-116.43165, 33.11031, "Plum Canyon Trailhead"]],
+  "Horse Flats": [
+    [-118.00607, 34.3255, "Chilao Day Use Parking Area"],
+    [-118.00331, 34.32378, "Devil's Canyon Trailhead Parking"]
+  ],
+  "Corona Del Mar": [[-117.87333, 33.61514, ""]],
+  "Big Bear": [[-117.04379, 34.20798, "Children's Forest Trailhead"]],
   "Holcomb Valley": [
     [-116.87894, 34.30733, "Central Parking"],
     [-116.86429, 34.29281, ""]
   ],
-  "Castle Rock": [[-122.09395, 37.23008, "Indian Rock parking"]],
+  "Castle Rock": [
+    [-122.09395, 37.23008, "Indian Rock parking"],
+    [-122.10991, 37.24499, ""]
+  ],
   "Whitney Portal": [[-118.23867, 36.58734, "Overflow Parking"]],
+  "June Lake": [
+    [-119.07627, 37.78196, ""],
+    [-119.07259, 37.78297, ""]
+  ],
   "Tuolumne": [
+    [-119.47051, 37.82565, "Sunrise Lakes Parking Lot"],
     [-119.33878, 37.87816, "Dog Lake Parking"],
     [-119.4101, 37.87606, ""]
   ],
   "Yosemite Valley": [
+    [-119.6018, 37.74081, "Yosemite Falls Day Use Parking"],
+    [-119.5991, 37.73642, "Swinging Bridge Parking"],
+    [-119.6019, 37.73386, "Four Mile Trail Parking Lot"],
     [-119.58973, 37.7442, "Sentinel Bridge Parking & Lookout"],
     [-119.57499, 37.74709, "Ahwahnee parking"],
     [-119.58493, 37.74434, "Day Use Parking"],
     [-119.56646, 37.73501, "Valley Trailhead Parking"],
-    [-119.6018, 37.74081, "Yosemite Falls Day Use Parking"],
-    [-119.5991, 37.73642, "Swinging Bridge Parking"],
-    [-119.6019, 37.73386, "Four Mile Trail Parking Lot"],
+    [-119.57308, 37.72035, "Washburn Point Parking"],
     [-119.66509, 37.71519, ""],
     [-119.65215, 37.71696, ""],
-    [-119.64492, 37.72106, ""]
+    [-119.64492, 37.72106, ""],
+    [-119.63033, 37.72708, ""],
+    [-119.63112, 37.72021, ""],
+    [-119.62438, 37.72292, ""],
+    [-119.62937, 37.72068, ""],
+    [-119.6091, 37.72704, ""]
   ],
+  "Truckee": [[-120.19257, 39.30997, "Lower Sawtooth Trailhead"]],
+  "Snowshed Boulders": [[-120.33321, 39.30822, "East Bay"]],
   "Lake Tahoe": [
+    [-120.19257, 39.30997, "Lower Sawtooth Trailhead"],
+    [-119.98967, 38.86464, ""],
     [-120.10697, 38.9832, ""],
     [-120.10016, 38.97554, ""]
   ],
@@ -46,16 +82,35 @@
     [-113.58242, 37.10855, "Main Street Plaza Public Parking"],
     [-113.5778, 37.11474, ""],
     [-113.57531, 37.11414, ""],
+    [-113.56677, 37.10064, ""],
     [-113.56795, 37.10454, ""],
     [-113.56636, 37.10609, ""],
-    [-113.56755, 37.10612, ""],
     [-113.56814, 37.10575, ""],
-    [-113.56511, 37.1062, ""],
+    [-113.56827, 37.10021, ""],
+    [-113.56829, 37.09905, ""],
+    [-113.56743, 37.1025, ""],
+    [-113.56618, 37.09862, ""],
+    [-113.56316, 37.10272, ""],
+    [-113.5626, 37.10395, ""],
+    [-113.56254, 37.10517, ""],
+    [-113.5632, 37.10668, ""],
+    [-113.56436, 37.10534, ""],
+    [-113.56402, 37.10184, ""],
     [-113.56511, 37.10688, ""]
   ],
-  "Satellite Boulders": [[-105.29271, 39.9975, "Gregory Canyon Trailhead"]],
+  "Satellite Boulders": [
+    [-105.29271, 39.9975, "Gregory Canyon Trailhead"],
+    [-105.29462, 40.00642, "Halfway House"],
+    [-105.2927, 40.00594, "Panorama Point"],
+    [-105.32024, 39.9892, ""],
+    [-105.31988, 39.98637, ""],
+    [-105.27227, 39.98614, ""]
+  ],
   "Estes Park": [[-105.51274, 40.39648, "Lumpy Ridge Trail Head"]],
-  "Big Rock": [[-82.79224, 34.94858, "Cedar Rock Parking Area"]],
+  "Big Rock": [
+    [-82.80879, 34.95025, "Rocky Bald Parking Area"],
+    [-82.79224, 34.94858, "Cedar Rock Parking Area"]
+  ],
   "Bishop": [
     [-118.44728, 37.41378, "Happy Boulders Parking Lot"],
     [-118.43271, 37.41762, "Sad Boulders Parking"],
@@ -68,48 +123,71 @@
     [-116.15009, 33.99233, "Oyster Bar Parking Area"],
     [-116.15388, 33.9838, "Day Parking"],
     [-116.14494, 33.99858, "Hall of Horrors Parking Area"],
+    [-116.15634, 34.02277, "Echo T Parking Area"],
     [-116.18567, 34.04094, "Boy Scout Trail Parking"],
     [-116.17508, 34.02574, "Hemingway Parking Area"],
-    [-116.15634, 34.02277, "Echo T Parking Area"],
     [-116.16527, 33.97659, "Juniper Flats"],
     [-116.16697, 34.03351, "Desert Queen Ranch"]
   ],
-  "Black Mountain": [[-116.75635, 33.82637, "Day use parking"]],
+  "Black Mountain": [
+    [-116.75635, 33.82637, "Day use parking"],
+    [-116.74858, 33.79879, ""]
+  ],
   "Humber Park": [[-116.68715, 33.76454, ""]],
   "Culp Valley": [
     [-116.46163, 33.22399, "Pena Spring Trailhead"],
     [-116.4839, 33.19394, "Wilson Trailhead"]
   ],
-  "Blair Valley": [[-116.36009, 33.01953, "Pictograph Trailhead"]],
-  "Mt. Woodson": [[-116.95812, 33.00793, ""]],
+  "Blair Valley": [
+    [-116.37835, 33.00894, "Mortero Trailhead"],
+    [-116.36009, 33.01953, "Pictograph Trailhead"]
+  ],
+  "Mt. Woodson": [
+    [-116.93803, 32.99967, "Free Street Parking"],
+    [-116.95812, 33.00793, ""]
+  ],
   "Santee": [
+    [-117.04157, 32.83972, "Old Mission Dam Trailhead Parking"],
+    [-117.01785, 32.83, "Big Rock Trail Parking"],
     [-117.03082, 32.84636, "East Fortuna Staging Area"],
-    [-117.03006, 32.84708, ""],
-    [-117.0243, 32.84623, ""]
+    [-117.03729, 32.83539, ""],
+    [-117.0243, 32.84623, ""],
+    [-117.00427, 32.83389, ""]
   ],
   "Red Rock": [
     [-115.42116, 36.1568, "Kraft Mountain Parking Area"],
+    [-115.4502, 36.16214, "Sandstone Quarry Parking"],
     [-115.49362, 36.15741, "Lost Creek Trailhead"],
+    [-115.47539, 36.16626, "White Rock Trailhead"],
+    [-115.47333, 36.12914, "Pine Creek Trailhead"],
     [-115.46627, 36.11094, "Oak Creek Trailhead Parking"],
+    [-115.43745, 36.15188, "Calico Hills II"],
     [-115.43149, 36.14642, "Calico I"],
     [-115.41872, 36.14695, "Red Spring"],
-    [-115.43745, 36.15188, "Calico Hills II"]
+    [-115.484, 36.15027, "Ice Box Canyon"]
   ],
   "Moe's Valley": [[-113.62972, 37.0697, "Moe’s Valley Climbing Parking"]],
   "Squamish": [
-    [-123.14715, 49.68834, "Climbers Parking Lot"],
     [-123.15692, 49.67552, "Sea to Sky Parking"],
+    [-123.14715, 49.68834, "Climbers Parking Lot"],
     [-123.15497, 49.6784, "Walk-in Campsite Parking Lot"],
-    [-123.15468, 49.67924, "Day-use Parking Lot"],
-    [-123.15601, 49.67759, "Walk-in Campsite Parking Lot"],
+    [-123.14208, 49.70995, "Smoke Bluffs Parking Lot"],
+    [-123.15963, 49.69529, ""],
     [-123.14038, 49.69066, ""],
-    [-123.13947, 49.69101, ""],
     [-123.12802, 49.69667, ""],
     [-123.1195, 49.70542, ""],
-    [-123.11711, 49.70439, ""],
-    [-123.15963, 49.69529, ""]
+    [-123.11711, 49.70439, ""]
   ],
-  "Index": [[-121.57126, 47.81757, "Index Town Walls Parking Area"]],
-  "Sintra": [[-9.43666, 38.76697, ""]],
+  "Index": [
+    [-121.57126, 47.81757, "Index Town Walls Parking Area"],
+    [-121.57373, 47.80927, "Lake Serene Trailhead Parking"],
+    [-121.53467, 47.80809, "Heybrook Trailhead"]
+  ],
+  "Sintra": [
+    [-9.41958, 38.79179, "Largo Sir Francis Cook"],
+    [-9.41986, 38.75866, "Estacionamento da Quinta do Pisão"],
+    [-9.43666, 38.76697, ""],
+    [-9.42834, 38.75874, ""]
+  ],
   "Albarracín": [[-1.40676, 40.38715, "El Navazo"]]
 }

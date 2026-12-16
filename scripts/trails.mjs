@@ -20,16 +20,18 @@ const command = process.env.PMTILES ?? 'pmtiles'
  */
 const near = {
   zoom: 15,
+  // As far as the app looks for parking.
+  places: 2500,
   reach: 1500,
   street: 800,
   roads: ['highway', 'major_road', 'minor_road', 'path'],
 }
-const far = { zoom: 13, reach: 6000, roads: ['highway', 'major_road'] }
+const far = { zoom: 13, reach: 6000, places: 0, roads: ['highway', 'major_road'] }
 /** What to show besides the ways, and how far apart two of a kind have to be, in meters. */
-const apart = { parking: 60, toilets: 150, drinking_water: 150, camp_site: 400, trailhead: 150 }
+const apart = { parking: 120, toilets: 150, drinking_water: 150, camp_site: 400, trailhead: 150 }
 /** Parking that isn't for climbers, by its name. */
 const closed =
-  /\b(staff|student|employee|handicap|disabled|only|registration|library|school|church|drop.?off)\b/i
+  /\b(staff|student|employee|handicap|disabled|only|registration|library|school|church|drop.?off|garage|structure|golf|park and ride)\b/i
 /** Single pitches and lots have numbers or letters for names. */
 const spoken = (name) => (/[a-z]{3}/i.test(name ?? '') ? name : '')
 const named = ({ name = '' }) => Number(!!spoken(name)) + Number(/camp|park|trail/i.test(name))
@@ -50,10 +52,10 @@ function box([x, y], reach) {
 const column = (x, zoom) => Math.floor(((x + 180) / 360) * 2 ** zoom)
 const row = (y, zoom) =>
   Math.floor(((1 - Math.asinh(Math.tan((y * Math.PI) / 180)) / Math.PI) / 2) * 2 ** zoom)
-function tiles(points, { zoom, reach }) {
+function tiles(points, { zoom, reach, places }) {
   const found = new Set()
   for (const point of points) {
-    const [west, south, east, north] = box(point, reach)
+    const [west, south, east, north] = box(point, Math.max(reach, places))
     for (let x = column(west, zoom); x <= column(east, zoom); x++)
       for (let y = row(north, zoom); y <= row(south, zoom); y++) found.add([zoom, x, y].join('/'))
   }
@@ -98,7 +100,7 @@ try {
       level.reach / 5,
     )
     const coordinates = spots.map((spot) => {
-      const [w, s, e, n] = box(spot, level.reach)
+      const [w, s, e, n] = box(spot, Math.max(level.reach, level.places))
       return [
         [
           [w, s],
@@ -164,7 +166,8 @@ try {
           const { kind, name } = properties
           if (!apart[kind] || (kind === 'parking' && closed.test(name))) continue
           const at = short(pois.feature(i).toGeoJSON(x, y, z).geometry.coordinates)
-          if (reached(at, level.reach)) spots.set(at.join(), { at, kind, name: spoken(name) })
+          if (reached(at, /parking|trail/.test(kind) ? level.places : level.reach))
+            spots.set(at.join(), { at, kind, name: spoken(name) })
         }
       }
     const features = [...lines].map(([key, coordinates]) => {
