@@ -257,23 +257,33 @@ export function MapView({
             style={{ transform: 'translate(' + m.project(here).x + 'px,' + m.project(here).y + 'px)' }}
           />
         )}
-        {pins.map(({ x, y, left, top, ...group }) => {
+        {/* Drawn first, so that no line crosses another pin's photograph or name. */}
+        {pins.map(({ x, y, left, top, items: [first] }) => {
+          const dist = Math.hypot(y - top, x - left)
+          const turn = Math.atan2(y - top, x - left)
+          return (
+            dist > 30 && (
+              <span
+                key={first.id}
+                className="leader"
+                style={{
+                  width: dist,
+                  transform: 'translate(' + left + 'px,' + top + 'px) rotate(' + turn + 'rad)',
+                }}
+              />
+            )
+          )
+        })}
+        {pins.map(({ left, top, ...group }) => {
           const active = group.items.find((c) => c.id === target)
           const item = active ?? group.items[0]
           const second = paired ? otherBeta(item)?.climb : null
-          const dist = Math.hypot(y - top, x - left)
           return (
             <div
               key={group.items[0].id}
               style={{ transform: 'translate(' + left + 'px,' + top + 'px)', zIndex: active ? 3 : 1 }}
               className={'marker ' + (active ? 'highlight' : '')}
             >
-              {dist > 30 && (
-                <span
-                  className="leader"
-                  style={{ width: dist, transform: 'rotate(' + Math.atan2(y - top, x - left) + 'rad)' }}
-                />
-              )}
               <button
                 className={second ? 'pin dual' : 'pin'}
                 onClick={() => {

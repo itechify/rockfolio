@@ -164,7 +164,8 @@
           -116.74211,
           33.83361
         ],
-        "grade": "V7"
+        "grade": "V7",
+        "sector": "Groupsites"
       }
     ]
   },
@@ -211,7 +212,8 @@
         ],
         "guide": "https://openbeta.io/climb/b8167aa7-6f6d-5470-8105-5b7a0ef66833",
         "crag": "Rounded Arete Boulder",
-        "grade": "V3-4"
+        "grade": "V3-4",
+        "sector": "Rounded Boulders"
       }
     ]
   },
@@ -246,7 +248,8 @@
         ],
         "guide": "https://openbeta.io/climb/a212bedc-5e9f-57a2-b814-7a801f63b4bb",
         "crag": "Golf Course Boulders",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Pie Shop"
       }
     ]
   },
@@ -293,7 +296,8 @@
         ],
         "guide": "https://openbeta.io/climb/54ec422c-9932-5902-8d6a-c74e8c6dfd7a",
         "crag": "Golf Course Boulders",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Pie Shop"
       }
     ]
   },
@@ -316,7 +320,8 @@
         ],
         "guide": "https://openbeta.io/climb/79825d47-5b6c-5ae6-af28-4ce6c6ff293f",
         "crag": "Morphic Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Lower Corral"
       }
     ]
   },
@@ -373,7 +378,8 @@
         ],
         "guide": "https://openbeta.io/climb/195a1b6c-e743-5b8c-9d01-4e8c4c9c81af",
         "crag": "Ruination Boulder",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "Facemeat Area"
       }
     ]
   },
@@ -390,7 +396,8 @@
         ],
         "guide": "https://openbeta.io/climb/0800df34-3b95-5b4b-beb1-d7827b0171a3",
         "crag": "Snowman Boulders",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "OK Corral"
       }
     ]
   },
@@ -413,7 +420,8 @@
         ],
         "guide": "https://openbeta.io/climb/c00e2bae-cda1-5324-86b0-b58cd58422fd",
         "crag": "Once Upon A Time Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Once Upon A Time Area"
       }
     ]
   },
@@ -430,7 +438,8 @@
         ],
         "guide": "https://openbeta.io/climb/beb42486-beb3-58ed-b8f8-36d1b3b2b5a3",
         "crag": "Moth Boulder, The",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "King Kong"
       }
     ]
   },
@@ -626,7 +635,8 @@
         ],
         "guide": "https://openbeta.io/climb/b4499462-a963-5580-ae4e-908c18efada3",
         "crag": "Jaws Vicinity",
-        "grade": "5.11a"
+        "grade": "5.11a",
+        "sector": "Jaws Boulder Area"
       }
     ]
   },
@@ -755,7 +765,8 @@
         ],
         "guide": "https://openbeta.io/climb/268dcc35-8f1e-51ea-aa54-2ce347a5a64c",
         "crag": "Lobotomy Boulder",
-        "grade": "V0+"
+        "grade": "V0+",
+        "sector": "Hillside Trail"
       }
     ]
   },
@@ -1021,7 +1032,8 @@
         "point": [
           -86.30913,
           33.92051
-        ]
+        ],
+        "sector": "The Middle"
       },
       {
         "start": 130,
@@ -1149,7 +1161,8 @@
         "point": [
           -86.31074,
           33.91979
-        ]
+        ],
+        "sector": "Slider Boulders"
       },
       {
         "start": 1123,
@@ -1265,7 +1278,8 @@
         ],
         "guide": "https://openbeta.io/climb/eed131da-44f5-58f2-8065-625a726bbed4",
         "crag": "Bowling Pin Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -1574,7 +1588,8 @@
         ],
         "guide": "https://openbeta.io/climb/ec1fe411-1e73-5d6a-a02d-40d35993950d",
         "crag": "Room with a View Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "December Boulders"
       }
     ]
   },
@@ -1603,7 +1618,8 @@
         ],
         "guide": "https://openbeta.io/climb/670b6eeb-dc36-591e-9068-8e1b62daeab4",
         "crag": "Moon Drops Boulder",
-        "grade": "V5-6"
+        "grade": "V5-6",
+        "sector": "December Boulders"
       }
     ]
   },
@@ -1620,7 +1636,8 @@
         ],
         "guide": "https://openbeta.io/climb/3e2087a9-2395-5dc7-b571-5bebcd155b20",
         "crag": "Mega Boulder",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "December Boulders"
       }
     ]
   },
@@ -1684,7 +1701,8 @@
         ],
         "guide": "https://openbeta.io/climb/db3f6772-ed27-5eb3-a41e-de77fecb4e21",
         "crag": "Tooth Fairy Boulder",
-        "grade": "V5-6"
+        "grade": "V5-6",
+        "sector": "Year of the Cat Gully"
       }
     ]
   },
@@ -1730,7 +1748,8 @@
         ],
         "guide": "https://openbeta.io/climb/9aca4997-5a40-5a70-bfbe-5f703480ca38",
         "crag": "Duke Boulder",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Area 51/Deer Canyon"
       }
     ]
   },
@@ -1895,7 +1914,8 @@
         ],
         "guide": "https://openbeta.io/climb/a5bc0f10-4455-5e3f-be40-f98848ff934e",
         "crag": "Kinesthesia",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Area 51/Deer Canyon"
       }
     ]
   },
@@ -1918,7 +1938,8 @@
           -116.64912,
           33.81261
         ],
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Kung Fu Canyon"
       }
     ]
   },
@@ -1935,7 +1956,8 @@
         ],
         "guide": "https://openbeta.io/climb/67c80d57-4a89-577f-8ad0-4120dcbe1ef4",
         "crag": "Obe Boulder",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "The Beach"
       }
     ]
   },
@@ -1952,7 +1974,8 @@
         ],
         "guide": "https://openbeta.io/climb/0b52831b-157b-5cfb-b1d7-675fe548b02b",
         "crag": "Obe Boulder",
-        "grade": "V3-4"
+        "grade": "V3-4",
+        "sector": "The Beach"
       }
     ]
   },
@@ -2001,7 +2024,8 @@
         "point": null,
         "guide": "https://openbeta.io/climb/96a3320f-55bf-5c13-a236-3206dd8dec67",
         "crag": "Suicide Boulder",
-        "grade": "V0-"
+        "grade": "V0-",
+        "sector": "Undiscovered Country"
       }
     ]
   },
@@ -2018,7 +2042,8 @@
         ],
         "guide": "https://openbeta.io/climb/776069a5-0633-5f1a-9832-496211491673",
         "crag": "Picasso's Prison Palace",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "Undiscovered Country"
       }
     ]
   },
@@ -2035,7 +2060,8 @@
         ],
         "guide": "https://openbeta.io/climb/640ec072-9cf7-577d-a212-6cb67431c8d7",
         "crag": "My Infested Destiny Boulder",
-        "grade": "V7"
+        "grade": "V7",
+        "sector": "Undiscovered Country"
       }
     ]
   },
@@ -2058,7 +2084,8 @@
         ],
         "guide": "https://openbeta.io/climb/72edee67-0fcb-5532-93be-befa53511cb7",
         "crag": "Tit Boulder, The",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Sites 55 - 78"
       }
     ]
   },
@@ -2104,7 +2131,8 @@
         ],
         "guide": "https://openbeta.io/climb/bb8f629b-37e1-50c7-b255-45d898c7b33f",
         "crag": "Accordian Boulder",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "The Icebergs"
       }
     ]
   },
@@ -2121,7 +2149,8 @@
         ],
         "guide": "https://openbeta.io/climb/4531a772-3fff-5a02-a5a6-83ddef0aeef8",
         "crag": "Arabian Battle Trill Boulder",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "The Edge of Nowhere"
       }
     ]
   },
@@ -2138,7 +2167,8 @@
         ],
         "guide": "https://openbeta.io/climb/bd961a2c-3cf0-53e5-af5e-b17eab037490",
         "crag": "Sunset Arête Boulder",
-        "grade": "V1+"
+        "grade": "V1+",
+        "sector": "Hillside Trail"
       }
     ]
   },
@@ -2184,7 +2214,8 @@
         ],
         "guide": "https://openbeta.io/climb/747105ac-b929-598c-9d1b-8b60c615710a",
         "crag": "Game of Death Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Kung Fu Canyon"
       }
     ]
   },
@@ -2218,7 +2249,8 @@
         ],
         "guide": "https://openbeta.io/climb/4cab3722-07f3-5b9e-9d81-19614d697bb1",
         "crag": "Flying Guillotine Boulder",
-        "grade": "V6+"
+        "grade": "V6+",
+        "sector": "Kung Fu Canyon"
       }
     ]
   },
@@ -2252,7 +2284,8 @@
         ],
         "guide": "https://openbeta.io/climb/3f6abf52-4951-595d-b38a-66d51330a430",
         "crag": "House Boulder",
-        "grade": "V5-6"
+        "grade": "V5-6",
+        "sector": "Kung Fu Canyon"
       }
     ]
   },
@@ -2269,7 +2302,8 @@
         ],
         "guide": "https://openbeta.io/climb/4dc614f2-cb7d-5670-829e-3fd6fc23906a",
         "crag": "White Flight Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Conquest Ridge"
       }
     ]
   },
@@ -2332,7 +2366,8 @@
         ],
         "guide": "https://openbeta.io/climb/4a70e601-8d66-5125-9bc0-472f4cc3cad0",
         "crag": "Seven Boulder",
-        "grade": "V7"
+        "grade": "V7",
+        "sector": "Trailside Boulders"
       }
     ]
   },
@@ -2349,7 +2384,8 @@
         ],
         "guide": "https://openbeta.io/climb/9a595172-7fed-5ff0-a5ad-6d2e915be40f",
         "crag": "Butterscotch Rock",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "Shangri-La"
       }
     ]
   },
@@ -2378,7 +2414,8 @@
         ],
         "guide": "https://openbeta.io/climb/6ca5ba2f-b4e3-5dff-a004-8a3182bdc816",
         "crag": "Mortal Kombat Boulder",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Kung Fu Canyon"
       }
     ]
   },
@@ -2685,7 +2722,8 @@
         ],
         "guide": "https://openbeta.io/climb/88de7cfe-706d-5fb1-8dc4-b5a775a9c25e",
         "crag": "Solaire Boulder",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "Northern Area"
       }
     ]
   },
@@ -2771,7 +2809,8 @@
         ],
         "guide": "https://openbeta.io/climb/c77e8cd4-e735-52fa-9079-0a0c9af51243",
         "crag": "Turtle Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Mario Land"
       }
     ]
   },
@@ -2788,7 +2827,8 @@
           -116.45532,
           33.22153
         ],
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "South Campsite Boulders"
       }
     ]
   },
@@ -2805,7 +2845,8 @@
         ],
         "guide": "https://openbeta.io/climb/5ac57e60-cb80-54ea-b61c-cf94793bd1ee",
         "crag": "Sentinel Boulder",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Sentinel Area"
       }
     ]
   },
@@ -2862,7 +2903,8 @@
         ],
         "guide": "https://openbeta.io/climb/30d6aebe-f749-5104-86c3-3ff778561145",
         "crag": "Toadstool",
-        "grade": "V4-5"
+        "grade": "V4-5",
+        "sector": "Mario Land"
       }
     ]
   },
@@ -2879,7 +2921,8 @@
         ],
         "guide": "https://openbeta.io/climb/30d6aebe-f749-5104-86c3-3ff778561145",
         "crag": "Toadstool",
-        "grade": "V4-5"
+        "grade": "V4-5",
+        "sector": "Mario Land"
       }
     ]
   },
@@ -2987,7 +3030,8 @@
         ],
         "guide": "https://openbeta.io/climb/51f6ce4f-52e9-58ad-9779-febe8e859f39",
         "crag": "Turtle Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Mario Land"
       }
     ]
   },
@@ -3038,7 +3082,8 @@
           -116.45544,
           33.21364
         ],
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Windy Boulders Central"
       }
     ]
   },
@@ -3085,7 +3130,8 @@
         ],
         "guide": "https://openbeta.io/climb/ad0655ae-e3fe-5ddd-af0d-325e8cda7d86",
         "crag": "Octagon North Face, The",
-        "grade": "V6+"
+        "grade": "V6+",
+        "sector": "The Octagon Area"
       }
     ]
   },
@@ -3256,7 +3302,8 @@
         ],
         "guide": "https://openbeta.io/climb/f2c7a687-c0d2-5f14-ad4f-a835f12d7be5",
         "crag": "Octagon South Face, The",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "The Octagon Area"
       }
     ]
   },
@@ -3290,7 +3337,8 @@
           33.03645
         ],
         "guide": "https://openbeta.io/climb/8bf1deac-12f5-523c-837f-2bd3109e93f0",
-        "crag": "Octagon North Face, The"
+        "crag": "Octagon North Face, The",
+        "sector": "The Octagon Area"
       }
     ]
   },
@@ -3427,7 +3475,8 @@
         ],
         "guide": "https://openbeta.io/climb/4f82a820-4a1d-5dfc-8d62-dd262d0a3000",
         "crag": "Octagon East Face, The",
-        "grade": "V5+"
+        "grade": "V5+",
+        "sector": "The Octagon Area"
       }
     ]
   },
@@ -3578,7 +3627,8 @@
           -116.96748,
           33.00579
         ],
-        "grade": "5.9"
+        "grade": "5.9",
+        "sector": "Jaws Boulder Area"
       }
     ]
   },
@@ -3601,7 +3651,8 @@
           -116.96823,
           33.00589
         ],
-        "grade": "V3+"
+        "grade": "V3+",
+        "sector": "Jaws Boulder Area"
       }
     ]
   },
@@ -3618,7 +3669,8 @@
           -116.96823,
           33.00589
         ],
-        "grade": "5.10-"
+        "grade": "5.10-",
+        "sector": "Jaws Boulder Area"
       }
     ]
   },
@@ -3734,7 +3786,8 @@
         ],
         "guide": "https://openbeta.io/climb/c994d79d-eece-5cd3-bdb4-dda6b94f5f39",
         "crag": "Chocolate Boulder",
-        "grade": "V0"
+        "grade": "V0",
+        "sector": "Cottonwood Camp"
       }
     ]
   },
@@ -3751,7 +3804,8 @@
         ],
         "guide": "https://openbeta.io/climb/31f9ffbe-ae06-56f3-a3be-44b9c243dcbf",
         "crag": "Black Dot Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Windy Boulders Central"
       }
     ]
   },
@@ -3785,7 +3839,8 @@
         ],
         "guide": "https://openbeta.io/climb/164b53f7-b35f-5c72-a61a-396cf1841feb",
         "crag": "Slanty Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Windy Boulders Central"
       }
     ]
   },
@@ -3814,7 +3869,8 @@
         ],
         "guide": "https://openbeta.io/climb/06ea8278-dda3-5529-ae43-9444306af235",
         "crag": "Master Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Stone Master Camp"
       }
     ]
   },
@@ -3831,7 +3887,8 @@
         ],
         "guide": "https://openbeta.io/climb/85b46f7d-8e81-5192-8cd8-695f87c5d6d5",
         "crag": "Playground Area, The",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "The Playground Area"
       }
     ]
   },
@@ -3848,7 +3905,8 @@
         ],
         "guide": "https://openbeta.io/climb/02732989-37fc-5f76-93c1-025b9db34a25",
         "crag": "Silly Cone Boulder",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "4&5 North"
       }
     ]
   },
@@ -3865,7 +3923,8 @@
         ],
         "guide": "https://openbeta.io/climb/24dde84c-2c33-5f32-840f-426679e670ee",
         "crag": "Flower Pot Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "4&5 North"
       }
     ]
   },
@@ -3882,7 +3941,8 @@
         ],
         "guide": "https://openbeta.io/climb/59c03e22-cab3-50a4-9128-b3d217dfd4b6",
         "crag": "Chief Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "4&5 North"
       }
     ]
   },
@@ -3911,7 +3971,8 @@
         ],
         "guide": "https://openbeta.io/climb/07ac8f82-709b-5b2f-97ca-6412c2aee0a5",
         "crag": "Daring Boulder",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Central Basin"
       }
     ]
   },
@@ -3928,7 +3989,8 @@
         ],
         "guide": "https://openbeta.io/climb/07ac8f82-709b-5b2f-97ca-6412c2aee0a5",
         "crag": "Daring Boulder",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Central Basin"
       }
     ]
   },
@@ -3974,7 +4036,8 @@
         ],
         "guide": "https://openbeta.io/climb/ee29ba4b-f42d-504c-9ec8-f666f6eede95",
         "crag": "Kong King Face Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "King Kong"
       }
     ]
   },
@@ -3991,7 +4054,8 @@
         ],
         "guide": "https://openbeta.io/climb/f86e4014-08f5-59f3-a899-054cb90767b4",
         "crag": "Malcom's Best",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "South Ridge Boulders"
       }
     ]
   },
@@ -4067,7 +4131,8 @@
         ],
         "guide": "https://openbeta.io/climb/d15cab09-25c5-5a10-99e1-4e655aa8a59d",
         "crag": "Zorro Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Curry Village"
       }
     ]
   },
@@ -4084,7 +4149,8 @@
         ],
         "guide": "https://openbeta.io/climb/45e47589-d669-59be-83b5-b20bb189b838",
         "crag": "Bridalveil Boulder",
-        "grade": "V7-"
+        "grade": "V7-",
+        "sector": "Bridalveil Boulders"
       }
     ]
   },
@@ -4101,7 +4167,8 @@
         ],
         "guide": "https://openbeta.io/climb/45e47589-d669-59be-83b5-b20bb189b838",
         "crag": "Bridalveil Boulder",
-        "grade": "V7-"
+        "grade": "V7-",
+        "sector": "Bridalveil Boulders"
       }
     ]
   },
@@ -4124,7 +4191,8 @@
         ],
         "guide": "https://openbeta.io/climb/225f5b12-241c-537f-80bc-ce14c22ad07f",
         "crag": "Scoop Boulder, The",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "The Knobs"
       }
     ]
   },
@@ -4141,7 +4209,8 @@
         ],
         "guide": "https://openbeta.io/climb/610705cc-aa58-5df7-bdab-08aa3ce857d5",
         "crag": "Titanic Boulder",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Camp 4 Boulders"
       }
     ]
   },
@@ -4158,7 +4227,8 @@
         ],
         "guide": "https://openbeta.io/climb/a74c3392-a057-5f51-9090-5fc5aa149e14",
         "crag": "Honor Among Thieves Area",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Camp 4 Boulders"
       }
     ]
   },
@@ -4181,7 +4251,8 @@
         ],
         "guide": "https://openbeta.io/climb/69fbd066-6eb1-55f0-994a-ff5446d57b22",
         "crag": "Bachar Cracker Boulder",
-        "grade": "V0"
+        "grade": "V0",
+        "sector": "Camp 4 Boulders"
       }
     ]
   },
@@ -4198,7 +4269,8 @@
         ],
         "guide": "https://openbeta.io/climb/73808fe7-3f23-5ba3-b940-476119355e25",
         "crag": "Cube, The",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Tenaya East Boulders"
       }
     ]
   },
@@ -4215,7 +4287,8 @@
         ],
         "guide": "https://openbeta.io/climb/b19713f4-1502-5d79-b890-46428e8c6ce2",
         "crag": "Reach for a Peach Boulder",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "Tenaya East Boulders"
       }
     ]
   },
@@ -4232,7 +4305,8 @@
         ],
         "guide": "https://openbeta.io/climb/ec52a838-d491-596f-a946-e4fe74ee4657",
         "crag": "Grim Reality",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Bliss Entrance"
       }
     ]
   },
@@ -4249,7 +4323,8 @@
         ],
         "guide": "https://openbeta.io/climb/ec52a838-d491-596f-a946-e4fe74ee4657",
         "crag": "Grim Reality",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Bliss Entrance"
       }
     ]
   },
@@ -4455,7 +4530,8 @@
         "guide": "https://openbeta.io/climb/5d613157-517b-5e75-94c2-d9eb6c193dcd",
         "crag": "Deadwood Boulder",
         "grade": "V2",
-        "aka": "Memento Mori"
+        "aka": "Memento Mori",
+        "sector": "Voodoo Garden"
       }
     ]
   },
@@ -4496,7 +4572,8 @@
         ],
         "guide": "https://openbeta.io/climb/9f734e0c-569c-5772-8963-08690b516147",
         "crag": "Deadwood Boulder",
-        "grade": "V4-5"
+        "grade": "V4-5",
+        "sector": "Voodoo Garden"
       }
     ]
   },
@@ -4513,7 +4590,8 @@
         ],
         "guide": "https://openbeta.io/climb/d027c72d-aa78-5d4f-a943-3ebb98dffae8",
         "crag": "Gold Crack Boulder/Which Way Jose",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Shangri-La"
       }
     ]
   },
@@ -4530,7 +4608,8 @@
         ],
         "guide": "https://openbeta.io/climb/3db0fc05-ce17-568b-840f-0148f6d61c8e",
         "crag": "Mutiny Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Long Valley"
       }
     ]
   },
@@ -4612,7 +4691,8 @@
         ],
         "guide": "https://openbeta.io/climb/694e8125-b847-5f52-8737-0b1a014ce5c5",
         "crag": "Womb Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Buttermilk Country"
       }
     ]
   },
@@ -4646,7 +4726,8 @@
         ],
         "guide": "https://openbeta.io/climb/267256f5-cacd-541b-a0f4-24890ec6beb8",
         "crag": "Daring Boulder",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Central Basin"
       }
     ]
   },
@@ -4663,7 +4744,8 @@
         ],
         "guide": "https://openbeta.io/climb/267256f5-cacd-541b-a0f4-24890ec6beb8",
         "crag": "Daring Boulder",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Central Basin"
       }
     ]
   },
@@ -4680,7 +4762,8 @@
         ],
         "guide": "https://openbeta.io/climb/9a00ae56-5179-5c34-b360-b6466abbb7c3",
         "crag": "Campsite 19 Boulder",
-        "grade": "V4-"
+        "grade": "V4-",
+        "sector": "South Basin"
       }
     ]
   },
@@ -4709,7 +4792,8 @@
         ],
         "guide": "https://openbeta.io/climb/d95f3bde-7c04-5858-9448-0757ee01e59f",
         "crag": "Ranger Station Rock  2",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Ranger Station Rocks"
       }
     ]
   },
@@ -4738,7 +4822,8 @@
         ],
         "guide": "https://openbeta.io/climb/32012754-4e66-5801-92d2-68350adae4d5",
         "crag": "Frank's Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Trailside Boulders"
       }
     ]
   },
@@ -4761,7 +4846,8 @@
         ],
         "guide": "https://openbeta.io/climb/0014bfc1-283d-5d0d-81ba-52337c44d04c",
         "crag": "Quartz Boulder",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "The West Rim"
       }
     ]
   },
@@ -4784,7 +4870,8 @@
         ],
         "guide": "https://openbeta.io/climb/5a3ea4ea-2357-562b-8ac4-4fff07229290",
         "crag": "Morgan Crack Boulder",
-        "grade": "V0"
+        "grade": "V0",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -5111,7 +5198,8 @@
         ],
         "guide": "https://openbeta.io/climb/e251068d-41cf-5656-a15a-2055e82d4e24",
         "crag": "Cilley's  Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "South Ridge Boulders"
       }
     ]
   },
@@ -5248,7 +5336,8 @@
         ],
         "guide": "https://openbeta.io/climb/aa228bb0-ca55-5ede-8a4a-6476605ca847",
         "crag": "Other problems",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Ernie Maxwell Trail"
       }
     ]
   },
@@ -5281,7 +5370,8 @@
         ],
         "guide": "https://openbeta.io/climb/6befdffd-8c41-57a3-ad6e-3b75fd9d8496",
         "crag": "Buttocks/Smooth Shrimp Boulder",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Buttermilk Country"
       }
     ]
   },
@@ -5298,7 +5388,8 @@
         ],
         "guide": "https://openbeta.io/climb/02dfe63a-0f60-568b-bc99-7359a9116ee1",
         "crag": "Sunshine Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Buttermilk Country"
       }
     ]
   },
@@ -5327,7 +5418,8 @@
         ],
         "guide": "https://openbeta.io/climb/1495cdeb-87a2-5051-af2d-a2ef048e1cfa",
         "crag": "Tut Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Buttermilk Country"
       }
     ]
   },
@@ -5360,7 +5452,8 @@
         ],
         "guide": "https://openbeta.io/climb/f3963ea9-9a78-5bb4-99c7-1d71d596da29",
         "crag": "Grandma Peabody Boulder",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Peabody Boulders"
       }
     ]
   },
@@ -5398,7 +5491,8 @@
         ],
         "guide": "https://openbeta.io/climb/92fb7e22-8e04-59a2-9c07-9abb94e22da0",
         "crag": "Saigon Boulder",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Buttermilk Country"
       }
     ]
   },
@@ -5415,7 +5509,8 @@
         ],
         "guide": "https://openbeta.io/climb/a1898a3b-927b-5f61-9bb1-002915d49c96",
         "crag": "Tut Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Buttermilk Country"
       }
     ]
   },
@@ -5462,7 +5557,8 @@
         ],
         "guide": "https://openbeta.io/climb/454b0cbb-4cf3-5474-847b-eb3d8348d689",
         "crag": "Upper South Ridge",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "South Ridge Boulders"
       }
     ]
   },
@@ -5479,7 +5575,8 @@
         ],
         "guide": "https://openbeta.io/climb/60a78e14-67bb-543e-9a93-d9c61450977a",
         "crag": "Malcom's Best",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "South Ridge Boulders"
       }
     ]
   },
@@ -5548,7 +5645,8 @@
         ],
         "guide": "https://openbeta.io/climb/a82b186f-e022-52b8-8bc5-fbbbf9671456",
         "crag": "Arching boulder",
-        "grade": "V0"
+        "grade": "V0",
+        "sector": "South Ridge Boulders"
       }
     ]
   },
@@ -5565,7 +5663,8 @@
         ],
         "guide": "https://openbeta.io/climb/43842a72-5ccf-5c86-a72d-21bc60523f28",
         "crag": "Hunk, The",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Buttermilk Country"
       }
     ]
   },
@@ -5582,7 +5681,8 @@
         ],
         "guide": "https://openbeta.io/climb/722fb2f5-f518-555f-a8e3-90a2a913c47f",
         "crag": "Drifter/Smoking Boulder",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "Buttermilk Country"
       }
     ]
   },
@@ -5599,7 +5699,8 @@
         ],
         "guide": "https://openbeta.io/climb/0eb25736-8a43-5a0d-a6cc-1244ec49b026",
         "crag": "Dike Boulder",
-        "grade": "V5-"
+        "grade": "V5-",
+        "sector": "Lechlinksi Cracks Area"
       }
     ]
   },
@@ -5692,7 +5793,8 @@
         "guide": "https://openbeta.io/climb/640e0333-d2f7-55ae-8c79-5263712f1f1a",
         "crag": "Ninja Boulder",
         "grade": "V4",
-        "aka": "Secret Samurai"
+        "aka": "Secret Samurai",
+        "sector": "Gunsmoke Area"
       }
     ]
   },
@@ -5715,7 +5817,8 @@
         ],
         "guide": "https://openbeta.io/climb/252d1712-1020-595d-bce8-46ed98dce598",
         "crag": "Dripper Boulder",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Human Sacrifice Cove"
       }
     ]
   },
@@ -5794,7 +5897,8 @@
           -116.45531,
           33.21366
         ],
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Windy Boulders Central"
       }
     ]
   },
@@ -5828,7 +5932,8 @@
           -116.45531,
           33.21366
         ],
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Windy Boulders Central"
       }
     ]
   },
@@ -5851,7 +5956,8 @@
           -116.45051,
           33.22442
         ],
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Primitive Campground"
       }
     ]
   },
@@ -5868,7 +5974,8 @@
         ],
         "guide": "https://openbeta.io/climb/5ccde90c-54e4-55b0-942b-49880fa6c604",
         "crag": "Manx Boulders - Northwest Face",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Manx Boulders"
       }
     ]
   },
@@ -5892,7 +5999,8 @@
         ],
         "guide": "https://openbeta.io/climb/361a92d7-ef32-59c3-9962-2af036a00ebe",
         "crag": "Betty Jo Rock",
-        "grade": "5.10a"
+        "grade": "5.10a",
+        "sector": "Entrance Boulder & Vicinity"
       }
     ]
   },
@@ -5911,7 +6019,8 @@
         "guide": "https://openbeta.io/climb/fab14308-af52-5a68-aa55-d7017ccd2164",
         "crag": "Coyote Corner",
         "grade": "V1",
-        "rating": 4
+        "rating": 4,
+        "sector": "Echo Cove"
       }
     ]
   },
@@ -5954,7 +6063,8 @@
         ],
         "guide": "https://openbeta.io/climb/24fbadf6-89c7-56a3-9da6-4b20195ce94f",
         "crag": "Miledi Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Miledi Boulders"
       }
     ]
   },
@@ -5971,7 +6081,8 @@
         ],
         "guide": "https://openbeta.io/climb/845940f3-f0d0-5efe-bb09-d02640219280",
         "crag": "Phantom Cart, The",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "The Outer Rim"
       }
     ]
   },
@@ -6012,7 +6123,8 @@
         ],
         "guide": "https://openbeta.io/climb/1018de38-3975-5da6-a168-cf4c688bc07e",
         "crag": "Savannah Boulder",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Sandbag Deluxe Circuit"
       }
     ]
   },
@@ -6029,7 +6141,8 @@
         ],
         "guide": "https://openbeta.io/climb/0bf6c3d9-f03b-5dea-8b79-2b3410c211e7",
         "crag": "Chocolate Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Cottonwood Camp"
       }
     ]
   },
@@ -6046,7 +6159,8 @@
         ],
         "guide": "https://openbeta.io/climb/e7a1732e-b647-5496-bd17-46a19f161d5d",
         "crag": "Lunar Hill",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Primitive Campground"
       }
     ]
   },
@@ -6062,7 +6176,8 @@
         "point": [
           -116.4546,
           33.21531
-        ]
+        ],
+        "sector": "Windy Boulders North"
       }
     ]
   },
@@ -6119,7 +6234,8 @@
         ],
         "guide": "https://openbeta.io/climb/8d31a1a2-f288-57c5-903b-1c839bcd639e",
         "crag": "Savannah Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Sandbag Deluxe Circuit"
       }
     ]
   },
@@ -6136,7 +6252,8 @@
         ],
         "guide": "https://openbeta.io/climb/fd843271-5f20-5dc6-b939-ee441a2be09d",
         "crag": "Chocolate Boulder",
-        "grade": "V-easy"
+        "grade": "V-easy",
+        "sector": "Cottonwood Camp"
       }
     ]
   },
@@ -6153,7 +6270,8 @@
         ],
         "guide": "https://openbeta.io/climb/3ddfbf00-787a-53fc-8f02-89ba0a814ddd",
         "crag": "Flaked Cave Boulders",
-        "grade": "V6-"
+        "grade": "V6-",
+        "sector": "South Campsite Boulders"
       }
     ]
   },
@@ -6210,7 +6328,8 @@
         ],
         "guide": "https://openbeta.io/climb/c389194c-c20f-5203-9ab5-75566fcd8e6e",
         "crag": "Facet Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Ryan Campground"
       }
     ]
   },
@@ -6233,7 +6352,8 @@
         ],
         "guide": "https://openbeta.io/climb/ef953041-0047-5800-8ddb-b77078760879",
         "crag": "Yabo Roof Area",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "JBMF Boulders"
       }
     ]
   },
@@ -6250,7 +6370,8 @@
         ],
         "guide": "https://openbeta.io/climb/46a95bec-a06c-5884-a97d-fd29a6af9863",
         "crag": "Tsunami Boulder",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "Red Spring"
       }
     ]
   },
@@ -6273,7 +6394,8 @@
         ],
         "guide": "https://openbeta.io/climb/759dd7a7-0f37-5443-8330-89d8f90bb080",
         "crag": "Iron Meteorite (aka Kingpin Boulder), The",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "King Dome Area"
       }
     ]
   },
@@ -6290,7 +6412,8 @@
         ],
         "guide": "https://openbeta.io/climb/a55d5c1e-b224-57b1-b391-bb7064d05319",
         "crag": "Tiger Lily Boulder",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "First Pullout Boulders"
       }
     ]
   },
@@ -6307,7 +6430,8 @@
         ],
         "guide": "https://openbeta.io/climb/f5ebcef6-7063-5afb-88e6-d18acaf88295",
         "crag": "Penguins Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Jimmy Cliff Area"
       }
     ]
   },
@@ -6324,7 +6448,8 @@
         ],
         "guide": "https://openbeta.io/climb/83bc41cd-c409-51b7-ad58-9581b6ec64ad",
         "crag": "Greasefire Boulder",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "Area 51/Deer Canyon"
       }
     ]
   },
@@ -6352,7 +6477,8 @@
         ],
         "guide": "https://openbeta.io/climb/5dfe6a2c-a189-512d-b93a-3f3891e27bc4",
         "crag": "Lost Horse Mantle Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Lost Horse"
       }
     ]
   },
@@ -6369,7 +6495,8 @@
         ],
         "guide": "https://openbeta.io/climb/4b84f337-f07a-5ee8-9133-0db802ec3693",
         "crag": "King Rock",
-        "grade": "V0-"
+        "grade": "V0-",
+        "sector": "Free Beer Area"
       }
     ]
   },
@@ -6398,7 +6525,8 @@
         ],
         "guide": "https://openbeta.io/climb/241151d3-5330-55e6-9bbc-77861b530025",
         "crag": "King Rock",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Free Beer Area"
       }
     ]
   },
@@ -6415,7 +6543,8 @@
         ],
         "guide": "https://openbeta.io/climb/edb267a5-0f5f-5109-8c3c-1ae9f01ef58a",
         "crag": "Green Tea Boulder",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Conquest Ridge"
       }
     ]
   },
@@ -6438,7 +6567,8 @@
         ],
         "guide": "https://openbeta.io/climb/96fee3a4-262c-537d-bcf4-8d37f3a52a53",
         "crag": "Belly Up Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "East Side"
       }
     ]
   },
@@ -6486,7 +6616,8 @@
         "point": [
           -119.44141,
           37.85273
-        ]
+        ],
+        "sector": "The Knobs"
       },
       {
         "start": 73,
@@ -6497,7 +6628,8 @@
         "point": [
           -119.44141,
           37.85273
-        ]
+        ],
+        "sector": "The Knobs"
       },
       {
         "start": 104,
@@ -6508,7 +6640,8 @@
         "point": [
           -119.44102,
           37.85309
-        ]
+        ],
+        "sector": "The Knobs"
       },
       {
         "start": 265,
@@ -6519,7 +6652,8 @@
         "point": [
           -119.3456,
           37.8742
-        ]
+        ],
+        "sector": "Puppy Boulders"
       },
       {
         "start": 378,
@@ -6539,7 +6673,8 @@
           33.81414
         ],
         "guide": "https://openbeta.io/climb/c9914bb9-79ce-56c1-af3d-63fad9c13a65",
-        "crag": "Warm up Boulder"
+        "crag": "Warm up Boulder",
+        "sector": "Shangri-La"
       }
     ]
   },
@@ -6562,7 +6697,8 @@
         ],
         "guide": "https://openbeta.io/climb/7b561442-f689-5219-b6ce-c83df5046565",
         "crag": "Big Jamie",
-        "grade": "V0"
+        "grade": "V0",
+        "sector": "Camp Boulders"
       }
     ]
   },
@@ -6579,7 +6715,8 @@
         ],
         "guide": "https://openbeta.io/climb/8f6a737f-bc3f-5a70-869a-763be84b0e85",
         "crag": "Other Problems",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Marion Mountain Trail"
       }
     ]
   },
@@ -6626,7 +6763,8 @@
         ],
         "guide": "https://openbeta.io/climb/9395c361-9c42-5491-9c2a-0d44a91788d9",
         "crag": "Camp Boulder",
-        "grade": "V3-4"
+        "grade": "V3-4",
+        "sector": "North Parking Lot Boulders"
       }
     ]
   },
@@ -6654,7 +6792,8 @@
           33.81269
         ],
         "guide": "https://openbeta.io/climb/6cbdecd1-86c8-54e4-b7a8-78712f657dc0",
-        "crag": "Blacktop Boulder"
+        "crag": "Blacktop Boulder",
+        "sector": "Trailside Boulders"
       }
     ]
   },
@@ -6700,7 +6839,8 @@
           -116.64884,
           33.81722
         ],
-        "grade": "V5-6"
+        "grade": "V5-6",
+        "sector": "Boardwalk Area"
       }
     ]
   },
@@ -6756,7 +6896,8 @@
           33.81723
         ],
         "guide": "https://openbeta.io/climb/b1386e54-a6f4-5864-bae6-d181aec1c97b",
-        "crag": "Bermuda Triangle Boulder, The"
+        "crag": "Bermuda Triangle Boulder, The",
+        "sector": "Boardwalk Area"
       }
     ]
   },
@@ -6772,7 +6913,8 @@
           33.8128
         ],
         "guide": "https://openbeta.io/climb/0c236ff4-dd41-53d0-9364-510ef3af4eab",
-        "crag": "Morgan Boulder"
+        "crag": "Morgan Boulder",
+        "sector": "The Pit and the Pendulum Cove"
       }
     ]
   },
@@ -6801,7 +6943,8 @@
         ],
         "guide": "https://openbeta.io/climb/03299226-8b74-5ea5-878b-385ddc336d28",
         "crag": "Moon Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Flash Gordon Area"
       }
     ]
   },
@@ -6818,7 +6961,8 @@
         ],
         "guide": "https://openbeta.io/climb/9d113f39-a026-5b3c-adaa-af87554d45f6",
         "crag": "Re-Animation Boulder",
-        "grade": "V8"
+        "grade": "V8",
+        "sector": "Long Valley"
       }
     ]
   },
@@ -6836,7 +6980,8 @@
         ],
         "guide": "https://openbeta.io/climb/89039782-128a-5bb9-af6e-a54f50a92b61",
         "crag": "Black Moon Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Trailside Boulders"
       }
     ]
   },
@@ -6868,7 +7013,8 @@
           33.8128
         ],
         "guide": "https://openbeta.io/climb/e69bd1da-9774-5c58-bbec-750d505ff2bc",
-        "crag": "Morgan Boulder"
+        "crag": "Morgan Boulder",
+        "sector": "The Pit and the Pendulum Cove"
       }
     ]
   },
@@ -6884,7 +7030,8 @@
           33.81581
         ],
         "guide": "https://openbeta.io/climb/e5f4ff31-2112-54b6-ac7d-ed7f41542fe9",
-        "crag": "El Diablo Boulder"
+        "crag": "El Diablo Boulder",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -6913,7 +7060,8 @@
         ],
         "guide": "https://openbeta.io/climb/8843c9f3-7b8d-531b-a1fe-e18ee935dd8c",
         "crag": "Goldstone",
-        "grade": "V0"
+        "grade": "V0",
+        "sector": "Long Valley"
       }
     ]
   },
@@ -6929,7 +7077,8 @@
           33.81467
         ],
         "guide": "https://openbeta.io/climb/174f2248-865a-5d0f-b2ed-88e5c44e5b95",
-        "crag": "Iceberg 1"
+        "crag": "Iceberg 1",
+        "sector": "The Icebergs"
       }
     ]
   },
@@ -6945,7 +7094,8 @@
           33.8145
         ],
         "guide": "https://openbeta.io/climb/e3c1683c-c817-54c9-9850-b318ce1702f2",
-        "crag": "Iceberg 2"
+        "crag": "Iceberg 2",
+        "sector": "The Icebergs"
       }
     ]
   },
@@ -6978,7 +7128,8 @@
           33.81751
         ],
         "guide": "https://openbeta.io/climb/0d7f4506-5885-59ec-8030-40e9c92c7608",
-        "crag": "Railer Boulder"
+        "crag": "Railer Boulder",
+        "sector": "The Beach"
       }
     ]
   },
@@ -6994,7 +7145,8 @@
           33.81746
         ],
         "guide": "https://openbeta.io/climb/be740bdc-64d5-59ff-b186-c68570f32701",
-        "crag": "Hold Your Fire Boulder"
+        "crag": "Hold Your Fire Boulder",
+        "sector": "The Beach"
       }
     ]
   },
@@ -7010,7 +7162,8 @@
           33.81222
         ],
         "guide": "https://openbeta.io/climb/2358b283-5c83-542b-8a2d-bcc7fe2507fc",
-        "crag": "Angus Boulder"
+        "crag": "Angus Boulder",
+        "sector": "Trailside Boulders"
       }
     ]
   },
@@ -7048,7 +7201,8 @@
           33.81446
         ],
         "guide": "https://openbeta.io/climb/523944cd-6830-5b7e-bf14-a5ef719b675e",
-        "crag": "Gold Crack Boulder/Which Way Jose"
+        "crag": "Gold Crack Boulder/Which Way Jose",
+        "sector": "Shangri-La"
       }
     ]
   },
@@ -7064,7 +7218,8 @@
           33.81518
         ],
         "guide": "https://openbeta.io/climb/64cc5528-2b9c-5a2a-a6f9-f0041b15b22f",
-        "crag": "East Rim, The"
+        "crag": "East Rim, The",
+        "sector": "Shangri-La Valley"
       }
     ]
   },
@@ -7087,7 +7242,8 @@
         ],
         "guide": "https://openbeta.io/climb/2b8ef990-5dbd-52df-9f67-5003fedfc53b",
         "crag": "Boulder Cluster",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Shangri-La"
       }
     ]
   },
@@ -7103,7 +7259,8 @@
           33.81271
         ],
         "guide": "https://openbeta.io/climb/948eaceb-86e2-5c74-9456-ad1ca5929f27",
-        "crag": "Vanishing Point Boulder"
+        "crag": "Vanishing Point Boulder",
+        "sector": "Long Valley"
       }
     ]
   },
@@ -7119,7 +7276,8 @@
           33.81142
         ],
         "guide": "https://openbeta.io/climb/e942b422-d63a-527d-8506-3f2000aaa531",
-        "crag": "Gold Rush Boulder"
+        "crag": "Gold Rush Boulder",
+        "sector": "Long Valley"
       }
     ]
   },
@@ -7141,7 +7299,8 @@
           34.63725
         ],
         "guide": "https://openbeta.io/climb/8408d17e-fd4a-5f9c-af56-cf14ead7f946",
-        "crag": "Project Boulder"
+        "crag": "Project Boulder",
+        "sector": "Parking Lot Boulders"
       }
     ]
   },
@@ -7187,7 +7346,8 @@
         ],
         "guide": "https://openbeta.io/climb/9670d49d-e43f-5608-bbad-84c28ba76f90",
         "crag": "Ultimate Grandstaff",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "Kraft"
       }
     ]
   },
@@ -7209,7 +7369,8 @@
           33.74505
         ],
         "guide": "https://openbeta.io/climb/99c1a388-dd52-510c-8a72-a811123e8195",
-        "crag": "County Classic Boulders"
+        "crag": "County Classic Boulders",
+        "sector": "Hillside Trail"
       }
     ]
   },
@@ -7237,7 +7398,8 @@
           33.74505
         ],
         "guide": "https://openbeta.io/climb/4ac0f867-7dd5-59a0-a9b8-ab698ad1059e",
-        "crag": "County Classic Boulders"
+        "crag": "County Classic Boulders",
+        "sector": "Hillside Trail"
       }
     ]
   },
@@ -7350,7 +7512,8 @@
         ],
         "guide": "https://openbeta.io/climb/37a1101b-dc97-55d9-9fe9-8ff99829825f",
         "crag": "Cabana Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Oak Creek Canyon Boulders"
       }
     ]
   },
@@ -7373,7 +7536,8 @@
         ],
         "guide": "https://openbeta.io/climb/27c305e1-e694-53d8-9405-1fcadf0f233e",
         "crag": "Name Plate Boulder",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "Willow Springs"
       }
     ]
   },
@@ -7389,7 +7553,8 @@
           36.10806
         ],
         "guide": "https://openbeta.io/climb/6d5b821f-715a-5600-9ef0-4274b615a33a",
-        "crag": "Blood Trails"
+        "crag": "Blood Trails",
+        "sector": "Oak Creek Canyon Boulders"
       }
     ]
   },
@@ -7417,7 +7582,8 @@
           36.1417
         ],
         "guide": "https://openbeta.io/climb/c2a2ab6b-d0f3-5a27-a6b7-91393495bbba",
-        "crag": "Nautica Boulder"
+        "crag": "Nautica Boulder",
+        "sector": "Red Spring"
       }
     ]
   },
@@ -7433,7 +7599,8 @@
           33.21816
         ],
         "guide": "https://openbeta.io/climb/2493f73b-50ad-5290-82c2-dad9e44eaf1d",
-        "crag": "Crystalit Boulder"
+        "crag": "Crystalit Boulder",
+        "sector": "Sandbag Deluxe Circuit"
       }
     ]
   },
@@ -7449,7 +7616,8 @@
           36.14136
         ],
         "guide": "https://openbeta.io/climb/fc603b7e-6ed5-56e9-a39b-9d09ec0fd682",
-        "crag": "Friends Boulder"
+        "crag": "Friends Boulder",
+        "sector": "Red Spring"
       }
     ]
   },
@@ -7482,7 +7650,8 @@
           36.16154
         ],
         "guide": "https://openbeta.io/climb/00ab07e8-6866-5d1d-96b4-9d989bb3f8b7",
-        "crag": "Monkey Bar Boulder"
+        "crag": "Monkey Bar Boulder",
+        "sector": "Kraft"
       }
     ]
   },
@@ -7499,7 +7668,8 @@
         ],
         "guide": "https://openbeta.io/climb/54b60360-8eae-5708-8f42-ae94d0ce70ae",
         "crag": "Ultraviolet",
-        "grade": "V8"
+        "grade": "V8",
+        "sector": "Red Spring"
       }
     ]
   },
@@ -7515,7 +7685,8 @@
           33.21025
         ],
         "guide": "https://openbeta.io/climb/7a44e2dd-5bd9-5421-bc65-d4961c883787",
-        "crag": "Rock Hard Boulder"
+        "crag": "Rock Hard Boulder",
+        "sector": "The Big Three"
       }
     ]
   },
@@ -7549,7 +7720,8 @@
           -116.4613,
           33.21025
         ],
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "The Big Three"
       }
     ]
   },
@@ -7581,7 +7753,8 @@
           36.16067
         ],
         "guide": "https://openbeta.io/climb/8110bd8f-9c10-58c1-85c4-9842d7ea46b9",
-        "crag": "Beach Boulder"
+        "crag": "Beach Boulder",
+        "sector": "Willow Springs"
       }
     ]
   },
@@ -7637,7 +7810,8 @@
         ],
         "guide": "https://openbeta.io/climb/bba3c4be-2eb4-57f5-8201-76b496480038",
         "crag": "Teflon Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "The Outer Rim"
       }
     ]
   },
@@ -7666,7 +7840,8 @@
         ],
         "guide": "https://openbeta.io/climb/384ce7db-4db2-50ee-8071-ee249f2d20b6",
         "crag": "Little Big Horn Boulder",
-        "grade": "V4-"
+        "grade": "V4-",
+        "sector": "Little Bighorn Area"
       }
     ]
   },
@@ -7696,7 +7871,8 @@
         "guide": "https://openbeta.io/climb/6a444b64-96d1-551c-94ef-fa9c5224f40c",
         "crag": "Vector Boulder",
         "grade": "V1",
-        "rating": 4
+        "rating": 4,
+        "sector": "Vector Crack Area"
       }
     ]
   },
@@ -7712,7 +7888,8 @@
           34.01896
         ],
         "guide": "https://openbeta.io/climb/386a1685-fe84-5bb0-a526-562654f446e4",
-        "crag": "Laura Scudder Boulder"
+        "crag": "Laura Scudder Boulder",
+        "sector": "Outback"
       }
     ]
   },
@@ -7747,7 +7924,8 @@
         ],
         "guide": "https://openbeta.io/climb/1f1f307d-dae6-55f7-b9fa-624acf6818a6",
         "crag": "Crystalline Boulder",
-        "grade": "V0"
+        "grade": "V0",
+        "sector": "Granitica Hill"
       }
     ]
   },
@@ -7938,7 +8116,8 @@
           33.21519
         ],
         "guide": "https://openbeta.io/climb/5b374bfa-9b41-5801-9baa-f938f43daabc",
-        "crag": "Rabbit Boulder"
+        "crag": "Rabbit Boulder",
+        "sector": "Windy Boulders North"
       }
     ]
   },
@@ -7977,7 +8156,8 @@
         ],
         "guide": "https://openbeta.io/climb/e595bae0-7213-5e1d-b246-01efd076204c",
         "crag": "Burnout Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Kraft"
       }
     ]
   },
@@ -7993,7 +8173,8 @@
           36.16039
         ],
         "guide": "https://openbeta.io/climb/1458a514-e35e-5a88-9e69-5c17cc687550",
-        "crag": "Peruvian Flake Boulder"
+        "crag": "Peruvian Flake Boulder",
+        "sector": "Willow Springs"
       }
     ]
   },
@@ -8009,7 +8190,8 @@
           36.16069
         ],
         "guide": "https://openbeta.io/climb/70430dca-16ee-5061-9bdc-c920f04bc6ea",
-        "crag": "Big Brown Boulder (aka Brown Round)"
+        "crag": "Big Brown Boulder (aka Brown Round)",
+        "sector": "Willow Springs"
       }
     ]
   },
@@ -8043,7 +8225,8 @@
         ],
         "guide": "https://openbeta.io/climb/b3a4480d-b4d0-5515-ba32-b06b4a92e9e2",
         "crag": "Monkey Bar Boulder",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Kraft"
       }
     ]
   },
@@ -8065,7 +8248,8 @@
           33.99418
         ],
         "guide": "https://openbeta.io/climb/17e006d1-be88-569d-8110-f5eb42ddfba9",
-        "crag": "Meadows Boulder"
+        "crag": "Meadows Boulder",
+        "sector": "Hall of Horrors"
       }
     ]
   },
@@ -8081,7 +8265,8 @@
           34.01854
         ],
         "guide": "https://openbeta.io/climb/e0364c19-97ba-58e1-a97a-e5c6f9cac862",
-        "crag": "Scatterbrain Boulder"
+        "crag": "Scatterbrain Boulder",
+        "sector": "Scatterbrain Area"
       }
     ]
   },
@@ -8114,7 +8299,8 @@
           36.16003
         ],
         "guide": "https://openbeta.io/climb/080d0841-e253-52da-b868-eec6b7e5b7b3",
-        "crag": "$600 Boulder"
+        "crag": "$600 Boulder",
+        "sector": "Kraft"
       }
     ]
   },
@@ -8131,7 +8317,8 @@
         ],
         "guide": "https://openbeta.io/climb/c78cc8b9-8407-5dc5-a9c0-370b1e2ffc0a",
         "crag": "Stem Gem Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "HVCG West"
       }
     ]
   },
@@ -8147,7 +8334,8 @@
           36.15988
         ],
         "guide": "https://openbeta.io/climb/1196f468-523c-5b9b-af86-f694b411072e",
-        "crag": "Hot Tub Club"
+        "crag": "Hot Tub Club",
+        "sector": "Kraft"
       }
     ]
   },
@@ -8163,7 +8351,8 @@
           36.15982
         ],
         "guide": "https://openbeta.io/climb/9fb7dcad-4e5e-5b19-bd5c-8a63c2486738",
-        "crag": "Bill's Boulder"
+        "crag": "Bill's Boulder",
+        "sector": "Kraft"
       }
     ]
   },
@@ -8201,7 +8390,8 @@
           36.15988
         ],
         "guide": "https://openbeta.io/climb/1dfdebdf-6235-50d2-88b4-abfc7f44f56f",
-        "crag": "Hot Tub Club"
+        "crag": "Hot Tub Club",
+        "sector": "Kraft"
       }
     ]
   },
@@ -8233,7 +8423,8 @@
           36.15997
         ],
         "guide": "https://openbeta.io/climb/a4c7e4d0-da26-463c-9e93-1850c88434bc",
-        "crag": "Bonsai Boulder"
+        "crag": "Bonsai Boulder",
+        "sector": "Willow Springs"
       }
     ]
   },
@@ -8249,7 +8440,8 @@
           36.1434
         ],
         "guide": "https://openbeta.io/climb/4f9298a1-9ca7-5dbe-a825-b9ded2958bd4",
-        "crag": "Red Spring (aka Turtle Shell) Boulder"
+        "crag": "Red Spring (aka Turtle Shell) Boulder",
+        "sector": "Red Spring"
       }
     ]
   },
@@ -8266,7 +8458,8 @@
         ],
         "guide": "https://openbeta.io/climb/bfc047dd-c8f9-5a43-9c38-3a46f10e24a7",
         "crag": "Powell Pinch Boulder",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Cap Rock"
       }
     ]
   },
@@ -8282,7 +8475,8 @@
           37.41619
         ],
         "guide": "https://openbeta.io/climb/4f319726-a0c6-5df2-8d2b-f4eda678e2d0",
-        "crag": "Monkey Hang Boulder"
+        "crag": "Monkey Hang Boulder",
+        "sector": "Slow Dance/Gleaner Area"
       }
     ]
   },
@@ -8298,7 +8492,8 @@
           37.41587
         ],
         "guide": "https://openbeta.io/climb/b1120332-9f87-59b9-ad3f-da0adcc73e67",
-        "crag": "Tom Peter's Slab"
+        "crag": "Tom Peter's Slab",
+        "sector": "Tom Peter's Slab Area"
       }
     ]
   },
@@ -8315,7 +8510,8 @@
         ],
         "guide": "https://openbeta.io/climb/f507cde7-3be8-5d7f-9892-fc5eedcca4d3",
         "crag": "Molly Area",
-        "grade": "V0"
+        "grade": "V0",
+        "sector": "Sad Boulders"
       }
     ]
   },
@@ -8331,7 +8527,8 @@
           37.418
         ],
         "guide": "https://openbeta.io/climb/8fc9cde0-1f2f-5417-99b9-261d8cc28b4f",
-        "crag": "Savannah Boulder"
+        "crag": "Savannah Boulder",
+        "sector": "Savannah Area"
       }
     ]
   },
@@ -8348,7 +8545,8 @@
         ],
         "guide": "https://openbeta.io/climb/486370ab-cb25-5a2b-92b2-30fe319a5f08",
         "crag": "Slunk Boulder",
-        "grade": "V7-"
+        "grade": "V7-",
+        "sector": "Kindergarten Area"
       }
     ]
   },
@@ -8365,7 +8563,8 @@
         ],
         "guide": "https://openbeta.io/climb/44dd62dc-807d-5829-b9cc-3cee0e39cc51",
         "crag": "Heavenly Path Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Central Happiness Area"
       }
     ]
   },
@@ -8381,7 +8580,8 @@
           37.41844
         ],
         "guide": "https://openbeta.io/climb/74124901-a211-5011-b0e9-9c6ce5e0a7be",
-        "crag": "Serengeti Boulder"
+        "crag": "Serengeti Boulder",
+        "sector": "Serengeti Area"
       }
     ]
   },
@@ -8397,7 +8597,8 @@
           37.41698
         ],
         "guide": "https://openbeta.io/climb/3ccea336-27ec-515a-9239-96c0eacd3c9e",
-        "crag": "Desert Skies/Morning Dove Area"
+        "crag": "Desert Skies/Morning Dove Area",
+        "sector": "West Rim Area"
       }
     ]
   },
@@ -8414,7 +8615,8 @@
         ],
         "guide": "https://openbeta.io/climb/18e94bf7-d095-56db-b991-fb88d6d7679a",
         "crag": "Molly Area",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Sad Boulders"
       },
       {
         "point": [
@@ -8423,7 +8625,8 @@
         ],
         "guide": "https://openbeta.io/climb/ca8e47b8-87be-5b9b-83ae-1eb818032d97",
         "crag": "Molly Area",
-        "grade": "V4-5"
+        "grade": "V4-5",
+        "sector": "Sad Boulders"
       }
     ]
   },
@@ -8510,7 +8713,8 @@
         ],
         "guide": "https://openbeta.io/climb/895625cc-87c7-52f8-8db1-e2e8b344b795",
         "crag": "Octagon South Face, The",
-        "grade": "V0+"
+        "grade": "V0+",
+        "sector": "The Octagon Area"
       }
     ]
   },
@@ -8527,7 +8731,8 @@
         ],
         "guide": "https://openbeta.io/climb/6810205f-3bf8-50be-9729-2ed26f436da0",
         "crag": "Octagon East Face, The",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "The Octagon Area"
       }
     ]
   },
@@ -8575,7 +8780,8 @@
         "guide": "https://openbeta.io/climb/fbc192df-9606-533c-8fe6-b1438cfbcce2",
         "crag": "Blender Boulder",
         "grade": "V5",
-        "rating": 3
+        "rating": 3,
+        "sector": "Windy Boulders North"
       }
     ]
   },
@@ -8614,7 +8820,8 @@
         ],
         "guide": "https://openbeta.io/climb/2956b14e-b3ef-5df8-82e9-2e86b161b141",
         "crag": "45/Bunker Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Parking Lot Boulders"
       }
     ]
   },
@@ -8631,7 +8838,8 @@
         ],
         "guide": "https://openbeta.io/climb/2d4492b2-a068-599b-952c-346dec5840b2",
         "crag": "45/Bunker Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Parking Lot Boulders"
       }
     ]
   },
@@ -8654,7 +8862,8 @@
         ],
         "guide": "https://openbeta.io/climb/eaa5918f-9e4f-5e43-a1f6-76120102f86a",
         "crag": "Vector Boulder",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "Vector Crack Area"
       }
     ]
   },
@@ -8671,7 +8880,8 @@
         ],
         "guide": "https://openbeta.io/climb/fcf9adb4-082e-5001-a3a9-4aec91dfbe33",
         "crag": "Table Top boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Cottonwood Area"
       }
     ]
   },
@@ -8687,7 +8897,8 @@
           33.21279
         ],
         "guide": "https://openbeta.io/climb/c994d79d-eece-5cd3-bdb4-dda6b94f5f39",
-        "crag": "Chocolate Boulder"
+        "crag": "Chocolate Boulder",
+        "sector": "Cottonwood Camp"
       }
     ]
   },
@@ -8725,7 +8936,8 @@
           34.63725
         ],
         "guide": "https://openbeta.io/climb/575056ce-4df7-56c1-a107-c263bc27df32",
-        "crag": "45/Bunker Boulder"
+        "crag": "45/Bunker Boulder",
+        "sector": "Parking Lot Boulders"
       }
     ]
   },
@@ -8742,7 +8954,8 @@
         ],
         "guide": "https://openbeta.io/climb/4d4b8adb-34ed-5b82-8c48-4ceb95728ee6",
         "crag": "Project Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Parking Lot Boulders"
       }
     ]
   },
@@ -8758,7 +8971,8 @@
           34.63726
         ],
         "guide": "https://openbeta.io/climb/45f5eeb1-1f20-5ed9-8127-4d78508cfa4b",
-        "crag": "Sparrow Boulder"
+        "crag": "Sparrow Boulder",
+        "sector": "Parking Lot Boulders"
       }
     ]
   },
@@ -8816,7 +9030,8 @@
           34.63725
         ],
         "guide": "https://openbeta.io/climb/91f5af4a-2b3b-550c-a04a-7e9bf06fcea7",
-        "crag": "45/Bunker Boulder"
+        "crag": "45/Bunker Boulder",
+        "sector": "Parking Lot Boulders"
       }
     ]
   },
@@ -8832,7 +9047,8 @@
           34.63725
         ],
         "guide": "https://openbeta.io/climb/3133a8ed-fb60-5647-8ca1-801fd9300287",
-        "crag": "Project Boulder"
+        "crag": "Project Boulder",
+        "sector": "Parking Lot Boulders"
       }
     ]
   },
@@ -8887,7 +9103,8 @@
         ],
         "guide": "https://openbeta.io/climb/74119776-f939-532d-b56a-fca129763449",
         "crag": "Asteroid Boulder, The",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Asteroid Boulder Area"
       }
     ]
   },
@@ -8967,7 +9184,8 @@
         ],
         "guide": "https://openbeta.io/climb/6a00b077-dd70-54e5-b844-a97b01e7bf3f",
         "crag": "Wedge Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Turtle Rock Circuit"
       }
     ]
   },
@@ -8983,7 +9201,8 @@
           34.01939
         ],
         "guide": "https://openbeta.io/climb/b0be6910-291a-50d3-bf87-8e6cbecbc2aa",
-        "crag": "Cole Boulder"
+        "crag": "Cole Boulder",
+        "sector": "Outback"
       }
     ]
   },
@@ -8996,7 +9215,8 @@
       {
         "point": null,
         "guide": "https://openbeta.io/climb/1e0f7fc7-9cc1-5976-9cac-e5ae57b69ab6",
-        "crag": "Ebonic Woman"
+        "crag": "Ebonic Woman",
+        "sector": "Undiscovered Country"
       }
     ]
   },
@@ -9013,7 +9233,8 @@
         ],
         "guide": "https://openbeta.io/climb/97eb8d53-f8c4-52d0-9182-69a696dd0995",
         "crag": "Black Velvet Boulder",
-        "grade": "V2-3"
+        "grade": "V2-3",
+        "sector": "Turtle Rock Circuit"
       }
     ]
   },
@@ -9029,7 +9250,8 @@
           33.8076
         ],
         "guide": "https://openbeta.io/climb/0f9a7269-9561-539c-9adb-b9778547c89a",
-        "crag": "JCVD (Jean Claud Van Dam) boulder"
+        "crag": "JCVD (Jean Claud Van Dam) boulder",
+        "sector": "Undiscovered Country"
       }
     ]
   },
@@ -9046,7 +9268,8 @@
         ],
         "guide": "https://openbeta.io/climb/63ad5e44-5417-5fad-97bd-66bb81e67375",
         "crag": "Octagon North Face, The",
-        "grade": "V5-6"
+        "grade": "V5-6",
+        "sector": "The Octagon Area"
       }
     ]
   },
@@ -9084,7 +9307,8 @@
           33.8159
         ],
         "guide": "https://openbeta.io/climb/6f43becc-c7a9-5ef1-a770-211fc45ee6d6",
-        "crag": "[Redacted]"
+        "crag": "[Redacted]",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -9100,7 +9324,8 @@
           33.8159
         ],
         "guide": "https://openbeta.io/climb/197ea17f-c7a9-5fcb-8dfb-e67814fd35ea",
-        "crag": "[Redacted]"
+        "crag": "[Redacted]",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -9128,7 +9353,8 @@
           33.03646
         ],
         "guide": "https://openbeta.io/climb/9826fb75-c216-5029-8deb-0b78bd08b11e",
-        "crag": "Octagon South Face, The"
+        "crag": "Octagon South Face, The",
+        "sector": "The Octagon Area"
       }
     ]
   },
@@ -9145,7 +9371,8 @@
         ],
         "guide": "https://openbeta.io/climb/b6e7230a-adf5-53cc-a4ed-ca04a7f154b8",
         "crag": "Octagon North Face, The",
-        "grade": "V5+"
+        "grade": "V5+",
+        "sector": "The Octagon Area"
       }
     ]
   },
@@ -9161,7 +9388,8 @@
           33.98814
         ],
         "guide": "https://openbeta.io/climb/e7abdbf2-a84e-5692-80dd-b97d93328a27",
-        "crag": "Ayatollah Boulder"
+        "crag": "Ayatollah Boulder",
+        "sector": "Cap Rock"
       }
     ]
   },
@@ -9177,7 +9405,8 @@
           34.00946
         ],
         "guide": "https://openbeta.io/climb/5701a19c-4e2e-58d6-80c0-fffe08609b24",
-        "crag": "Black Velvet Boulder"
+        "crag": "Black Velvet Boulder",
+        "sector": "Turtle Rock Circuit"
       }
     ]
   },
@@ -9438,7 +9667,8 @@
           33.81253
         ],
         "guide": "https://openbeta.io/climb/b0c45f0c-42c0-570d-b934-afead6949d29",
-        "crag": "Mantle Midget Boulder"
+        "crag": "Mantle Midget Boulder",
+        "sector": "Ranger Station Rocks"
       }
     ]
   },
@@ -9454,7 +9684,8 @@
           33.81518
         ],
         "guide": "https://openbeta.io/climb/d578da3d-eb0d-5c8a-9a8f-31d6838c5199",
-        "crag": "East Rim, The"
+        "crag": "East Rim, The",
+        "sector": "Shangri-La Valley"
       }
     ]
   },
@@ -9471,7 +9702,8 @@
         ],
         "guide": "https://openbeta.io/climb/b9f07592-6ee9-506e-b503-f77a99b96c9c",
         "crag": "Glass Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Boardwalk Area"
       }
     ]
   },
@@ -9487,7 +9719,8 @@
           33.81706
         ],
         "guide": "https://openbeta.io/climb/206f6bcd-6457-505b-8764-f6ffa9fa9f01",
-        "crag": "Aquaman Boulder"
+        "crag": "Aquaman Boulder",
+        "sector": "Boardwalk Area"
       }
     ]
   },
@@ -9504,7 +9737,8 @@
         ],
         "guide": "https://openbeta.io/climb/36a244ec-1dfd-5e96-963b-480f42019d3d",
         "crag": "Swing Dance Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -9526,7 +9760,8 @@
           33.8129
         ],
         "guide": "https://openbeta.io/climb/c2ace405-3577-581b-9f48-63b5571689e6",
-        "crag": "Roll the Bones Boulder"
+        "crag": "Roll the Bones Boulder",
+        "sector": "Kung Fu Canyon"
       },
       {}
     ]
@@ -9543,7 +9778,8 @@
           33.81257
         ],
         "guide": "https://openbeta.io/climb/2e4973b0-6835-530c-a8ff-4fd5663e8c60",
-        "crag": "Yellow Bruce Lee Tags Boulder"
+        "crag": "Yellow Bruce Lee Tags Boulder",
+        "sector": "Trailside Boulders"
       }
     ]
   },
@@ -9559,7 +9795,8 @@
           33.81355
         ],
         "guide": "https://openbeta.io/climb/af024f55-1d21-5e69-9204-022da4cb072a",
-        "crag": "Flintstone Boulders"
+        "crag": "Flintstone Boulders",
+        "sector": "Shangri-La"
       }
     ]
   },
@@ -9588,7 +9825,8 @@
         ],
         "guide": "https://openbeta.io/climb/b33be3e4-fe64-563f-8c8c-212c9fa04da3",
         "crag": "Breakdance Boulder",
-        "grade": "V2+"
+        "grade": "V2+",
+        "sector": "The Dance Floor"
       },
       {
         "point": [
@@ -9597,7 +9835,8 @@
         ],
         "guide": "https://openbeta.io/climb/f704f611-03e4-5bc3-aeba-e7f38ff8a8d7",
         "crag": "Breakdance Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -9619,7 +9858,8 @@
           33.81302
         ],
         "guide": "https://openbeta.io/climb/e072c9c7-8436-5e79-a8c8-c6351d65ba52",
-        "crag": "Space Wrangler"
+        "crag": "Space Wrangler",
+        "sector": "Conquest Ridge"
       }
     ]
   },
@@ -9633,7 +9873,8 @@
         "point": null,
         "guide": "https://openbeta.io/climb/05a3aa6b-8d81-5986-bec3-dac203953284",
         "crag": "Transportation Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Undiscovered Country"
       }
     ]
   },
@@ -9655,7 +9896,8 @@
           33.81581
         ],
         "guide": "https://openbeta.io/climb/6bf02c7f-30f9-5c9f-ba0c-83e6a7284740",
-        "crag": "El Diablo Boulder"
+        "crag": "El Diablo Boulder",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -9677,7 +9919,8 @@
           33.81345
         ],
         "guide": "https://openbeta.io/climb/d35eeaeb-c3af-5581-b760-7b01b072bfc2",
-        "crag": "Flash Gordon Boulder"
+        "crag": "Flash Gordon Boulder",
+        "sector": "Flash Gordon Area"
       },
       {
         "point": [
@@ -9685,7 +9928,8 @@
           33.81345
         ],
         "guide": "https://openbeta.io/climb/daac3f04-180b-5513-8415-93a2f36b9d3e",
-        "crag": "Flash Gordon Boulder"
+        "crag": "Flash Gordon Boulder",
+        "sector": "Flash Gordon Area"
       }
     ]
   },
@@ -9723,7 +9967,8 @@
           33.81207
         ],
         "guide": "https://openbeta.io/climb/b36a303c-d4f6-543b-b265-5cd3e9b08b02",
-        "crag": "Butt Dragon Boulder"
+        "crag": "Butt Dragon Boulder",
+        "sector": "Kung Fu Canyon"
       }
     ]
   },
@@ -9739,7 +9984,8 @@
           33.82361
         ],
         "guide": "https://openbeta.io/climb/d833a39a-322e-5be7-ae95-d74672519599",
-        "crag": "Creekin' Boulder"
+        "crag": "Creekin' Boulder",
+        "sector": "Flash Gordon Area"
       }
     ]
   },
@@ -9758,7 +10004,8 @@
       {
         "point": null,
         "guide": "https://openbeta.io/climb/881d1602-bdc8-5894-affe-dcbe204a69e7",
-        "crag": "Black Cauldron Boulder"
+        "crag": "Black Cauldron Boulder",
+        "sector": "Undiscovered Country"
       }
     ]
   },
@@ -9774,7 +10021,8 @@
           33.81573
         ],
         "guide": "https://openbeta.io/climb/29a6ae27-aec9-57f5-89a1-f969a2a93f8a",
-        "crag": "Swing Dance Boulder"
+        "crag": "Swing Dance Boulder",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -9790,7 +10038,8 @@
           33.81244
         ],
         "guide": "https://openbeta.io/climb/9fd8412b-92a8-5ab3-be5e-f4da20b4a062",
-        "crag": "Fists of Fury Boulder"
+        "crag": "Fists of Fury Boulder",
+        "sector": "Kung Fu Canyon"
       }
     ]
   },
@@ -9840,7 +10089,8 @@
           33.81615
         ],
         "guide": "https://openbeta.io/climb/bf31d488-bc45-57bf-a996-e611e5c9260d",
-        "crag": "Slab Boulder"
+        "crag": "Slab Boulder",
+        "sector": "The Alcove"
       }
     ]
   },
@@ -9856,7 +10106,8 @@
           33.81644
         ],
         "guide": "https://openbeta.io/climb/38f98ff7-e653-50f5-90ee-312acace3e3a",
-        "crag": "Mobius, The"
+        "crag": "Mobius, The",
+        "sector": "Area 51/Deer Canyon"
       }
     ]
   },
@@ -9872,7 +10123,8 @@
           33.81644
         ],
         "guide": "https://openbeta.io/climb/1f146b38-a99a-5fb2-bc1b-0eea5523e248",
-        "crag": "Mobius, The"
+        "crag": "Mobius, The",
+        "sector": "Area 51/Deer Canyon"
       }
     ]
   },
@@ -9888,7 +10140,8 @@
           33.8129
         ],
         "guide": "https://openbeta.io/climb/04d6831c-c0f5-5768-b478-af7d7faa7d87",
-        "crag": "Roll the Bones Boulder"
+        "crag": "Roll the Bones Boulder",
+        "sector": "Kung Fu Canyon"
       }
     ]
   },
@@ -9905,7 +10158,8 @@
         ],
         "guide": "https://openbeta.io/climb/1e769031-421b-5455-a62c-6004dbbc8254",
         "crag": "Angus Boulder",
-        "grade": "V3-4"
+        "grade": "V3-4",
+        "sector": "Trailside Boulders"
       }
     ]
   },
@@ -9922,7 +10176,8 @@
         ],
         "guide": "https://openbeta.io/climb/5af080dc-2c9d-550f-986a-20092b6b402e",
         "crag": "Life/Death Boulders",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -10000,7 +10255,8 @@
           33.81622
         ],
         "guide": "https://openbeta.io/climb/58ac06c8-8ea0-5b1c-a687-ff04c5dd4a89",
-        "crag": "Time Boulder"
+        "crag": "Time Boulder",
+        "sector": "The Alcove"
       }
     ]
   },
@@ -10016,7 +10272,8 @@
           33.81281
         ],
         "guide": "https://openbeta.io/climb/2f89626b-0815-5b3e-ba4b-ec43a0747004",
-        "crag": "Pit and the Pendulum Boulder"
+        "crag": "Pit and the Pendulum Boulder",
+        "sector": "The Pit and the Pendulum Cove"
       }
     ]
   },
@@ -10032,7 +10289,8 @@
           33.81167
         ],
         "guide": "https://openbeta.io/climb/197e8265-4332-543e-a173-97a46b434360",
-        "crag": "All Day Boulder, The"
+        "crag": "All Day Boulder, The",
+        "sector": "Kung Fu Canyon"
       }
     ]
   },
@@ -10049,7 +10307,8 @@
         ],
         "guide": "https://openbeta.io/climb/6e765f64-4265-5509-836c-37fe9c2573c8",
         "crag": "Year of the Cat Boulder",
-        "grade": "V5-6"
+        "grade": "V5-6",
+        "sector": "Year of the Cat Gully"
       }
     ]
   },
@@ -10072,7 +10331,8 @@
         ],
         "guide": "https://openbeta.io/climb/d9cc03c4-2f40-565c-af4c-0f4d76a1647f",
         "crag": "House Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Kung Fu Canyon"
       }
     ]
   },
@@ -10133,7 +10393,8 @@
           33.8223
         ],
         "guide": "https://openbeta.io/climb/f145c165-a527-5ccb-9e67-ce2fe87959a6",
-        "crag": "Derailed Boulder"
+        "crag": "Derailed Boulder",
+        "sector": "Summit Corridor"
       }
     ]
   },
@@ -10150,7 +10411,8 @@
         ],
         "guide": "https://openbeta.io/climb/4f4656b3-5047-5257-95fc-85227da26cc2",
         "crag": "Finger Hate Boulder",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "North Basin"
       }
     ]
   },
@@ -10166,7 +10428,8 @@
           33.81317
         ],
         "guide": "https://openbeta.io/climb/9c0bc2cb-d714-59af-ae6b-2ff4e6ccad7d",
-        "crag": "Wave Boulders"
+        "crag": "Wave Boulders",
+        "sector": "Conquest Ridge"
       }
     ]
   },
@@ -10183,7 +10446,8 @@
         ],
         "guide": "https://openbeta.io/climb/df0ca630-30b5-54a9-86f3-cee1f99fad68",
         "crag": "Saddle Boulders",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "The Summit"
       }
     ]
   },
@@ -10201,7 +10465,8 @@
         "guide": "https://openbeta.io/climb/920ccebf-ce73-5838-90e0-871c450054a3",
         "crag": "Moroccan Boulder",
         "grade": "V5",
-        "aka": "Moroccan Roll"
+        "aka": "Moroccan Roll",
+        "sector": "South Basin"
       }
     ]
   },
@@ -10218,7 +10483,8 @@
         ],
         "guide": "https://openbeta.io/climb/9a16f2c2-8073-585c-9e24-f763b8724381",
         "crag": "Big Greeny Boulder",
-        "grade": "V1-2"
+        "grade": "V1-2",
+        "sector": "South Basin"
       }
     ]
   },
@@ -10234,7 +10500,8 @@
           33.81241
         ],
         "guide": "https://openbeta.io/climb/3aa3d49f-9d0d-5fca-b4b3-8e40575764e4",
-        "crag": "Frank's Boulder"
+        "crag": "Frank's Boulder",
+        "sector": "Trailside Boulders"
       }
     ]
   },
@@ -10250,7 +10517,8 @@
           33.8159
         ],
         "guide": "https://openbeta.io/climb/c107df9b-5483-5020-a482-71419555a815",
-        "crag": "[Redacted]"
+        "crag": "[Redacted]",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -10272,7 +10540,8 @@
           33.81636
         ],
         "guide": "https://openbeta.io/climb/e0e776d9-96f5-535d-8602-521f0f49f2bb",
-        "crag": "Blue Flame Boulder"
+        "crag": "Blue Flame Boulder",
+        "sector": "The Beach"
       }
     ]
   },
@@ -10305,7 +10574,8 @@
         ],
         "guide": "https://openbeta.io/climb/dabf52fa-36c6-55e7-abaa-06cd314d8a39",
         "crag": "Yo Picasso (aka Sunshine Daydream) Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Area 51/Deer Canyon"
       }
     ]
   },
@@ -10322,7 +10592,8 @@
         ],
         "guide": "https://openbeta.io/climb/ca294a5e-4866-5c39-b604-d6c439337538",
         "crag": "Green Tea Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Conquest Ridge"
       }
     ]
   },
@@ -10338,7 +10609,8 @@
           33.81241
         ],
         "guide": "https://openbeta.io/climb/5debb68d-f915-5c70-9072-2cebae44aebf",
-        "crag": "Frank's Boulder"
+        "crag": "Frank's Boulder",
+        "sector": "Trailside Boulders"
       }
     ]
   },
@@ -10354,7 +10626,8 @@
           33.81289
         ],
         "guide": "https://openbeta.io/climb/68251ae7-3225-54dc-a02f-d7efc2a7423a",
-        "crag": "Seven Boulder"
+        "crag": "Seven Boulder",
+        "sector": "Trailside Boulders"
       }
     ]
   },
@@ -10371,7 +10644,8 @@
         ],
         "guide": "https://openbeta.io/climb/6f042387-a6bc-51b6-aab3-b2c9212e18a8",
         "crag": "Don's Boulder",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "Kung Fu Canyon"
       }
     ]
   },
@@ -10393,7 +10667,8 @@
           33.81899
         ],
         "guide": "https://openbeta.io/climb/3647d7ff-2a83-593b-a551-02916e683398",
-        "crag": "Salamander Boulder"
+        "crag": "Salamander Boulder",
+        "sector": "The Edge of Nowhere"
       }
     ]
   },
@@ -10426,7 +10701,8 @@
           33.8151
         ],
         "guide": "https://openbeta.io/climb/35ee1ef3-086e-528a-9b07-ceed17cc576f",
-        "crag": "Velvet Fog boulder"
+        "crag": "Velvet Fog boulder",
+        "sector": "Area 51/Deer Canyon"
       }
     ]
   },
@@ -10448,7 +10724,8 @@
           33.81175
         ],
         "guide": "https://openbeta.io/climb/31711c1c-d673-56bd-bb1f-55c963aaaa88",
-        "crag": "Game of Death Boulder"
+        "crag": "Game of Death Boulder",
+        "sector": "Kung Fu Canyon"
       }
     ]
   },
@@ -10465,7 +10742,8 @@
         ],
         "guide": "https://openbeta.io/climb/db3f6772-ed27-5eb3-a41e-de77fecb4e21",
         "crag": "Tooth Fairy Boulder",
-        "grade": "V5-6"
+        "grade": "V5-6",
+        "sector": "Year of the Cat Gully"
       }
     ]
   },
@@ -10487,7 +10765,8 @@
           33.81806
         ],
         "guide": "https://openbeta.io/climb/40dacd26-aafd-58b7-83a5-dbf33c56d629",
-        "crag": "Conspiracy Boulder"
+        "crag": "Conspiracy Boulder",
+        "sector": "The Beach"
       }
     ]
   },
@@ -10504,7 +10783,8 @@
         ],
         "guide": "https://openbeta.io/climb/5e277042-1cac-5fbe-a7ed-104bd275db6e",
         "crag": "White Flight Boulder",
-        "grade": "V3-"
+        "grade": "V3-",
+        "sector": "Conquest Ridge"
       }
     ]
   },
@@ -10543,7 +10823,8 @@
           33.81905
         ],
         "guide": "https://openbeta.io/climb/dee90330-e951-5786-a128-21f704b0788c",
-        "crag": "Pit Boss Boulder"
+        "crag": "Pit Boss Boulder",
+        "sector": "The Edge of Nowhere"
       }
     ]
   },
@@ -10559,7 +10840,8 @@
           33.81351
         ],
         "guide": "https://openbeta.io/climb/325fe324-a646-5f90-bafb-722ca40e17a3",
-        "crag": "Sanchez Seam Boulder"
+        "crag": "Sanchez Seam Boulder",
+        "sector": "Conquest Ridge"
       }
     ]
   },
@@ -10577,7 +10859,8 @@
         ],
         "guide": "https://openbeta.io/climb/aaf94fd2-0cc1-5494-8c46-88cf4d3522eb",
         "crag": "Emerald City",
-        "grade": "V0"
+        "grade": "V0",
+        "sector": "The West Rim"
       }
     ]
   },
@@ -10593,7 +10876,8 @@
           33.818
         ],
         "guide": "https://openbeta.io/climb/1ea8e3ed-5910-5e22-bf10-5284548208ac",
-        "crag": "Young Boulder"
+        "crag": "Young Boulder",
+        "sector": "The West Rim"
       }
     ]
   },
@@ -10660,7 +10944,8 @@
         ],
         "guide": "https://openbeta.io/climb/e76081c1-9c99-5e0c-8a28-ca98026e96ca",
         "crag": "Abba Boulder (aka The Cube)",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Shangri-La"
       }
     ]
   },
@@ -10677,7 +10962,8 @@
         ],
         "guide": "https://openbeta.io/climb/a67ca29d-d4b9-596b-bb66-38ac963dd92c",
         "crag": "Fists of Fury Boulder",
-        "grade": "V5-6"
+        "grade": "V5-6",
+        "sector": "Kung Fu Canyon"
       }
     ]
   },
@@ -10693,7 +10979,8 @@
           33.81363
         ],
         "guide": "https://openbeta.io/climb/57952aa8-45a8-5a72-9726-8da0e6d26bc8",
-        "crag": "Dragon's Head"
+        "crag": "Dragon's Head",
+        "sector": "Conquest Ridge"
       }
     ]
   },
@@ -10709,7 +10996,8 @@
           33.81738
         ],
         "guide": "https://openbeta.io/climb/15c60446-721d-506c-a7f3-2fbb873d7140",
-        "crag": "Boardwalk Boulder - NW Face"
+        "crag": "Boardwalk Boulder - NW Face",
+        "sector": "Boardwalk Boulder"
       }
     ]
   },
@@ -10725,7 +11013,8 @@
           33.8128
         ],
         "guide": "https://openbeta.io/climb/329f5b4f-626f-54ee-8187-a0f3f43ae7a6",
-        "crag": "Crouching Tiger, Hidden Dragon Boulder"
+        "crag": "Crouching Tiger, Hidden Dragon Boulder",
+        "sector": "Conquest Ridge"
       }
     ]
   },
@@ -10738,7 +11027,8 @@
       {
         "point": null,
         "guide": "https://openbeta.io/climb/dd3c6955-c656-52f9-8628-922ab97a1b60",
-        "crag": "Suicide Boulder"
+        "crag": "Suicide Boulder",
+        "sector": "Undiscovered Country"
       }
     ]
   },
@@ -10754,7 +11044,8 @@
           33.8126
         ],
         "guide": "https://openbeta.io/climb/14b9fe39-7756-5e97-a0c4-31c596c7740e",
-        "crag": "Mandala of Tram"
+        "crag": "Mandala of Tram",
+        "sector": "Trailside Boulders"
       }
     ]
   },
@@ -10771,7 +11062,8 @@
         ],
         "guide": "https://openbeta.io/climb/1e991447-87f5-503d-b8a7-16c11535504d",
         "crag": "Soul Caliber Boulder",
-        "grade": "V7"
+        "grade": "V7",
+        "sector": "Undiscovered Country"
       }
     ]
   },
@@ -10797,7 +11089,8 @@
         "point": [
           -116.64844,
           33.81388
-        ]
+        ],
+        "sector": "Shangri-La"
       },
       {
         "start": 76,
@@ -10809,7 +11102,8 @@
         "point": [
           -116.64911,
           33.8159
-        ]
+        ],
+        "sector": "The Dance Floor"
       },
       {
         "start": 113,
@@ -10822,7 +11116,8 @@
         "point": [
           -116.64795,
           33.81614
-        ]
+        ],
+        "sector": "The Alcove"
       },
       {
         "start": 170,
@@ -10835,7 +11130,8 @@
         "point": [
           -116.64831,
           33.81669
-        ]
+        ],
+        "sector": "The Beach"
       },
       {
         "start": 203,
@@ -10848,7 +11144,8 @@
         "point": [
           -116.64839,
           33.81671
-        ]
+        ],
+        "sector": "The Beach"
       },
       {
         "start": 235,
@@ -10861,7 +11158,8 @@
         "point": [
           -116.64506,
           33.81345
-        ]
+        ],
+        "sector": "Flash Gordon Area"
       }
     ]
   },
@@ -10897,7 +11195,8 @@
         "point": [
           -117.0202,
           32.85022
-        ]
+        ],
+        "sector": "Hillside Area"
       },
       {
         "start": 39,
@@ -10908,7 +11207,8 @@
         "point": [
           -117.02107,
           32.85081
-        ]
+        ],
+        "sector": "Moby Dick Area"
       },
       {
         "start": 68,
@@ -10919,7 +11219,8 @@
         "point": [
           -117.02107,
           32.85081
-        ]
+        ],
+        "sector": "Moby Dick Area"
       },
       {
         "start": 168,
@@ -10930,7 +11231,8 @@
         "point": [
           -117.02259,
           32.851
-        ]
+        ],
+        "sector": "Synchronicity Area"
       },
       {
         "start": 199,
@@ -10941,7 +11243,8 @@
         "point": [
           -117.02071,
           32.85126
-        ]
+        ],
+        "sector": "Moby Dick Area"
       },
       {
         "start": 244,
@@ -10952,7 +11255,8 @@
         "point": [
           -117.02071,
           32.85126
-        ]
+        ],
+        "sector": "Moby Dick Area"
       }
     ]
   },
@@ -10969,7 +11273,8 @@
         ],
         "guide": "https://openbeta.io/climb/40b51df2-ea01-5dcd-b6d1-5d1669dcbd1e",
         "crag": "Tilt-o-Meter Boulder",
-        "grade": "V1+"
+        "grade": "V1+",
+        "sector": "Outback"
       }
     ]
   },
@@ -10992,7 +11297,8 @@
         ],
         "guide": "https://openbeta.io/climb/c7b924f6-5f7f-5844-a892-52c18418b50b",
         "crag": "False Hueco Boulder",
-        "grade": "V4-"
+        "grade": "V4-",
+        "sector": "Outback"
       }
     ]
   },
@@ -11015,7 +11321,8 @@
         ],
         "guide": "https://openbeta.io/climb/9e9c5662-5fe9-5ad5-bdae-6685612156ee",
         "crag": "False Hueco Boulder",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Outback"
       }
     ]
   },
@@ -11032,7 +11339,8 @@
         ],
         "guide": "https://openbeta.io/climb/16980852-6fb4-57fb-958d-95774ad033c0",
         "crag": "Sandy Wash Corridor",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Cap Rock"
       }
     ]
   },
@@ -11050,7 +11358,8 @@
           -116.16161,
           34.01999
         ],
-        "grade": "5.8+"
+        "grade": "5.8+",
+        "sector": "HVCG North"
       }
     ]
   },
@@ -11067,7 +11376,8 @@
         ],
         "guide": "https://openbeta.io/climb/125f51f6-6e42-5725-844a-b6b49e42f833",
         "crag": "Zen Boulder",
-        "grade": "V0+"
+        "grade": "V0+",
+        "sector": "Trashcan Rock"
       }
     ]
   },
@@ -11096,7 +11406,8 @@
         ],
         "guide": "https://openbeta.io/climb/161a9517-0e9d-565f-b1b0-82ed89aae846",
         "crag": "Halfling Boulder",
-        "grade": "V1+"
+        "grade": "V1+",
+        "sector": "The Hang"
       },
       {
         "point": [
@@ -11105,7 +11416,8 @@
         ],
         "guide": "https://openbeta.io/climb/9f493aff-c2da-5e28-8ee2-680ab8bfdcb0",
         "crag": "Halfling Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "The Hang"
       }
     ]
   },
@@ -11122,7 +11434,8 @@
         ],
         "guide": "https://openbeta.io/climb/ea434f0e-d42b-59c7-94bc-6261b3f797ae",
         "crag": "Newton's Law Boulder",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Planet X Area"
       }
     ]
   },
@@ -11139,7 +11452,8 @@
         ],
         "guide": "https://openbeta.io/climb/1994b310-b8b0-5e4b-abdc-7340394bb9ae",
         "crag": "Chile Pepper",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "North Wonderland Approach"
       }
     ]
   },
@@ -11156,7 +11470,8 @@
         ],
         "guide": "https://openbeta.io/climb/90dbdf73-f5fa-54c5-99bb-72d63f63cc57",
         "crag": "Hang West, The",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "The Hang"
       }
     ]
   },
@@ -11179,7 +11494,8 @@
         ],
         "guide": "https://openbeta.io/climb/0c66ca39-0baa-545a-a1be-9d8e2fa3407a",
         "crag": "Manx Boulders - Southeast Face",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Manx Boulders"
       }
     ]
   },
@@ -11202,7 +11518,8 @@
         ],
         "guide": "https://openbeta.io/climb/382d9940-7433-5718-bf9e-914f937dd967",
         "crag": "Manx Boulders - Northwest Face",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Manx Boulders"
       }
     ]
   },
@@ -11218,7 +11535,8 @@
           33.98965
         ],
         "guide": "https://openbeta.io/climb/fcfa3260-cd13-5dff-8422-74bdf14631a2",
-        "crag": "Cap Rock"
+        "crag": "Cap Rock",
+        "sector": "Cap Rock"
       },
       {
         "point": [
@@ -11226,7 +11544,8 @@
           33.98965
         ],
         "guide": "https://openbeta.io/climb/f3684e08-ca35-57af-8441-6780084244a2",
-        "crag": "Cap Rock"
+        "crag": "Cap Rock",
+        "sector": "Cap Rock"
       }
     ]
   },
@@ -11259,7 +11578,8 @@
         ],
         "guide": "https://openbeta.io/climb/04cbb27b-c283-5c55-ae59-199191a71a1c",
         "crag": "E. J.  Deluxe Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Lonesome Crowded West"
       }
     ]
   },
@@ -11276,7 +11596,8 @@
         ],
         "guide": "https://openbeta.io/climb/45d0ec47-088e-5781-9f96-5777878e06c6",
         "crag": "JBMF Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "JBMF Boulders"
       }
     ]
   },
@@ -11315,7 +11636,8 @@
         ],
         "guide": "https://openbeta.io/climb/d69db877-d132-5096-88ac-9ef409d7db9e",
         "crag": "Powell Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Outback"
       },
       {
         "point": [
@@ -11324,7 +11646,8 @@
         ],
         "guide": "https://openbeta.io/climb/c7dbbd75-b3d8-5e4c-ba63-b4611adb9b82",
         "crag": "Powell Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Outback"
       }
     ]
   },
@@ -11341,7 +11664,8 @@
         ],
         "guide": "https://openbeta.io/climb/8d140652-e5c0-5011-8817-0606bd8682a9",
         "crag": "Parking Lot Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Cap Rock"
       }
     ]
   },
@@ -11359,7 +11683,8 @@
         ],
         "guide": "https://openbeta.io/climb/30029dba-43be-5438-9871-7c306adc6839",
         "crag": "Mirage Boulder",
-        "grade": "V2-3"
+        "grade": "V2-3",
+        "sector": "Western Belt"
       }
     ]
   },
@@ -11388,7 +11713,8 @@
         ],
         "guide": "https://openbeta.io/climb/bf53cc96-6d56-5e6b-a877-30288945c2a0",
         "crag": "Dream Sequence Boulder",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "Lonely Stones 1"
       },
       {}
     ]
@@ -11406,7 +11732,8 @@
         ],
         "guide": "https://openbeta.io/climb/62cb34fc-c21b-5662-ac7b-5c1d74623c38",
         "crag": "Smith Rock",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Echo Cove"
       }
     ]
   },
@@ -11447,7 +11774,8 @@
         "point": [
           -116.16092,
           34.01445
-        ]
+        ],
+        "sector": "Manx Boulders"
       }
     ]
   },
@@ -11468,7 +11796,8 @@
         "point": [
           -116.10464,
           34.04548
-        ]
+        ],
+        "sector": "The Separate Boulders"
       },
       {
         "start": 50,
@@ -11488,7 +11817,8 @@
         "point": [
           -116.10464,
           34.04548
-        ]
+        ],
+        "sector": "The Separate Boulders"
       },
       {
         "start": 138,
@@ -11501,7 +11831,8 @@
         "point": [
           -116.10464,
           34.04548
-        ]
+        ],
+        "sector": "The Separate Boulders"
       },
       {
         "start": 209,
@@ -11521,7 +11852,8 @@
         "point": [
           -116.10464,
           34.04548
-        ]
+        ],
+        "sector": "The Separate Boulders"
       },
       {
         "start": 282,
@@ -11534,7 +11866,8 @@
         "point": [
           -116.10464,
           34.04548
-        ]
+        ],
+        "sector": "The Separate Boulders"
       }
     ]
   },
@@ -11550,7 +11883,8 @@
           34.02588
         ],
         "guide": "https://openbeta.io/climb/1cfe1288-a620-533d-9bbc-c3ffb1fed934",
-        "crag": "Igneous Boulder"
+        "crag": "Igneous Boulder",
+        "sector": "Echo Cove"
       },
       {
         "point": [
@@ -11558,7 +11892,8 @@
           34.02588
         ],
         "guide": "https://openbeta.io/climb/0edc2ca8-5c6f-557c-be19-49184d7f9987",
-        "crag": "Igneous Boulder"
+        "crag": "Igneous Boulder",
+        "sector": "Echo Cove"
       }
     ]
   },
@@ -11575,7 +11910,8 @@
         ],
         "guide": "https://openbeta.io/climb/eec81bf1-62a7-5a48-a154-9ff8a97cdb13",
         "crag": "Chuckawalla Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Outback"
       }
     ]
   },
@@ -11592,7 +11928,8 @@
         ],
         "guide": "https://openbeta.io/climb/8226cacb-999a-5a33-a1ce-b517a87858ad",
         "crag": "Tidal Wave Boulder",
-        "grade": "V4-5"
+        "grade": "V4-5",
+        "sector": "Outback"
       }
     ]
   },
@@ -11609,7 +11946,8 @@
         ],
         "guide": "https://openbeta.io/climb/2a5c88bd-74a1-56ba-9f41-17bf83ddef76",
         "crag": "Tidal Wave Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Outback"
       }
     ]
   },
@@ -11626,7 +11964,8 @@
         ],
         "guide": "https://openbeta.io/climb/111f1d9e-707f-53fb-b55c-54339f8ec1da",
         "crag": "Cole Boulder",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Outback"
       },
       {
         "point": [
@@ -11635,7 +11974,8 @@
         ],
         "guide": "https://openbeta.io/climb/21e028dd-5cfd-5a6e-897e-1897e08ffe0b",
         "crag": "Yabba Dabba Don't Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Outback"
       }
     ]
   },
@@ -11653,7 +11993,8 @@
         ],
         "guide": "https://openbeta.io/climb/8fdd2fb2-94b4-5c59-8620-a319cd472004",
         "crag": "X-Men Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "The Hang"
       },
       {}
     ]
@@ -11675,7 +12016,8 @@
         "point": [
           -116.15522,
           34.02594
-        ]
+        ],
+        "sector": "Echo Rock Boulders"
       },
       {
         "start": 91,
@@ -11688,7 +12030,8 @@
         "point": [
           -116.15881,
           34.02534
-        ]
+        ],
+        "sector": "Echo Cove"
       },
       {
         "start": 153,
@@ -11701,7 +12044,8 @@
         "point": [
           -116.15844,
           34.0261
-        ]
+        ],
+        "sector": "Echo Cove"
       },
       {
         "start": 201,
@@ -11714,7 +12058,8 @@
         "point": [
           -116.15844,
           34.0261
-        ]
+        ],
+        "sector": "Echo Cove"
       },
       {
         "start": 254,
@@ -11727,7 +12072,8 @@
         "point": [
           -116.1552,
           34.02415
-        ]
+        ],
+        "sector": "Echo Rock Boulders"
       },
       {
         "start": 311,
@@ -11751,7 +12097,8 @@
         ],
         "guide": "https://openbeta.io/climb/60311b54-d3bc-5268-b825-2dd3a1ebaea3",
         "crag": "JBMF Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "JBMF Boulders"
       }
     ]
   },
@@ -11768,7 +12115,8 @@
         ],
         "guide": "https://openbeta.io/climb/9983b3d0-49c5-5df0-b2ef-01c04392852f",
         "crag": "Dwarf, The",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Hall of Horrors"
       }
     ]
   },
@@ -11788,7 +12136,8 @@
         "point": [
           -116.1787,
           34.02787
-        ]
+        ],
+        "sector": "Blas Beemer Area"
       },
       {
         "start": 90,
@@ -11799,7 +12148,8 @@
         "point": [
           -116.18199,
           34.0283
-        ]
+        ],
+        "sector": "Lost Horse"
       },
       {
         "start": 152,
@@ -11811,7 +12161,8 @@
         "point": [
           -116.18199,
           34.0283
-        ]
+        ],
+        "sector": "Lost Horse"
       },
       {
         "start": 273,
@@ -11823,7 +12174,8 @@
         "point": [
           -116.17885,
           34.01236
-        ]
+        ],
+        "sector": "Jimmy Cliff Area"
       }
     ]
   },
@@ -11857,7 +12209,8 @@
         ],
         "guide": "https://openbeta.io/climb/a9f3540e-19e0-524a-9b54-24e303ff4513",
         "crag": "Belly Roll Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Semi-Precious"
       }
     ]
   },
@@ -11874,7 +12227,8 @@
         ],
         "guide": "https://openbeta.io/climb/16a6533f-1afc-56e7-b6bd-6f87075fc359",
         "crag": "Pork Chop",
-        "grade": "V0"
+        "grade": "V0",
+        "sector": "Lonely Stones 1"
       }
     ]
   },
@@ -11891,7 +12245,8 @@
         ],
         "guide": "https://openbeta.io/climb/c3880866-f331-51c8-902a-79aaba5c2986",
         "crag": "Chocolate Boulder 3",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Chocolate Boulders"
       }
     ]
   },
@@ -11908,7 +12263,8 @@
         ],
         "guide": "https://openbeta.io/climb/28195fb4-db4a-5930-8540-4eaa4f9c6b56",
         "crag": "Graveyard, The",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Sacred Land"
       }
     ]
   },
@@ -11963,7 +12319,8 @@
         ],
         "guide": "https://openbeta.io/climb/8cf6ee25-b706-5b5f-b6b2-988cd070a17d",
         "crag": "JBMF Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "JBMF Boulders"
       }
     ]
   },
@@ -11980,7 +12337,8 @@
         ],
         "guide": "https://openbeta.io/climb/375061dd-94f3-5813-93f7-cb10d4a5e0bd",
         "crag": "False Up 20 Boulder",
-        "grade": "V0-"
+        "grade": "V0-",
+        "sector": "JBMF Boulders"
       }
     ]
   },
@@ -12094,7 +12452,8 @@
         ],
         "guide": "https://openbeta.io/climb/6e08212c-bcda-51fd-beb1-c2d93cf19022",
         "crag": "Semi-Precious Boulder",
-        "grade": "V0+"
+        "grade": "V0+",
+        "sector": "Semi-Precious"
       }
     ]
   },
@@ -12117,7 +12476,8 @@
         ],
         "guide": "https://openbeta.io/climb/b29279de-ab57-5da9-84bc-b20e348aa128",
         "crag": "Blas Beemer Boulder",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Blas Beemer Area"
       }
     ]
   },
@@ -12145,7 +12505,8 @@
           34.02746
         ],
         "guide": "https://openbeta.io/climb/14e7c4a1-4b3a-56ab-9693-139b5f00d9ca",
-        "crag": "Ninja Boulder"
+        "crag": "Ninja Boulder",
+        "sector": "Gunsmoke Area"
       }
     ]
   },
@@ -12165,7 +12526,8 @@
         "point": [
           -116.15814,
           34.01431
-        ]
+        ],
+        "sector": "Manx Boulders"
       },
       {
         "start": 112,
@@ -12177,7 +12539,8 @@
         "point": [
           -116.15814,
           34.01431
-        ]
+        ],
+        "sector": "Manx Boulders"
       },
       {
         "start": 165,
@@ -12189,7 +12552,8 @@
         "point": [
           -116.15814,
           34.01431
-        ]
+        ],
+        "sector": "Manx Boulders"
       }
     ]
   },
@@ -12212,7 +12576,8 @@
         ],
         "guide": "https://openbeta.io/climb/94d78fed-7a1a-5354-b0ae-64e1f8426261",
         "crag": "Meadows Boulder",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "Hall of Horrors"
       }
     ]
   },
@@ -12235,7 +12600,8 @@
         ],
         "guide": "https://openbeta.io/climb/9fc2e5a8-6299-56c8-b23c-568a4fff5df2",
         "crag": "Texas Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Roadside Rocks"
       }
     ]
   },
@@ -12251,7 +12617,8 @@
           34.01197
         ],
         "guide": "https://openbeta.io/climb/05db8881-1c4d-5934-8541-4649706b4628",
-        "crag": "Asteroid Boulder, The"
+        "crag": "Asteroid Boulder, The",
+        "sector": "Asteroid Boulder Area"
       }
     ]
   },
@@ -12271,7 +12638,8 @@
         "point": [
           -116.15085,
           33.98331
-        ]
+        ],
+        "sector": "Painted Savage Boulders"
       },
       {
         "start": 50,
@@ -12283,7 +12651,8 @@
         "point": [
           -116.15085,
           33.98331
-        ]
+        ],
+        "sector": "Painted Savage Boulders"
       },
       {
         "start": 88,
@@ -12301,7 +12670,8 @@
         "point": [
           -116.15085,
           33.98331
-        ]
+        ],
+        "sector": "Painted Savage Boulders"
       }
     ]
   },
@@ -12333,7 +12703,8 @@
           33.98306
         ],
         "guide": "https://openbeta.io/climb/1e2d536c-2e8e-56c0-bc65-c4bdb753a283",
-        "crag": "Flight Attendant Rock"
+        "crag": "Flight Attendant Rock",
+        "sector": "Ryan Campground"
       }
     ]
   },
@@ -12384,7 +12755,8 @@
         "point": [
           -116.22616,
           34.06282
-        ]
+        ],
+        "sector": "Chocolate Boulders"
       },
       {
         "start": 41,
@@ -12395,7 +12767,8 @@
         "point": [
           -116.22616,
           34.06282
-        ]
+        ],
+        "sector": "Chocolate Boulders"
       },
       {
         "start": 121,
@@ -12406,7 +12779,8 @@
         "point": [
           -116.22616,
           34.06282
-        ]
+        ],
+        "sector": "Chocolate Boulders"
       }
     ]
   },
@@ -12422,7 +12796,8 @@
           34.06259
         ],
         "guide": "https://openbeta.io/climb/c8a21b74-e590-5972-a9ad-c9f54af9fcba",
-        "crag": "Chocolate Boulder 1"
+        "crag": "Chocolate Boulder 1",
+        "sector": "Chocolate Boulders"
       }
     ]
   },
@@ -12438,7 +12813,8 @@
           33.98405
         ],
         "guide": "https://openbeta.io/climb/17b2ceb1-bf43-5211-a459-c2ed5f31ac57",
-        "crag": "Powers Boulder"
+        "crag": "Powers Boulder",
+        "sector": "Ryan Campground"
       },
       {
         "point": [
@@ -12446,7 +12822,8 @@
           33.98405
         ],
         "guide": "https://openbeta.io/climb/8b975bba-3803-5db9-ad75-def7a7a7fc27",
-        "crag": "Powers Boulder"
+        "crag": "Powers Boulder",
+        "sector": "Ryan Campground"
       }
     ]
   },
@@ -12469,7 +12846,8 @@
         ],
         "guide": "https://openbeta.io/climb/2dccb3b3-bf75-5413-8912-ca0b991cb8df",
         "crag": "Black Warm Up Boulders",
-        "grade": "V-easy"
+        "grade": "V-easy",
+        "sector": "Kraft"
       }
     ]
   },
@@ -12486,7 +12864,8 @@
         ],
         "guide": "https://openbeta.io/climb/d1fd7c8c-ea28-5828-981d-ace2d24348e9",
         "crag": "Pyramid",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "West Cluster"
       },
       {}
     ]
@@ -12503,7 +12882,8 @@
           33.21361
         ],
         "guide": "https://openbeta.io/climb/31f9ffbe-ae06-56f3-a3be-44b9c243dcbf",
-        "crag": "Black Dot Boulder"
+        "crag": "Black Dot Boulder",
+        "sector": "Windy Boulders Central"
       },
       {}
     ]
@@ -12520,7 +12900,8 @@
           36.14693
         ],
         "guide": "https://openbeta.io/climb/c2b7a03e-002b-5edb-b6b9-9a2f594644ae",
-        "crag": "Tsunami Boulder"
+        "crag": "Tsunami Boulder",
+        "sector": "Red Spring"
       }
     ]
   },
@@ -12536,7 +12917,8 @@
           36.16079
         ],
         "guide": "https://openbeta.io/climb/99c916d4-9326-570a-b0ad-654ba71bff68",
-        "crag": "Heart and Sole"
+        "crag": "Heart and Sole",
+        "sector": "West Cluster"
       }
     ]
   },
@@ -12552,7 +12934,8 @@
           36.15988
         ],
         "guide": "https://openbeta.io/climb/b5302f37-126a-5709-a987-646210c26615",
-        "crag": "Hound Dog Arete"
+        "crag": "Hound Dog Arete",
+        "sector": "Kraft"
       }
     ]
   },
@@ -12569,7 +12952,8 @@
         ],
         "guide": "https://openbeta.io/climb/29ff75d5-9b6a-503f-b3c8-5377075304a2",
         "crag": "The Pearl",
-        "grade": "V3-4"
+        "grade": "V3-4",
+        "sector": "Kraft"
       }
     ]
   },
@@ -12585,7 +12969,8 @@
           36.15948
         ],
         "guide": "https://openbeta.io/climb/ee414280-c7ea-5d02-871b-d6cdd825bea9",
-        "crag": "The Wave Boulder"
+        "crag": "The Wave Boulder",
+        "sector": "Kraft"
       }
     ]
   },
@@ -12602,7 +12987,8 @@
         ],
         "guide": "https://openbeta.io/climb/777126ac-e3be-59ec-9a99-022245ca278b",
         "crag": "Potato Chip",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Kraft"
       }
     ]
   },
@@ -12624,7 +13010,8 @@
           34.04025
         ],
         "guide": "https://openbeta.io/climb/de6b4c5b-2ae7-55f6-b964-b65ff4a1a082",
-        "crag": "Trashcan Rock - West Face"
+        "crag": "Trashcan Rock - West Face",
+        "sector": "Trashcan Rock"
       }
     ]
   },
@@ -12641,7 +13028,8 @@
         ],
         "guide": "https://openbeta.io/climb/9cd4f4cc-c9af-54f3-b7f8-f70ae7ab0216",
         "crag": "Suzie's Boulder",
-        "grade": "V1-2"
+        "grade": "V1-2",
+        "sector": "Dog Pile Area"
       }
     ]
   },
@@ -12658,7 +13046,8 @@
         ],
         "guide": "https://openbeta.io/climb/cf5694c2-a5dc-5590-9b50-8d37a3f12ff5",
         "crag": "Amphitheater, The",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Moby Dick Area"
       }
     ]
   },
@@ -12674,7 +13063,8 @@
           32.85064
         ],
         "guide": "https://openbeta.io/climb/e24e05b0-71b5-5515-ad3c-c2c56fd4b0af",
-        "crag": "Amphitheater, The"
+        "crag": "Amphitheater, The",
+        "sector": "Moby Dick Area"
       }
     ]
   },
@@ -12690,7 +13080,8 @@
           33.98601
         ],
         "guide": "https://openbeta.io/climb/8c9b3424-7864-50d8-a0f0-dd51832f0f09",
-        "crag": "Hoi Polloi Boulder"
+        "crag": "Hoi Polloi Boulder",
+        "sector": "Stonehenge Boulders"
       }
     ]
   },
@@ -12706,7 +13097,8 @@
           33.9861
         ],
         "guide": "https://openbeta.io/climb/7a4bb661-c3f7-5a3d-9bc4-65ba4474ec7e",
-        "crag": "Picture Perfect Boulder"
+        "crag": "Picture Perfect Boulder",
+        "sector": "Stonehenge Boulders"
       }
     ]
   },
@@ -12722,7 +13114,8 @@
           33.98393
         ],
         "guide": "https://openbeta.io/climb/714bed17-8863-5ab2-a11b-973f5b076c16",
-        "crag": "Moffat Boulder"
+        "crag": "Moffat Boulder",
+        "sector": "Ryan Campground"
       }
     ]
   },
@@ -12738,7 +13131,8 @@
           36.1597
         ],
         "guide": "https://openbeta.io/climb/a4a75550-8ae9-49c9-855d-90d65b2a445c",
-        "crag": "Super Scream Boulder"
+        "crag": "Super Scream Boulder",
+        "sector": "Kraft"
       }
     ]
   },
@@ -12754,7 +13148,8 @@
           36.14693
         ],
         "guide": "https://openbeta.io/climb/3aacce9b-0a33-52b9-98b1-0836d3a2e0ad",
-        "crag": "Tsunami Boulder"
+        "crag": "Tsunami Boulder",
+        "sector": "Red Spring"
       }
     ]
   },
@@ -12770,7 +13165,8 @@
           36.1611
         ],
         "guide": "https://openbeta.io/climb/6f6aca18-d69b-5929-a8c9-9842a7eed91e",
-        "crag": "Venom Boulder"
+        "crag": "Venom Boulder",
+        "sector": "West Cluster"
       },
       {
         "point": [
@@ -12778,7 +13174,8 @@
           36.1611
         ],
         "guide": "https://openbeta.io/climb/db6ad1b8-9199-54ca-892e-739903d18670",
-        "crag": "Venom Boulder"
+        "crag": "Venom Boulder",
+        "sector": "West Cluster"
       }
     ]
   },
@@ -12795,7 +13192,8 @@
           36.15968
         ],
         "guide": "https://openbeta.io/climb/af0aafd2-cf21-5466-9e99-c99ba5c2e0f3",
-        "crag": "Angel Dyno"
+        "crag": "Angel Dyno",
+        "sector": "Kraft"
       }
     ]
   },
@@ -12812,7 +13210,8 @@
         ],
         "guide": "https://openbeta.io/climb/d3eee953-e7a3-524b-9912-5f228950b929",
         "crag": "Butcher Area",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Northern Area"
       }
     ]
   },
@@ -12828,7 +13227,8 @@
           33.21366
         ],
         "guide": "https://openbeta.io/climb/b3da6537-cbb4-5a48-8a67-2a558641ef1c",
-        "crag": "Bump Boulder"
+        "crag": "Bump Boulder",
+        "sector": "Windy Boulders Central"
       }
     ]
   },
@@ -12887,7 +13287,8 @@
         "point": [
           -116.78196,
           33.82744
-        ]
+        ],
+        "sector": "Trailside Boulders"
       },
       {
         "start": 79,
@@ -12900,7 +13301,8 @@
         "point": [
           -116.78196,
           33.82744
-        ]
+        ],
+        "sector": "Trailside Boulders"
       },
       {
         "start": 123,
@@ -12912,7 +13314,8 @@
         "point": [
           -116.78196,
           33.82744
-        ]
+        ],
+        "sector": "Trailside Boulders"
       },
       {
         "start": 163,
@@ -12925,7 +13328,8 @@
         "point": [
           -116.78196,
           33.82744
-        ]
+        ],
+        "sector": "Trailside Boulders"
       }
     ]
   },
@@ -12942,7 +13346,8 @@
         ],
         "guide": "https://openbeta.io/climb/5935ea4d-be53-5463-9e56-cc233639b6bf",
         "crag": "Tilt-o-Meter Boulder",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Outback"
       }
     ]
   },
@@ -12965,7 +13370,8 @@
         ],
         "guide": "https://openbeta.io/climb/c31be264-5146-5d33-b39b-20595cc621a3",
         "crag": "Turnbuckle Rock",
-        "grade": "V1+"
+        "grade": "V1+",
+        "sector": "Turtle Rock Circuit"
       }
     ]
   },
@@ -12997,7 +13403,8 @@
           34.02588
         ],
         "guide": "https://openbeta.io/climb/7352d374-5af7-52e6-b84c-e0a9717ca84a",
-        "crag": "Igneous Boulder"
+        "crag": "Igneous Boulder",
+        "sector": "Echo Cove"
       }
     ]
   },
@@ -13013,7 +13420,8 @@
           34.01955
         ],
         "guide": "https://openbeta.io/climb/5f718dfd-0677-5dd6-92c4-01970155b03b",
-        "crag": "Mystical Vibrations"
+        "crag": "Mystical Vibrations",
+        "sector": "HVCG North"
       }
     ]
   },
@@ -13060,7 +13468,8 @@
         ],
         "guide": "https://openbeta.io/climb/4d7d33f6-5494-5038-af9e-5b60ae789343",
         "crag": "Chuckawalla Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Outback"
       }
     ]
   },
@@ -13083,7 +13492,8 @@
         ],
         "guide": "https://openbeta.io/climb/2e31b4da-f13a-5521-a181-9def4e0507c9",
         "crag": "False Hueco Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Outback"
       }
     ]
   },
@@ -13099,7 +13509,8 @@
           33.22524
         ],
         "guide": "https://openbeta.io/climb/7b6596f9-8502-5e3b-80b2-02d0511dcf3d",
-        "crag": "Topaz Hill Boulders"
+        "crag": "Topaz Hill Boulders",
+        "sector": "Northern Area"
       }
     ]
   },
@@ -13116,7 +13527,8 @@
         ],
         "guide": "https://openbeta.io/climb/c0550aea-0f8a-5ddf-9b58-177b0a78f98d",
         "crag": "Collieherb Boulder",
-        "grade": "V0"
+        "grade": "V0",
+        "sector": "Cap Rock"
       }
     ]
   },
@@ -13139,7 +13551,8 @@
         ],
         "guide": "https://openbeta.io/climb/b6a40841-81ad-55dd-82bc-b7b02737aa79",
         "crag": "Beef Boy Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Northern Area"
       }
     ]
   },
@@ -13159,7 +13572,8 @@
         "point": [
           -116.45582,
           33.22302
-        ]
+        ],
+        "sector": "Primitive Campground"
       },
       {
         "start": 33,
@@ -13171,7 +13585,8 @@
         "point": [
           -116.45582,
           33.22302
-        ]
+        ],
+        "sector": "Primitive Campground"
       },
       {
         "start": 70,
@@ -13183,7 +13598,8 @@
         "point": [
           -116.45582,
           33.22302
-        ]
+        ],
+        "sector": "Primitive Campground"
       },
       {
         "start": 107,
@@ -13195,7 +13611,8 @@
         "point": [
           -116.45582,
           33.22302
-        ]
+        ],
+        "sector": "Primitive Campground"
       }
     ]
   },
@@ -13229,7 +13646,8 @@
         ],
         "guide": "https://openbeta.io/climb/be17e716-d973-5ed3-8053-9c135b7e3939",
         "crag": "Fidelman Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Ryan Campground"
       }
     ]
   },
@@ -13245,7 +13663,8 @@
           34.02588
         ],
         "guide": "https://openbeta.io/climb/cdfa0add-ad9a-501c-abcc-43c1e397c4d2",
-        "crag": "Igneous Boulder"
+        "crag": "Igneous Boulder",
+        "sector": "Echo Cove"
       }
     ]
   },
@@ -13262,7 +13681,8 @@
         ],
         "guide": "https://openbeta.io/climb/580f2384-cecb-5f7d-93f6-e11224ece333",
         "crag": "Roof Boulder",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "Ryan Campground"
       }
     ]
   },
@@ -13279,7 +13699,8 @@
         ],
         "guide": "https://openbeta.io/climb/65fedd30-8427-5ba8-911a-9ff5840db697",
         "crag": "Chube Boulder",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Gunsmoke Area"
       }
     ]
   },
@@ -13337,7 +13758,8 @@
         "point": [
           -117.05415,
           34.22201
-        ]
+        ],
+        "sector": "Jalapeño Area"
       },
       {
         "start": 100,
@@ -13349,7 +13771,8 @@
         "point": [
           -117.0542,
           34.22201
-        ]
+        ],
+        "sector": "Jalapeño Area"
       },
       {
         "start": 133,
@@ -13361,7 +13784,8 @@
         "point": [
           -117.05227,
           34.22063
-        ]
+        ],
+        "sector": "Highball Area"
       },
       {
         "start": 177,
@@ -13373,7 +13797,8 @@
         "point": [
           -117.05227,
           34.22063
-        ]
+        ],
+        "sector": "Highball Area"
       }
     ]
   },
@@ -13402,7 +13827,8 @@
         ],
         "guide": "https://openbeta.io/climb/f7b18183-9b30-5b09-b412-d3fbff752286",
         "crag": "Flake Boulder",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Cottonwood Camp"
       }
     ]
   },
@@ -13419,7 +13845,8 @@
         ],
         "guide": "https://openbeta.io/climb/6188b8d0-9bb6-579f-af44-edd9dbf6f888",
         "crag": "Chocolate Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Cottonwood Camp"
       }
     ]
   },
@@ -13436,7 +13863,8 @@
         ],
         "guide": "https://openbeta.io/climb/9bba3db9-311e-5ab7-bc82-630739f5c11d",
         "crag": "Seamster Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Windy Boulders North"
       }
     ]
   },
@@ -13476,7 +13904,8 @@
         ],
         "guide": "https://openbeta.io/climb/8797bd80-86f5-5803-ad3c-ab82075613b8",
         "crag": "Tatter Toes Boulder",
-        "grade": "V5-"
+        "grade": "V5-",
+        "sector": "Howard Draw"
       }
     ]
   },
@@ -13542,7 +13971,8 @@
         ],
         "guide": "https://openbeta.io/climb/66153212-4554-5cac-9d42-34c417eb1fc2",
         "crag": "\"C\" Boulder",
-        "grade": "V7-8"
+        "grade": "V7-8",
+        "sector": "Windy Boulders South"
       }
     ]
   },
@@ -13559,7 +13989,8 @@
         ],
         "guide": "https://openbeta.io/climb/73284d9a-5ff4-5519-abc8-c14904c79d48",
         "crag": "Icarus Boulder",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Cottonwood Area"
       }
     ]
   },
@@ -13576,7 +14007,8 @@
         ],
         "guide": "https://openbeta.io/climb/45a310d4-007f-536d-a15e-8f4a2179d22f",
         "crag": "Kris Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Wolf Area"
       }
     ]
   },
@@ -13616,7 +14048,8 @@
           33.00589
         ],
         "guide": "https://openbeta.io/climb/8164ce3e-2849-53c6-be0b-a8067a7517f8",
-        "crag": "Eppulator Vicinity"
+        "crag": "Eppulator Vicinity",
+        "sector": "Jaws Boulder Area"
       }
     ],
     "chapters": [
@@ -13630,7 +14063,8 @@
         "point": [
           -116.96823,
           33.00589
-        ]
+        ],
+        "sector": "Jaws Boulder Area"
       },
       {
         "start": 76,
@@ -13642,7 +14076,8 @@
         "point": [
           -116.96823,
           33.00589
-        ]
+        ],
+        "sector": "Jaws Boulder Area"
       },
       {
         "start": 130,
@@ -13654,7 +14089,8 @@
         "point": [
           -116.96823,
           33.00589
-        ]
+        ],
+        "sector": "Jaws Boulder Area"
       }
     ]
   },
@@ -13671,7 +14107,8 @@
         ],
         "guide": "https://openbeta.io/climb/f7e0bf91-96c1-5b3d-bb4d-27b5e1cbb7c6",
         "crag": "Paul's Rock",
-        "grade": "V4-"
+        "grade": "V4-",
+        "sector": "The Beach"
       }
     ]
   },
@@ -13688,7 +14125,8 @@
         ],
         "guide": "https://openbeta.io/climb/897f66c2-8751-5506-a0c5-7ad08bcb4925",
         "crag": "Hueco Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -13706,7 +14144,8 @@
         ],
         "guide": "https://openbeta.io/climb/3d508787-4843-507f-b184-b57d54217b78",
         "crag": "Obe Boulder",
-        "grade": "V5-6"
+        "grade": "V5-6",
+        "sector": "The Beach"
       }
     ]
   },
@@ -13723,7 +14162,8 @@
         ],
         "guide": "https://openbeta.io/climb/9a52d332-b6fd-545f-9753-7bfc2ebaf10a",
         "crag": "Tram Boulder",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "The Beach"
       }
     ]
   },
@@ -13751,7 +14191,8 @@
           33.82746
         ],
         "guide": "https://openbeta.io/climb/c168eda2-7f6e-5faf-beaa-0830570b817b",
-        "crag": "Tour De France Area"
+        "crag": "Tour De France Area",
+        "sector": "Boulder Basin"
       }
     ]
   },
@@ -13779,7 +14220,8 @@
           33.82651
         ],
         "guide": "https://openbeta.io/climb/64eaf2ee-d25d-57ff-a36b-20f6dbfa2212",
-        "crag": "Courier Boulder"
+        "crag": "Courier Boulder",
+        "sector": "King Kong"
       }
     ]
   },
@@ -13807,7 +14249,8 @@
           33.83592
         ],
         "guide": "https://openbeta.io/climb/61aca10f-ff43-5665-87c7-9e3d3945e5a7",
-        "crag": "4&5 South"
+        "crag": "4&5 South",
+        "sector": "Groupsites 4&5"
       }
     ]
   },
@@ -13823,7 +14266,8 @@
           33.80415
         ],
         "guide": "https://openbeta.io/climb/a2e9c8c9-4db8-52fe-9742-1f6e9ae77ebd",
-        "crag": "Dylan Boulder"
+        "crag": "Dylan Boulder",
+        "sector": "Roadside Corral"
       }
     ]
   },
@@ -13858,7 +14302,8 @@
         ],
         "guide": "https://openbeta.io/climb/74d39c97-4da0-5ba7-85d4-31bb748a539e",
         "crag": "Split Boulder",
-        "grade": "V1"
+        "grade": "V1",
+        "sector": "Talking Heads"
       },
       {}
     ]
@@ -13881,7 +14326,8 @@
           33.83816
         ],
         "guide": "https://openbeta.io/climb/24dde84c-2c33-5f32-840f-426679e670ee",
-        "crag": "Flower Pot Boulder"
+        "crag": "Flower Pot Boulder",
+        "sector": "4&5 North"
       }
     ]
   },
@@ -13909,7 +14355,8 @@
           33.82284
         ],
         "guide": "https://openbeta.io/climb/feca2ebe-c7bb-5019-9db2-242f01ad540f",
-        "crag": "Saddle Boulders"
+        "crag": "Saddle Boulders",
+        "sector": "The Summit"
       }
     ]
   },
@@ -13925,7 +14372,8 @@
           33.83816
         ],
         "guide": "https://openbeta.io/climb/0507393c-68a7-5874-80e6-96b105c30ee8",
-        "crag": "Electric Lady Boulder"
+        "crag": "Electric Lady Boulder",
+        "sector": "4&5 North"
       }
     ]
   },
@@ -13957,7 +14405,8 @@
           33.83592
         ],
         "guide": "https://openbeta.io/climb/ef11a727-8e68-5018-9273-325f6f383237",
-        "crag": "4&5 South"
+        "crag": "4&5 South",
+        "sector": "Groupsites 4&5"
       }
     ]
   },
@@ -13973,7 +14422,8 @@
           33.82202
         ],
         "guide": "https://openbeta.io/climb/ec463010-0d8e-5ebb-9765-976b30794e8b",
-        "crag": "Meat Face Boulder"
+        "crag": "Meat Face Boulder",
+        "sector": "Facemeat Area"
       }
     ]
   },
@@ -14023,7 +14473,8 @@
           33.82878
         ],
         "guide": "https://openbeta.io/climb/169188ba-29ed-5087-a55e-6328d983def1",
-        "crag": "Little Saigon Boulder"
+        "crag": "Little Saigon Boulder",
+        "sector": "North Basin"
       }
     ]
   },
@@ -14039,7 +14490,8 @@
           33.82661
         ],
         "guide": "https://openbeta.io/climb/16db2bf4-e9d5-5e65-9ca7-962a942b76aa",
-        "crag": "Campsite 13 Boulder"
+        "crag": "Campsite 13 Boulder",
+        "sector": "South Basin"
       }
     ]
   },
@@ -14071,7 +14523,8 @@
           33.82878
         ],
         "guide": "https://openbeta.io/climb/ce36c7eb-9f74-50fe-bc48-d2f06784d7b6",
-        "crag": "Little Saigon Boulder"
+        "crag": "Little Saigon Boulder",
+        "sector": "North Basin"
       }
     ]
   },
@@ -14087,7 +14540,8 @@
           33.82837
         ],
         "guide": "https://openbeta.io/climb/1eb9a2b9-386b-5b29-b458-87f753edfdba",
-        "crag": "Pink Boulder"
+        "crag": "Pink Boulder",
+        "sector": "Central Basin"
       }
     ]
   },
@@ -14104,7 +14558,8 @@
         ],
         "guide": "https://openbeta.io/climb/d2051170-f3d0-5c1d-8207-522dbd172aa6",
         "crag": "Swing Dance Boulder",
-        "grade": "V1+"
+        "grade": "V1+",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -14120,7 +14575,8 @@
           33.81594
         ],
         "guide": "https://openbeta.io/climb/0fd893c3-e9d3-5f1d-aa5a-1879021d42b3",
-        "crag": "Walrus Boulder"
+        "crag": "Walrus Boulder",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -14136,7 +14592,8 @@
           33.81573
         ],
         "guide": "https://openbeta.io/climb/46432f89-6ea1-555d-9782-6d4faed812db",
-        "crag": "Swing Dance Boulder"
+        "crag": "Swing Dance Boulder",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -14153,7 +14610,8 @@
         ],
         "guide": "https://openbeta.io/climb/c63ff4e0-6d16-5e96-ad03-d3a5b99c5ff3",
         "crag": "Ranger Station Rock 3",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Ranger Station Rocks"
       }
     ]
   },
@@ -14186,7 +14644,8 @@
           33.82593
         ],
         "guide": "https://openbeta.io/climb/157518b7-abe9-569c-9db0-4ba2e02bc6e0",
-        "crag": "Bug Boulder"
+        "crag": "Bug Boulder",
+        "sector": "South Basin"
       }
     ]
   },
@@ -14208,7 +14667,8 @@
           33.8274
         ],
         "guide": "https://openbeta.io/climb/2eafc2e9-5f93-5fdd-bf75-2c407dd64671",
-        "crag": "Town Square Arete Boulders"
+        "crag": "Town Square Arete Boulders",
+        "sector": "Town Square"
       }
     ]
   },
@@ -14224,7 +14684,8 @@
           33.82593
         ],
         "guide": "https://openbeta.io/climb/a02c49a4-f1c8-5516-9a3d-f5ba8727a935",
-        "crag": "Tulip Boulder, The"
+        "crag": "Tulip Boulder, The",
+        "sector": "South Basin"
       }
     ]
   },
@@ -14240,7 +14701,8 @@
           33.82812
         ],
         "guide": "https://openbeta.io/climb/8f4728c3-2272-5522-bdc4-173e852aea66",
-        "crag": "Red Baron, The"
+        "crag": "Red Baron, The",
+        "sector": "Central Basin"
       }
     ]
   },
@@ -14256,7 +14718,8 @@
           33.82833
         ],
         "guide": "https://openbeta.io/climb/049a22a1-67ec-5775-8f4a-feb4f47879da",
-        "crag": "Off Road Boulder"
+        "crag": "Off Road Boulder",
+        "sector": "Central Basin"
       }
     ]
   },
@@ -14291,7 +14754,8 @@
           33.83361
         ],
         "guide": "https://openbeta.io/climb/8f395c97-dfcd-5d58-a8fb-50933bea5f97",
-        "crag": "Xenophilia"
+        "crag": "Xenophilia",
+        "sector": "Groupsites"
       }
     ]
   },
@@ -14307,7 +14771,8 @@
           33.82865
         ],
         "guide": "https://openbeta.io/climb/3a686c75-cf47-5626-82c2-c1ab16a43794",
-        "crag": "Stone Boulder"
+        "crag": "Stone Boulder",
+        "sector": "Stone Master Camp"
       }
     ]
   },
@@ -14329,7 +14794,8 @@
           33.82284
         ],
         "guide": "https://openbeta.io/climb/703fd022-4de6-5d89-9101-b34a02c2908c",
-        "crag": "Saddle Boulders"
+        "crag": "Saddle Boulders",
+        "sector": "The Summit"
       }
     ]
   },
@@ -14345,7 +14811,8 @@
           33.82651
         ],
         "guide": "https://openbeta.io/climb/efa0f4d8-f3fa-5133-a986-41b74037714d",
-        "crag": "Lower Basin"
+        "crag": "Lower Basin",
+        "sector": "Boulder Basin"
       }
     ]
   },
@@ -14361,7 +14828,8 @@
           33.82284
         ],
         "guide": "https://openbeta.io/climb/ff1b63dc-6dc2-5b96-b7fd-b0ef54177a32",
-        "crag": "Saddle Boulders"
+        "crag": "Saddle Boulders",
+        "sector": "The Summit"
       }
     ]
   },
@@ -14378,7 +14846,8 @@
         ],
         "guide": "https://openbeta.io/climb/9355ad21-71f3-5e30-97f3-986e42615892",
         "crag": "Flower Pot Boulders",
-        "grade": "V5-6"
+        "grade": "V5-6",
+        "sector": "Central Basin"
       }
     ]
   },
@@ -14395,7 +14864,8 @@
         ],
         "guide": "https://openbeta.io/climb/e7ab62b6-1c9e-5845-9c3f-1143aec146f8",
         "crag": "Red Baron, The",
-        "grade": "V4-5"
+        "grade": "V4-5",
+        "sector": "Central Basin"
       }
     ]
   },
@@ -14411,7 +14881,8 @@
           33.82161
         ],
         "guide": "https://openbeta.io/climb/e0edb674-8f63-5185-80e3-e8135bacad58",
-        "crag": "Visor Boulder"
+        "crag": "Visor Boulder",
+        "sector": "NRA"
       }
     ]
   },
@@ -14427,7 +14898,8 @@
           33.82161
         ],
         "guide": "https://openbeta.io/climb/591f2c34-086f-5541-a506-8691f6fbbe1f",
-        "crag": "Visor Boulder"
+        "crag": "Visor Boulder",
+        "sector": "NRA"
       }
     ]
   },
@@ -14443,7 +14915,8 @@
           33.82222
         ],
         "guide": "https://openbeta.io/climb/5a52548b-a5fe-54c8-91f7-52d9eee4ea49",
-        "crag": "Facemeat Boulder"
+        "crag": "Facemeat Boulder",
+        "sector": "Facemeat Area"
       }
     ]
   },
@@ -14460,7 +14933,8 @@
         ],
         "guide": "https://openbeta.io/climb/d90f729a-b5e3-5988-b58a-b97dcc4f9ff5",
         "crag": "\"B\" Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Windy Boulders South"
       }
     ]
   },
@@ -14477,7 +14951,8 @@
         ],
         "guide": "https://openbeta.io/climb/9aae74e1-a085-556f-96df-5ea3ec3ec984",
         "crag": "\"C\" Boulder",
-        "grade": "V2-"
+        "grade": "V2-",
+        "sector": "Windy Boulders South"
       }
     ]
   },
@@ -14494,7 +14969,8 @@
         ],
         "guide": "https://openbeta.io/climb/1c01e6e6-492e-5999-8d06-2ecc4cfadf47",
         "crag": "Sexy Boulder",
-        "grade": "V7"
+        "grade": "V7",
+        "sector": "Windy Boulders North"
       }
     ]
   },
@@ -14510,7 +14986,8 @@
           33.81637
         ],
         "guide": "https://openbeta.io/climb/2cfa29b4-7583-51e4-8017-b4d51a04241b",
-        "crag": "Swedge Boulder"
+        "crag": "Swedge Boulder",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -14526,7 +15003,8 @@
           33.81241
         ],
         "guide": "https://openbeta.io/climb/8e2bb4d5-3ae9-5c12-a475-2d50bfa73715",
-        "crag": "Frank's Boulder"
+        "crag": "Frank's Boulder",
+        "sector": "Trailside Boulders"
       }
     ]
   },
@@ -14543,7 +15021,8 @@
         ],
         "guide": "https://openbeta.io/climb/36ecccfe-57c2-5ea0-9c3f-03fb8acd5e20",
         "crag": "Frank's Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Trailside Boulders"
       }
     ]
   },
@@ -14559,7 +15038,8 @@
           33.81228
         ],
         "guide": "https://openbeta.io/climb/b7cf2b47-5b93-518d-8869-fe57629e536c",
-        "crag": "Re-Animation Boulder"
+        "crag": "Re-Animation Boulder",
+        "sector": "Long Valley"
       }
     ]
   },
@@ -14576,7 +15056,8 @@
         ],
         "guide": "https://openbeta.io/climb/7692e553-6fc6-50cf-8909-52a2a4775556",
         "crag": "Ranger Station Rock 3",
-        "grade": "V-easy"
+        "grade": "V-easy",
+        "sector": "Ranger Station Rocks"
       }
     ]
   },
@@ -14593,7 +15074,8 @@
         ],
         "guide": "https://openbeta.io/climb/79f923e2-ac83-5187-9514-35ddda8fb210",
         "crag": "Frank's Boulder",
-        "grade": "V2"
+        "grade": "V2",
+        "sector": "Trailside Boulders"
       }
     ]
   },
@@ -14610,7 +15092,8 @@
         ],
         "guide": "https://openbeta.io/climb/a1cd2aa2-7cf6-59cd-beca-9ade73a5f1b0",
         "crag": "Romp Roof",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Outback"
       }
     ]
   },
@@ -14627,7 +15110,8 @@
         ],
         "guide": "https://openbeta.io/climb/9fe30e7b-79d9-5872-b018-366aff59653d",
         "crag": "Pinhead Boulder",
-        "grade": "V0+"
+        "grade": "V0+",
+        "sector": "HVCG North"
       }
     ]
   },
@@ -14643,7 +15127,8 @@
           34.01918
         ],
         "guide": "https://openbeta.io/climb/3b43e8ac-9e0e-5e7c-9b01-adfa65a828f3",
-        "crag": "Grit Rock"
+        "crag": "Grit Rock",
+        "sector": "HVCG North"
       }
     ]
   },
@@ -14665,7 +15150,8 @@
           33.81636
         ],
         "guide": "https://openbeta.io/climb/be09f933-0402-5833-a84f-d6c832578719",
-        "crag": "Blue Flame Boulder"
+        "crag": "Blue Flame Boulder",
+        "sector": "The Beach"
       }
     ]
   },
@@ -14681,7 +15167,8 @@
           33.81578
         ],
         "guide": "https://openbeta.io/climb/de7d6e00-0b5d-51a2-80c2-df364fe5942c",
-        "crag": "Beaver Boulder"
+        "crag": "Beaver Boulder",
+        "sector": "The Dance Floor"
       }
     ]
   },
@@ -14697,7 +15184,8 @@
           34.0181
         ],
         "guide": "https://openbeta.io/climb/4f1a29ef-52d5-544e-a9f4-d8ca9043d470",
-        "crag": "Texas Boulder"
+        "crag": "Texas Boulder",
+        "sector": "Roadside Rocks"
       }
     ]
   },
@@ -14713,7 +15201,8 @@
           33.99779
         ],
         "guide": "https://openbeta.io/climb/71496412-8b2d-549f-8fc1-80888b1e75c7",
-        "crag": "Nicole Boulder"
+        "crag": "Nicole Boulder",
+        "sector": "The Hang"
       }
     ]
   },
@@ -14736,7 +15225,8 @@
         ],
         "guide": "https://openbeta.io/climb/a51de6f1-9fe8-5dbc-bd85-a47280b6c506",
         "crag": "Thunder Egg Boulder",
-        "grade": "V5-"
+        "grade": "V5-",
+        "sector": "Boyscout Trailhead"
       }
     ]
   },
@@ -14753,7 +15243,8 @@
         ],
         "guide": "https://openbeta.io/climb/7794acf3-2d32-55d2-baff-105a22b988e2",
         "crag": "Strawberry Contraceptives Boulder",
-        "grade": "V5-"
+        "grade": "V5-",
+        "sector": "The Hang"
       }
     ]
   },
@@ -14770,7 +15261,8 @@
         ],
         "guide": "https://openbeta.io/climb/d334e626-9b03-5cdd-a1b8-beb0063bca65",
         "crag": "Yabo Roof Area",
-        "grade": "V6"
+        "grade": "V6",
+        "sector": "JBMF Boulders"
       }
     ]
   },
@@ -14787,7 +15279,8 @@
         ],
         "guide": "https://openbeta.io/climb/0a4d0c4d-bc3c-55a5-99a7-95fd64f7410c",
         "crag": "Meadows Boulder",
-        "grade": "V4"
+        "grade": "V4",
+        "sector": "Hall of Horrors"
       }
     ]
   },
@@ -14804,7 +15297,8 @@
         ],
         "guide": "https://openbeta.io/climb/9c8f80a3-25bc-579e-81e3-47a6e7c107ef",
         "crag": "Meadows Boulder",
-        "grade": "V2-3"
+        "grade": "V2-3",
+        "sector": "Hall of Horrors"
       }
     ]
   },
@@ -14821,7 +15315,8 @@
         ],
         "guide": "https://openbeta.io/climb/510c98f9-1910-5f21-a08b-2a3edfcafa32",
         "crag": "Illicit Sweetie Boulder",
-        "grade": "V0"
+        "grade": "V0",
+        "sector": "The Hang"
       }
     ]
   },
@@ -14837,7 +15332,8 @@
           33.99762
         ],
         "guide": "https://openbeta.io/climb/8e48617f-23db-5bdc-a0b6-5c5a8f49f795",
-        "crag": "Strawberry Contraceptives Boulder"
+        "crag": "Strawberry Contraceptives Boulder",
+        "sector": "The Hang"
       }
     ]
   },
@@ -14854,7 +15350,8 @@
         ],
         "guide": "https://openbeta.io/climb/8de73cbe-7352-59e1-af0d-fa3f3cd53799",
         "crag": "JBMF Boulder",
-        "grade": "V5"
+        "grade": "V5",
+        "sector": "JBMF Boulders"
       }
     ]
   },
@@ -14870,7 +15367,8 @@
           34.01475
         ],
         "guide": "https://openbeta.io/climb/70053167-1ca3-5540-85a0-153f558dc5f7",
-        "crag": "Blockhead, The"
+        "crag": "Blockhead, The",
+        "sector": "JBMF Boulders"
       }
     ]
   },
@@ -14985,7 +15483,8 @@
           33.2157
         ],
         "guide": "https://openbeta.io/climb/2a644055-b4ba-553f-aa56-f01db865ff50",
-        "crag": "Sexy Boulder"
+        "crag": "Sexy Boulder",
+        "sector": "Windy Boulders North"
       }
     ]
   },
@@ -15019,7 +15518,8 @@
           33.21494
         ],
         "guide": "https://openbeta.io/climb/b29a58f4-9d3f-57d8-9ccc-d46bd38376fb",
-        "crag": "Blender Boulder"
+        "crag": "Blender Boulder",
+        "sector": "Windy Boulders North"
       }
     ]
   },
@@ -15035,7 +15535,8 @@
           36.16001
         ],
         "guide": "https://openbeta.io/climb/256ba050-6258-5ad7-aeeb-2e93c712c19f",
-        "crag": "Van Betten Boulder"
+        "crag": "Van Betten Boulder",
+        "sector": "Cube Area"
       }
     ]
   },
@@ -15051,7 +15552,8 @@
           36.16019
         ],
         "guide": "https://openbeta.io/climb/515cec34-fe26-50dc-ba0b-14e85c080afb",
-        "crag": "Snake Eyes"
+        "crag": "Snake Eyes",
+        "sector": "Kraft"
       }
     ]
   },
@@ -15067,7 +15569,8 @@
           36.15961
         ],
         "guide": "https://openbeta.io/climb/cb83d6d3-2937-53bd-9cbf-58cd5f2bc921",
-        "crag": "Burnout Boulder"
+        "crag": "Burnout Boulder",
+        "sector": "Kraft"
       }
     ]
   },
@@ -15115,7 +15618,8 @@
           33.21494
         ],
         "guide": "https://openbeta.io/climb/aee2d2c0-4751-5d81-af5c-f129b5e64f90",
-        "crag": "Blender Boulder"
+        "crag": "Blender Boulder",
+        "sector": "Windy Boulders North"
       }
     ]
   },
@@ -15153,7 +15657,8 @@
           32.92668
         ],
         "guide": "https://openbeta.io/climb/3bf18aac-c7b0-5fa7-ae0e-d5e6b949079e",
-        "crag": "Data and Picard"
+        "crag": "Data and Picard",
+        "sector": "Lower Falls"
       }
     ]
   },
@@ -15169,7 +15674,8 @@
           33.21285
         ],
         "guide": "https://openbeta.io/climb/34f8fc9b-5c8d-53e2-b668-618fa125a581",
-        "crag": "\"C\" Boulder"
+        "crag": "\"C\" Boulder",
+        "sector": "Windy Boulders South"
       }
     ]
   },
@@ -15192,7 +15698,8 @@
           33.21294
         ],
         "guide": "https://openbeta.io/climb/5fdf03d8-b9dd-50bb-9629-f52b1e2ab2ba",
-        "crag": "\"B\" Boulder"
+        "crag": "\"B\" Boulder",
+        "sector": "Windy Boulders South"
       }
     ]
   },
@@ -15240,7 +15747,8 @@
           33.22742
         ],
         "guide": "https://openbeta.io/climb/197e7846-9fcb-56c4-84b2-b0797b014472",
-        "crag": "Beer Boulder"
+        "crag": "Beer Boulder",
+        "sector": "Northern Area"
       }
     ]
   },
@@ -15257,7 +15765,8 @@
         ],
         "guide": "https://openbeta.io/climb/6b2b2ed3-d48f-5a7e-85b1-2b402284f231",
         "crag": "Seamster Boulder",
-        "grade": "V7"
+        "grade": "V7",
+        "sector": "Windy Boulders North"
       }
     ]
   },
@@ -15305,7 +15814,8 @@
           33.21361
         ],
         "guide": "https://openbeta.io/climb/31f9ffbe-ae06-56f3-a3be-44b9c243dcbf",
-        "crag": "Black Dot Boulder"
+        "crag": "Black Dot Boulder",
+        "sector": "Windy Boulders Central"
       }
     ]
   },
@@ -15322,7 +15832,8 @@
         ],
         "guide": "https://openbeta.io/climb/dfa361aa-df97-57d7-892f-f8a257969c03",
         "crag": "Richard's Face Boulder",
-        "grade": "V3"
+        "grade": "V3",
+        "sector": "Northern Area"
       }
     ]
   },
@@ -15339,7 +15850,8 @@
         ],
         "guide": "https://openbeta.io/climb/31892aa3-3cd4-53c8-9749-8d8e4ae7143c",
         "crag": "Mexican Hat Dance",
-        "grade": "V3+"
+        "grade": "V3+",
+        "sector": "Northern Area"
       }
     ]
   }

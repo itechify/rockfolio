@@ -12,6 +12,20 @@ export function mapRegion(c: Climb) {
   if (c.region === 'CA' && c.point && c.point[1] > 37.55) return 'NorCal & Sierra'
   return 'Southwest'
 }
+/** The most exact name that fits a pin: its climb, boulder, or the sector most of it sits in. */
+function pinName(items: Climb[]) {
+  const [{ name, crag, area }] = items
+  if (items.length === 1) return name
+  if (crag && items.every((c) => c.crag === crag)) return crag
+  const sectors = groupBy(
+    items.filter((c) => c.sector),
+    (c) => c.sector,
+  ).sort((a, b) => b[1].length - a[1].length)
+  const known = sectors.reduce((sum, [, list]) => sum + list.length, 0)
+  const [sector, most] = sectors[0] ?? ['', []]
+  // A few climbs have no sector on record, but a pin needs enough that do.
+  return known * 3 >= items.length && most.length * 3 >= known * 2 ? sector : area
+}
 export function clusters(climbs: Climb[], zoom: number) {
   const mapped = climbs.filter((c) => c.point)
   const bigBear = mapped.some((m) => m.group === 'Big Bear')
@@ -44,14 +58,7 @@ export function clusters(climbs: Climb[], zoom: number) {
       point[0] += c.point![0] / items.length
       point[1] += c.point![1] / items.length
     }
-    const commonCrag = items.every((c) => c.crag === items[0].crag) ? items[0].crag : ''
-    const label =
-      zoom < 10.5
-        ? key
-        : items.length === 1
-          ? items[0].name
-          : commonCrag || items[0].sector || items[0].area
-    return { label, items, point }
+    return { label: zoom < 10.5 ? key : pinName(items), items, point }
   })
 }
 
@@ -61,9 +68,13 @@ export function arrange(
   zoom: number,
   small: boolean,
 ) {
-  const placed: { x: number; y: number }[] = []
+  const placed: { x: number; y: number; width: number }[] = []
   const gap = small ? 69 : 102
-  const width = small ? 85 : 113
+  // Room for the photograph and count, or for a longer name, which the styles cut off at a maximum.
+  const widthOf = ({ label }: Cluster) =>
+    small
+      ? Math.min(104, Math.max(60, label.length * 6.1 + 16))
+      : Math.min(154, Math.max(82, label.length * 7.1 + 22))
   const nudges: Record<string, Point> = {
     'Inland Empire': [-0.65, -0.16],
     Idyllwild: [-0.6, -0.15],
@@ -82,34 +93,39 @@ export function arrange(
   }
   const mobileWest =
     list.length > 1 && zoom < 5.5 && small && list.some((m) => m.label === 'NorCal & Sierra')
-  return list.map((marker) => {
-    const { x, y } = project(marker.point)
-    const [dx, dy] = mobileWest
-      ? (wideRegion[marker.label] ?? [0, 0])
-      : zoom >= 5.5 && zoom < 7.5 && list.length > 1
-        ? (nudges[marker.label] ?? [0, 0])
-        : [0, 0]
-    let left = x + dx * gap,
-      top = y + dy * gap
-    // Displace nearby markers in screen space, keeping their geographic anchor.
-    const overlaps = (a: number, b: number) =>
-      placed.some((p) => Math.abs(p.x - a) < width && Math.abs(p.y - b) < gap)
-    if (overlaps(left, top)) {
-      search: for (let r = 1; r <= 5; r++)
-        for (let i = 0; i < 16; i++) {
-          const theta = (Math.PI * i) / 8
-          const a = left + width * r * Math.cos(theta),
-            b = top + gap * r * Math.sin(theta)
-          if (!overlaps(a, b)) {
+  // The largest go first, so that they are the ones to keep their true position.
+  return [...list]
+    .sort((a, b) => b.items.length - a.items.length)
+    .map((marker) => {
+      const { x, y } = project(marker.point)
+      const [dx, dy] = mobileWest
+        ? (wideRegion[marker.label] ?? [0, 0])
+        : zoom >= 5.5 && zoom < 7.5 && list.length > 1
+          ? (nudges[marker.label] ?? [0, 0])
+          : [0, 0]
+      let left = x + dx * gap,
+        top = y + dy * gap
+      // Displace nearby markers in screen space, keeping their geographic anchor. The closest free
+      // position always lines up with the edge of a marker that is already there.
+      const width = widthOf(marker)
+      const apart = (p: (typeof placed)[number]) => (p.width + width) / 2
+      const overlaps = (a: number, b: number) =>
+        placed.some((p) => Math.abs(p.x - a) < apart(p) - 0.01 && Math.abs(p.y - b) < gap - 0.01)
+      if (overlaps(left, top)) {
+        const [fromX, fromY] = [left, top]
+        let best = Infinity
+        for (const a of [fromX, ...placed.flatMap((p) => [p.x - apart(p), p.x + apart(p)])])
+          for (const b of [fromY, ...placed.flatMap((p) => [p.y - gap, p.y + gap])]) {
+            const far = Math.hypot(a - fromX, b - fromY)
+            if (far >= best || overlaps(a, b)) continue
+            best = far
             left = a
             top = b
-            break search
           }
-        }
-    }
-    placed.push({ x: left, y: top })
-    return { ...marker, x, y, left, top }
-  })
+      }
+      placed.push({ x: left, y: top, width })
+      return { ...marker, x, y, left, top }
+    })
 }
 
 /** Great-circle distance in meters. */

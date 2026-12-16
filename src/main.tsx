@@ -751,7 +751,9 @@ function App() {
                       tracking={page === 'Saved' && !shared}
                       over={hover === c.id || hover === 'pin-' + c.id}
                       paired={paired}
-                      spot={oneArea ? c.crag || (c.precise ? '' : 'Approximate location') : ''}
+                      spot={
+                        oneArea ? c.crag || c.sector || (c.precise ? '' : 'Approximate location') : ''
+                      }
                       away={here && c.point ? distanceLabel(distance(here, c.point), metric) : ''}
                       actions={actions}
                     />

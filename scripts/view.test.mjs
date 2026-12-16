@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { climbs, difficulty, portfolios } from '../src/catalog.ts'
-import { clusters, distance, distanceLabel, nearby, walkingOrder } from '../src/geo.ts'
+import { arrange, clusters, distance, distanceLabel, nearby, walkingOrder } from '../src/geo.ts'
 import {
   blank,
   extendGrade,
@@ -121,6 +121,45 @@ test('a pin scopes to its whole place even when chosen through a filter', () => 
   const bishop = clusters(classics, 9).find((p) => p.label === 'Bishop')
   const scope = scopeOf(bishop.label, bishop.items, classics, 9)
   assert.ok(scopeItems(scope, climbs).length > bishop.items.length)
+})
+test('pins name the boulder or sector that their climbs share', () => {
+  const at = (name, crag, sector) => ({
+    ...climbs[0],
+    name,
+    crag,
+    sector,
+    area: 'Tramway',
+    point: [-116.63, 33.81],
+  })
+  const label = (...items) => clusters(items, 13)[0].label
+  const beach = at('One', 'Wave', 'The Beach')
+  assert.equal(label(beach), 'One')
+  assert.equal(label(beach, at('Two', 'Wave', 'The Beach')), 'Wave')
+  assert.equal(label(beach, at('Two', 'Pier', 'The Beach')), 'The Beach')
+  assert.equal(label(beach, at('Two', '', 'The Beach'), at('Three', '', '')), 'The Beach')
+  // An even split, or one known sector among many climbs, is not enough to name the pin.
+  assert.equal(label(beach, at('Two', '', 'Long Valley')), 'Tramway')
+  assert.equal(label(beach, ...['Two', 'Three', 'Four'].map((n) => at(n, '', ''))), 'Tramway')
+  const labels = clusters(jared, 13).map((p) => p.label)
+  for (const name of ['Kraft', 'Echo Cove', 'Undiscovered Country'])
+    assert.ok(labels.includes(name), name)
+})
+test('crowded pins move to the nearest free spot', () => {
+  const pin = (name, count) => ({ label: name, items: Array(count).fill(climbs[0]), point: [0, 0] })
+  const at = { few: { x: 190, y: 200 }, many: { x: 200, y: 200 }, apart: { x: 600, y: 200 } }
+  const list = [pin('few', 2), pin('many', 9), pin('apart', 1)]
+  const placed = arrange(
+    list.map((p) => ({ ...p, point: p.label })),
+    (label) => at[label],
+    12,
+    false,
+  )
+  const find = (label) => placed.find((p) => p.label === label)
+  for (const label of ['many', 'apart'])
+    assert.deepEqual([find(label).left, find(label).top], [at[label].x, at[label].y])
+  // Left, away from its neighbor, instead of around it.
+  const few = find('few')
+  assert.deepEqual([few.top, few.left < 190, 190 - few.left < 110], [200, true, true])
 })
 test('distances and nearby climbs use verified points only', () => {
   const bishop = [-118.39, 37.36]

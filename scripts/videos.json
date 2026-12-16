@@ -23,7 +23,8 @@
       -116.45557,
       33.21361
     ],
-    "crag": "Black Dot Boulder"
+    "crag": "Black Dot Boulder",
+    "sector": "Windy Boulders Central"
   },
   {
     "id": "wjEYyWXA35Q",
@@ -36,7 +37,8 @@
       -116.15544,
       33.98306
     ],
-    "crag": "Flight Attendant Rock"
+    "crag": "Flight Attendant Rock",
+    "sector": "Ryan Campground"
   },
   {
     "id": "nv7muJKeB0g",
@@ -49,7 +51,8 @@
       -116.14301,
       33.99418
     ],
-    "crag": "Meadows Boulder"
+    "crag": "Meadows Boulder",
+    "sector": "Hall of Horrors"
   },
   {
     "id": "Ng7rCFC5SH8",
@@ -62,7 +65,8 @@
       -116.64963,
       33.81366
     ],
-    "crag": "White Flight Boulder"
+    "crag": "White Flight Boulder",
+    "sector": "Conquest Ridge"
   },
   {
     "id": "mfuYPHOUjQQ",
@@ -75,7 +79,8 @@
       -116.64934,
       33.81759
     ],
-    "crag": "Emerald City"
+    "crag": "Emerald City",
+    "sector": "The West Rim"
   },
   {
     "id": "SpB2Kp0nkTU",
@@ -200,7 +205,8 @@
       -116.75527,
       33.82878
     ],
-    "crag": "Little Saigon Boulder"
+    "crag": "Little Saigon Boulder",
+    "sector": "North Basin"
   },
   {
     "id": "pfmfYXJKu0k",
@@ -304,7 +310,8 @@
       -116.75537,
       33.81626
     ],
-    "crag": "Morphic Boulder"
+    "crag": "Morphic Boulder",
+    "sector": "Lower Corral"
   },
   {
     "id": "ONA73vMlVek",
@@ -340,7 +347,8 @@
       -116.1863,
       34.04032
     ],
-    "crag": "Thunder Egg Boulder"
+    "crag": "Thunder Egg Boulder",
+    "sector": "Boyscout Trailhead"
   },
   {
     "id": "BldSGz0k2a4",
@@ -353,7 +361,8 @@
       -116.15936,
       33.98601
     ],
-    "crag": "Hoi Polloi Boulder"
+    "crag": "Hoi Polloi Boulder",
+    "sector": "Stonehenge Boulders"
   },
   {
     "id": "LSR3ee6xHDs",
@@ -386,7 +395,8 @@
       -113.6274,
       37.06927
     ],
-    "crag": "Sentinel Boulder"
+    "crag": "Sentinel Boulder",
+    "sector": "Sentinel Area"
   },
   {
     "id": "yd8O1ItFQKY",
@@ -464,7 +474,8 @@
       -113.6274,
       37.06927
     ],
-    "crag": "Sentinel Boulder"
+    "crag": "Sentinel Boulder",
+    "sector": "Sentinel Area"
   },
   {
     "id": "LsakfJ_XNKg",
@@ -477,7 +488,8 @@
       -116.16511,
       34.02068
     ],
-    "crag": "Tidal Wave Boulder"
+    "crag": "Tidal Wave Boulder",
+    "sector": "Outback"
   },
   {
     "id": "o2rO_Xt-Yj0",
@@ -490,7 +502,8 @@
       -116.16332,
       34.02174
     ],
-    "crag": "Romp Roof"
+    "crag": "Romp Roof",
+    "sector": "Outback"
   },
   {
     "id": "t-6b2ZM2WiY",
@@ -503,7 +516,8 @@
       -116.16505,
       34.02064
     ],
-    "crag": "Chuckawalla Boulder"
+    "crag": "Chuckawalla Boulder",
+    "sector": "Outback"
   },
   {
     "id": "95X3VEtTomA",
@@ -640,7 +654,8 @@
       -116.64355,
       33.81228
     ],
-    "crag": "Re-Animation Boulder"
+    "crag": "Re-Animation Boulder",
+    "sector": "Long Valley"
   },
   {
     "id": "GTbg0rT6yR4",
@@ -666,7 +681,8 @@
       -116.65288,
       33.81467
     ],
-    "crag": "Iceberg 1"
+    "crag": "Iceberg 1",
+    "sector": "The Icebergs"
   },
   {
     "id": "xF-SjTu0G5U",
@@ -729,7 +745,8 @@
       -116.64921,
       33.81573
     ],
-    "crag": "Swing Dance Boulder"
+    "crag": "Swing Dance Boulder",
+    "sector": "The Dance Floor"
   },
   {
     "id": "dH-aYpdyT1w",
@@ -755,7 +772,8 @@
       -116.64735,
       33.80913
     ],
-    "crag": "Ebonic Woman"
+    "crag": "Ebonic Woman",
+    "sector": "Undiscovered Country"
   },
   {
     "id": "A1HsKpXkW4c",
@@ -768,7 +786,8 @@
       -116.64921,
       33.81573
     ],
-    "crag": "Swing Dance Boulder"
+    "crag": "Swing Dance Boulder",
+    "sector": "The Dance Floor"
   },
   {
     "id": "1QOMqT8EN3g",
@@ -781,7 +800,8 @@
       -116.4546,
       33.21531
     ],
-    "crag": "Seamster Boulder"
+    "crag": "Seamster Boulder",
+    "sector": "Windy Boulders North"
   },
   {
     "id": "mGZUhkSSEF4",
@@ -794,7 +814,8 @@
       -116.45483,
       33.21494
     ],
-    "crag": "Blender Boulder"
+    "crag": "Blender Boulder",
+    "sector": "Windy Boulders North"
   },
   {
     "id": "3s-y2RKCGUE",
@@ -807,7 +828,8 @@
       -116.4547,
       33.22812
     ],
-    "crag": "Solaire Boulder"
+    "crag": "Solaire Boulder",
+    "sector": "Northern Area"
   },
   {
     "id": "2qskzqjWH1o",
@@ -1266,7 +1288,8 @@
       -116.75668,
       33.82202
     ],
-    "crag": "Meat Face Boulder"
+    "crag": "Meat Face Boulder",
+    "sector": "Facemeat Area"
   },
   {
     "id": "dQXzL8JYZio",
@@ -1279,7 +1302,8 @@
       -116.64602,
       33.81241
     ],
-    "crag": "Frank's Boulder"
+    "crag": "Frank's Boulder",
+    "sector": "Trailside Boulders"
   },
   {
     "id": "eV5Clb9EboU",
@@ -1292,7 +1316,8 @@
       -116.64602,
       33.81241
     ],
-    "crag": "Frank's Boulder"
+    "crag": "Frank's Boulder",
+    "sector": "Trailside Boulders"
   },
   {
     "id": "4PF1uyX7TfY",
@@ -1318,7 +1343,8 @@
       -116.64983,
       33.81446
     ],
-    "crag": "Gold Crack Boulder/Which Way Jose"
+    "crag": "Gold Crack Boulder/Which Way Jose",
+    "sector": "Shangri-La"
   },
   {
     "id": "k6w23reSPrg",
@@ -1331,7 +1357,8 @@
       -116.64916,
       33.81637
     ],
-    "crag": "Swedge Boulder"
+    "crag": "Swedge Boulder",
+    "sector": "The Dance Floor"
   },
   {
     "id": "alvPbtkEo2M",
@@ -1344,7 +1371,8 @@
       -116.64942,
       33.81478
     ],
-    "crag": "Abba Boulder (aka The Cube)"
+    "crag": "Abba Boulder (aka The Cube)",
+    "sector": "Shangri-La"
   },
   {
     "id": "n9HXajcmC40",
@@ -1357,7 +1385,8 @@
       -116.64705,
       33.8128
     ],
-    "crag": "Morgan Boulder"
+    "crag": "Morgan Boulder",
+    "sector": "The Pit and the Pendulum Cove"
   },
   {
     "id": "xDtE2rOs_LU",
@@ -1370,7 +1399,8 @@
       -116.64806,
       33.81725
     ],
-    "crag": "Obe Boulder"
+    "crag": "Obe Boulder",
+    "sector": "The Beach"
   },
   {
     "id": "arkVeBUTveI",
@@ -1383,7 +1413,8 @@
       -116.64806,
       33.81725
     ],
-    "crag": "Obe Boulder"
+    "crag": "Obe Boulder",
+    "sector": "The Beach"
   },
   {
     "id": "p-FD5m0KlOI",
@@ -1409,7 +1440,8 @@
       -116.64906,
       33.81604
     ],
-    "crag": "Walrus Boulder"
+    "crag": "Walrus Boulder",
+    "sector": "The Dance Floor"
   },
   {
     "id": "TiJQ1aNVPsc",
@@ -1448,7 +1480,8 @@
       -116.16583,
       34.01968
     ],
-    "crag": "Yabba Dabba Don't Boulder"
+    "crag": "Yabba Dabba Don't Boulder",
+    "sector": "Outback"
   },
   {
     "id": "gAmrpXmGa24",
@@ -1461,7 +1494,8 @@
       -116.15348,
       33.99792
     ],
-    "crag": "Halfling Boulder"
+    "crag": "Halfling Boulder",
+    "sector": "The Hang"
   },
   {
     "id": "dCcCLPRaHqU",
@@ -1536,7 +1570,8 @@
       -116.1698,
       34.0181
     ],
-    "crag": "Texas Boulder"
+    "crag": "Texas Boulder",
+    "sector": "Roadside Rocks"
   },
   {
     "id": "H_TxermkIKo",
@@ -1627,7 +1662,8 @@
       -116.15844,
       34.0261
     ],
-    "crag": "Land of the Lost Boulder"
+    "crag": "Land of the Lost Boulder",
+    "sector": "Echo Cove"
   },
   {
     "id": "1PYeftH3Em8",
@@ -1653,7 +1689,8 @@
       -116.64839,
       33.81671
     ],
-    "crag": "Paul's Rock"
+    "crag": "Paul's Rock",
+    "sector": "The Beach"
   },
   {
     "id": "iZ7jn8l71IA",
@@ -1692,6 +1729,7 @@
       -116.1658,
       34.01468
     ],
-    "crag": "Yabo Roof Area"
+    "crag": "Yabo Roof Area",
+    "sector": "JBMF Boulders"
   }
 ]

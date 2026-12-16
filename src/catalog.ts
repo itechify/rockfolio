@@ -183,6 +183,8 @@ type Detail = {
   aka?: string
   guide?: string
   grade?: string
+  /** Part of the area, such as a canyon or campground. A sector in the title comes first. */
+  sector?: string
   crag?: string
   rating?: number
   point?: number[] | null
@@ -255,7 +257,8 @@ function makeClimb(
   const grade = parsed.grade || details.grade || ''
   const rating = parsed.rating ?? details.rating ?? null
   const filters = gradeFilters(grade)
-  const { area, sector } = parsed
+  const { area } = parsed
+  const sector = parsed.sector || details.sector || ''
   const crag = cragName(details.crag)
   const { region, center, group } = areas[area] ?? { region: '', center: null }
   const point = (details.point as Point | null) ?? center
@@ -279,6 +282,7 @@ function makeClimb(
   )
   return {
     ...parsed,
+    sector,
     grade,
     rating,
     difficulty: difficulty(grade),
