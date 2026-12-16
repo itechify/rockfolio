@@ -1,6 +1,6 @@
 import { Bookmark, ChevronRight, CircleCheck, ListFilter } from 'lucide-react'
 import { channel, channels } from './catalog'
-import { pasteLink } from './Devices'
+import { ImportMenu, type Bring } from './Transfer'
 import { number } from './here'
 import { savedFrom } from './marks'
 import { isFiltered, type Page, type View } from './view'
@@ -28,6 +28,7 @@ export function Empty({
   toResults,
   navigate,
   say,
+  bring,
   correction,
   wider,
   elsewhere,
@@ -40,7 +41,6 @@ export function Empty({
   reset: () => void
   toResults: () => void
   navigate: (to: Page) => void
-  say: (text: string) => void
   /** A search that would find something. */
   correction: string
   /** How many climbs match outside the open place, and on the other channel. */
@@ -48,7 +48,7 @@ export function Empty({
   elsewhere: number
   /** The same search on the other channel. */
   there: string
-}) {
+} & Bring) {
   const { page, show: part, list: shared } = view
   const tracked = page === 'Saved' && !shared
   const here = view.scope ? ' here' : ''
@@ -61,7 +61,7 @@ export function Empty({
           <p>Use the bookmark beside a climb to keep it here on this device.</p>
           {savedFrom(other) > 0 && <SavedThere />}
           <button onClick={() => navigate('Explore')}>Explore climbs</button>
-          <button onClick={() => pasteLink(say)}>Paste a link from another device</button>
+          <ImportMenu {...{ say, bring }} />
         </>
       ) : tracked && part !== 'all' && !isFiltered({ ...view, scope: null }) ? (
         <>
@@ -82,6 +82,7 @@ export function Empty({
           >
             Show all saved climbs{here}
           </button>
+          {part === 'sent' && <ImportMenu {...{ say, bring }} />}
         </>
       ) : (
         <>

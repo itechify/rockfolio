@@ -1565,7 +1565,7 @@ iframe {
   left: 0;
   width: 250px;
 }
-.devices .popover p,
+.moves .popover p,
 .kept .popover p {
   padding: 8px 11px 10px;
   color: #4d524b;
@@ -2388,30 +2388,63 @@ body:has(.page) {
   outline: 0;
 }
 /* Measured from the whole row of buttons, since this one can wrap to the left edge. */
-.list-tools:has(.devices) {
+.list-tools:has(.moves) {
   position: relative;
   gap: 8px 6px;
 }
-.list-tools:has(.devices) .toggle,
-.list-tools:has(.devices) > button {
+.list-tools:has(.moves) .toggle,
+.list-tools:has(.moves) > button {
   padding: 0 10px;
 }
-.devices,
-.export {
+.list-tools :is(.moves, .export) {
   position: static;
 }
-.devices .popover,
-.export .popover {
+.list-tools :is(.moves, .export) .popover {
   top: calc(100% - 5px);
-  right: var(--pad);
+}
+.export .popover {
+  right: 0;
   width: 170px;
 }
-.list-tools :is(.devices, .export) .popover button {
-  justify-content: flex-start;
-  background: none;
+.moves .popover {
+  left: 0;
+  width: min(290px, 100%);
 }
-.list-tools :is(.devices, .export) .popover button:hover {
+:is(.moves, .export) .popover button {
+  justify-content: flex-start;
+  margin: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+:is(.moves, .export) .popover button:hover {
   background: #f1f2ee;
+}
+.moves .popover button {
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 11px;
+}
+.moves .popover button svg {
+  flex: none;
+  margin-top: 1px;
+}
+.moves .popover small {
+  display: block;
+  margin-top: 2px;
+  color: #4d524b;
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.4;
+}
+.empty .moves .toggle {
+  margin-inline: auto;
+}
+.empty .moves .popover {
+  left: 50%;
+  transform: translateX(-50%);
+  width: 290px;
+  text-align: left;
 }
 
 .walk-note {
@@ -2462,9 +2495,6 @@ body:has(.page) {
   opacity: 0.85;
 }
 
-.devices .popover {
-  width: 230px;
-}
 .reminder {
   display: flex;
   align-items: flex-start;

@@ -493,12 +493,15 @@ export const slug = (area: string) =>
 export const ratingName = (n: number | null) =>
   n === null ? 'Unrated' : ['No stars', '1 star', '2 stars', '3 stars', 'Classic'][n]
 type Beta = { channel: Channel; climb: Climb }
-/** What two channels would agree on: "The Swedge" and "Swedge", or "Up Dog" and "Updog". */
+/** What two channels or a guide would agree on: "The Swedge" and "Swedge", or "Up Dog" and "Updog". */
+export const bareName = ({ name, aka }: { name: string; aka?: string }) =>
+  normalize((aka || name).replace(/\s*\((?:two betas|alt\. angle|2nd view)\)/i, ''))
+    .replace(/^the /, '')
+    .replace(/[\s-]/g, '')
 function sameName(c: Climb) {
-  const name = (c.aka || c.name).replace(/\s*\((?:two betas|alt\. angle|2nd view)\)/i, '')
   // Humber Park is the trailhead above Idyllwild, and the channels file its boulders differently.
   const area = c.area === 'Humber Park' ? 'Idyllwild' : c.area
-  return area + '|' + normalize(name).replace(/^the /, '').replace(/[\s-]/g, '')
+  return area + '|' + bareName(c)
 }
 /** Look up the same climb on the other channels. Prefer guide IDs over normalized names. */
 export function betaBeyond(home: Channel) {

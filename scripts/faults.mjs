@@ -126,7 +126,8 @@ try {
     await page.goto(base + '?page=saved')
     const link = 'https://example.com/?channel=betabyj&page=saved&list=' + a.id + '.' + b.id
     await copy(link + '&done=' + b.id + '#dates=20240501')
-    await btn('Paste a link from another device').click()
+    await btn('Import').click()
+    await btn(/^Paste a link/).click()
     await btn('Save all').click()
     await btn('My saved climbs').click()
     assert.ok(page.url().startsWith(base))
@@ -135,9 +136,46 @@ try {
     // Something else was copied, so it asks.
     await copy('Two pads')
     page.once('dialog', (dialog) => dialog.accept('not a link'))
-    await btn('Other device').click()
-    await btn('Paste a link').click()
+    await btn('Import').click()
+    await btn(/^Paste a link/).click()
     await page.getByText('There’s no list in that link.').waitFor()
+  })
+  await check('ticks come in from Mountain Project', {}, async ({ page, btn }) => {
+    const jared = portfolios.jaredsartini.find((c) => c.name === 'The Shark')
+    const number = JSON.parse(readFileSync('src/routes.json'))[jared.id]
+    const bring = async (name, text) => {
+      await btn('Import').click()
+      const choosing = page.waitForEvent('filechooser')
+      await btn(/^Mountain Project file/).click()
+      const buffer = Buffer.from(text)
+      await (await choosing).setFiles({ name, mimeType: 'text/csv', buffer })
+    }
+    const [a] = climbs
+    await page.goto(base + '?page=saved')
+    await bring('holiday.csv', 'Day,Place\n1,Beach')
+    await page.getByText('That isn’t a file of ticks or to-dos').waitFor()
+    const ticks =
+      'Date,Route,Rating,Notes,URL,Style,"Lead Style"\n' +
+      `2023-04-15,"${a.name}",V5,"Wet, but ""dry enough""",${a.guide},Send,\n` +
+      `2022-04-15,"${jared.name}",V1,,https://www.mountainproject.com/route/${number}/x,Flash,\n`
+    await bring('ticks.csv', ticks)
+    const toast = page.locator('.toast')
+    const added = '1 saved, 1 marked sent, 1 note. Jared Sartini: 1 saved, 1 marked sent'
+    await toast.filter({ hasText: added }).waitFor()
+    await page.getByRole('heading', { name: '1 climb sent' }).waitFor()
+    assert.deepEqual(await stored(page, ':dates'), { [a.id]: '2023-04-15' })
+    assert.deepEqual(await stored(page, ':notes'), { [a.id]: 'Wet, but "dry enough"' })
+    const theirs = () =>
+      page.evaluate(() => JSON.parse(localStorage.getItem('rockfolio:@jaredsartini:sent')))
+    assert.deepEqual(await theirs(), [jared.id])
+    await btn('Undo').click()
+    await page.getByText('Save your next climb').waitFor()
+    assert.deepEqual([await stored(page), await theirs()], [[], []])
+    await bring('ticks.csv', ticks)
+    await toast.filter({ hasText: added }).waitFor()
+    await bring('ticks.csv', ticks)
+    await toast.filter({ hasText: 'Nothing new here among those 2 climbs.' }).waitFor()
+    assert.deepEqual(await stored(page, ':sent'), [a.id])
   })
   await check('Safari’s visitors hear that it forgets', {}, async ({ page, btn }) => {
     await page.addInitScript(() =>

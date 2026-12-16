@@ -1,0 +1,208 @@
+// Saves live in one browser. These move them to another or bring them in from Mountain Project, and say
+// when this browser will not keep them.
+import { useRef, useState } from 'react'
+import { ClipboardPaste, FileUp, Import, Link2, MonitorSmartphone, Share2, X } from 'lucide-react'
+import { channel, channels, climbs, portfolios } from './catalog'
+import { number } from './here'
+import { gains, joinMarks, shelfOf, type Marks } from './marks'
+import { sharesNatively } from './share'
+import type { Message } from './Toast'
+import { Dropdown } from './ui'
+
+/** The part of a link that holds a list. Only this page ever opens it, whatever site it names. */
+function listIn(text: string) {
+  try {
+    const { search, hash } = new URL(text.trim())
+    return /[?&#]list=/.test(search + hash) ? search + hash : ''
+  } catch {
+    return ''
+  }
+}
+/**
+ * Open a list that was copied elsewhere. An app on an iPhone's Home Screen needs this, since links
+ * open in Safari, which keeps separate saves.
+ */
+export async function pasteLink(say: (text: string) => void) {
+  let list = ''
+  try {
+    list = listIn(await navigator.clipboard.readText())
+  } catch {
+    /* The browser or the visitor said no, so ask for it by hand. */
+  }
+  if (!list) {
+    const typed = prompt('Paste the link from your other device')
+    if (typed === null) return
+    list = listIn(typed)
+  }
+  if (list) location.assign(location.pathname + list)
+  else say('There’s no list in that link. Where your saves are, choose Share, then My other device.')
+}
+
+/**
+ * Read the ticks or to-dos someone exported from Mountain Project. That covers everything they have
+ * climbed, so it goes to both channels.
+ */
+export async function bringTicks(file: File, keep: (change: (marks: Marks) => Marks) => void) {
+  const wrong: Message = { text: 'That isn’t a file of ticks or to-dos from Mountain Project.' }
+  let reader: typeof import('./ticks')
+  let text: string
+  try {
+    ;[reader, text] = await Promise.all([import('./ticks'), file.text()])
+  } catch {
+    return { toast: { text: 'That file couldn’t be opened. Try again.' } }
+  }
+  const ticks = reader.readExport(text)
+  if (!ticks?.length) return { toast: wrong }
+  const undo: (() => void)[] = []
+  let here = ''
+  let sent = false
+  keep((own) => {
+    const brought = reader.marksFrom(ticks, climbs, own)
+    const next = joinMarks(own, brought)
+    here = gains(own, next)
+    sent = brought.sent.length > 0
+    undo.push(() => keep(() => own))
+    return next
+  })
+  const found = [here]
+  for (const other of channels.filter((profile) => profile !== channel)) {
+    const shelf = shelfOf(other)
+    const own = shelf.read()
+    const next = joinMarks(own, reader.marksFrom(ticks, portfolios[other.key], own))
+    const gained = gains(own, next)
+    try {
+      if (gained) shelf.write(next)
+      undo.push(() => shelf.write(own))
+      found.push(gained && other.name + ': ' + gained)
+    } catch {
+      /* Storage is disabled, so only this page can show anything. */
+    }
+  }
+  const news = found.filter(Boolean).join('. ')
+  const toast: Message = news
+    ? { text: news, undo: () => undo.forEach((back) => back()) }
+    : { text: 'Nothing new here among those ' + number(ticks.length) + ' climbs.' }
+  return { toast, part: here && (sent ? ('sent' as const) : ('todo' as const)) }
+}
+
+/** What a link is for decides what it holds. */
+export function ShareMenu({ list, marks }: { list: () => void; marks: () => void }) {
+  const Icon = sharesNatively() ? Share2 : Link2
+  return (
+    <Dropdown
+      kind="moves"
+      name="Share"
+      label={
+        <>
+          <Icon size={16} />
+          Share
+        </>
+      }
+    >
+      <button onClick={list}>
+        <Icon size={16} />
+        <span>
+          This list
+          <small>A link for anyone</small>
+        </span>
+      </button>
+      <button onClick={marks}>
+        <MonitorSmartphone size={16} />
+        <span>
+          My other device
+          <small>A link with everything you saved and sent, your dates and notes</small>
+        </span>
+      </button>
+    </Dropdown>
+  )
+}
+export type Bring = { say: (text: string) => void; bring: (file: File) => void }
+export function ImportMenu({ say, bring }: Bring) {
+  const input = useRef<HTMLInputElement>(null)
+  return (
+    <>
+      {/* Outside the menu, which is gone by the time a file is chosen. */}
+      <input
+        ref={input}
+        type="file"
+        hidden
+        accept=".csv,text/csv,text/comma-separated-values,application/vnd.ms-excel,text/plain"
+        onChange={(e) => {
+          const [file] = e.target.files!
+          if (file) bring(file)
+          // Choosing the same file again should read it again.
+          e.target.value = ''
+        }}
+      />
+      <Dropdown
+        kind="moves"
+        name="Import"
+        label={
+          <>
+            <Import size={16} />
+            Import
+          </>
+        }
+      >
+        <button onClick={() => pasteLink(say)}>
+          <ClipboardPaste size={16} />
+          <span>
+            Paste a link
+            <small>From Share on your other device</small>
+          </span>
+        </button>
+        <button onClick={() => input.current?.click()}>
+          <FileUp size={16} />
+          <span>
+            Mountain Project file
+            <small>Your ticks or to-dos</small>
+          </span>
+        </button>
+        <p>
+          On Mountain Project, open your profile, view all your ticks or to-dos and choose Export CSV.
+          The file is read on this device and goes nowhere else.
+        </p>
+      </Dropdown>
+    </>
+  )
+}
+
+const key = 'rockfolio:reminded'
+/**
+ * Safari, and every browser on an iPhone, deletes what a page stored after seven days without a tap
+ * on it. Apps on the Home Screen are spared. See https://webkit.org/tracking-prevention/.
+ */
+function forgetful() {
+  const { vendor, standalone } = navigator as Navigator & { standalone?: boolean }
+  const installed = standalone || matchMedia('(display-mode: standalone)').matches
+  return vendor.startsWith('Apple') && !installed
+}
+export function Reminder({ send }: { send: () => void }) {
+  const [shown, show] = useState(() => {
+    try {
+      return forgetful() && !localStorage.getItem(key)
+    } catch {
+      return false
+    }
+  })
+  if (!shown) return null
+  const phone = sharesNatively()
+  return (
+    <div className="reminder">
+      <p>
+        This browser can delete your saves after a week without a visit.{' '}
+        <button onClick={send}>{phone ? 'Send yourself' : 'Copy'} a backup link</button>
+        {phone ? ', or add Rockfolio to your Home Screen and paste the link there.' : ' to be safe.'}
+      </p>
+      <button
+        aria-label="Dismiss"
+        onClick={() => {
+          localStorage.setItem(key, 'yes')
+          show(false)
+        }}
+      >
+        <X size={16} />
+      </button>
+    </div>
+  )
+}

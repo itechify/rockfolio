@@ -34,9 +34,12 @@ import {
   suggest,
   writeView,
 } from '../src/view.ts'
-import { isDate, isSent, joinDates, joinNotes, noMarks, sentOn, today } from '../src/marks.ts'
+import { gains, isDate, isSent, joinDates, joinMarks, joinNotes, noMarks } from '../src/marks.ts'
+import { sentOn, today } from '../src/marks.ts'
 import { toggleSaved, toggleSent, writeDate, writeNote } from '../src/marks.ts'
+import routes from '../src/routes.json' with { type: 'json' }
 import { gpx } from '../src/share.ts'
+import { marksFrom, readExport } from '../src/ticks.ts'
 import { trailFinder, trailsOf } from '../src/trails.ts'
 import { spreadsheet } from '../src/sheet.ts'
 import { seasonName, years } from '../src/season.ts'
@@ -388,6 +391,66 @@ test('a date comes with a send, can be corrected and leaves with the mark', () =
     [a]: '2020-01-01',
     [b]: '2021-01-01',
   })
+})
+test('a Mountain Project file marks what was climbed and saves the rest', () => {
+  const [a, b, c] = climbs.filter((climb) => climb.guide.includes('/route/'))
+  const head =
+    'Date,Route,Rating,Notes,URL,Pitches,Location,"Avg Stars","Your Stars",Style,"Lead Style","Route Type"'
+  const line = (climb, day, style, lead = '', note = '') =>
+    `${day},"${climb.name}",V4,${note},${climb.guide},1,"California > Here",3.1,-1,${style},${lead},Boulder`
+  const file = [
+    head,
+    line(a, '2024-03-02', 'Send', '', '"Second go\r\nCold, ""crisp"""'),
+    line(a, '2022-01-05', 'Attempt'),
+    line(a, '2023-02-01', 'Flash', '', 'Left foot first'),
+    line(b, '2024-03-02', 'Attempt'),
+    line(c, '2024-03-02', 'Lead', 'Fell/Hung'),
+    '2024-01-01,Elsewhere,V1,,https://www.mountainproject.com/route/1/elsewhere,1,X,3,-1,Send,,Boulder',
+    '',
+  ].join('\r\n')
+  const ticks = readExport('﻿' + file)
+  assert.equal(ticks.length, 6)
+  const marks = marksFrom(ticks, climbs, noMarks)
+  assert.deepEqual(marks, {
+    saved: [a.id, b.id, c.id],
+    sent: [a.id],
+    dates: { [a.id]: '2023-02-01' },
+    notes: { [a.id]: 'Left foot first\nSecond go\r\nCold, "crisp"' },
+  })
+  assert.equal(gains(noMarks, joinMarks(noMarks, marks)), '3 saved, 1 marked sent, 1 note')
+  assert.equal(gains(marks, joinMarks(marks, marks)), '')
+  // A to-do list has no days or styles.
+  const todo = readExport(`Route,Location,URL\n${a.name},Here,${a.guide}\n`)
+  assert.deepEqual(marksFrom(todo, climbs, noMarks), { ...noMarks, saved: [a.id] })
+  for (const other of ['', 'Name,Grade\nShark,V1', '"URL', 'PK\u0003\u0004"""",,,\n"']) {
+    assert.equal(readExport(other), null)
+  }
+})
+test('a page on Mountain Project shared by several climbs marks the one it names', () => {
+  const list = portfolios.jaredsartini
+  const tick = (name, climb) => ({
+    ...{ name, day: '2024-03-02', sent: true, note: '' },
+    route: String(routes[climb.id] ?? climb.guide.match(/route\/(\d+)/)?.[1]),
+  })
+  const named = (name) => list.find((c) => c.name === name)
+  const [posse, right] = [named('Posse'), named('Posse Right')]
+  assert.deepEqual(marksFrom([tick('Posse', posse)], list, noMarks).sent, [posse.id])
+  assert.deepEqual(marksFrom([tick('Posse Right', right)], list, noMarks).sent.length, 1)
+  // Two videos of one climb count once, on the one already saved.
+  const arch = named('Fallen Arch')
+  const angle = named('Fallen Arch (alt. angle)')
+  assert.deepEqual(marksFrom([tick('Fallen Arch', arch)], list, noMarks).sent, [arch.id])
+  const own = { ...noMarks, saved: [angle.id] }
+  assert.deepEqual(marksFrom([tick('Fallen Arch', arch)], list, own).sent, [angle.id])
+  // Two finishes share this page, and the tick doesn't say which was climbed.
+  const demon = named('Checkered Demon Crack Finish')
+  assert.deepEqual(marksFrom([tick('Checkered Demon', demon)], list, noMarks).sent, [])
+})
+test('route numbers belong to climbs that link to OpenBeta', () => {
+  const all = Object.values(portfolios).flat()
+  const linked = new Set(all.filter((c) => c.guide.includes('openbeta.io')).map((c) => c.id))
+  assert.ok(Object.keys(routes).every((id) => linked.has(id)))
+  assert.ok(Object.keys(routes).length > linked.size * 0.95, 'run node scripts/routes.mjs')
 })
 test('a workbook keeps grades, notes and dates as they are', () => {
   const route = jared.find((c) => c.grade === '5.10')

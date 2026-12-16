@@ -19,6 +19,10 @@ export function Rating({ value }: { value: number | null }) {
     </span>
   )
 }
+/** Near the bottom of the list, a menu would open out of sight. */
+function reveal(menu: HTMLElement | null) {
+  if (menu?.closest('.results')) menu.scrollIntoView({ block: 'nearest' })
+}
 export function Dropdown({
   label,
   name,
@@ -63,6 +67,7 @@ export function Dropdown({
       </button>
       {open && (
         <div
+          ref={reveal}
           className="popover"
           tabIndex={-1}
           onClick={(e) => {

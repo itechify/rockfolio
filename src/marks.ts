@@ -1,6 +1,6 @@
 // A visitor's saved and sent climbs and their notes, kept on this device for each channel.
 import { useEffect, useRef, useState } from 'react'
-import { channel, climbs, portfolios, type Channel } from './catalog.ts'
+import { channel, portfolios, type Channel } from './catalog.ts'
 
 export type Notes = Record<string, string>
 /** The day each climb was sent, such as 2026-12-16. Climbs marked before dates were kept have none. */
@@ -68,16 +68,30 @@ export function joinDates(own: Marks, brought: Dates): Dates {
   const kept = Object.entries(own.dates).filter(([id]) => !brought[id] || isSent(own, id))
   return { ...brought, ...Object.fromEntries(kept) }
 }
-
-const key = 'rockfolio:' + channel.handle
-const keys = { saved: key, sent: key + ':sent', notes: key + ':notes', dates: key + ':dates' }
-/** How many climbs this device has saved from another channel. */
-export function savedFrom(other: Channel) {
-  const ids = stored('rockfolio:' + other.handle)
-  const there = new Set(portfolios[other.key].map((c) => c.id))
-  return Array.isArray(ids) ? ids.filter((id) => there.has(id)).length : 0
+/** What was added between two sets of marks: "3 saved, 1 marked sent, 2 notes". */
+export function gains(before: Marks, after: Marks) {
+  const count = (changed: (id: string) => boolean) => after.saved.filter(changed).length
+  const saved = count((id) => !before.saved.includes(id))
+  const sent = count((id) => isSent(after, id) && !isSent(before, id))
+  const dates = count((id) => isSent(before, id) && sentOn(after, id) !== sentOn(before, id))
+  const notes = Object.keys(after.notes).filter((id) => after.notes[id] !== before.notes[id]).length
+  return [
+    saved && saved + ' saved',
+    sent && sent + ' marked sent',
+    dates && dates + (dates === 1 ? ' date' : ' dates'),
+    notes && notes + (notes === 1 ? ' note' : ' notes'),
+  ]
+    .filter(Boolean)
+    .join(', ')
 }
-const known = new Set(climbs.map((c) => c.id))
+/** Marks from another device or app, added to the ones here. Nothing is taken away. */
+export const joinMarks = (own: Marks, brought: Marks): Marks => ({
+  saved: [...new Set([...own.saved, ...brought.saved])],
+  sent: [...new Set([...own.sent, ...brought.sent])],
+  notes: joinNotes(own.notes, brought.notes),
+  dates: joinDates(own, brought.dates),
+})
+
 function stored(key: string): unknown {
   try {
     return JSON.parse(localStorage.getItem(key) ?? 'null')
@@ -94,41 +108,17 @@ function storedTexts(key: string): Record<string, string> {
 }
 const pick = (texts: Record<string, string>, wanted: (id: string) => boolean) =>
   Object.fromEntries(Object.entries(texts).filter(([id]) => wanted(id)))
-function read(key: string): string[] {
-  const ids = stored(key)
-  return Array.isArray(ids) ? ids.filter((id) => known.has(id)) : []
-}
-const readAll = (): Marks => ({
-  saved: read(keys.saved),
-  sent: read(keys.sent),
-  notes: pick(storedTexts(keys.notes), (id) => known.has(id)),
-  dates: pick(storedTexts(keys.dates), (id) => known.has(id)),
-})
-
-let asked = false
-export function useMarks() {
-  const [marks, setMarks] = useState(readAll)
-  const [temporary, setTemporary] = useState(false)
-  /** Holds the marks once this device refuses to store them. */
-  const unstored = useRef<Marks | null>(null)
-  useEffect(() => {
-    const refresh = () => {
-      if (!unstored.current) setMarks(readAll())
-    }
-    const changed = (e: StorageEvent) => {
-      if (Object.values(keys).includes(e.key ?? '')) refresh()
-    }
-    // A page returned to with Back has missed what other tabs stored since.
-    const returned = (e: PageTransitionEvent) => e.persisted && refresh()
-    window.addEventListener('storage', changed)
-    window.addEventListener('pageshow', returned)
-    return () => {
-      window.removeEventListener('storage', changed)
-      window.removeEventListener('pageshow', returned)
-    }
-  }, [])
+/** What this device stores for one channel. */
+function shelf(of: Channel) {
+  const key = 'rockfolio:' + of.handle
+  const keys = { saved: key, sent: key + ':sent', notes: key + ':notes', dates: key + ':dates' }
+  const known = new Set(portfolios[of.key].map((c) => c.id))
+  function read(key: string): string[] {
+    const ids = stored(key)
+    return Array.isArray(ids) ? ids.filter((id) => known.has(id)) : []
+  }
   /** A newer version open in another tab may have saved climbs this one does not know. */
-  function write(key: string, ids: string[]) {
+  function writeIds(key: string, ids: string[]) {
     const before = stored(key)
     const others = Array.isArray(before)
       ? before.filter((id) => typeof id === 'string' && !known.has(id))
@@ -139,15 +129,60 @@ export function useMarks() {
     const others = pick(storedTexts(key), (id) => !known.has(id))
     localStorage.setItem(key, JSON.stringify({ ...texts, ...others }))
   }
+  return {
+    keys: Object.values(keys),
+    read: (): Marks => ({
+      saved: read(keys.saved),
+      sent: read(keys.sent),
+      notes: pick(storedTexts(keys.notes), (id) => known.has(id)),
+      dates: pick(storedTexts(keys.dates), (id) => known.has(id)),
+    }),
+    write(marks: Marks) {
+      writeIds(keys.saved, marks.saved)
+      writeIds(keys.sent, marks.sent)
+      writeTexts(keys.notes, marks.notes)
+      writeTexts(keys.dates, marks.dates)
+    },
+  }
+}
+const own = shelf(channel)
+const others = new Map<Channel, ReturnType<typeof shelf>>()
+/** The other channel's marks, which this page shows no more of than their number. */
+export function shelfOf(other: Channel) {
+  if (!others.has(other)) others.set(other, shelf(other))
+  return others.get(other)!
+}
+/** How many climbs this device has saved from another channel. */
+export const savedFrom = (other: Channel) => shelfOf(other).read().saved.length
+
+let asked = false
+export function useMarks() {
+  const [marks, setMarks] = useState(own.read)
+  const [temporary, setTemporary] = useState(false)
+  /** Holds the marks once this device refuses to store them. */
+  const unstored = useRef<Marks | null>(null)
+  useEffect(() => {
+    const refresh = () => {
+      if (!unstored.current) setMarks(own.read())
+    }
+    const changed = (e: StorageEvent) => {
+      if (own.keys.includes(e.key ?? '')) refresh()
+    }
+    // A page returned to with Back has missed what other tabs stored since.
+    const returned = (e: PageTransitionEvent) => e.persisted && refresh()
+    window.addEventListener('storage', changed)
+    window.addEventListener('pageshow', returned)
+    return () => {
+      window.removeEventListener('storage', changed)
+      window.removeEventListener('pageshow', returned)
+    }
+  }, [])
   /** Changes what is stored now, so that nothing another tab wrote is lost. */
   function keep(change: (marks: Marks) => Marks) {
-    const next = change(unstored.current ?? readAll())
+    const next = change(unstored.current ?? own.read())
     setMarks(next)
     try {
-      write(keys.saved, next.saved)
-      write(keys.sent, next.sent)
-      writeTexts(keys.notes, next.notes)
-      writeTexts(keys.dates, next.dates)
+      own.write(next)
       unstored.current = null
       // Ask the browser not to clear saves when it runs short of space. Some ask the visitor in turn.
       if (next.saved.length && !asked) {

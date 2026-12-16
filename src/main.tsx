@@ -6,11 +6,9 @@ import {
   ChevronRight,
   Download,
   Footprints,
-  Link2,
   List,
   Map as MapIcon,
   MapPinned,
-  Share2,
   Sheet,
   Sparkles,
 } from 'lucide-react'
@@ -47,9 +45,9 @@ import {
 import { metric, number, useHere, useOnline } from './here'
 import { useNews } from './news'
 import {
+  gains,
   isSent,
-  joinDates,
-  joinNotes,
+  joinMarks,
   savedFrom,
   sentOn,
   toggleSaved,
@@ -57,6 +55,7 @@ import {
   useMarks,
   writeDate,
   writeNote,
+  type Marks,
 } from './marks'
 import { keepPhotos, useKept, watchPhotos } from './offline'
 import { KeepArea } from './Offline'
@@ -88,7 +87,7 @@ import { Empty, SavedThere } from './Empty'
 import { Filters, grades } from './Filters'
 import { Header } from './Header'
 import { Toast, type Message } from './Toast'
-import { Devices, Reminder } from './Devices'
+import { bringTicks, ImportMenu, Reminder, ShareMenu } from './Transfer'
 import { Watch } from './Watch'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/manrope'
@@ -483,19 +482,13 @@ function App() {
       say('Link copied. Open or paste it on your other device and choose Save all.')
   }
   function saveShared() {
-    keep((marks) => ({
-      saved: [...new Set([...marks.saved, ...unsaved])],
-      sent: [...new Set([...marks.sent, ...newlySent])],
-      notes: joinNotes(marks.notes, notes),
-      dates: joinDates(marks, dates),
-    }))
-    const counts = [
-      unsaved.length && unsaved.length + ' saved',
-      newlySent.length && newlySent.length + ' marked sent',
-      newDates && newDates + (newDates === 1 ? ' date' : ' dates'),
-      newNotes && newNotes + (newNotes === 1 ? ' note' : ' notes'),
-    ]
-    say(counts.filter(Boolean).join(', '))
+    keep((marks) => joinMarks(marks, brought))
+    say(gained)
+  }
+  async function bring(file: File) {
+    const { toast, part } = await bringTicks(file, keep)
+    setToast(toast)
+    if (part) navigate('Saved', { show: part })
   }
   const actions = useRef<RowActions>(null!)
   actions.current = { play, toggle, toggleSent: mark, hover: setHover }
@@ -575,11 +568,10 @@ function App() {
       'rockfolio-' + channel.key + '.xlsx',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     )
-  const unsaved = shared?.filter((id) => !saved.includes(id)) ?? []
-  const newlySent = done.filter((id) => !isSent(marks, id))
-  const newDates = done.filter((id) => dates[id] && isSent(marks, id) && !marks.dates[id]).length
-  const joined = joinNotes(marks.notes, notes)
-  const newNotes = Object.keys(notes).filter((id) => joined[id] !== marks.notes[id]).length
+  /** What a shared list would add to the visitor's own. */
+  const brought: Marks = { saved: shared ?? [], sent: done, notes, dates }
+  const gained = gains(marks, joinMarks(marks, brought))
+  const unsaved = brought.saved.filter((id) => !saved.includes(id)).length
   function random() {
     const others = results.filter((c) => c !== now)
     play(others[Math.floor(Math.random() * others.length)] ?? results[0])
@@ -691,15 +683,14 @@ function App() {
             )}
             {page === 'Saved' && results.length > 0 && (
               <div className="list-tools">
-                {shared &&
-                  (unsaved.length > 0 || newlySent.length > 0 || newDates > 0 || newNotes > 0) && (
-                    <button onClick={saveShared}>
-                      <Bookmark size={16} />
-                      {done.length > 0 || newNotes > 0 || unsaved.length === shared.length
-                        ? 'Save all'
-                        : 'Save ' + unsaved.length + ' more'}
-                    </button>
-                  )}
+                {shared && gained && (
+                  <button onClick={saveShared}>
+                    <Bookmark size={16} />
+                    {gained === unsaved + ' saved' && unsaved < shared.length
+                      ? 'Save ' + unsaved + ' more'
+                      : 'Save all'}
+                  </button>
+                )}
                 {shared ? (
                   <button onClick={() => navigate('Saved')}>
                     <List size={16} />
@@ -707,11 +698,8 @@ function App() {
                   </button>
                 ) : (
                   <>
-                    <button aria-label="Share list" onClick={shareList}>
-                      {sharesNatively() ? <Share2 size={16} /> : <Link2 size={16} />}
-                      Share
-                    </button>
-                    <Devices send={shareMarks} say={say} />
+                    <ShareMenu list={shareList} marks={shareMarks} />
+                    <ImportMenu {...{ say, bring }} />
                   </>
                 )}
                 {shared ? (
@@ -807,7 +795,18 @@ function App() {
             )}
             {!count && (
               <Empty
-                {...{ view, update, reset, toResults, correction, wider, elsewhere, navigate, say }}
+                {...{
+                  view,
+                  update,
+                  reset,
+                  toResults,
+                  correction,
+                  wider,
+                  elsewhere,
+                  navigate,
+                  say,
+                  bring,
+                }}
                 none={!saved.length}
                 there={across(other, { q: typed })}
               />
