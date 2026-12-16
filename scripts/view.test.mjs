@@ -35,7 +35,9 @@ import { isDate, isSent, joinDates, joinNotes, noMarks, sentOn, today } from '..
 import { toggleSaved, toggleSent, writeDate, writeNote } from '../src/marks.ts'
 import { gpx } from '../src/share.ts'
 import { spreadsheet } from '../src/sheet.ts'
-import { seasonName } from '../src/season.ts'
+import { seasonName, years } from '../src/season.ts'
+import { heightLabel, heightOf, warmth } from '../src/heights.ts'
+import heights from '../src/heights.json' with { type: 'json' }
 import { daylight, sunTimes } from '../src/sun.ts'
 import {
   amount,
@@ -542,6 +544,20 @@ test('a day on foot starts by the visitor or at parking, and counts its drives',
   const { drive } = trip.legs.get(trip.list[0].id)
   assert.deepEqual([drive.from, !!drive.lot], [undefined, true])
   assert.deepEqual(planWalk([], null).list, [])
+})
+test('climbs far above or below their area say how the weather differs', () => {
+  const spots = new Map([...climbs, ...jared].map((c) => [c.precise && c.point.join(), c.area]))
+  for (const [spot, meters] of Object.entries(heights)) {
+    assert.ok(spots.has(spot), 'Run scripts/heights.mjs, since no climb is at ' + spot)
+    assert.ok(Math.abs(meters - years[spots.get(spot)].elevation) >= 300, spot)
+  }
+  const crown = jared.find((c) => c.name === 'The Crown')
+  assert.equal(heightLabel(heightOf(crown)).replace(/\s/, ' '), '10,350 ft')
+  assert.equal(warmth(heightOf(crown), 'Bishop'), '21° cooler')
+  assert.equal(
+    heightOf(jared.find((c) => c.crag === 'Happy Boulders' || c.sector === 'Happy Boulders')),
+    0,
+  )
 })
 test('the sun rises and sets on time', () => {
   const at = (place, date, offset) => {

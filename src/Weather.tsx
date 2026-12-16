@@ -6,8 +6,10 @@ import {
   CloudSnow,
   CloudSun,
   Droplets,
+  MountainSnow,
   Sun,
 } from 'lucide-react'
+import { spread } from './heights'
 import { metric } from './here'
 import { amount, dayName, sky, soaked, weekend, type Day, type Sky } from './forecast'
 
@@ -49,17 +51,20 @@ export function Weekend({ days }: { days: Day[] }) {
   )
 }
 export function Week({
+  area,
   days,
   fell,
   sandstone,
   since,
 }: {
+  area: string
   days: Day[]
   /** Over the last three days. */
   fell: number
   sandstone: boolean
   since: number
 }) {
+  const elsewhere = spread(area)
   return (
     <section className="week" aria-label="Forecast">
       <ol>
@@ -75,6 +80,12 @@ export function Week({
           </li>
         ))}
       </ol>
+      {elsewhere && (
+        <p className="height">
+          <MountainSnow size={16} />
+          <span>{elsewhere}</span>
+        </p>
+      )}
       {soaked(fell) && (
         <p className="fell">
           <Droplets size={16} />

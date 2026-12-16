@@ -11,6 +11,7 @@ import {
   Link2,
   MapPin,
   MapPinned,
+  MountainSnow,
   Mountain,
   Pencil,
   Share2,
@@ -29,6 +30,7 @@ import {
   type Point,
 } from './catalog'
 import { awayLabel, distanceLabel, nearby, parkingNear } from './geo'
+import { heightLabel, heightOf, warmth } from './heights'
 import { metric, useOnline } from './here'
 import { isDate, today } from './marks'
 import { controlled } from './players'
@@ -105,6 +107,7 @@ export function Watch({
   const parking = parkingNear(c)
   const away = awayLabel(here, c, metric)
   const chapters = chaptersOf(c)
+  const height = heightOf(c)
   const related = chapters.length > 0 || neighbors.length > 0
   return (
     <dialog
@@ -222,6 +225,16 @@ export function Watch({
             </span>
             {c.point && <ChevronRight size={16} />}
           </button>
+          {height > 0 && (
+            <p className="height">
+              <MountainSnow size={17} />
+              <span>
+                At {heightLabel(height)}, so usually {warmth(height, c.area)} than {c.area}’s forecast
+                {/* Where it lies through most winters in California. */}
+                {height > 2300 && '. Snow stays longer, too'}.
+              </span>
+            </p>
+          )}
           <div className="actions">
             <SaveButton c={c} saved={saved} toggle={toggle} large />
             <SentButton c={c} sent={sent} toggle={toggleSent} large />

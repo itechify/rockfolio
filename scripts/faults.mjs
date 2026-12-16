@@ -450,6 +450,16 @@ try {
     await page.waitForURL(/area=Tramway$/)
     assert.equal(await page.locator('dialog').count(), 0)
   })
+  const phone = { viewport: { width: 390, height: 844 }, hasTouch: true }
+  await check('the credits of a slow map stay off the list', phone, async ({ page, btn }) => {
+    await page.route(/openfreemap|elevation-tiles/, () => {})
+    await page.goto(base)
+    const credit = page.locator('.maplibregl-ctrl-attrib-inner')
+    await credit.waitFor()
+    await btn('Toggle climb list').click()
+    await btn('Show map').waitFor()
+    assert.ok(!(await credit.isVisible()))
+  })
   await check('a shared video loads before the list', {}, async ({ page, btn }) => {
     let answer
     await page.route(/youtube/, (route) => (answer = () => route.fulfill({ body: 'A player' })))

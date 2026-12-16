@@ -373,7 +373,9 @@ try {
     )
     assert.match(await loc('.row .place').first().innerText(), /from parking$/)
     assert.ok(
-      ['Buttermilk Country', 'Happy Boulders'].includes(await loc('.stretch').first().innerText()),
+      /^(Buttermilk Country\n6,\d+\sft, usually 7° cooler|Happy Boulders)$/.test(
+        await loc('.stretch').first().innerText(),
+      ),
     )
     await loc('.way path').first().waitFor({ state: 'attached' })
     await page.reload()

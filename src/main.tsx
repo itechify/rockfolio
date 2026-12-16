@@ -57,6 +57,7 @@ import { keepPhotos, useKept, watchPhotos } from './offline'
 import { KeepArea } from './Offline'
 import { About } from './About'
 import { AreaCard } from './AreaCard'
+import { heightLabel, heightOf, warmth } from './heights'
 import { inSeason } from './season'
 import { useForecast, weekendRain } from './forecast'
 import { Credit, Week } from './Weather'
@@ -692,7 +693,13 @@ function App() {
               </div>
             )}
             {week?.[0] && (
-              <Week days={week} fell={fell[inArea]} sandstone={sandstone(inArea)} since={since} />
+              <Week
+                area={inArea}
+                days={week}
+                fell={fell[inArea]}
+                sandstone={sandstone(inArea)}
+                since={since}
+              />
             )}
             {inArea && count > 0 && <About key={inArea} area={inArea} />}
             {planned > 0 && (
@@ -760,7 +767,14 @@ function App() {
               : results.slice(0, waiting ? 0 : limit).map((c, i) => (
                   <Fragment key={c.id}>
                     {walk && stretch(c) !== stretch(results[i - 1]) && (
-                      <h2 className="stretch">{stretch(c)}</h2>
+                      <h2 className="stretch">
+                        {stretch(c)}
+                        {heightOf(c) > 0 && (
+                          <small>
+                            {heightLabel(heightOf(c))}, usually {warmth(heightOf(c), c.area)}
+                          </small>
+                        )}
+                      </h2>
                     )}
                     {walk?.legs.get(c.id)?.drive && <Drive leg={walk.legs.get(c.id)!} />}
                     <Row

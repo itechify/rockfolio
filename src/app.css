@@ -1108,6 +1108,10 @@ iframe {
     flex: 0;
     margin: 0;
   }
+  /* The library shows its credits even where the map around them is hidden. */
+  .full-list .maplibregl-control-container {
+    display: none;
+  }
   .full-list .show-map {
     display: flex;
     bottom: 15px;
@@ -2446,4 +2450,24 @@ body:has(.page) {
 .stretch {
   padding: 16px 0 2px;
   font: 750 15px var(--head);
+}
+.stretch small {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font:
+    475 13px/1.4 'DM Sans Variable',
+    sans-serif;
+}
+.height {
+  display: flex;
+  gap: 9px;
+  margin-top: 12px;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.height svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--muted);
 }

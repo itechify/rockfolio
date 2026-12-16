@@ -1,13 +1,11 @@
 import { ArrowUpRight, CalendarDays, Landmark, Sunset } from 'lucide-react'
 import { areas } from './catalog'
-import { celsius, metric } from './here'
+import { heightLabel } from './heights'
+import { celsius } from './here'
 import { bestTime, land, months, pleasant, seasonName, years } from './season'
 import { sunTimes } from './sun'
 
 const degrees = (f: number) => (celsius ? Math.round(((f - 32) * 5) / 9) : f) + '°'
-const height = (meters: number) =>
-  (metric ? meters : Math.round((meters * 3.28084) / 50) * 50).toLocaleString('en-US') +
-  (metric ? '\u00a0m' : '\u00a0ft')
 
 /** What to know about an area before a trip: its season, and whose land it is. */
 export function About({ area }: { area: string }) {
@@ -32,7 +30,7 @@ export function About({ area }: { area: string }) {
             <CalendarDays size={16} />
             <span>{season || 'Typical year'}</span>
             <small>
-              {[areas[area].rock, year.elevation > 0 && height(year.elevation)]
+              {[areas[area].rock, year.elevation > 0 && heightLabel(year.elevation)]
                 .filter(Boolean)
                 .join(' · ')}
             </small>

@@ -102,7 +102,7 @@ export const areas: Record<string, Area> = {
     group: 'Yosemite',
     rock: 'Volcanic tuff and granite',
   },
-  Tuolumne: { region: 'CA', center: [-119.4, 37.86], group: 'Yosemite', rock: 'Granite' },
+  Tuolumne: { region: 'CA', center: [-119.441, 37.853], group: 'Yosemite', rock: 'Granite' },
   'Yosemite Valley': { region: 'CA', center: [-119.599, 37.738], group: 'Yosemite', rock: 'Granite' },
   Truckee: { region: 'CA', center: [-120.18, 39.33], group: 'Lake Tahoe', rock: 'Granite' },
   'Snowshed Boulders': {
@@ -135,7 +135,7 @@ export const areas: Record<string, Area> = {
   'Satellite Boulders': { region: 'CO', center: [-105.29029, 39.9895], rock: 'Sandstone' },
   'Estes Park': { region: 'CO', center: [-105.57, 40.37], rock: 'Granite' },
   'Stone Fort': { region: 'TN', center: [-85.22003, 35.24899], rock: 'Sandstone' },
-  'Mount Yonah': { region: 'GA', center: [-83.7141, 34.6372], rock: 'Granite' },
+  'Mount Yonah': { region: 'GA', center: [-83.7232, 34.6373], rock: 'Granite' },
   'Currahee Mountain': { region: 'GA', center: [-83.3759, 34.5294], rock: 'Granite' },
   'Cherokee Bluffs': { region: 'GA', center: [-83.9126, 34.13638], rock: 'Granite' },
   'Horse Pens 40': { region: 'AL', center: [-86.30839, 33.92134], rock: 'Sandstone' },
