@@ -16,7 +16,6 @@ import {
   ListFilter,
   Map as MapIcon,
   MapPinned,
-  MonitorSmartphone,
   Mountain,
   Search,
   Share2,
@@ -83,6 +82,7 @@ import { Row, type RowActions } from './Row'
 import { WalkNote } from './WalkNote'
 import { GradeFilter } from './GradeFilter'
 import { Compare } from './Compare'
+import { Devices, pasteLink, Reminder } from './Devices'
 import { Watch } from './Watch'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/manrope'
@@ -435,7 +435,8 @@ function App() {
     const own: View = { ...blank, page: 'Saved', list: saved, done: sent, ...texts }
     const link = pageLink(fold(writeView(own, '')).replace('?', '&'))
     if (!(await share(link, 'My climbs on Rockfolio'))) prompt('Copy this link', link)
-    else if (!sharesNatively()) say('Link copied. Open it on your other device and choose Save all.')
+    else if (!sharesNatively())
+      say('Link copied. Open or paste it on your other device and choose Save all.')
   }
   function saveShared() {
     keep((marks) => ({
@@ -850,17 +851,11 @@ function App() {
                 </button>
               ) : (
                 <>
-                  <button onClick={shareList}>
+                  <button aria-label="Share list" onClick={shareList}>
                     {sharesNatively() ? <Share2 size={16} /> : <Link2 size={16} />}
-                    Share list
+                    Share
                   </button>
-                  <button
-                    title="Get a link that brings your saved and sent climbs, dates and notes to another device"
-                    onClick={shareMarks}
-                  >
-                    <MonitorSmartphone size={16} />
-                    Other device
-                  </button>
+                  <Devices send={shareMarks} say={say} />
                 </>
               )}
               {shared ? (
@@ -885,6 +880,7 @@ function App() {
               )}
             </div>
           )}
+          {tracked && saved.length > 0 && <Reminder send={shareMarks} />}
           <div
             ref={list}
             className="results"
@@ -940,6 +936,7 @@ function App() {
                     <h2>Save your next climb</h2>
                     <p>Use the bookmark beside a climb to keep it here on this device.</p>
                     <button onClick={() => navigate('Explore')}>Explore climbs</button>
+                    <button onClick={() => pasteLink(say)}>Paste a link from another device</button>
                   </>
                 ) : tracked && part !== 'all' && !filtered ? (
                   <>

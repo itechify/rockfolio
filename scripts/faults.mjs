@@ -105,6 +105,39 @@ try {
     await page.getByText('2 saved, 1 note').waitFor()
     assert.deepEqual(await stored(page, ':notes'), { [a.id]: 'Bring tape' })
   })
+  const copied = { permissions: ['clipboard-read', 'clipboard-write'] }
+  await check('saves move by pasting a link', copied, async ({ page, btn }) => {
+    const [a, b] = climbs
+    const copy = (text) => page.evaluate((text) => navigator.clipboard.writeText(text), text)
+    await page.goto(base + '?page=saved')
+    const link = 'https://example.com/?channel=betabyj&page=saved&list=' + a.id + '.' + b.id
+    await copy(link + '&done=' + b.id + '#dates=20240501')
+    await btn('Paste a link from another device').click()
+    await btn('Save all').click()
+    await btn('My saved climbs').click()
+    assert.ok(page.url().startsWith(base))
+    assert.deepEqual(await stored(page), [a.id, b.id])
+    assert.deepEqual(await stored(page, ':dates'), { [b.id]: '2024-05-01' })
+    // Something else was copied, so it asks.
+    await copy('Two pads')
+    page.once('dialog', (dialog) => dialog.accept('not a link'))
+    await btn('Other device').click()
+    await btn('Paste a link').click()
+    await page.getByText('There’s no list in that link.').waitFor()
+  })
+  await check('Safari’s visitors hear that it forgets', {}, async ({ page, btn }) => {
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, 'vendor', { value: 'Apple Computer, Inc.' }),
+    )
+    await page.goto(base)
+    await store(page, [climbs[0].id])
+    await page.goto(base + '?page=saved')
+    await page.getByText('This browser can delete your saves').waitFor()
+    await btn('Dismiss').click()
+    await page.reload()
+    await page.locator('.row').waitFor()
+    assert.equal(await page.locator('.reminder').count(), 0)
+  })
   await check('an order by date leaves with the dates', {}, async ({ page, btn }) => {
     const [a, b, c] = climbs
     await page.goto(base)

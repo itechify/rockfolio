@@ -291,6 +291,7 @@ try {
     await btn('Clear search').click()
     await expectCount(kept)
     await btn('Other device').click()
+    await btn('Copy my link').click()
     await loc('.toast').filter({ hasText: 'Link copied' }).waitFor()
     const own = await page.evaluate(() => navigator.clipboard.readText())
     await page.evaluate(() => localStorage.clear())

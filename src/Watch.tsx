@@ -235,8 +235,11 @@ export function Watch({
           {sent && (
             <label className="note sent-on">
               <CalendarCheck size={16} />
-              Sent on
+              {/* Safari fills an empty field with today's date. */}
+              {date ? 'Sent on' : 'Add the date'}
               <input
+                className={date ? '' : 'blank'}
+                aria-label="Sent on"
                 key={c.id}
                 type="date"
                 max={today()}
