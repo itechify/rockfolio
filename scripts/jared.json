@@ -1,22 +1,5 @@
 [
   {
-    "id": "b3Ip7gYoFcw",
-    "title": "Grip the Lip - Mt Woodson Bouldering",
-    "seconds": 37,
-    "short": true,
-    "details": [
-      {
-        "crag": "Lighthouse Area",
-        "guide": "https://www.mountainproject.com/route/125772590/grip-the-lip",
-        "point": [
-          -116.9743,
-          33.01205
-        ],
-        "grade": "V8"
-      }
-    ]
-  },
-  {
     "id": "KQPh4OtGUzY",
     "title": "Duh Spud - Mt Woodson Bouldering",
     "seconds": 67,
