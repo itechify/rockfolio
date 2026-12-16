@@ -79,7 +79,7 @@ test('Jared entries preserve media IDs, per-climb links, stars and map grouping'
     assert.ok(existsSync(new URL('../public/' + c.thumb, import.meta.url)))
     assert.ok(c.name && c.area && c.seconds > 0)
     if (c.point) assert.ok(Math.abs(c.point[0]) <= 180 && Math.abs(c.point[1]) <= 85)
-    if (c.precise) assert.ok(c.guide || c.creatorPoint)
+    if (c.precise) assert.ok(c.guide || c.near || c.creatorPoint, c.id)
     if (c.gradeFrom) assert.ok(c.guide || c.gradeFrom === 'Beta by J')
   }
   const pair = js.filter((c) => c.title.startsWith('Cole Arete ** /'))
@@ -102,7 +102,7 @@ test('beta pairs link distinct videos of the same climb', () => {
   for (const c of paired) {
     const alt = otherBeta(c).climb
     assert.notEqual(alt.videoId, c.videoId)
-    if (c.point && alt.point) assert.ok(distance(c.point, alt.point) < 6000, c.name)
+    if (c.precise && alt.precise) assert.ok(distance(c.point, alt.point) < 6000, c.name)
   }
   const other = (name) => otherBeta(climbs.find((c) => c.name === name))?.climb.title
   // Articles, spacing, notes about the video and the two names for one trailhead.

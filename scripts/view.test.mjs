@@ -1,7 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { climbs, difficulty, portfolios } from '../src/catalog.ts'
-import { arrange, clusters, distance, distanceLabel, nearby, walkingOrder } from '../src/geo.ts'
+import {
+  arrange,
+  awayLabel,
+  clusters,
+  nearestOrder,
+  distance,
+  distanceLabel,
+  nearby,
+  walkingOrder,
+} from '../src/geo.ts'
 import {
   blank,
   extendGrade,
@@ -9,6 +18,7 @@ import {
   gradeLabel,
   gradeOrder,
   readView,
+  fold,
   scopeItems,
   scopeOf,
   searchTest,
@@ -97,7 +107,16 @@ test('views survive a trip through the address', () => {
   assert.equal(readView('', '#compare/abc', climbs).page, 'Compare')
   assert.equal(writeView(blank, '?channel=jaredsartini&q=old'), '?channel=jaredsartini')
 })
+test('a list too long for a server stays out of what it sees', () => {
+  const list = jared.slice(0, 900).map((c) => c.id)
+  const view = { ...blank, page: 'Saved', list, done: list.slice(5) }
+  const address = new URL('https://example.com/' + fold(writeView(view, '?channel=jaredsartini')))
+  assert.ok((address.pathname + address.search).length < 200)
+  assert.deepEqual(readView(address.search, address.hash, jared), view)
+  assert.equal(fold('?list=a.b'), '?list=a.b')
+})
 test('an address with unknown values falls back to the whole catalog', () => {
+  assert.equal(readView('?map=37.2,-118.5,37.5,-118.1', '', climbs).scope, null)
   const query = '?page=nope&grade=V99x&rating=9&type=Ice&sort=Best&area=Nowhere&map=1,2,x,4&list=bad'
   assert.deepEqual(readView(query, '', climbs), blank)
 })
@@ -192,6 +211,35 @@ test('sent climbs stay saved, and saving again restores a sent mark', () => {
   marks = toggleSaved(marks, a)
   assert.ok(isSent(marks, a))
   assert.deepEqual(toggleSent(marks, a), { saved: [b, a], sent: [] })
+})
+test('climbs without a position follow the located ones in their area', () => {
+  const at = (name, area, point, precise = true) => ({ ...climbs[0], name, area, point, precise })
+  const center = [-116.65, 33.815]
+  const list = [
+    at('vague', 'Tramway', center, false),
+    at('far', 'Tramway', [-116.63, 33.815]),
+    at('close', 'Tramway', [-116.651, 33.815]),
+    at('next area', 'Idyllwild', [-116.72, 33.744]),
+  ]
+  assert.deepEqual(
+    nearestOrder(list, center).map((c) => c.name),
+    ['close', 'far', 'vague', 'next area'],
+  )
+  assert.equal(awayLabel(center, list[0]), '')
+  assert.equal(awayLabel([-118.39, 37.36], list[0]), 'About 264 mi')
+  assert.equal(awayLabel(center, list[2]), 'Within 500 ft')
+})
+test('nicknames find their area', () => {
+  for (const [q, area] of [
+    ['jtree', 'Joshua Tree'],
+    ['HP40', 'Horse Pens 40'],
+    ['black mtn', 'Black Mountain'],
+    ['LRC', 'Stone Fort'],
+  ])
+    assert.ok(
+      filterClimbs(jared, { ...blank, q }).some((c) => c.area === area),
+      q,
+    )
 })
 test('GPX has one escaped waypoint for each mapped climb', () => {
   const file = gpx(jared, 'A & B')

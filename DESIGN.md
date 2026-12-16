@@ -66,7 +66,7 @@ The same frame from the channel appears in the index and on the map. Keep the cl
 
 Vermilion marks active controls and pin rims. Use its darker shades for active text and count badges. Keep warm black titles and muted locations on white. Layer dusty green cover over parchment land with blue water.
 
-**The Rating Rule.** Reserve gold for the channel’s ratings. Show zero as “No stars” and label a Classic explicitly.
+**The Rating Rule.** Reserve gold for the channel’s ratings, with a brown outline on stars so that they can be counted against white. Show zero as “No stars” and label a Classic explicitly.
 
 ## Typography
 

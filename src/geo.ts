@@ -144,6 +144,26 @@ export function distanceLabel(meters: number, metric = false) {
   // Coordinates are not precise enough to tell apart anything closer than this.
   return metric ? 'Within 100 m' : 'Within 500 ft'
 }
+/** Nothing where an area's center would pass for the climb itself. From further away it will do. */
+export function awayLabel(from: Point | null, c: Climb, metric = false) {
+  if (!from || !c.point) return ''
+  const meters = distance(from, c.point)
+  if (c.precise) return distanceLabel(meters, metric)
+  return meters < 16000 ? '' : 'About ' + distanceLabel(meters, metric)
+}
+/** Closest first. Climbs with only an area's position follow the last one located there. */
+export function nearestOrder(list: Climb[], from: Point) {
+  const furthest = new Map<string, number>()
+  const away = new Map<Climb, number>()
+  for (const c of list) {
+    const meters = c.point ? distance(from, c.point) : Infinity
+    away.set(c, meters)
+    if (c.precise && c.point) furthest.set(c.area, Math.max(furthest.get(c.area) ?? 0, meters))
+  }
+  for (const c of list)
+    if (!c.precise && c.point) away.set(c, Math.max(away.get(c)!, (furthest.get(c.area) ?? 0) + 1))
+  return [...list].sort((a, b) => away.get(a)! - away.get(b)! || a.rank - b.rank)
+}
 /** Other filmed climbs within a short walk. Area centers are too coarse to compare. */
 export function nearby(c: Climb, list: Climb[], limit = 3) {
   if (!c.precise || !c.point) return []

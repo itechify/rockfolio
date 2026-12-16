@@ -36,10 +36,11 @@ import {
   groupBy,
   regions,
 } from './catalog'
-import { distance, distanceLabel, walkingOrder, type Cluster } from './geo'
+import { awayLabel, distance, distanceLabel, nearestOrder, walkingOrder, type Cluster } from './geo'
 import {
   blank,
   filterClimbs,
+  fold,
   gradeOrder,
   isFiltered,
   pages,
@@ -68,7 +69,17 @@ import '@fontsource-variable/manrope'
 import './app.css'
 import './compare.css'
 
-const MapView = lazy(() => import('./MapView').then((module) => ({ default: module.MapView })))
+const MapView = lazy(() =>
+  import('./MapView').then((module) => ({ default: module.MapView })).catch(() => ({ default: NoMap })),
+)
+/** The list, search and videos work without the map, so a lost download leaves them alone. */
+const NoMap = () => (
+  <section className="map" aria-label="Climbing map">
+    <div className="map-error">
+      Map unavailable <button onClick={() => location.reload()}>Reload</button>
+    </div>
+  </section>
+)
 
 const grades = gradeOrder(climbs)
 const types = [...new Set(climbs.map((c) => c.type))].sort()
@@ -93,7 +104,9 @@ function rightChannel() {
 const pairLink = () => location.hash === '#compare' || location.hash.startsWith('#compare/')
 const currentView = () => readView(location.search, location.hash, climbs)
 const address = (view: View) =>
-  location.pathname + writeView(view, location.search) + (view.page === 'Compare' ? '#compare' : '')
+  location.pathname +
+  fold(writeView(view, location.search)) +
+  (view.page === 'Compare' ? '#compare' : '')
 const identity = (view: View) => view.page + writeView(view, '')
 
 /** Keep the previous array while its items are the same. */
@@ -103,6 +116,15 @@ function useSame<T>(next: T[]) {
     kept.current = next
   return kept.current
 }
+/** Safari limits how often the address can change. What it points to still opens. */
+function remember(mode: 'push' | 'replace', url: string, state: unknown = null) {
+  try {
+    if (mode === 'push') history.pushState(state, '', url)
+    else history.replaceState(state, '', url)
+  } catch {
+    /* The address catches up with the next change. */
+  }
+}
 function App() {
   const [home, recenter] = useState(0)
   const [view, setView] = useState(currentView)
@@ -111,36 +133,51 @@ function App() {
   const [hover, setHover] = useState('')
   const { marks, keep, temporary } = useMarks()
   const { saved } = marks
+  const latest = useRef(marks)
+  latest.current = marks
   const [now, watch] = useState(linked)
   const [comparing, setComparing] = useState(pairLink)
   const paired = page === 'Compare'
   const [wide, expand] = useState(false)
   const [fullList, listOnly] = useState(false)
-  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null)
+  const [toast, setToast] = useState<{
+    text: string
+    undo?: () => void
+    /** The row that had focus is gone, so move focus to Undo. */
+    keyboard?: boolean
+  } | null>(null)
   const say = (text: string) => setToast({ text })
+  // Undo stays for as long as the keyboard is on it.
+  const [held, hold] = useState(false)
   const { here, locating, problem, locate: findMe, dismiss } = useHere()
   // Orders that depend on the visitor or the weather stay out of shared links.
   const [live, setLive] = useState<'' | 'Nearest' | 'Driest weekend'>('')
   const nearest = live === 'Nearest' && !!here
-  const { forecasts, pending } = useForecast(page === 'Areas' || scope?.kind === 'area', metric)
+  const { forecasts, pending } = useForecast(page === 'Areas' || scope?.kind === 'area')
+  /** Frame this climb alone, though the list holds its whole area. */
+  const [center, centerOn] = useState<Climb | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const stepped = useRef<Climb | null>(null)
+  /** Counts sort choices, so that a slow position fix can't replace a later one. */
+  const chosen = useRef(0)
+  const heard = useRef<HTMLHeadingElement>(null)
+  /** Where focus goes when the control that had it is about to disappear. */
+  const toResults = () => heard.current?.focus({ preventScroll: true })
 
   // Filters rewrite the current history entry. Moving to another page or place adds one.
   function show(next: View, mode: 'push' | 'replace' = 'replace') {
     setView(next)
+    centerOn(null)
     const url = address(next)
-    try {
-      if (mode === 'replace') history.replaceState(null, '', url)
-      else if (url !== location.pathname + location.search + location.hash)
-        history.pushState(null, '', url)
-    } catch {
-      /* Safari limits how often the address can change. The view still applies. */
-    }
+    if (mode === 'replace' || url !== location.pathname + location.search + location.hash)
+      remember(mode, url)
   }
   const update = (patch: Partial<View>) => show({ ...view, ...patch })
-  const reset = () => show({ ...blank, page, sort, list: shared, done, show: part })
+  const reset = () => {
+    show({ ...blank, page, sort, list: shared, done, show: part })
+    toResults()
+  }
   function navigate(to: Page, patch: Partial<View> = {}, mode: 'push' | 'replace' = 'push') {
     show({ ...blank, sort, page: to, ...patch }, mode)
     recenter((x) => x + 1)
@@ -148,6 +185,11 @@ function App() {
     listOnly(false)
     setHover('')
   }
+  /** Grades and ratings describe the climber, so they hold between the list and its areas. */
+  const along = (to: Page): Partial<View> =>
+    to !== page && [to, page].every((p) => p === 'Explore' || p === 'Areas')
+      ? { grade, rating, type }
+      : {}
   const filtered = isFiltered(view)
   // Keep typing responsive on a large catalog. The list and map catch up between keystrokes.
   const typed = useDeferredValue(q)
@@ -167,32 +209,37 @@ function App() {
   const onFoot = walkable && sort === walking
   // Within one area its name says nothing new, so rows name the boulder.
   const oneArea = !!scope && listed.every((c) => c.area === listed[0].area)
+  const spotOf = (c: Climb) => {
+    const spot = c.crag || c.sector
+    if (oneArea) return spot || (c.precise ? '' : 'Approximate location')
+    return page === 'Saved' && spot ? spot + ', ' + c.area : ''
+  }
   const results = useMemo(() => {
-    const away = (c: Climb) => (here && c.point ? distance(here, c.point) : Infinity)
-    if (nearest) {
-      const distances = new Map(listed.map((c) => [c, away(c)]))
-      return [...listed].sort((a, b) => distances.get(a)! - distances.get(b)! || a.rank - b.rank)
-    }
+    if (nearest) return nearestOrder(listed, here)
     const ordered = [...listed].sort((a, b) => sorts[sort](a, b) || a.rank - b.rank)
     return onFoot ? walkingOrder(ordered, here) : ordered
   }, [listed, sort, nearest, here, onFoot])
+  // Marking the open climb can take it off the list. Stepping goes on from where it was.
+  const place = useRef(0)
+  if (now && results.includes(now)) place.current = results.indexOf(now)
   const pairs = useMemo(() => results.filter(otherBeta), [results])
   const byArea = groupBy(results, (c) => c.area)
   const driest = live === 'Driest weekend' && !!forecasts
   if (!nearest) byArea.sort((a, b) => b[1].length - a[1].length)
   if (driest) byArea.sort((a, b) => weekendRain(forecasts[a[0]]) - weekendRain(forecasts[b[0]]))
   const focus = useMemo(() => {
+    if (center && listed.includes(center)) return [center]
     if (!listed.length || scope?.kind === 'map') return null
     if (scope || page === 'Saved' || (filtered && new Set(listed.map((c) => c.area)).size <= 4))
       return listed
     return null
-  }, [listed])
+  }, [listed, center])
   const correction = useMemo(() => {
     if (results.length || !typed) return ''
     const ids = shared ?? saved
     const pool = page === 'Saved' ? climbs.filter((c) => ids.includes(c.id)) : paired ? matches : climbs
     return suggest(typed, pool)
-  }, [results])
+  }, [results, typed, page])
 
   useEffect(() => {
     setLimit(150)
@@ -204,9 +251,9 @@ function App() {
   }, [now, scope])
   useEffect(() => {
     if (!toast) return
-    const timer = setTimeout(() => setToast(null), toast.undo ? 7000 : 3500)
+    const timer = setTimeout(() => setToast(null), held ? 2 ** 31 - 1 : toast.undo ? 7000 : 3500)
     return () => clearTimeout(timer)
-  }, [toast])
+  }, [toast, held])
   useEffect(() => keepPhotos(saved), [saved])
   useEffect(() => {
     if (problem) say(problem)
@@ -239,6 +286,8 @@ function App() {
     const change = () => {
       if (!rightChannel()) return
       const next = currentView()
+      // Back from a nearby climb to the one before it, which is now the place to return to.
+      if (stepped.current) stepped.current = linked() ?? stepped.current
       setView((prev) => (identity(prev) === identity(next) ? prev : next))
       watch(linked())
       setComparing(pairLink())
@@ -252,30 +301,42 @@ function App() {
       window.removeEventListener('hashchange', change)
     }
   }, [])
+  /** Which way the last pair was reached, so that focus stays on Previous or Next. */
+  const arrived = useRef(0)
+  /** How many entries back the list is. Zero when a link opened the first climb. */
+  const depth = () => Number(history.state?.video ?? 0)
   function play(c: Climb, replace = false, pair = paired) {
+    if (!replace) arrived.current = 0
     const hash = (pair ? '#compare/' : '#climb/') + c.id
-    if (!replace) history.pushState({ video: true }, '', hash)
-    else history.replaceState(history.state, '', hash)
+    if (replace) remember('replace', hash, history.state)
+    else remember('push', hash, { video: now ? depth() && depth() + 1 : 1 })
     setComparing(pair)
     watch(c)
   }
   function step(items: Climb[], n: number, pair: boolean) {
     const index = items.indexOf(now!)
-    const next = index < 0 ? (n > 0 ? 0 : items.length - 1) : (index + n + items.length) % items.length
+    const at = index < 0 ? place.current - (n > 0 ? 1 : 0) : index
+    const next = (at + n + items.length) % items.length
     if (!items[next]) return
     stepped.current = items[next]
     play(items[next], true, pair)
   }
   function close() {
-    if (history.state?.video) history.back()
-    else history.replaceState(null, '', address(view))
+    if (depth()) history.go(-depth())
+    else remember('replace', address(view))
     watch(undefined)
   }
   function toggle(c: Climb) {
     keep(toggleSaved(marks, c.id))
     // The row disappears from this page, so offer a way back.
-    if (page === 'Saved' && !shared && !now && saved.includes(c.id))
-      setToast({ text: 'Removed ' + c.name, undo: () => keep(marks) })
+    if (page === 'Saved' && !shared && !now && saved.includes(c.id)) {
+      const keyboard = !!document.activeElement?.matches(':focus-visible')
+      // Other marks can change before Undo, so it brings back this climb only.
+      const undo = () => {
+        if (!latest.current.saved.includes(c.id)) keep(toggleSaved(latest.current, c.id))
+      }
+      setToast({ text: 'Removed ' + c.name, undo, keyboard })
+    }
   }
   const mark = (c: Climb) => keep(toggleSent(marks, c.id))
   function select(group: Pick<Cluster, 'label' | 'items'>, zoom: number) {
@@ -295,15 +356,21 @@ function App() {
     )
     expand(false)
     listOnly(false)
+    toResults()
   }
   function locate(c: Climb) {
-    stepped.current = null
+    // The list returns to this climb, with the rest of its area around it.
+    stepped.current = c
     watch(undefined)
-    navigate('Explore', { scope: { kind: 'climb', label: c.name, id: c.id } }, 'replace')
+    navigate('Explore', { scope: { kind: 'area', label: c.area } }, 'replace')
+    if (c.precise) centerOn(c)
+    setHover(c.id)
   }
   async function shareList() {
     const ids = results.map((c) => c.id)
-    const link = pageLink(writeView({ ...blank, page: 'Saved', list: ids }, '').replace('?', '&'))
+    const link = pageLink(
+      fold(writeView({ ...blank, page: 'Saved', list: ids, sort: listOrder }, '')).replace('?', '&'),
+    )
     if (!(await share(link, ids.length + ' climbs on Rockfolio'))) prompt('Copy this link', link)
     else if (!sharesNatively())
       say('Link to ' + ids.length + (ids.length === 1 ? ' climb' : ' climbs') + ' copied')
@@ -312,7 +379,7 @@ function App() {
   async function shareMarks() {
     const sent = saved.filter((id) => isSent(marks, id))
     const own: View = { ...blank, page: 'Saved', list: saved, done: sent }
-    const link = pageLink(writeView(own, '').replace('?', '&'))
+    const link = pageLink(fold(writeView(own, '')).replace('?', '&'))
     if (!(await share(link, 'My climbs on Rockfolio'))) prompt('Copy this link', link)
     else if (!sharesNatively()) say('Link copied. Open it on your other device and choose Save all.')
   }
@@ -329,6 +396,29 @@ function App() {
   }
   const actions = useRef<RowActions>(null!)
   actions.current = { play, toggle, toggleSent: mark, hover: setHover }
+  /** The same search on another channel, in the same area if that channel has been there. */
+  const other = channels.find((profile) => profile !== channel)!
+  const there = portfolios[other.key]
+  const abroad: View = {
+    ...blank,
+    ...{ q: typed, grade, rating, type },
+    page: page === 'Areas' ? 'Areas' : 'Explore',
+    scope: scope?.kind === 'area' && there.some((c) => c.area === scope.label) ? scope : null,
+  }
+  const across = (profile: (typeof channels)[number], to: Partial<View> = {}) =>
+    '?channel=' + profile.key + writeView({ ...abroad, q: '', ...to }, '').replace('?', '&')
+  const elsewhere = useMemo(
+    () =>
+      page === 'Saved' || paired || (results.length > 0 && !abroad.scope)
+        ? 0
+        : filterClimbs(there, abroad).length,
+    [results, filterKey],
+  )
+  const wider = useMemo(
+    () =>
+      results.length || !scope ? 0 : filterClimbs(climbs, { ...filter, scope: null }, marks).length,
+    [results, filterKey],
+  )
   const isAreas = page === 'Areas'
   const listOrder = sort === walking && !onFoot ? blank.sort : sort
   const order = nearest ? 'Nearest' : isAreas ? (driest ? 'Driest weekend' : 'Most climbs') : listOrder
@@ -356,8 +446,8 @@ function App() {
             return (
               <a
                 key={p}
-                href={address({ ...blank, page: p })}
-                onClick={follow(() => navigate(p))}
+                href={address({ ...blank, page: p, ...along(p) })}
+                onClick={follow(() => navigate(p, along(p)))}
                 aria-current={page === p ? 'page' : undefined}
               >
                 <Icon size={18} />
@@ -394,7 +484,7 @@ function App() {
               return (
                 <a
                   key={profile.key}
-                  href={'?channel=' + profile.key}
+                  href={profile === channel ? '?channel=' + profile.key : across(profile)}
                   aria-current={profile === channel ? 'page' : undefined}
                 >
                   <img src={profile.avatar} alt="" />
@@ -427,6 +517,7 @@ function App() {
           <button
             className="grip"
             aria-label="Toggle climb list"
+            aria-expanded={fullList}
             onTouchStart={(e) => {
               e.currentTarget.dataset.start = String(e.touches[0].clientY)
             }}
@@ -458,24 +549,37 @@ function App() {
               <Search size={20} />
               <input
                 type="search"
-                placeholder="Search climbs or areas"
+                placeholder={
+                  scope?.kind === 'map'
+                    ? 'Search this part of the map'
+                    : scope && scope.kind !== 'climb'
+                      ? 'Search ' + scope.label
+                      : 'Search climbs or areas'
+                }
                 aria-label="Search climbs or areas"
                 value={q}
                 ref={input}
                 onChange={(e) => {
-                  update({ q: e.target.value, scope: null })
+                  // One climb is not a place to search in.
+                  update({ q: e.target.value, scope: scope?.kind === 'climb' ? null : scope })
                 }}
                 onFocus={() => listOnly(true)}
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') {
                     update({ q: '' })
-                    e.currentTarget.blur()
+                    toResults()
                   }
-                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur()
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) toResults()
                 }}
               />
               {q ? (
-                <button aria-label="Clear search" onClick={() => update({ q: '' })}>
+                <button
+                  aria-label="Clear search"
+                  onClick={() => {
+                    update({ q: '' })
+                    input.current?.focus()
+                  }}
+                >
                   <X size={16} />
                 </button>
               ) : (
@@ -492,6 +596,7 @@ function App() {
               <Dropdown
                 active={rating !== -1}
                 kind="rating-filter"
+                name={rating === -1 ? '' : 'Rating: ' + ratingName(rating)}
                 label={
                   <>
                     <Star />
@@ -517,6 +622,7 @@ function App() {
                 <Dropdown
                   active={!!type}
                   kind="type-filter"
+                  name={type && 'Type: ' + type}
                   label={
                     <>
                       <Mountain />
@@ -538,7 +644,12 @@ function App() {
             {filtered && (
               <div className="reset">
                 {scope && (
-                  <button onClick={() => update({ scope: null })}>
+                  <button
+                    onClick={() => {
+                      update({ scope: null })
+                      toResults()
+                    }}
+                  >
                     {scope.label}
                     <X size={14} />
                   </button>
@@ -548,15 +659,17 @@ function App() {
             )}
           </div>
           <div className="summary">
-            <h1 aria-live="polite">
+            <h1 ref={heard} tabIndex={-1} aria-live="polite" aria-atomic="true">
               {count.toLocaleString('en-US')}{' '}
               {shared ? 'shared ' : tracked && part === 'all' ? 'saved ' : ''}
               {name}
               {count === 1 ? '' : 's'}
               {tracked && (part === 'todo' ? ' to do' : part === 'sent' ? ' sent' : '')}
+              {correction && <span className="sr">. Did you mean {correction}?</span>}
             </h1>
             <Dropdown
               kind="sort"
+              name={'Sort: ' + (locating ? 'Locating…' : order)}
               label={
                 <>
                   <ArrowDownWideNarrow size={17} />
@@ -573,13 +686,24 @@ function App() {
                 ]}
                 selected={order}
                 choose={(next) => {
-                  if (next === 'Nearest') return findMe(() => setLive('Nearest'))
+                  const turn = ++chosen.current
+                  if (next === 'Nearest')
+                    return findMe(() => turn === chosen.current && setLive('Nearest'))
                   setLive(next === 'Driest weekend' ? next : '')
                   if (!isAreas) update({ sort: next })
                 }}
               />
             </Dropdown>
           </div>
+          <button
+            className="skip"
+            onClick={() => {
+              listOnly(false)
+              requestAnimationFrame(() => document.querySelector<HTMLElement>('.map')?.focus())
+            }}
+          >
+            Skip to map
+          </button>
           {temporary && <div className="notice">Saved for this session only. Storage is disabled.</div>}
           {tracked && (sentCount > 0 || part !== 'all') && (
             <div className="parts" role="group" aria-label="Saved climbs to show">
@@ -653,6 +777,16 @@ function App() {
             }}
           >
             {week && <Week days={week} />}
+            {elsewhere > 0 && count > 0 && !isAreas && (
+              <a className="elsewhere" href={across(other, { q: typed })}>
+                <img src={other.avatar} alt="" />
+                <span>
+                  {elsewhere.toLocaleString('en-US')} more {elsewhere === 1 ? 'climb' : 'climbs'} here by{' '}
+                  {other.name}
+                </span>
+                <ChevronRight size={16} />
+              </a>
+            )}
             {!count && (
               <div className="empty">
                 {page === 'Saved' && !saved.length && !shared ? (
@@ -671,7 +805,14 @@ function App() {
                         ? 'Choose the check beside a saved climb once you’ve done it.'
                         : 'Save another climb to plan what’s next.'}
                     </p>
-                    <button onClick={() => update({ show: 'all' })}>Show all saved climbs</button>
+                    <button
+                      onClick={() => {
+                        update({ show: 'all' })
+                        toResults()
+                      }}
+                    >
+                      Show all saved climbs
+                    </button>
                   </>
                 ) : (
                   <>
@@ -680,10 +821,37 @@ function App() {
                     {correction ? (
                       <p>
                         Did you mean{' '}
-                        <button onClick={() => update({ q: correction })}>{correction}</button>?
+                        <button
+                          onClick={() => {
+                            update({ q: correction })
+                            toResults()
+                          }}
+                        >
+                          {correction}
+                        </button>
+                        ?
                       </p>
                     ) : (
                       <p>Try a different area, name or grade.</p>
+                    )}
+                    {wider > 0 && (
+                      <button
+                        onClick={() => {
+                          update({ scope: null })
+                          toResults()
+                        }}
+                      >
+                        Search everywhere
+                      </button>
+                    )}
+                    {elsewhere > 0 && (
+                      <a className="elsewhere" href={across(other, { q: typed })}>
+                        <img src={other.avatar} alt="" />
+                        <span>
+                          {elsewhere.toLocaleString('en-US')} by {other.name}
+                        </span>
+                        <ChevronRight size={16} />
+                      </a>
                     )}
                     <button onClick={reset}>Clear filters</button>
                   </>
@@ -700,9 +868,10 @@ function App() {
                       href={areaLink(area)}
                       onMouseEnter={() => setHover('area-' + items[0].id)}
                       onMouseLeave={() => setHover('')}
-                      onClick={follow(() =>
-                        show({ ...view, page: 'Explore', scope: { kind: 'area', label: area } }, 'push'),
-                      )}
+                      onClick={follow(() => {
+                        show({ ...view, page: 'Explore', scope: { kind: 'area', label: area } }, 'push')
+                        toResults()
+                      })}
                     >
                       <img
                         loading="lazy"
@@ -751,10 +920,8 @@ function App() {
                       tracking={page === 'Saved' && !shared}
                       over={hover === c.id || hover === 'pin-' + c.id}
                       paired={paired}
-                      spot={
-                        oneArea ? c.crag || c.sector || (c.precise ? '' : 'Approximate location') : ''
-                      }
-                      away={here && c.point ? distanceLabel(distance(here, c.point), metric) : ''}
+                      spot={spotOf(c)}
+                      away={awayLabel(here, c, metric)}
                       actions={actions}
                     />
                   ))}
@@ -818,14 +985,18 @@ function App() {
             c={now}
             close={close}
             solo={() => play(now, true, false)}
-            step={(n) => step(pairs, n, true)}
+            arrived={arrived.current}
+            step={(n) => {
+              arrived.current = n
+              step(pairs, n, true)
+            }}
             total={pairs.length}
           />
         ) : (
           <Watch
             c={now}
             close={close}
-            total={results.length}
+            total={results.length + (results.includes(now) ? 0 : 1)}
             saved={saved.includes(now.id)}
             toggle={() => toggle(now)}
             sent={isSent(marks, now.id)}
@@ -834,7 +1005,7 @@ function App() {
             here={here}
             watch={(c) => {
               stepped.current = c
-              play(c, true, false)
+              play(c, false, false)
             }}
             comparePair={() => play(now, true, true)}
             step={(n) => step(results, n, false)}
@@ -846,9 +1017,14 @@ function App() {
             {toast.text}
             {toast.undo && (
               <button
+                autoFocus={toast.keyboard}
+                onFocus={(e) => hold(e.currentTarget.matches(':focus-visible'))}
+                onBlur={() => hold(false)}
                 onClick={() => {
                   toast.undo!()
+                  hold(false)
                   setToast(null)
+                  toResults()
                 }}
               >
                 Undo

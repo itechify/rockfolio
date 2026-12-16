@@ -95,6 +95,19 @@ export const areas: Record<string, Area> = {
   Albarracín: { region: 'Spain', center: [-1.4, 40.385] },
   MoonBoard: { region: '2024 Benchmarks', center: null },
 }
+/** What climbers type instead of the full name. */
+const nicknames: Record<string, string> = {
+  'Joshua Tree': 'jtree josh',
+  'Horse Pens 40': 'hp40 hp 40 horsepens',
+  'Stone Fort': 'little rock city lrc chattanooga',
+  'Black Mountain': 'black mtn blackmtn',
+  'Mt. Woodson': 'mount woodson mtn woodson',
+  'Mount Yonah': 'mt yonah',
+  "Moe's Valley": 'moes st george',
+  'Red Rock': 'red rocks las vegas',
+  Tramway: 'palm springs san jacinto',
+  'Priest Draw': 'flagstaff',
+}
 export const regions: Record<string, string> = {
   CA: 'California',
   BC: 'British Columbia',
@@ -182,6 +195,8 @@ type Detail = {
   /** Another spelling, such as the guide's. */
   aka?: string
   guide?: string
+  /** A guide page for the same boulder, where the climb has none of its own. */
+  near?: string
   grade?: string
   /** Part of the area, such as a canyon or campground. A sector in the title comes first. */
   sector?: string
@@ -271,6 +286,7 @@ function makeClimb(
       details.aka,
       grade,
       area,
+      nicknames[area],
       sector,
       region,
       regions[region],
@@ -299,6 +315,7 @@ function makeClimb(
     chapter: !!clip,
     aka: details.aka ?? '',
     guide: details.guide ?? '',
+    near: details.near ?? '',
     crag,
     creatorPoint: !!details.creatorPoint,
     /** Where the grade comes from when it isn't in the video title. */

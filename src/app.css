@@ -451,6 +451,9 @@ kbd {
   color: #f7a916;
   gap: 1px;
 }
+.stars svg {
+  stroke: #945600;
+}
 .classic {
   font-size: 13px;
   color: #945600;
@@ -768,6 +771,10 @@ dialog::backdrop {
   min-height: 470px;
 }
 .player {
+  /* Keep the whole picture in view while longer details scroll beside it. */
+  align-self: flex-start;
+  position: sticky;
+  top: 0;
   background: #0c0c0b;
   display: grid;
   place-items: center;
@@ -1794,6 +1801,90 @@ article .sent.marked {
 .actions .sent {
   flex-grow: 1.4;
   padding-inline: 6px;
+}
+
+.elsewhere {
+  display: flex;
+  justify-content: flex-start;
+  gap: 9px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+}
+.elsewhere img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+.elsewhere svg {
+  margin-left: auto;
+  color: var(--muted);
+}
+.empty .elsewhere {
+  border: 0;
+  color: var(--ink);
+  justify-content: center;
+}
+.empty .elsewhere svg {
+  margin: 0;
+}
+
+/* Appears for the keyboard only, since the list can run to hundreds of stops. */
+.skip {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.skip:focus-visible {
+  position: static;
+  clip-path: none;
+  flex-shrink: 0;
+  margin: 10px var(--pad) 0;
+  min-height: 36px;
+  border-radius: 9px;
+  background: #eff0ec;
+  font-size: 14px;
+  font-weight: 650;
+}
+/* At high zoom nothing else fits beside the filters, so the whole page scrolls. */
+@media (max-width: 780px) and (max-height: 330px) {
+  main {
+    overflow-y: auto;
+  }
+  .map {
+    flex: none;
+    height: 100%;
+    margin: 0;
+  }
+}
+@media (forced-colors: active) {
+  .popover,
+  .floating,
+  .toast,
+  .pin,
+  .pin-label,
+  .grade,
+  dialog {
+    border: 1px solid CanvasText;
+  }
+  .bars i {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+  .popover .bars button[aria-pressed='true'] i {
+    background: Highlight;
+  }
+  .toggle.applied,
+  [aria-pressed='true'],
+  .save.marked,
+  .sent.marked,
+  nav a[aria-current] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .stars svg {
+    stroke: currentColor;
+  }
 }
 
 /* What a climb's or area's own page shows until the app starts. */

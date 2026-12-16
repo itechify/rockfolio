@@ -1,5 +1,5 @@
 /// <reference types="youtube" />
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowUpRight,
   ChevronLeft,
@@ -53,13 +53,16 @@ type Props = {
   close: () => void
   solo: () => void
   step: (move: number) => void
+  /** The step that led here, so that its button keeps focus. */
+  arrived: number
   total: number
 }
 
-export function Compare({ c, close, solo, step, total }: Props) {
+export function Compare({ c, close, solo, step, arrived, total }: Props) {
   const alternate = otherBeta(c)!
   const pair = [{ channel, climb: c }, alternate]
   const ref = useRef<HTMLDialogElement>(null)
+  const pressed = useRef<EventTarget | null>(null)
   const players = useRef<YT.Player[]>([])
   const alignTimer = useRef<number | undefined>(undefined)
   const [ready, setReady] = useState(0)
@@ -73,14 +76,27 @@ export function Compare({ c, close, solo, step, total }: Props) {
   const [marked, setMarked] = useState(false)
   const running = playing.some(Boolean)
   const enabled = ready === 2 && !error
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!
     el.showModal()
+    if (arrived) el.querySelector<HTMLElement>(arrived > 0 ? '.next' : '.previous')?.focus()
+    return () => el.close()
+  }, [])
+  useEffect(() => {
+    const el = ref.current!
     let disposed = false
     const fail = () => {
       if (!disposed) setError(true)
     }
-    const timer = window.setTimeout(fail, 12000)
+    let broken = false
+    const timer = window.setTimeout(() => {
+      // The script that loads the player may have arrived without the player. Ask again next time.
+      if (!window.YT?.Player) {
+        api = undefined
+        window.YT = undefined as never
+      }
+      fail()
+    }, 12000)
     let connected = 0
     loadPlayers()
       .then(() => {
@@ -93,7 +109,10 @@ export function Compare({ c, close, solo, step, total }: Props) {
                 onReady: ({ target }) => {
                   if (disposed) return
                   target.mute()
-                  if (++connected === 2) clearTimeout(timer)
+                  if (++connected === 2) {
+                    clearTimeout(timer)
+                    if (!broken) setError(false)
+                  }
                   setReady(connected)
                 },
                 onStateChange: ({ data }) => {
@@ -101,7 +120,10 @@ export function Compare({ c, close, solo, step, total }: Props) {
                   const active = data === YT.PlayerState.PLAYING || data === YT.PlayerState.BUFFERING
                   setPlaying((prev) => prev.map((p, index) => (index === i ? active : p)))
                 },
-                onError: fail,
+                onError: () => {
+                  broken = true
+                  fail()
+                },
               },
             }),
         )
@@ -112,7 +134,6 @@ export function Compare({ c, close, solo, step, total }: Props) {
       clearInterval(alignTimer.current)
       clearTimeout(timer)
       players.current.forEach((p) => p.destroy())
-      el.close()
     }
   }, [])
   function playBoth(replay = false) {
@@ -182,11 +203,15 @@ export function Compare({ c, close, solo, step, total }: Props) {
         e.preventDefault()
         close()
       }}
+      onMouseDown={(e) => {
+        pressed.current = e.target
+      }}
       onClick={(e) => {
-        if (e.target === ref.current) close()
+        if (e.target === ref.current && pressed.current === ref.current) close()
       }}
       onKeyDown={(e) => {
         if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return
+        if (e.altKey || e.ctrlKey || e.metaKey) return
         if (total > 1 && e.key === 'ArrowRight') step(1)
         if (total > 1 && e.key === 'ArrowLeft') step(-1)
         if (e.key === ' ' && !(e.target instanceof HTMLButtonElement) && enabled) {
@@ -323,12 +348,12 @@ export function Compare({ c, close, solo, step, total }: Props) {
           )}
         </p>
         <div className="pair-nav">
-          <button disabled={total < 2} onClick={() => step(-1)}>
+          <button className="previous" disabled={total < 2} onClick={() => step(-1)}>
             <ChevronLeft size={17} />
             Previous
           </button>
           <button onClick={solo}>Climb details</button>
-          <button disabled={total < 2} onClick={() => step(1)}>
+          <button className="next" disabled={total < 2} onClick={() => step(1)}>
             Next pair
             <ChevronRight size={17} />
           </button>

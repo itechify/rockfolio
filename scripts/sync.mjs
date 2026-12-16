@@ -72,7 +72,7 @@ for (const entry of rows.reverse()) {
   const { id, title } = entry
   if (existing.has(id) || source.notClimbs.includes(id)) continue
   const parsed = jared ? parseJaredTitle(title) : [parseTitle(title)].filter(Boolean)
-  if (!parsed.length || !/^[-_a-zA-Z0-9]{11}$/.test(id)) {
+  if (!parsed.length || parsed.some((p) => !p.name) || !/^[-_a-zA-Z0-9]{11}$/.test(id)) {
     problems.push(
       quoted(title) +
         ' ' +

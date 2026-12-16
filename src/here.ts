@@ -3,6 +3,9 @@ import type { Point } from './catalog'
 
 /** Countries that sign roads in miles. */
 export const metric = !/-(US|GB|LR|MM)$/i.test(navigator.language) && navigator.language !== 'en'
+/** Few countries give temperatures in Fahrenheit, and Britain is not one of them. */
+export const celsius =
+  !/-(US|LR|BS|BZ|KY|PW|FM|MH)$/i.test(navigator.language) && navigator.language !== 'en'
 /** The visitor's position, asked for only when a control needs it. It stays in this tab. */
 export function useHere() {
   const [here, setHere] = useState<Point | null>(null)

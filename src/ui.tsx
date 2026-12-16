@@ -53,7 +53,7 @@ export function Dropdown({
     >
       <button
         ref={btn}
-        aria-label={name}
+        aria-label={name || undefined}
         className={'toggle ' + (active ? 'applied' : '')}
         aria-expanded={open}
         onClick={() => set(!open)}
@@ -66,7 +66,9 @@ export function Dropdown({
           className="popover"
           tabIndex={-1}
           onClick={(e) => {
-            if (!stay && (e.target as Element).closest('button,a')) set(false)
+            if (stay || !(e.target as Element).closest('button,a')) return
+            set(false)
+            btn.current?.focus()
           }}
         >
           {children}
@@ -105,7 +107,7 @@ export function SaveButton({
   return (
     <button
       className={'save ' + (saved ? 'marked' : '')}
-      aria-label={large ? undefined : (saved ? 'Unsave ' : 'Save ') + c.name}
+      aria-label={large ? undefined : 'Save ' + c.name}
       title={saved ? 'Remove from saved' : 'Save climb'}
       aria-pressed={saved}
       onClick={toggle}

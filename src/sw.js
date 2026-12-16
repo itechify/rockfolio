@@ -64,13 +64,15 @@ async function networkFirst(event, name, key) {
 }
 async function openPage(request, url) {
   try {
-    return await fetch(request)
+    // A page kept by the browser from before an update would ask for files that are gone.
+    return await fetch(request, { cache: 'no-cache' })
   } catch (error) {
     // Climbs and areas have pages of their own, but the stored app can open the same place.
     const { scope } = self.registration
-    const link = url.pathname.match(/\/((?:climb|compare)\/[\w~-]+)\/$/)
+    const path = decodeURI(url.pathname).replace(/%7E/gi, '~')
+    const link = path.match(/\/((?:climb|compare)\/[\w~-]+)\/?$/)
     if (link) return Response.redirect(scope + '#' + link[1])
-    const area = url.pathname.match(/\/area\/(\w+)\/([\w-]+)\/$/)
+    const area = path.match(/\/area\/(\w+)\/([\w-]+)\/?$/)
     if (area) return Response.redirect(scope + '?channel=' + area[1] + '&area=' + area[2])
     const page = await caches.match('./', lookup(SHELL))
     if (page) return page

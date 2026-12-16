@@ -44,11 +44,24 @@ export function useMarks() {
     window.addEventListener('storage', changed)
     return () => window.removeEventListener('storage', changed)
   }, [])
+  /** A newer version open in another tab may have saved climbs this one does not know. */
+  function write(key: string, ids: string[]) {
+    let stored: unknown = []
+    try {
+      stored = JSON.parse(localStorage.getItem(key) ?? '[]')
+    } catch {
+      /* Replace it. */
+    }
+    const others = Array.isArray(stored)
+      ? stored.filter((id) => typeof id === 'string' && !known.has(id))
+      : []
+    localStorage.setItem(key, JSON.stringify([...ids, ...others]))
+  }
   function keep(next: Marks) {
     setMarks(next)
     try {
-      localStorage.setItem(keys.saved, JSON.stringify(next.saved))
-      localStorage.setItem(keys.sent, JSON.stringify(next.sent))
+      write(keys.saved, next.saved)
+      write(keys.sent, next.sent)
       // Ask the browser not to clear saves when it runs short of space.
       if (next.saved.length) navigator.storage?.persist?.().catch(() => {})
     } catch {

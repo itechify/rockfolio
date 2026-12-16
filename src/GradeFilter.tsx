@@ -32,6 +32,7 @@ export function GradeFilter({
       stay
       active={!!grade}
       kind="grade-filter"
+      name={grade && 'Grade: ' + gradeLabel(grade)}
       label={
         <>
           <BarChart3 />
@@ -41,8 +42,18 @@ export function GradeFilter({
     >
       <div className="grade-head">
         <strong>{gradeLabel(grade) || 'Any grade'}</strong>
-        <span aria-live="polite">{plural(items.filter((c) => matchesGrade(c, grade)).length)}</span>
-        {grade && <button onClick={() => choose('')}>Any grade</button>}
+        <span>{plural(items.filter((c) => matchesGrade(c, grade)).length)}</span>
+        {grade && (
+          <button
+            onClick={(e) => {
+              // The button goes away with the choice, and the menu closes once nothing in it has focus.
+              e.currentTarget.closest('.dropdown')?.querySelector('button')?.focus()
+              choose('')
+            }}
+          >
+            Any grade
+          </button>
+        )}
       </div>
       <div className="bars" role="group" aria-label="Boulder grades">
         {bars.map((g) => (

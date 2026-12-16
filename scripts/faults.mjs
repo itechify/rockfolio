@@ -1,0 +1,296 @@
+// Checks for what goes wrong in use: lost downloads, slow positions, old tabs and lost focus.
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { createServer } from 'vite'
+import { climbs, portfolios } from '../src/catalog.ts'
+
+const app = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+await app.listen()
+const base = app.resolvedUrls.local[0]
+const jared = portfolios.jaredsartini
+let browser
+/** Each check gets a browser profile of its own. */
+async function check(name, options, run) {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, ...options })
+  const page = await context.newPage()
+  page.setDefaultTimeout(8000)
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.route(/youtube/, (route) => route.abort())
+  const btn = (label) => page.getByRole('button', { name: label, exact: true })
+  const focused = () => page.evaluate(() => document.activeElement?.outerHTML.slice(0, 300) ?? '')
+  try {
+    await run({ page, btn, focused })
+    assert.deepEqual(errors, [])
+  } catch (e) {
+    e.message = name + ': ' + e.message
+    throw e
+  }
+  await context.close()
+}
+const rowOf = (page, c) => page.locator('article[data-id="' + c.id + '"]')
+const stored = (page, sent = '') =>
+  page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]'), 'rockfolio:@BetaByJ' + sent)
+const store = (page, ids) =>
+  page.evaluate((ids) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(ids)), ids)
+const weather = (requests) => (route) => {
+  const query = new URL(route.request().url()).searchParams
+  requests.push(query)
+  const time = Array.from({ length: 8 }, (_, i) => '2026-12-' + (18 + i))
+  const all = (value) => time.map(() => value)
+  const daily = {
+    time,
+    weather_code: all(0),
+    temperature_2m_max: all(10),
+    temperature_2m_min: all(2),
+    precipitation_probability_max: all(0),
+    wind_speed_10m_max: all(4),
+  }
+  const json = query
+    .get('latitude')
+    .split(',')
+    .map(() => ({ daily }))
+  return route.fulfill({ json, headers: { 'access-control-allow-origin': '*' } })
+}
+try {
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    args: ['--enable-unsafe-swiftshader'],
+  })
+  await check('the list outlives a lost map download', {}, async ({ page, btn }) => {
+    await page.route(/\/src\/MapView\.tsx/, (route) => route.abort())
+    await page.goto(base)
+    await page.getByText('Map unavailable').waitFor()
+    assert.equal(await page.locator('.row').count(), climbs.length)
+    await page.locator('.row').first().click()
+    await btn('Close video').click()
+  })
+  await check('Undo keeps marks made since', {}, async ({ page, btn }) => {
+    const [a, b] = climbs
+    await page.goto(base)
+    await store(page, [a.id, b.id])
+    await page.goto(base + '?page=saved')
+    await btn('Save ' + a.name).click()
+    await btn('Sent ' + b.name).click()
+    await btn('Undo').click()
+    await rowOf(page, a).waitFor()
+    assert.deepEqual((await stored(page)).sort(), [a.id, b.id].sort())
+    assert.deepEqual(await stored(page, ':sent'), [b.id])
+  })
+  await check('Undo stays within reach of the keyboard', {}, async ({ page, focused }) => {
+    const ids = climbs.slice(0, 6).map((c) => c.id)
+    await page.goto(base)
+    await store(page, ids)
+    await page.goto(base + '?page=saved')
+    await page.locator('.row').first().focus()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Enter')
+    assert.match(await focused(), />Undo</)
+    await page.waitForTimeout(7500)
+    await page.keyboard.press('Enter')
+    await page.locator('.row').nth(5).waitFor()
+    assert.match(await focused(), /^<h1/)
+  })
+  await check('Next goes on from a climb that left the list', {}, async ({ page, btn }) => {
+    const ids = climbs.slice(0, 5).map((c) => c.id)
+    await page.goto(base)
+    await store(page, ids)
+    await page.goto(base + '?page=saved&show=todo')
+    const names = await page.locator('.row strong').allInnerTexts()
+    await page.locator('.row').nth(2).click()
+    await btn('Mark sent').click()
+    await btn('Next climb').click()
+    assert.equal(await page.locator('dialog h1').innerText(), names[3])
+    await btn('Mark sent').click()
+    await btn('Previous').click()
+    assert.equal(await page.locator('dialog h1').innerText(), names[1])
+  })
+  await check('saves from a newer version survive', {}, async ({ page, btn }) => {
+    await page.goto(base)
+    await store(page, ['not-yet-kno'])
+    await page.reload()
+    await btn('Save ' + climbs[0].name).click()
+    assert.deepEqual(await stored(page), [climbs[0].id, 'not-yet-kno'])
+  })
+  await check(
+    'focus returns to the row, the menu and the results',
+    {},
+    async ({ page, btn, focused }) => {
+      await page.goto(base)
+      await page.locator('.pin').first().waitFor()
+      await page.locator('.row').nth(11).focus()
+      await page.keyboard.press('Enter')
+      await page.locator('dialog').waitFor()
+      // The browser's own shortcut for Back, not a step to another climb.
+      const address = page.url()
+      await page.keyboard.press('Alt+ArrowLeft')
+      assert.equal(page.url(), address)
+      await page.keyboard.press('Escape')
+      await page.locator('dialog').waitFor({ state: 'detached' })
+      const name = await page.locator('.row strong').nth(11).innerText()
+      assert.equal(
+        await page.evaluate(() => document.activeElement.querySelector('strong')?.innerText),
+        name,
+      )
+      await page.locator('.rating-filter .toggle').focus()
+      await page.keyboard.press('Enter')
+      await btn('Classic').focus()
+      await page.keyboard.press('Enter')
+      assert.equal(await page.evaluate(() => document.activeElement.ariaLabel), 'Rating: Classic')
+      await btn('Clear filters').focus()
+      await page.keyboard.press('Enter')
+      assert.match(await focused(), /^<h1/)
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('Tab')
+      assert.match(await focused(), /Skip to map/)
+      await page.keyboard.press('Enter')
+      await page.waitForFunction(() => document.activeElement.matches('.map'))
+    },
+  )
+  await check('stepping through pairs keeps its button', {}, async ({ page, focused }) => {
+    await page.goto(base + '#compare')
+    await page.locator('.row').first().click()
+    await page.locator('.pair-nav .next').focus()
+    const first = page.url()
+    await page.keyboard.press('Enter')
+    await page.waitForFunction((url) => location.href !== url, first)
+    assert.match(await focused(), /class="next"/)
+  })
+  await check('dragging out of the video leaves it open', {}, async ({ page }) => {
+    await page.goto(base + '#climb/' + climbs[0].id)
+    const box = await page.locator('dialog h1').boundingBox()
+    await page.mouse.move(box.x + 5, box.y + 5)
+    await page.mouse.down()
+    await page.mouse.move(5, 5)
+    await page.mouse.up()
+    assert.equal(await page.locator('dialog').count(), 1)
+    await page.mouse.click(5, 5)
+    await page.locator('dialog').waitFor({ state: 'detached' })
+  })
+  await check(
+    'the whole picture shows on a phone held sideways',
+    { viewport: { width: 844, height: 390 } },
+    async ({ page }) => {
+      await page.goto(base + '#climb/' + climbs[0].id)
+      const { y, height } = await page.locator('dialog iframe').boundingBox()
+      assert.ok(y >= 0 && y + height <= 390, y + ' ' + height)
+    },
+  )
+  await check(
+    'a slow position does not replace a later order',
+    { permissions: ['geolocation'] },
+    async ({ page, btn }) => {
+      await page.addInitScript(() => {
+        navigator.geolocation.getCurrentPosition = (done) =>
+          setTimeout(() => done({ coords: { longitude: -118.4, latitude: 37.36 } }), 1200)
+      })
+      await page.goto(base)
+      await page.locator('.sort .toggle').click()
+      await btn('Nearest').click()
+      await page.locator('.sort .toggle').click()
+      await btn('Hardest').click()
+      await page.locator('.here').waitFor({ state: 'attached' })
+      assert.equal(await page.locator('.sort .toggle').innerText(), 'Hardest')
+    },
+  )
+  await check(
+    'forecasts keep up with the day and the country',
+    { locale: 'en-GB' },
+    async ({ page }) => {
+      const requests = []
+      await page.route('https://api.open-meteo.com/**', weather(requests))
+      await page.clock.install({ time: new Date('2026-12-18T10:00:00Z') })
+      await page.goto(base + '?page=areas')
+      await page.locator('.weekend').first().waitFor()
+      assert.equal(requests.length, 1)
+      assert.equal(requests[0].get('temperature_unit'), 'celsius')
+      assert.equal(requests[0].get('wind_speed_unit'), 'mph')
+      await page.clock.setSystemTime(new Date('2026-12-20T10:00:00Z'))
+      const again = page.waitForRequest('https://api.open-meteo.com/**')
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await again
+    },
+  )
+  await check('search stays in the area and can leave it', {}, async ({ page, btn, focused }) => {
+    await page.goto(base + '?channel=jaredsartini&area=Tramway')
+    await page.getByRole('searchbox').fill('warm')
+    const here = jared.filter((c) => c.area === 'Tramway' && /warm/i.test(c.search)).length
+    await page.waitForFunction((n) => document.querySelectorAll('.row').length === n, here)
+    await page.getByRole('searchbox').fill('iron man')
+    await btn('Search everywhere').click()
+    assert.match(await focused(), /^<h1/)
+    await page.locator('.row').filter({ hasText: 'Iron Man' }).first().waitFor()
+    // Typed letter by letter, the first empty result is not the last one.
+    await btn('Clear filters').click()
+    await page.getByRole('searchbox').pressSequentially('spcae wrangler', { delay: 30 })
+    await btn('space wrangler').click()
+    await page.locator('.row').filter({ hasText: 'Space Wrangler' }).waitFor()
+  })
+  await check('filters follow the climber', {}, async ({ page, btn }) => {
+    await page.goto(base + '?area=Tramway&grade=V3-V5')
+    const more = page.locator('.elsewhere')
+    const filmed = (c) => c.area === 'Tramway' && c.filters.some((g) => /^V[345]$/.test(g))
+    assert.match(await more.innerText(), new RegExp('^' + jared.filter(filmed).length + ' more climbs'))
+    await more.click()
+    await page.waitForURL('**/?channel=jaredsartini&grade=V3-V5&area=Tramway')
+    await page.locator('nav a').filter({ hasText: 'Areas' }).click()
+    assert.match(page.url(), /grade=V3-V5/)
+    await btn('Grade: V3–V5').waitFor()
+    await page.locator('nav a').filter({ hasText: 'Saved' }).click()
+    assert.doesNotMatch(page.url(), /grade/)
+    // A climb that only the other channel has.
+    await page.goto(base + '?q=el+diablo')
+    await page.locator('.empty .elsewhere').click()
+    await page.locator('.row').filter({ hasText: 'El Diablo' }).first().waitFor()
+  })
+  await check(
+    'distances only where a climb has a position',
+    { permissions: ['geolocation'], geolocation: { longitude: -116.6505, latitude: 33.8147 } },
+    async ({ page, btn }) => {
+      await page.goto(base + '?channel=jaredsartini&area=Tramway')
+      await page.locator('.sort .toggle').click()
+      await btn('Nearest').click()
+      await page.locator('.place').filter({ hasText: /mi$/ }).first().waitFor()
+      await page.locator('.results').evaluate((el) => el.scrollTo(0, 1e6))
+      await page.waitForTimeout(300)
+      const places = await page.locator('.place').allInnerTexts()
+      const vague = places.findIndex((t) => !/(mi|ft)$/.test(t))
+      assert.ok(vague > 100 && places.slice(vague).every((t) => !/(mi|ft)$/.test(t)), String(vague))
+      await btn('Show my location').click()
+      await page.waitForTimeout(1200)
+      assert.ok((await page.locator('.pin').count()) > 4, 'The boulders around the visitor')
+    },
+  )
+  await check('a climb shows among its neighbors, and Back returns to it', {}, async ({ page }) => {
+    const c = climbs.find((c) => c.name === 'White Flight')
+    await page.goto(base)
+    await page.goto(base + '#climb/' + c.id)
+    await page.reload()
+    const title = page.locator('dialog h1')
+    await page.locator('.neighbors a').first().click()
+    await page.waitForFunction((name) => document.querySelector('dialog h1').innerText !== name, c.name)
+    await page.goBack()
+    await title.filter({ hasText: c.name }).waitFor()
+    await page.locator('.location').click()
+    await page.locator('dialog').waitFor({ state: 'detached' })
+    assert.equal(await page.locator('.row').count(), climbs.filter((o) => o.area === 'Tramway').length)
+    assert.match(await page.locator('.highlight .pin-label').innerText(), /White Flight/)
+    // From the list, closing a neighbor's video returns to the list in one go.
+    await page.locator('.row').first().click()
+    await page.locator('.neighbors a').first().click()
+    await page.getByRole('button', { name: 'Close video' }).click()
+    await page.waitForURL(/area=Tramway$/)
+    assert.equal(await page.locator('dialog').count(), 0)
+  })
+  await check('a damaged map address opens the whole catalog', {}, async ({ page }) => {
+    await page.goto(base + '?map=37.2,-118.5,37.5,-118.1')
+    await page
+      .locator('.row')
+      .nth(climbs.length - 1)
+      .waitFor()
+  })
+  console.log('Faults passed')
+} finally {
+  await browser?.close()
+  await app.close()
+}

@@ -234,7 +234,7 @@ try {
     await page.getByText('Every saved climb is sent').waitFor()
     await btn('Show all saved climbs').click()
     await expectCount(2)
-    await btn('Unsave ' + climbs[1].name).click()
+    await btn('Save ' + climbs[1].name).click()
     await expectCount(1)
     await btn('Undo').click()
     await expectCount(2)

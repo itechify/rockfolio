@@ -2,6 +2,7 @@
 // matters where a sector sits thousands of feet above the nearest town.
 import { useEffect, useState } from 'react'
 import { areas, channel, climbs } from './catalog.ts'
+import { celsius, metric } from './here.ts'
 
 export type Day = { date: string; code: number; high: number; low: number; rain: number; wind: number }
 /** Days start from today in the area's own time zone. */
@@ -52,8 +53,10 @@ export function sky(code: number): Sky {
 const names = [...new Set(climbs.map((c) => c.area))].filter((name) => areas[name]?.center)
 const hour = 3600000
 let request: Promise<Forecasts> | undefined
-function load(metric: boolean) {
-  const key = 'rockfolio:forecast:' + channel.key + (metric ? ':c' : ':f')
+let asked = 0
+let received = 0
+function load() {
+  const key = 'rockfolio:forecast:' + channel.key + (celsius ? ':c' : ':f') + (metric ? ':km' : ':mi')
   try {
     const { time, data } = JSON.parse(sessionStorage.getItem(key) ?? '{}')
     if (Date.now() - time < hour) return Promise.resolve(data as Forecasts)
@@ -66,7 +69,7 @@ function load(metric: boolean) {
     longitude: along(0),
     daily:
       'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max',
-    temperature_unit: metric ? 'celsius' : 'fahrenheit',
+    temperature_unit: celsius ? 'celsius' : 'fahrenheit',
     wind_speed_unit: metric ? 'kmh' : 'mph',
     timezone: 'auto',
     forecast_days: '8',
@@ -87,22 +90,37 @@ function load(metric: boolean) {
     })
 }
 /** Nothing is requested until `needed`. A failed request leaves the list as it is without weather. */
-export function useForecast(needed: boolean, metric: boolean) {
+export function useForecast(needed: boolean) {
   const [data, setData] = useState<Forecasts | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
-    if (!needed || data) return
+    if (!needed) return
     let current = true
-    setFailed(false)
-    request ??= load(metric)
-    request
-      .then((value) => current && setData(value))
-      .catch(() => {
-        request = undefined
-        if (current) setFailed(true)
-      })
+    const refresh = () => {
+      if (document.hidden) return
+      // The app can stay open for days.
+      if (Date.now() - asked >= hour) request = undefined
+      setFailed(false)
+      if (!request) asked = Date.now()
+      request ??= load()
+      request
+        .then((value) => {
+          received = asked
+          if (current) setData(value)
+        })
+        .catch(() => {
+          request = undefined
+          if (!current) return
+          setFailed(true)
+          // Yesterday's forecast would call the wrong day today.
+          if (Date.now() - received > 6 * hour) setData(null)
+        })
+    }
+    refresh()
+    document.addEventListener('visibilitychange', refresh)
     return () => {
       current = false
+      document.removeEventListener('visibilitychange', refresh)
     }
   }, [needed])
   return { forecasts: data, pending: needed && !data && !failed }

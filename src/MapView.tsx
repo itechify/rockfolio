@@ -18,7 +18,7 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { mapStyle, relief } from './style'
 import { channel, climbs, areaInfo, otherBeta, type Climb, type Point } from './catalog'
-import { clusters, arrange, mapRegion, type Box, type Cluster } from './geo'
+import { clusters, arrange, distance, mapRegion, type Box, type Cluster } from './geo'
 
 type Props = {
   home: number
@@ -103,6 +103,7 @@ export function MapView({
   const [region, setRegion] = useState('Southwest')
   const [moved, setMoved] = useState(false)
   const [menu, setMenu] = useState(false)
+  const regionButton = useRef<HTMLButtonElement>(null)
   const [error, setError] = useState(false)
   const [reload, setReload] = useState(0)
   useEffect(() => {
@@ -210,6 +211,7 @@ export function MapView({
     : []
   function jump(place: string) {
     setMenu(false)
+    regionButton.current?.focus()
     if (!m) return
     if (place === 'Southwest') southwest(m)
     else
@@ -224,10 +226,13 @@ export function MapView({
     <section
       className={'map ' + (small ? 'compact' : '')}
       aria-label="Climbing map"
+      tabIndex={-1}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
-          if (menu) setMenu(false)
-          else if (wide) expand()
+          if (menu) {
+            setMenu(false)
+            regionButton.current?.focus()
+          } else if (wide) expand()
         }
       }}
     >
@@ -332,7 +337,13 @@ export function MapView({
           if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false)
         }}
       >
-        <button className="floating region-btn" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+        <button
+          ref={regionButton}
+          className="floating region-btn"
+          aria-label={region === 'Regions' ? undefined : 'Region: ' + region}
+          aria-expanded={menu}
+          onClick={() => setMenu(!menu)}
+        >
           <Globe2 size={17} />
           {region}
           <ChevronDown size={15} />
@@ -342,6 +353,7 @@ export function MapView({
             {places.map((place) => (
               <button
                 key={place}
+                aria-pressed={region === place}
                 disabled={!items.some((c) => inRegion(c, place))}
                 onClick={() => jump(place)}
               >
@@ -388,7 +400,9 @@ export function MapView({
           disabled={locating || !m}
           onClick={() =>
             findMe((point) => {
-              m?.easeTo({ center: point, zoom: Math.max(8.5, m.getZoom()), duration: 650 })
+              // Among the boulders, show which are close. Elsewhere, show the areas around.
+              const near = items.some((c) => c.precise && c.point && distance(point, c.point) < 3000)
+              m?.easeTo({ center: point, zoom: Math.max(near ? 14 : 8.5, m.getZoom()), duration: 650 })
               setRegion('Regions')
               setMoved(true)
             })

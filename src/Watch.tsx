@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowUpRight,
   Check,
@@ -25,7 +25,7 @@ import {
   type Climb,
   type Point,
 } from './catalog'
-import { distance, distanceLabel, nearby } from './geo'
+import { awayLabel, distanceLabel, nearby } from './geo'
 import { metric, useOnline } from './here'
 import { climbLink, follow, share, sharesNatively, youtube } from './share'
 import { Rating, SaveButton, SentButton, type SaveProps } from './ui'
@@ -56,6 +56,8 @@ export function Watch({
   here: Point | null
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  /** Where a press began. Text selected past the edge should not close the video. */
+  const pressed = useRef<EventTarget | null>(null)
   const online = useOnline()
   // A dropped connection should not interrupt a video that is already loaded.
   const loaded = useRef('')
@@ -63,7 +65,8 @@ export function Watch({
   const playable = loaded.current === c.id
   const [shared, setShared] = useState(false)
   const [manual, setManual] = useState(false)
-  useEffect(() => {
+  // A layout effect closes the dialog while it is still in the page, which returns focus to the row.
+  useLayoutEffect(() => {
     const el = ref.current!
     el.showModal()
     return () => el.close()
@@ -80,6 +83,7 @@ export function Watch({
   }
   const alternate = otherBeta(c)
   const neighbors = nearby(c, climbs)
+  const away = awayLabel(here, c, metric)
   const chapters = chaptersOf(c)
   return (
     <dialog
@@ -90,11 +94,15 @@ export function Watch({
         e.preventDefault()
         close()
       }}
+      onMouseDown={(e) => {
+        pressed.current = e.target
+      }}
       onClick={(e) => {
-        if (e.target === ref.current) close()
+        if (e.target === ref.current && pressed.current === ref.current) close()
       }}
       onKeyDown={(e) => {
         if (total < 2 || e.target instanceof HTMLInputElement) return
+        if (e.altKey || e.ctrlKey || e.metaKey) return
         if (e.key === 'ArrowRight') step(1)
         if (e.key === 'ArrowLeft') step(-1)
       }}
@@ -139,7 +147,7 @@ export function Watch({
             <img src={channel.avatar} alt="" />
             {channel.name}
           </div>
-          <h1>{c.name}</h1>
+          <h1 aria-live="polite">{c.name}</h1>
           <div className="meta">
             {c.grade && (
               <span className="grade" title={c.gradeFrom ? 'Grade from ' + c.gradeFrom : undefined}>
@@ -163,12 +171,7 @@ export function Watch({
             <MapPin size={18} />
             <span>
               {locationName(c)}
-              {here && c.point && (
-                <em>
-                  {c.precise ? '' : 'About '}
-                  {distanceLabel(distance(here, c.point), metric)}
-                </em>
-              )}
+              {away && <em>{away}</em>}
               <small>
                 {[
                   c.sector,
@@ -213,10 +216,11 @@ export function Watch({
             Watch on YouTube
             <ArrowUpRight size={15} />
           </a>
-          {c.guide && (
-            <a href={c.guide} target="_blank" rel="noreferrer">
+          {(c.guide || c.near) && (
+            <a href={c.guide || c.near} target="_blank" rel="noreferrer">
               <Mountain size={17} />
-              {guideName(c.guide)}
+              {guideName(c.guide || c.near)}
+              {!c.guide && ' · same boulder'}
               <ArrowUpRight size={15} />
             </a>
           )}

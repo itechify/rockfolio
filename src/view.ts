@@ -260,9 +260,20 @@ export function writeView(view: View, query: string) {
   const text = params.toString().replaceAll('%2C', ',')
   return text && '?' + text
 }
+/** Servers refuse addresses of about 8,000 characters. A list that long goes after the #, unsent. */
+export function fold(query: string) {
+  if (query.length < 6000) return query
+  const params = new URLSearchParams(query)
+  const long = new URLSearchParams()
+  for (const key of ['list', 'done']) {
+    long.set(key, params.get(key) ?? '')
+    params.delete(key)
+  }
+  return '?' + params + '#' + long
+}
 /** Read a view back. Anything the catalog does not recognize is ignored. */
 export function readView(query: string, hash: string, list: Climb[]): View {
-  const params = new URLSearchParams(query)
+  const params = new URLSearchParams(query + (hash.startsWith('#list=') ? '&' + hash.slice(1) : ''))
   const get = (key: string) => params.get(key) ?? ''
   const named = pages.find((p) => p.toLowerCase() === get('page').toLowerCase())
   const page = /^#compare(\/|$)/.test(hash) ? 'Compare' : (named ?? 'Explore')
@@ -271,7 +282,9 @@ export function readView(query: string, hash: string, list: Climb[]): View {
   const stars = rating === 'unrated' ? null : /^[0-4]$/.test(rating) ? Number(rating) : -1
   const sort = Object.keys(sorts).find((s) => s === get('sort'))
   const box = get('map').split(',').map(Number)
-  const boxed = get('map') && box.length === 4 && box.every(Number.isFinite) ? (box as Box) : null
+  const real =
+    box.length === 4 && box.every(Number.isFinite) && [box[1], box[3]].every((y) => Math.abs(y) <= 90)
+  const boxed = get('map') && real ? (box as Box) : null
   const pin = list.find((c) => c.id === get('pin'))
   let scope: Scope | null = null
   if (pin) scope = { kind: 'climb', label: pin.name, id: pin.id }
