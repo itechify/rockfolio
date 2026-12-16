@@ -388,6 +388,10 @@ kbd {
   object-position: 50% 47%;
   transition: transform 0.32s ease-out;
 }
+/* Photographs wait until their row is close. Browsers otherwise fetch about 25 on a slow connection. */
+.thumbnail {
+  content-visibility: auto;
+}
 .thumbnail > span {
   position: absolute;
   bottom: 6px;

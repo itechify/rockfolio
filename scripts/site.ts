@@ -242,7 +242,15 @@ export function publish(): Plugin {
           this.emitFile({ type: 'asset', fileName, source })
         const index = bundle['index.html']
         if (index?.type !== 'asset') throw new Error('Expected the built index.html')
-        const template = String(index.source)
+        // Otherwise the browser only learns about the fonts once the app has drawn text with them.
+        const fonts = built
+          .filter((f) => /-latin-wght-normal-.*\.woff2$/.test(f))
+          .map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="./${f}" />`)
+        if (fonts.length !== 2) throw new Error('Expected the two Latin fonts')
+        const template = String(index.source).replace(
+          /(?= *<title>)/,
+          () => '    ' + fonts.join('\n    ') + '\n',
+        )
         index.source = template.replace(/ *<!-- \/?card -->\n/g, '')
         const listed = ['']
         for (const channel of channels) {
