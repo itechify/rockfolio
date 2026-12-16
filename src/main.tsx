@@ -137,6 +137,8 @@ function remember(mode: 'push' | 'replace', url: string, state: unknown = null) 
     /* The address catches up with the next change. */
   }
 }
+/** Orders that depend on the visitor or the weather, which stay out of shared links. */
+const lives = ['Nearest', 'Most to do', 'In season', 'Driest weekend'] as const
 function App() {
   const [home, recenter] = useState(0)
   const [view, setView] = useState(currentView)
@@ -160,8 +162,7 @@ function App() {
   // Undo stays for as long as the keyboard is on it.
   const [held, hold] = useState(false)
   const { here, locating, problem, locate: findMe, dismiss } = useHere()
-  // Orders that depend on the visitor or the weather stay out of shared links.
-  const [live, setLive] = useState<'' | 'Nearest' | 'Driest weekend' | 'In season'>('')
+  const [live, setLive] = useState<(typeof lives)[number] | ''>('')
   const nearest = live === 'Nearest' && !!here
   const { forecasts, fell, pending, since } = useForecast(page === 'Areas' || scope?.kind === 'area')
   /** Frame this climb alone, though the list holds its whole area. */
@@ -238,6 +239,10 @@ function App() {
   if (!nearest) byArea.sort((a, b) => b[1].length - a[1].length)
   const seasonal = live === 'In season'
   const month = new Date().getMonth()
+  const todo = new Set(saved.filter((id) => !isSent(marks, id)))
+  const todoIn = (items: Climb[]) => items.filter((c) => todo.has(c.id)).length
+  const planned = live === 'Most to do' && todo.size > 0
+  if (planned) byArea.sort((a, b) => todoIn(b[1]) - todoIn(a[1]))
   if (seasonal) byArea.sort((a, b) => Number(inSeason(b[0], month)) - Number(inSeason(a[0], month)))
   if (driest) byArea.sort((a, b) => weekendRain(forecasts[a[0]]) - weekendRain(forecasts[b[0]]))
   // Without a signal, the areas that open completely come first.
@@ -437,7 +442,13 @@ function App() {
   )
   const isAreas = page === 'Areas'
   const listOrder = sort === walking && !onFoot ? blank.sort : sort
-  const order = nearest ? 'Nearest' : isAreas ? (driest || seasonal ? live : 'Most climbs') : listOrder
+  const order = nearest
+    ? 'Nearest'
+    : isAreas
+      ? driest || seasonal || planned
+        ? live
+        : 'Most climbs'
+      : listOrder
   const inArea = scope?.kind === 'area' && !isAreas ? scope.label : ''
   const week = forecasts?.[inArea]
   const noted = shared ? notes : marks.notes
@@ -717,7 +728,12 @@ function App() {
               <Options
                 values={[
                   ...(isAreas
-                    ? ['Most climbs', 'In season', ...(forecasts ? ['Driest weekend'] : [])]
+                    ? [
+                        'Most climbs',
+                        ...(todo.size ? ['Most to do'] : []),
+                        'In season',
+                        ...(forecasts ? ['Driest weekend'] : []),
+                      ]
                     : Object.keys(sorts).filter((name) => name !== walking || walkable)),
                   'Nearest',
                 ]}
@@ -726,7 +742,7 @@ function App() {
                   const turn = ++chosen.current
                   if (next === 'Nearest')
                     return findMe(() => turn === chosen.current && setLive('Nearest'))
-                  setLive(next === 'Driest weekend' || next === 'In season' ? next : '')
+                  setLive(lives.find((order) => order === next) ?? '')
                   if (!isAreas) update({ sort: next })
                 }}
               />
@@ -899,6 +915,7 @@ function App() {
                     days={forecasts?.[area]}
                     waiting={pending}
                     fell={fell[area]}
+                    todo={todoIn(items)}
                     kept={kept[area] === 1}
                     here={here}
                     hover={setHover}

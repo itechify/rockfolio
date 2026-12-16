@@ -1526,7 +1526,8 @@ iframe {
   line-height: 1.45;
 }
 .on-device,
-.damp {
+.damp,
+.todo {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1536,6 +1537,9 @@ iframe {
 }
 .damp {
   color: #1c66b0;
+}
+.todo {
+  color: #be3b14;
 }
 .chapters {
   width: 100%;

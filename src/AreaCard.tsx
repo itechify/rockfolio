@@ -1,4 +1,4 @@
-import { ArrowDownToLine, CalendarDays, ChevronRight, Droplets } from 'lucide-react'
+import { ArrowDownToLine, Bookmark, CalendarDays, ChevronRight, Droplets } from 'lucide-react'
 import { areaInfo, regions, sandstone, type Climb, type Point } from './catalog'
 import { soaked, type Day } from './forecast'
 import { distance, distanceLabel } from './geo'
@@ -14,6 +14,7 @@ export function AreaCard({
   days,
   waiting,
   fell,
+  todo,
   kept,
   here,
   hover,
@@ -26,6 +27,8 @@ export function AreaCard({
   waiting: boolean
   /** Rain and melted snow over the last three days. */
   fell: number
+  /** How many the visitor has saved and not sent. */
+  todo: number
   /** Whether all of it opens without a signal. */
   kept: boolean
   here: Point | null
@@ -57,12 +60,17 @@ export function AreaCard({
             .filter(Boolean)
             .join(' · ')}
         </small>
-        {(range || classics > 0 || season || damp || kept) && (
+        {(range || classics > 0 || todo > 0 || season || damp || kept) && (
           <span className="area-stats">
             {range && <span className="grade">{range}</span>}
             {classics > 0 && (
               <span className="classic">
                 🌟 {classics} Classic{classics === 1 ? '' : 's'}
+              </span>
+            )}
+            {todo > 0 && (
+              <span className="todo">
+                <Bookmark size={14} fill="currentColor" /> {todo} to do
               </span>
             )}
             {season && (

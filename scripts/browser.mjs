@@ -225,6 +225,19 @@ try {
     await expectCount(2)
     await page.getByRole('button', { name: /^Sent 2/ }).click()
     await expectCount(2)
+    // Areas count what is saved and not yet sent.
+    const plan = climbs.filter((c) => c.area === 'Bear Ridge')[0]
+    await page.evaluate(
+      ([ids]) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(ids)),
+      [[climbs[0].id, climbs[1].id, plan.id]],
+    )
+    await page.goto(app.resolvedUrls.local[0] + '?page=areas')
+    await loc('.sort .toggle').click()
+    await btn('Most to do').click()
+    assert.match(await loc('.area').first().innerText(), /^Bear Ridge[^]*1 to do/)
+    assert.equal(await loc('.todo').count(), 1)
+    await page.goto(app.resolvedUrls.local[0] + '?page=saved&show=sent')
+    await expectCount(2)
     await page.reload()
     assert.match(page.url(), /show=sent/)
     await expectCount(2)
