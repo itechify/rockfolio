@@ -346,6 +346,27 @@ try {
     await loc('dialog h1').filter({ hasText: 'Propane' }).waitFor()
     assert.match(await loc('dialog iframe').getAttribute('src'), /&start=170$/)
     await btn('Close video').click()
+    // An area leads to what is left to do there, planned from its parking.
+    const bishop = jared.filter((c) => c.area === 'Bishop' && c.precise).slice(0, 5)
+    await page.evaluate(
+      ([ids, sent]) => {
+        localStorage.setItem('rockfolio:@jaredsartini', JSON.stringify(ids))
+        localStorage.setItem('rockfolio:@jaredsartini:sent', JSON.stringify(sent))
+      },
+      [bishop.map((c) => c.id), [bishop[0].id]],
+    )
+    await page.goto(app.resolvedUrls.local[0] + '?channel=jaredsartini&area=Bishop')
+    await loc('.elsewhere').filter({ hasText: '4 saved climbs to do here' }).click()
+    await expectCount(4)
+    assert.equal(await loc('.summary h1').innerText(), '4 climbs to do')
+    assert.match(await loc('.walk-note').innerText(), /^From .*arking.* between climbs\.$/s)
+    assert.match(await loc('.row .place').first().innerText(), /from parking$/)
+    await loc('.way path').first().waitFor({ state: 'attached' })
+    await page.reload()
+    await expectCount(4)
+    assert.equal(await loc('.sort .toggle').innerText(), 'Walking order')
+    await page.goBack()
+    await btn('Clear filters').click()
     await page.getByRole('searchbox').fill('yabba dabba')
     await loc('.row').filter({ hasText: 'Yabba Dabba' }).click()
     await loc('.other-beta').click()

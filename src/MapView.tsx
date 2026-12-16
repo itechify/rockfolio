@@ -20,7 +20,7 @@ import { groundOf, placeScale, placeSign, type Ground } from './ground'
 import { useOnline } from './here'
 import { mapStyle, relief } from './style'
 import { channel, climbs, areaInfo, otherBeta, type Climb, type Point } from './catalog'
-import { clusters, arrange, distance, mapRegion, type Box, type Cluster } from './geo'
+import { clusters, arrange, distance, mapRegion, type Box, type Cluster, type Walk } from './geo'
 
 type Props = {
   home: number
@@ -38,6 +38,8 @@ type Props = {
   focus: Climb[] | null
   /** Areas to show trails and parking around. */
   grounds: string[]
+  /** A list in walking order, to draw the way from climb to climb. */
+  walk: Walk | null
   wide: boolean
   expand: () => void
 }
@@ -81,6 +83,22 @@ function southwest(map: GLMap, instant = false) {
     duration: instant ? 0 : 600,
   })
 }
+/** A path through a walk's climbs, in pixels. Legs far out of view are skipped, as 3D bends them. */
+function wayOf({ list, start }: Walk, map: GLMap) {
+  const { clientWidth: w, clientHeight: h } = map.getContainer()
+  const stops = list.flatMap((c) => (c.precise && c.point ? [c.point] : []))
+  if (start?.parking) stops.unshift(start.at)
+  let drawing = false
+  return stops
+    .map((stop) => {
+      const { x, y } = map.project(stop)
+      const near = x > -w && x < 2 * w && y > -h && y < 2 * h
+      const step = near ? (drawing ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1) : ''
+      drawing = near
+      return step
+    })
+    .join('')
+}
 export function MapView({
   home,
   paired,
@@ -95,6 +113,7 @@ export function MapView({
   select,
   focus,
   grounds,
+  walk,
   wide,
   expand,
 }: Props) {
@@ -236,6 +255,7 @@ export function MapView({
         small,
       )
     : []
+  const way = walk && m && zoom > 9 ? wayOf(walk, m) : ''
   function jump(place: string) {
     setMenu(false)
     regionButton.current?.focus()
@@ -288,6 +308,12 @@ export function MapView({
             aria-label="Your location"
             style={{ transform: 'translate(' + m.project(here).x + 'px,' + m.project(here).y + 'px)' }}
           />
+        )}
+        {way && (
+          <svg className="way" aria-hidden="true">
+            <path d={way} />
+            <path d={way} />
+          </svg>
         )}
         {/* Drawn first, so that no line crosses another pin's photograph or name. */}
         {pins.map(({ x, y, left, top, items: [first] }) => {

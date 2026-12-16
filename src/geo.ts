@@ -1,6 +1,8 @@
 import { groupBy, type Climb, type Point } from './catalog.ts'
 import parking from './parking.json' with { type: 'json' }
 
+/** Meters in a straight line that few would walk between climbs. */
+const drive = 2500
 /** Places to park around each area, from OpenStreetMap. Some have no name. */
 const lots = parking as unknown as Record<string, [number, number, string][]>
 
@@ -216,7 +218,64 @@ export function parkingNear(c: Climb) {
   const [closest] = (lots[c.area] ?? [])
     .map(([x, y, name]) => ({ name, at: [x, y] as Point, meters: distance(point, [x, y]) }))
     .sort((a, b) => a.meters - b.meters)
-  return closest?.meters < 2500 ? closest : null
+  return closest?.meters < drive ? closest : null
+}
+export type Start = { at: Point; name: string; parking: boolean }
+export type Walk = {
+  list: Climb[]
+  start: Start | null
+  /** Meters in a straight line to each climb from the one before it, or from the start. */
+  legs: Map<string, number>
+  /** Between climbs, leaving out legs long enough to drive. */
+  onFoot: number
+  drives: number
+}
+/** In one area a day starts where the visitor is, once they are there, or at some parking. */
+function startsOf(list: Climb[], here: Point | null): (Start | null)[] {
+  const points = list.flatMap((c) => (c.precise && c.point ? [c.point] : []))
+  const gap = (from: Point) => Math.min(...points.map((point) => distance(from, point)))
+  const visitor = here && { at: here, name: '', parking: false }
+  if (!points.length || list.some((c) => c.area !== list[0].area)) return [visitor]
+  if (here && gap(here) < 2 * drive) return [visitor]
+  const close = (lots[list[0].area] ?? [])
+    .map(([x, y, name]) => ({ at: [x, y] as Point, name, parking: true }))
+    .filter(({ at }) => gap(at) < drive)
+    .sort((a, b) => gap(a.at) - gap(b.at))
+  // Trying each one takes too long for a whole area.
+  return close.length ? close.slice(0, points.length > 60 ? 1 : 12) : [null]
+}
+function walkFrom(start: Start | null, climbs: Climb[]): Walk {
+  const list = walkingOrder(climbs, start?.at)
+  const legs = new Map<string, number>()
+  let at = start?.at
+  let onFoot = 0
+  let drives = 0
+  for (const c of list) {
+    if (!c.precise || !c.point) break
+    const leg = at && distance(at, c.point)
+    if (leg !== undefined) legs.set(c.id, leg)
+    if (leg && c !== list[0]) {
+      if (leg < drive) onFoot += leg
+      else drives++
+    }
+    at = c.point
+  }
+  return { list, start, legs, onFoot, drives }
+}
+/** The shortest way between climbs from any of the places to start. */
+export function planWalk(climbs: Climb[], here: Point | null): Walk {
+  const total = (walk: Walk) => [...walk.legs.values()].reduce((sum, leg) => sum + leg, 0)
+  return startsOf(climbs, here)
+    .map((start) => walkFrom(start, climbs))
+    .reduce((best, walk) => (total(walk) < total(best) ? walk : best))
+}
+export function legLabel({ list, start, legs }: Walk, c: Climb, metric = false) {
+  const leg = legs.get(c.id)
+  if (leg === undefined) return ''
+  if (c === list[0])
+    return distanceLabel(leg, metric) + (start?.parking ? ' from parking' : start ? ' from you' : '')
+  if (leg < 1) return 'Same spot'
+  return distanceLabel(leg, metric) + (leg < (metric ? 100 : 160) ? ' of the last' : ' from the last')
 }
 /** Other filmed climbs within a short walk. Area centers are too coarse to compare. */
 export function nearby(c: Climb, list: Climb[], limit = 3) {

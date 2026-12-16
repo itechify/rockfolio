@@ -10,6 +10,7 @@ import {
   Compass,
   Download,
   ExternalLink,
+  Footprints,
   Link2,
   List,
   ListFilter,
@@ -38,7 +39,7 @@ import {
   sandstone,
   slug,
 } from './catalog'
-import { awayLabel, nearestOrder, walkingOrder, type Cluster } from './geo'
+import { awayLabel, legLabel, nearestOrder, planWalk, type Cluster } from './geo'
 import {
   blank,
   filterClimbs,
@@ -48,6 +49,7 @@ import {
   isFiltered,
   pages,
   readView,
+  scopeItems,
   scopeOf,
   sorts,
   suggest,
@@ -78,6 +80,7 @@ import { Credit, Week } from './Weather'
 import { download, follow, gpx, pageLink, share, sharesNatively, spreadsheet } from './share'
 import { Dropdown, Options, Rating } from './ui'
 import { Row, type RowActions } from './Row'
+import { WalkNote } from './WalkNote'
 import { GradeFilter } from './GradeFilter'
 import { Compare } from './Compare'
 import { Watch } from './Watch'
@@ -244,15 +247,17 @@ function App() {
     if (oneArea) return spot || (c.precise ? '' : 'Approximate location')
     return page === 'Saved' && spot ? spot + ', ' + c.area : ''
   }
-  const results = useMemo(() => {
+  const ordered = useMemo(() => {
     if (nearest) return nearestOrder(listed, here)
     if (logged)
       return [...listed].sort(
         (a, b) => sentOn(marks, b.id).localeCompare(sentOn(marks, a.id)) || a.rank - b.rank,
       )
-    const ordered = [...listed].sort((a, b) => sorts[sort](a, b) || a.rank - b.rank)
-    return onFoot ? walkingOrder(ordered, here) : ordered
-  }, [listed, sort, nearest, logged, marks.dates, here, onFoot])
+    return [...listed].sort((a, b) => sorts[sort](a, b) || a.rank - b.rank)
+  }, [listed, sort, nearest, logged, marks.dates, here])
+  const planning = onFoot && !nearest && !logged
+  const walk = useMemo(() => (planning ? planWalk(ordered, here) : null), [planning, ordered, here])
+  const results = walk?.list ?? ordered
   // Marking the open climb can take it off the list. Stepping goes on from where it was.
   const place = useRef(0)
   if (now && results.includes(now)) place.current = results.indexOf(now)
@@ -264,8 +269,8 @@ function App() {
   const month = new Date().getMonth()
   const todo = new Set(saved.filter((id) => !isSent(marks, id)))
   const todoIn = (items: Climb[]) => items.filter((c) => todo.has(c.id)).length
-  const planned = live === 'Most to do' && todo.size > 0
-  if (planned) byArea.sort((a, b) => todoIn(b[1]) - todoIn(a[1]))
+  const busiest = live === 'Most to do' && todo.size > 0
+  if (busiest) byArea.sort((a, b) => todoIn(b[1]) - todoIn(a[1]))
   if (seasonal) byArea.sort((a, b) => Number(inSeason(b[0], month)) - Number(inSeason(a[0], month)))
   if (driest) byArea.sort((a, b) => weekendRain(forecasts[a[0]]) - weekendRain(forecasts[b[0]]))
   // Without a signal, the areas that open completely come first.
@@ -473,12 +478,18 @@ function App() {
     : logged
       ? 'Last sent'
       : isAreas
-        ? driest || seasonal || planned
+        ? driest || seasonal || busiest
           ? live
           : 'Most climbs'
         : listOrder
   const inArea = scope?.kind === 'area' && !isAreas ? scope.label : ''
   const week = forecasts?.[inArea]
+  /** The day ahead in the open area: what is left to do, from one boulder to the next. */
+  const plan: View = {
+    ...{ ...blank, page: 'Saved', show: 'todo', sort: walking },
+    scope: inArea ? { kind: 'area', label: inArea } : null,
+  }
+  const planned = page === 'Explore' && inArea ? todoIn(scopeItems(plan.scope!, climbs)) : 0
   // The open area, and those on this device, which have to make do without the map's own roads.
   const grounds = Object.keys(kept).filter((area) => kept[area] === 1)
   const around = scope?.kind === 'spot' ? scope.area : inArea
@@ -512,6 +523,8 @@ function App() {
     const others = results.filter((c) => c !== now)
     play(others[Math.floor(Math.random() * others.length)] ?? results[0])
   }
+  /** The saved climbs that the other filters leave, whichever part is open. */
+  const parts = tracked ? filterClimbs(climbs, { ...filter, show: 'all' }, marks) : []
   const sentCount = saved.filter((id) => isSent(marks, id)).length
   const count = isAreas ? byArea.length : results.length
   const name = isAreas ? 'area' : paired ? 'pair' : 'climb'
@@ -797,9 +810,9 @@ function App() {
             <div className="parts" role="group" aria-label="Saved climbs to show">
               {(
                 [
-                  ['all', 'All', saved.length],
-                  ['todo', 'To do', saved.length - sentCount],
-                  ['sent', 'Sent', sentCount],
+                  ['all', 'All', parts.length],
+                  ['todo', 'To do', parts.filter((c) => !isSent(marks, c.id)).length],
+                  ['sent', 'Sent', parts.filter((c) => isSent(marks, c.id)).length],
                 ] as const
               ).map(([key, label, n]) => (
                 <button key={key} aria-pressed={part === key} onClick={() => update({ show: key })}>
@@ -873,7 +886,7 @@ function App() {
             {inArea && count > 0 && (
               <div className="list-tools">
                 <KeepArea area={inArea} say={say} />
-                {waypoints(inArea, slug(inArea))}
+                {!tracked && waypoints(inArea, slug(inArea))}
               </div>
             )}
             {week?.[0] && (
@@ -887,6 +900,24 @@ function App() {
               />
             )}
             {inArea && count > 0 && <About key={inArea} area={inArea} />}
+            {planned > 0 && (
+              <a
+                className="elsewhere"
+                href={address(plan)}
+                onClick={follow(() => {
+                  setLive('')
+                  navigate('Saved', plan)
+                  toResults()
+                })}
+              >
+                <Footprints size={20} />
+                <span>
+                  {planned} saved {planned === 1 ? 'climb' : 'climbs'} to do here, in walking order
+                </span>
+                <ChevronRight size={16} />
+              </a>
+            )}
+            {walk && count > 1 && <WalkNote walk={walk} />}
             {elsewhere > 0 && count > 0 && !isAreas && (
               <a className="elsewhere" href={across(other, { q: typed })}>
                 <img src={other.avatar} alt="" />
@@ -999,7 +1030,7 @@ function App() {
                       over={hover === c.id || hover === 'pin-' + c.id}
                       paired={paired}
                       spot={spotOf(c)}
-                      away={awayLabel(here, c, metric)}
+                      away={walk ? legLabel(walk, c, metric) : awayLabel(here, c, metric)}
                       note={(page === 'Saved' && noted[c.id]) || ''}
                       date={tracked ? sentOn(marks, c.id) : ''}
                       actions={actions}
@@ -1042,6 +1073,7 @@ function App() {
             locating={locating}
             focus={focus}
             grounds={grounds}
+            walk={walk}
             hovered={hover}
             setHover={setHover}
             select={select}

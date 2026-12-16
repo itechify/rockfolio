@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react'
-import { areas, channel, locationName, ratingName, slug, type Climb } from './catalog.ts'
+import { areas, channel, locationName, ratingName, slug, type Climb, type Point } from './catalog.ts'
 import { isSent, sentOn, type Marks, type Notes } from './marks.ts'
 
 /** Published climbs and areas have pages of their own. Development only has the app. */
@@ -51,6 +51,8 @@ const escapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;'
 const xml = (s: string) => s.replace(/[&<>"]/g, (c) => escapes[c])
 export const youtube = (c: Climb) =>
   'https://www.youtube.com/watch?v=' + c.videoId + (c.start ? '&t=' + c.start + 's' : '')
+export const directions = ([lng, lat]: Point) =>
+  'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng
 /** Waypoints for GPS apps. Climbs without coordinates are left out. */
 export function gpx(list: Climb[], name: string, notes: Notes = {}) {
   const points = list

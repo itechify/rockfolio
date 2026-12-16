@@ -9,7 +9,9 @@ import {
   distance,
   distanceLabel,
   nearby,
+  legLabel,
   parkingNear,
+  planWalk,
   tilesAround,
   unplaced,
   walkingOrder,
@@ -496,6 +498,24 @@ test('walking order keeps every climb and shortens the route between boulders', 
   const last = walk[first - 1].point
   assert.ok(distance(walkingOrder(tramway, last)[0].point, last) < 1)
   assert.deepEqual(walkingOrder([]), [])
+})
+test('a day on foot starts by the visitor or at parking, and counts its drives', () => {
+  const bishop = jared.filter((c) => c.area === 'Bishop')
+  const walk = planWalk(bishop, null)
+  assert.deepEqual(names(walk.list), names(bishop))
+  assert.ok(walk.start.parking && walk.drives > 0 && walk.onFoot > 0)
+  const [first, second] = walk.list
+  assert.match(legLabel(walk, first), / from parking$/)
+  assert.match(legLabel(walk, second), /last$|^Same spot$/)
+  const vague = bishop.find((c) => !c.precise)
+  assert.equal(legLabel(walk, vague), '')
+  // Someone at home in Los Angeles parks there too. Someone among the boulders starts where they are.
+  assert.ok(planWalk(bishop, [-118.24, 34.05]).start.parking)
+  const there = planWalk(bishop, second.point)
+  assert.deepEqual([there.start.at, there.start.parking], [second.point, false])
+  // Parking in one area says nothing about a list that spans several.
+  assert.equal(planWalk(jared, null).start, null)
+  assert.deepEqual(planWalk([], null).list, [])
 })
 test('the sun rises and sets on time', () => {
   const at = (place, date, offset) => {

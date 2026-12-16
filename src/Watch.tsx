@@ -32,7 +32,7 @@ import { awayLabel, distanceLabel, nearby, parkingNear } from './geo'
 import { metric, useOnline } from './here'
 import { isDate, today } from './marks'
 import { controlled } from './players'
-import { climbLink, follow, share, sharesNatively, youtube } from './share'
+import { climbLink, directions, follow, share, sharesNatively, youtube } from './share'
 import { Study } from './Study'
 import { Rating, SaveButton, SentButton, type SaveProps } from './ui'
 
@@ -291,12 +291,7 @@ export function Watch({
           {parking && (
             <a
               className="parking"
-              href={
-                'https://www.google.com/maps/dir/?api=1&destination=' +
-                parking.at[1] +
-                ',' +
-                parking.at[0]
-              }
+              href={directions(parking.at)}
               target="_blank"
               rel="noreferrer"
               title="Directions to the closest parking on the map. The walk can be longer."
