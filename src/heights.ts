@@ -7,6 +7,11 @@ import { years } from './season.ts'
 const known: Record<string, number> = heights
 /** In meters, or 0 for a climb that shares its area's weather. */
 export const heightOf = (c: Climb) => (c.precise && c.point && known[c.point.join()]) || 0
+/** What climbs that lie together have in common, or 0 if they don't. */
+export function sharedHeight(items: Climb[]) {
+  const all = items.map(heightOf)
+  return all[0] && all.every((m) => Math.abs(m - all[0]) < 150) ? all[0] : 0
+}
 export const heightLabel = (meters: number) =>
   (metric ? Math.round(meters / 10) * 10 : Math.round((meters * 3.28084) / 50) * 50).toLocaleString(
     'en-US',

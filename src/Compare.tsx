@@ -32,7 +32,7 @@ type Props = {
   /** The step that led here, so that its button keeps focus. */
   arrived: number
   total: number
-  /** Both players have loaded. */
+  /** Both players have loaded, or won't. */
   ready: () => void
 }
 
@@ -67,7 +67,9 @@ export function Compare({ c, close, solo, step, arrived, total, ready: loaded }:
     const el = ref.current!
     let disposed = false
     const fail = () => {
-      if (!disposed) setError(true)
+      if (disposed) return
+      setError(true)
+      loaded()
     }
     let broken = false
     const timer = window.setTimeout(() => {

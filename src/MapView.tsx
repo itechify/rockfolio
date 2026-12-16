@@ -189,12 +189,13 @@ export function MapView({
     // In 3D the camera has to rise with the ground. The library misses ground that loads after a move.
     const rise = () => {
       const ground = m.isMoving() ? null : m.queryTerrainElevation(m.getCenter())
-      if (ground !== null && Math.abs(ground - m.getCenterElevation()) > 1) m.setCenterElevation(ground)
+      if (ground !== null && Math.abs(ground - m.getCenterElevation()) > 1)
+        m.setCenterElevation(ground, { rise: true })
     }
     m.on('moveend', rise)
     m.on('sourcedata', ({ sourceId }) => sourceId === relief.source && rise())
     m.on('resize', draw)
-    m.on('movestart', () => setMenu(false))
+    m.on('movestart', (e) => 'rise' in e || setMenu(false))
     // Signs are small, so a finger only has to land close to one.
     const signAt = ({ x, y }: { x: number; y: number }, reach: number) => {
       if (!m.getLayer('ground-places')) return

@@ -59,7 +59,7 @@ import { keepPhotos, useKept, watchPhotos } from './offline'
 import { KeepArea } from './Offline'
 import { About } from './About'
 import { AreaCard } from './AreaCard'
-import { heightLabel, heightOf, warmth } from './heights'
+import { heightLabel, sharedHeight, warmth } from './heights'
 import { inSeason } from './season'
 import { useForecast, weekendRain } from './forecast'
 import { Credit, Week } from './Weather'
@@ -102,6 +102,21 @@ const NoMap = () => (
     </div>
   </section>
 )
+
+/** Heads one part of a walk. */
+function Stretch({ name, items }: { name: string; items: Climb[] }) {
+  const height = sharedHeight(items)
+  return (
+    <h2 className="stretch">
+      {name}
+      {height > 0 && (
+        <small>
+          {heightLabel(height)}, usually {warmth(height, items[0].area)}
+        </small>
+      )}
+    </h2>
+  )
+}
 
 const matches = climbs.filter(otherBeta)
 /** Rows drawn at first. A phone shows three, and every one drawn delays the answer to a tap. */
@@ -243,15 +258,17 @@ function App() {
   // Without a signal, the areas that open completely come first.
   const kept = useKept()
   if (!useOnline()) byArea.sort((a, b) => Number(kept[b[0]] === 1) - Number(kept[a[0]] === 1))
+  const framed = useRef<Climb[] | null>(null)
   const focus = useMemo(() => {
     if (center && listed.includes(center)) return [center]
     if (scope?.kind === 'map') return null
     // Nothing left to do somewhere is no reason to leave it.
-    if (!listed.length) return scope && scopeItems(scope, climbs)
+    if (!listed.length) return scope ? scopeItems(scope, climbs) : framed.current
     if (scope || page === 'Saved' || (filtered && new Set(listed.map((c) => c.area)).size <= 4))
       return listed
     return null
   }, [listed, center, !listed.length && scope?.label])
+  framed.current = focus
   const correction = useMemo(() => {
     if (results.length || !typed) return ''
     const ids = shared ?? saved
@@ -264,7 +281,10 @@ function App() {
   const [drawn, setDrawn] = useState({ listKey, rows: first })
   const limit = drawn.listKey === listKey ? drawn.rows : first
   const draw = (rows: number) => setDrawn({ listKey, rows: Math.max(limit, rows) })
+  /** A climb to bring back into view as soon as its row is drawn. */
+  const wanted = useRef('')
   useEffect(() => {
+    wanted.current = ''
     setDrawn({ listKey, rows: first })
     list.current?.scrollTo(0, 0)
   }, [listKey])
@@ -294,14 +314,18 @@ function App() {
     const index = results.indexOf(stepped.current)
     const { id } = stepped.current
     stepped.current = null
-    if (index < 0) return
+    if (index < 0 || isAreas) return
     draw(index + 20)
-    requestAnimationFrame(() => {
-      const row = list.current?.querySelector<HTMLElement>('[data-id="' + id + '"] .row')
-      row?.scrollIntoView({ block: 'center' })
-      row?.focus({ preventScroll: true })
-    })
+    wanted.current = id
   }, [now])
+  useEffect(() => {
+    if (!wanted.current) return
+    const row = list.current?.querySelector<HTMLElement>('[data-id="' + wanted.current + '"] .row')
+    if (!row) return
+    wanted.current = ''
+    row.scrollIntoView({ block: 'center' })
+    row.focus({ preventScroll: true })
+  })
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       const typing = e.target instanceof Element && e.target.matches('input, select, textarea')
@@ -796,14 +820,10 @@ function App() {
               : results.slice(0, waiting ? 0 : limit).map((c, i) => (
                   <Fragment key={c.id}>
                     {walk && stretch(c) !== stretch(results[i - 1]) && (
-                      <h2 className="stretch">
-                        {stretch(c)}
-                        {heightOf(c) > 0 && (
-                          <small>
-                            {heightLabel(heightOf(c))}, usually {warmth(heightOf(c), c.area)}
-                          </small>
-                        )}
-                      </h2>
+                      <Stretch
+                        name={stretch(c)}
+                        items={results.filter((r) => stretch(r) === stretch(c))}
+                      />
                     )}
                     {walk?.legs.get(c.id)?.drive && <Drive leg={walk.legs.get(c.id)!} />}
                     <Row

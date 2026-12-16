@@ -37,7 +37,7 @@ import { toggleSaved, toggleSent, writeDate, writeNote } from '../src/marks.ts'
 import { gpx } from '../src/share.ts'
 import { spreadsheet } from '../src/sheet.ts'
 import { seasonName, years } from '../src/season.ts'
-import { heightLabel, heightOf, warmth } from '../src/heights.ts'
+import { heightLabel, heightOf, sharedHeight, warmth } from '../src/heights.ts'
 import heights from '../src/heights.json' with { type: 'json' }
 import { daylight, sunTimes } from '../src/sun.ts'
 import {
@@ -559,6 +559,9 @@ test('climbs far above or below their area say how the weather differs', () => {
     heightOf(jared.find((c) => c.crag === 'Happy Boulders' || c.sector === 'Happy Boulders')),
     0,
   )
+  // A heading speaks for every climb under it or for none.
+  assert.equal(sharedHeight([crown, crown]), heightOf(crown))
+  assert.equal(sharedHeight([crown, jared.find((c) => c.name === 'Grip the Lip')]), 0)
 })
 test('the sun rises and sets on time', () => {
   const at = (place, date, offset) => {

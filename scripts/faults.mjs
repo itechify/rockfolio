@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import sharp from 'sharp'
 import { createServer } from 'vite'
-import { climbs as catalog, portfolios } from '../src/catalog.ts'
+import { climbs as catalog, otherBeta, portfolios } from '../src/catalog.ts'
 import { parkingNear } from '../src/geo.ts'
 import { sorts } from '../src/view.ts'
 import { service, weather } from './weather.mjs'
@@ -477,6 +477,23 @@ try {
     await btn('Close video').click()
     await page.locator('.row').nth(29).waitFor()
   })
+  await check('a comparison that fails lets the list load', {}, async ({ page }) => {
+    await page.goto(base + '#compare/' + climbs.find(otherBeta).id)
+    await page.locator('.row').first().waitFor({ state: 'attached' })
+    await page.locator('dialog').waitFor()
+  })
+  await check('the list returns to a climb far down', {}, async ({ page, btn, focused }) => {
+    await page.goto(base)
+    await page.locator('.row').first().click()
+    await page.keyboard.press('ArrowLeft')
+    await btn('Close video').click()
+    const last = rowOf(page, climbs.at(-1)).locator('.row')
+    await last.waitFor()
+    await page.waitForTimeout(100)
+    const { y } = await last.boundingBox()
+    assert.ok(y > 0 && y < 768, 'The row is at ' + y)
+    assert.ok((await focused()).includes('climb/' + climbs.at(-1).id))
+  })
   const trees = climbs.filter((c) => c.area === 'Joshua Tree' && parkingNear(c))
   const day = '?page=saved&show=todo&sort=Walking+order&area=Joshua+Tree'
   await check('each page keeps its own order in the address', {}, async ({ page, btn }) => {
@@ -511,6 +528,14 @@ try {
     await btn('Undo').click()
     await page.locator('.row').waitFor()
     assert.deepEqual([await stored(page, ':sent'), await stored(page, ':dates')], [[], {}])
+    // It stays there as well when no area is open.
+    await page.goto(base + '?page=saved&show=todo')
+    const regions = page.locator('.region-btn', { hasText: 'Regions' })
+    await regions.waitFor()
+    await btn('Sent ' + trees[0].name).click()
+    await page.locator('.row').waitFor({ state: 'detached' })
+    await page.waitForTimeout(300)
+    assert.ok(await regions.isVisible())
   })
   await check('a plan names the parking for each drive', {}, async ({ page }) => {
     const far = trees.map((c) => c.point[1])
@@ -567,8 +592,10 @@ try {
     const tile = await sharp({ create: { width: 256, height: 256, channels: 3, background: '#860000' } })
       .png()
       .toBuffer()
+    let arrive
+    const late = new Promise((resolve) => (arrive = resolve))
     await page.route(/elevation-tiles-prod/, async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 1500))
+      await late
       return route.fulfill({
         body: tile,
         contentType: 'image/png',
@@ -582,7 +609,12 @@ try {
     await page.waitForTimeout(2500)
     const flat = await pin()
     await btn('3D terrain').click()
-    await page.waitForTimeout(5000)
+    await page.waitForTimeout(1200)
+    const regions = page.locator('.region-btn')
+    await regions.click()
+    arrive()
+    await page.waitForTimeout(3800)
+    assert.equal(await regions.getAttribute('aria-expanded'), 'true')
     const tilted = await pin()
     assert.ok(Math.abs(tilted - flat) < 160, 'The pin moved from ' + flat + ' to ' + tilted)
   })
