@@ -39,7 +39,7 @@ export const areas: Record<string, Area> = {
   'McCain Valley': { region: 'CA', center: [-116.26, 32.7], group: 'San Diego' },
   'Valley of the Moon': { region: 'CA', center: [-116.0788, 32.631], group: 'San Diego' },
   'Glorietta Canyon': { region: 'CA', center: [-116.38683, 33.18462], group: 'Anza-Borrego' },
-  'San Felipe Creek': { region: 'CA', center: [-116.454, 33.102], group: 'Anza-Borrego' },
+  'San Felipe Creek': { region: 'CA', center: [-116.43671, 33.11756], group: 'Anza-Borrego' },
   'Anza Borrego': { region: 'CA', center: [-116.435, 33.28], group: 'Anza-Borrego' },
   Brickyard: { region: 'CA', center: [-119.86126, 34.498], group: 'Santa Barbara' },
   'Painted Boulders': { region: 'CA', center: [-119.7894, 34.4992], group: 'Santa Barbara' },

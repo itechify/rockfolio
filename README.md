@@ -40,7 +40,7 @@ The build also makes a smaller copy of each photograph for lists and pins, which
 
 ## Explore terrain
 
-Hover or keyboard-focus a desktop pin for a preview. Close up, a pin takes the name of the boulder its climbs share, or of the sector that holds at least two-thirds of those with a known one. Areas includes the V-grade range and Classic count for the current results. Pan or zoom and choose **Search this area** to replace the location filter with a snapshot of the current map, keeping the other filters. The optional **3D** view uses Mapzen elevation at 1.35× vertical exaggeration and allows rotation on both terrain and satellite layers. Map positions are for discovery and can represent entire areas.
+Hover or keyboard-focus a desktop pin for a preview. Close up, or with a single area open, a pin takes the name of the boulder its climbs share, or of the sector that holds at least two-thirds of those with a known one. “The Beach +5” covers five more sectors. Climbs without an exact spot share a dashed pin at the center of their area. Areas includes the V-grade range and Classic count for the current results. Pan or zoom and choose **Search this area** to replace the location filter with a snapshot of the current map, keeping the other filters. The optional **3D** view uses Mapzen elevation at 1.35× vertical exaggeration and allows rotation on both terrain and satellite layers. Map positions are for discovery and can represent entire areas.
 
 ## Publishing
 

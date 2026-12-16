@@ -90,9 +90,10 @@ Crop results to gently rounded rectangles and pins to circles with a white rim. 
 
 - Underline the current page. Tint applied filters peach and mark selected options with a check.
 - Keep the bookmark separate from playback. Let the title wrap above location, grade and rating.
-- Highlight the matching pin when a result is hovered. Enlarge the focused pin and invert its label. Draw a leader when a pin moves away from its location.
+- Highlight the matching pin when a result is hovered. Enlarge the focused pin and invert its label. Draw a leader when a pin moves away from its location. Give the pin of climbs without an exact spot a dashed rim.
 - Draw the grade filter as a bar for each grade. Fill the chosen range with vermilion and repeat it in words above the bars.
 - Mark the visitor's position and any notable chance of rain in blue, so neither reads as a climb or a rating.
+- Show what is kept on the device in muted ink with a download arrow.
 - Reserve green for climbs the visitor has sent, always with a check. Saved stays vermilion.
 - List the climbs inside a longer video as start time, name and grade. Shade the current one and leave out photographs, since they would all be the same.
 - Keep Previous and Next in reach when the video details scroll.

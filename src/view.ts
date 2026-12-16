@@ -1,7 +1,7 @@
 // What the index shows. A view lives in the query string so it can be shared, reloaded and
 // stepped through with the browser's Back button.
 import { groupBy, normalize, slug, type Climb } from './catalog.ts'
-import { clusters, type Box } from './geo.ts'
+import { clusters, unplaced, type Box } from './geo.ts'
 import { isSent, noMarks, type Marks } from './marks.ts'
 
 export const pages = ['Explore', 'Areas', 'Compare', 'Saved'] as const
@@ -164,8 +164,13 @@ export function scopeItems(scope: Scope, list: Climb[]): Climb[] {
   if (scope.kind === 'area') return list.filter((c) => c.area === scope.label)
   if (scope.kind === 'climb') return list.filter((c) => c.id === scope.id)
   if (scope.kind === 'map') return list.filter((c) => c.point && inside(c.point, scope.box))
-  if (scope.kind === 'spot')
-    return list.filter((c) => c.area === scope.area && c.point && inside(c.point, scope.box))
+  if (scope.kind === 'spot') {
+    // Climbs without a spot of their own sit at the center of the area, under a pin of their own.
+    const vague = scope.label === unplaced
+    return list.filter(
+      (c) => c.area === scope.area && c.point && c.precise === !vague && inside(c.point, scope.box),
+    )
+  }
   // Some names cover more ground when zoomed out, so start at the level where the pin was drawn.
   for (const level of [scope.level, 7, 6, 5, 3]) {
     const match = clusters(list, level).find((p) => p.label === scope.label)

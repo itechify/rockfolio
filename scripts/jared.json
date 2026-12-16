@@ -37,8 +37,8 @@
     "details": [
       {
         "point": [
-          -122.09346,
-          37.23166
+          -122.0933,
+          37.23214
         ],
         "guide": "https://openbeta.io/climb/92615d91-085a-5a7b-a30a-5ec0df9096fc",
         "crag": "Lower Indian Rock",
@@ -96,8 +96,8 @@
     "details": [
       {
         "point": [
-          -122.09346,
-          37.23166
+          -122.0933,
+          37.23214
         ],
         "guide": "https://openbeta.io/climb/5de9296f-361e-58aa-97dd-57dd52ea7223",
         "crag": "Lower Indian Rock",
@@ -5076,11 +5076,10 @@
     "details": [
       {
         "point": [
-          -85.21972,
-          35.24908
+          -85.22013,
+          35.24919
         ],
         "guide": "https://openbeta.io/climb/11dbf3e2-ff2d-511e-b49c-565b70e1e6c6",
-        "crag": "Stone Fort Bouldering",
         "grade": "V1",
         "sector": "Front Area"
       }
@@ -5094,11 +5093,10 @@
     "details": [
       {
         "point": [
-          -85.21972,
-          35.24908
+          -85.22042,
+          35.24926
         ],
         "guide": "https://openbeta.io/climb/b515740b-f430-55d6-a810-eb143078b75a",
-        "crag": "Stone Fort Bouldering",
         "grade": "V1",
         "sector": "Front Area"
       }
@@ -5112,11 +5110,10 @@
     "details": [
       {
         "point": [
-          -85.21972,
-          35.24908
+          -85.2206,
+          35.24926
         ],
         "guide": "https://openbeta.io/climb/ef435e0b-64c7-55dc-b0ae-78d8c1c5caea",
-        "crag": "Stone Fort Bouldering",
         "grade": "V4",
         "sector": "Front Area"
       }
@@ -5130,11 +5127,10 @@
     "details": [
       {
         "point": [
-          -85.21972,
-          35.24908
+          -85.22013,
+          35.24919
         ],
         "guide": "https://openbeta.io/climb/f7281553-6811-5db9-92e1-15d713b29cae",
-        "crag": "Stone Fort Bouldering",
         "grade": "V3",
         "sector": "Front Area"
       }
@@ -5148,11 +5144,10 @@
     "details": [
       {
         "point": [
-          -85.21972,
-          35.24908
+          -85.21744,
+          35.25028
         ],
         "guide": "https://openbeta.io/climb/4257dd99-545a-53ac-809b-8047424353fb",
-        "crag": "Stone Fort Bouldering",
         "grade": "V5"
       }
     ]
@@ -5165,11 +5160,10 @@
     "details": [
       {
         "point": [
-          -85.21972,
-          35.24908
+          -85.22048,
+          35.24914
         ],
         "guide": "https://openbeta.io/climb/001f5eb4-7a64-52f7-bd3d-8bf24c55aaa8",
-        "crag": "Stone Fort Bouldering",
         "grade": "V4",
         "sector": "Front Area"
       }
@@ -5183,11 +5177,10 @@
     "details": [
       {
         "point": [
-          -85.21972,
-          35.24908
+          -85.22,
+          35.24899
         ],
         "guide": "https://openbeta.io/climb/f7634c70-21d2-5961-aeae-2424cfb9ef6e",
-        "crag": "Stone Fort Bouldering",
         "grade": "V6",
         "sector": "Front Area"
       }
@@ -5201,11 +5194,10 @@
     "details": [
       {
         "point": [
-          -85.21972,
-          35.24908
+          -85.21798,
+          35.25014
         ],
         "guide": "https://openbeta.io/climb/0257b30c-4833-5aec-9dea-ada28018c287",
-        "crag": "Stone Fort Bouldering",
         "grade": "V5",
         "sector": "Jungle Gym/ Fromundathunda Area"
       }
@@ -5243,11 +5235,10 @@
     "details": [
       {
         "point": [
-          -85.21972,
-          35.24908
+          -85.21884,
+          35.24979
         ],
         "guide": "https://openbeta.io/climb/2e167825-eb89-5c26-8b0f-3aa158a54501",
-        "crag": "Stone Fort Bouldering",
         "grade": "V6",
         "sector": "Space Odyssey/ Shotgun Area"
       }
@@ -5261,11 +5252,10 @@
     "details": [
       {
         "point": [
-          -85.21972,
-          35.24908
+          -85.21783,
+          35.25014
         ],
         "guide": "https://openbeta.io/climb/ba69f6c5-8381-5417-9656-f7c9b9388de4",
-        "crag": "Stone Fort Bouldering",
         "grade": "V4"
       }
     ]
@@ -7328,8 +7318,8 @@
     "details": [
       {
         "point": [
-          -115.42232,
-          36.14693
+          -115.42215,
+          36.14773
         ],
         "guide": "https://openbeta.io/climb/46a95bec-a06c-5884-a97d-fd29a6af9863",
         "crag": "Tsunami Boulder",
@@ -8841,8 +8831,8 @@
     "details": [
       {
         "point": [
-          -115.50815,
-          36.16302
+          -115.50963,
+          36.16194
         ],
         "guide": "https://openbeta.io/climb/44cf5ece-e261-52b1-a17b-b8b68650f890",
         "crag": "Ride the White Horse",
@@ -8910,8 +8900,8 @@
     "details": [
       {
         "point": [
-          -115.50815,
-          36.16302
+          -115.50963,
+          36.16194
         ],
         "guide": "https://openbeta.io/climb/323b3741-c773-55fe-8983-4d9026ce9fd9",
         "crag": "Ride the White Horse",
@@ -9624,8 +9614,8 @@
     "details": [
       {
         "point": [
-          -115.49683,
-          36.15997
+          -115.49611,
+          36.1597
         ],
         "guide": "https://openbeta.io/climb/a4c7e4d0-da26-463c-9e93-1850c88434bc",
         "crag": "Bonsai Boulder",
@@ -14702,8 +14692,8 @@
     "details": [
       {
         "point": [
-          -115.42232,
-          36.14693
+          -115.42215,
+          36.14773
         ],
         "guide": "https://openbeta.io/climb/c2b7a03e-002b-5edb-b6b9-9a2f594644ae",
         "crag": "Tsunami Boulder",
@@ -14961,8 +14951,8 @@
     "details": [
       {
         "point": [
-          -115.42232,
-          36.14693
+          -115.42215,
+          36.14773
         ],
         "guide": "https://openbeta.io/climb/3aacce9b-0a33-52b9-98b1-0836d3a2e0ad",
         "crag": "Tsunami Boulder",
@@ -15707,8 +15697,8 @@
     "details": [
       {
         "point": [
-          -116.4612,
-          33.21309
+          -116.4616,
+          33.21285
         ],
         "guide": "https://openbeta.io/climb/f7b18183-9b30-5b09-b412-d3fbff752286",
         "crag": "Flake Boulder",

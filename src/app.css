@@ -601,6 +601,10 @@ article.over .thumbnail img {
   padding: 4px 9px;
   box-shadow: 0 1px 4px #29281733;
 }
+.pin.vague {
+  padding: 1px;
+  border: 2px dashed #7b7568;
+}
 .pin:hover,
 .highlight .pin,
 .pin:focus-visible {
@@ -1502,8 +1506,8 @@ iframe {
 .on-device {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  color: #2f6b2a;
+  gap: 4px;
+  color: #4d524b;
   font-size: 13px;
   font-weight: 650;
 }

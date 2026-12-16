@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { useState, useDeferredValue, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
 import {
+  ArrowDownToLine,
   ArrowDownWideNarrow,
   Bookmark,
   Check,
@@ -910,7 +911,7 @@ function App() {
                             )}
                             {kept[area] === 1 && (
                               <span className="on-device">
-                                <Check size={14} /> Offline
+                                <ArrowDownToLine size={14} /> Offline
                               </span>
                             )}
                           </span>

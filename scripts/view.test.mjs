@@ -10,6 +10,7 @@ import {
   distanceLabel,
   nearby,
   tilesAround,
+  unplaced,
   walkingOrder,
 } from '../src/geo.ts'
 import {
@@ -180,12 +181,44 @@ test('pins name the boulder or sector that their climbs share', () => {
   // An even split, or one known sector among many climbs, is not enough to name the pin.
   assert.equal(label(beach, at('Two', '', 'Long Valley')), 'Tramway')
   assert.equal(label(beach, ...['Two', 'Three', 'Four'].map((n) => at(n, '', ''))), 'Tramway')
+  // Far enough apart for two pins, so the area's name would say nothing on either.
+  const far = { ...at('Far', '', 'Flash Gordon Area'), point: [-116.6, 33.81] }
+  assert.equal(
+    label(beach, at('Two', '', 'Long Valley'), at('Three', '', 'The Beach'), far),
+    'The Beach',
+  )
+  assert.equal(label(beach, at('Two', '', 'Long Valley'), far), 'The Beach +1')
   const labels = clusters(jared, 13).map((p) => p.label)
   for (const name of ['Kraft', 'Echo Cove', 'Undiscovered Country'])
     assert.ok(labels.includes(name), name)
 })
+test('one area splits into its sectors, apart from climbs without an exact spot', () => {
+  for (const area of ['Joshua Tree', 'Idyllwild', 'Bishop']) {
+    const list = jared.filter((c) => c.area === area && c.point)
+    const pins = clusters(list, 9.8)
+    assert.ok(pins.length >= 4, area)
+    const vague = pins.filter((p) => p.vague)
+    assert.equal(vague.length, 1, area)
+    assert.equal(vague[0].label, unplaced)
+    assert.deepEqual(names(vague[0].items), names(list.filter((c) => !c.precise)))
+    // Choosing either kind of pin lists its own climbs only.
+    for (const pin of pins.filter((p) => p.items.length > 1)) {
+      const found = scopeItems(scopeOf(pin.label, pin.items, list, 9.8), jared)
+      assert.ok(
+        found.every((c) => c.precise === !pin.vague),
+        pin.label,
+      )
+    }
+    assert.equal(clusters(jared, 9.8).filter((p) => p.label === area).length, 1)
+  }
+})
 test('crowded pins move to the nearest free spot', () => {
-  const pin = (name, count) => ({ label: name, items: Array(count).fill(climbs[0]), point: [0, 0] })
+  const pin = (name, count) => ({
+    label: name,
+    items: Array(count).fill(climbs[0]),
+    point: [0, 0],
+    vague: false,
+  })
   const at = { few: { x: 190, y: 200 }, many: { x: 200, y: 200 }, apart: { x: 600, y: 200 } }
   const list = [pin('few', 2), pin('many', 9), pin('apart', 1)]
   const placed = arrange(

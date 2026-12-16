@@ -60,7 +60,7 @@ function fit(map: GLMap, items: Climb[], instant = false) {
   const below = w < 650 ? Math.min(inset + 34, h * 0.34) : inset
   map.fitBounds(bounds, {
     padding: { top: inset, right: inset, bottom: below, left: inset },
-    maxZoom: items.some((i) => !i.precise) ? 12 : 16,
+    maxZoom: items.some((i) => i.precise) ? 16 : 12,
     duration: instant ? 0 : 650,
   })
 }
@@ -290,7 +290,7 @@ export function MapView({
               className={'marker ' + (active ? 'highlight' : '')}
             >
               <button
-                className={second ? 'pin dual' : 'pin'}
+                className={'pin' + (second ? ' dual' : '') + (group.vague ? ' vague' : '')}
                 onClick={() => {
                   setMenu(false)
                   setHover('')

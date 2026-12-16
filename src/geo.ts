@@ -1,6 +1,14 @@
 import { groupBy, type Climb, type Point } from './catalog.ts'
 
-export type Cluster = { label: string; items: Climb[]; point: Point }
+/** Names the pin of climbs known to be somewhere in an area, beside others with an exact spot. */
+export const unplaced = 'Approximate'
+export type Cluster = {
+  label: string
+  items: Climb[]
+  point: Point
+  /** Somewhere around this point, not at it. */
+  vague: boolean
+}
 /** West, south, east, north. */
 export type Box = [number, number, number, number]
 export function mapRegion(c: Climb) {
@@ -13,7 +21,7 @@ export function mapRegion(c: Climb) {
   return 'Southwest'
 }
 /** The most exact name that fits a pin: its climb, boulder, or the sector most of it sits in. */
-function pinName(items: Climb[]) {
+function pinName(items: Climb[], whole: boolean) {
   const [{ name, crag, area }] = items
   if (items.length === 1) return name
   if (crag && items.every((c) => c.crag === crag)) return crag
@@ -24,13 +32,28 @@ function pinName(items: Climb[]) {
   const known = sectors.reduce((sum, [, list]) => sum + list.length, 0)
   const [sector, most] = sectors[0] ?? ['', []]
   // A few climbs have no sector on record, but a pin needs enough that do.
-  return known * 3 >= items.length && most.length * 3 >= known * 2 ? sector : area
+  if (known * 3 < items.length) return area
+  if (most.length * 3 >= known * 2) return sector
+  // Several sectors share the pin. Beside others of the same area, its name would say nothing.
+  return whole ? area : sector + ' +' + (sectors.length - 1)
 }
 export function clusters(climbs: Climb[], zoom: number) {
   const mapped = climbs.filter((c) => c.point)
   const bigBear = mapped.some((m) => m.group === 'Big Bear')
   const southernUtah = mapped.some((m) => m.group === 'Southern Utah')
+  const perArea = groupBy(mapped, (c) => c.area)
+  // One area alone splits into its sectors as soon as it is opened, however far out that is.
+  const fine = zoom >= 10.5 || perArea.length === 1
+  const located = new Set(mapped.filter((c) => c.precise).map((c) => c.area))
+  const vague = (c: Climb) => !c.precise && located.has(c.area)
   const groups = groupBy(mapped, (c) => {
+    if (fine) {
+      // These all sit at the center of the area, which is no reason to count them with its climbs.
+      if (vague(c)) return c.area + '-vague'
+      const grid = 360 / (512 * Math.pow(2, Math.floor(zoom)))
+      const [x, y] = c.point!
+      return c.area + '-' + Math.round(x / (grid * 84)) + '-' + Math.round(y / (grid * 66))
+    }
     const region = mapRegion(c)
     if (zoom < 4) return region
     if (zoom < 5.5) {
@@ -46,19 +69,19 @@ export function clusters(climbs: Climb[], zoom: number) {
       if (c.group === 'High Sierra') return 'High Sierra'
       if (c.region === 'UT' && southernUtah) return 'Southern Utah'
     }
-    if (zoom < 8) return c.group || c.area
-    if (zoom < 10.5) return c.area
-    const grid = 360 / (512 * Math.pow(2, Math.floor(zoom)))
-    const [x, y] = c.point!
-    return c.area + '-' + Math.round(x / (grid * 84)) + '-' + Math.round(y / (grid * 66))
+    return (zoom < 8 && c.group) || c.area
   })
+  const sizes = new Map(perArea.map(([area, items]) => [area, items.length]))
   return groups.map(([key, items]): Cluster => {
     const point: Point = [0, 0]
     for (const c of items) {
       point[0] += c.point![0] / items.length
       point[1] += c.point![1] / items.length
     }
-    return { label: zoom < 10.5 ? key : pinName(items), items, point }
+    const whole = items.length === sizes.get(items[0].area)
+    const apart = items.length > 1 && vague(items[0])
+    const label = !fine ? key : apart ? unplaced : pinName(items, whole)
+    return { label, items, point, vague: fine && !items[0].precise }
   })
 }
 
@@ -93,9 +116,10 @@ export function arrange(
   }
   const mobileWest =
     list.length > 1 && zoom < 5.5 && small && list.some((m) => m.label === 'NorCal & Sierra')
-  // The largest go first, so that they are the ones to keep their true position.
+  // The largest go first, so that they are the ones to keep their true position. An approximate one
+  // has none to keep.
   return [...list]
-    .sort((a, b) => b.items.length - a.items.length)
+    .sort((a, b) => Number(a.vague) - Number(b.vague) || b.items.length - a.items.length)
     .map((marker) => {
       const { x, y } = project(marker.point)
       const [dx, dy] = mobileWest
