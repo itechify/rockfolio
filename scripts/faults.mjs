@@ -3,9 +3,13 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import sharp from 'sharp'
 import { createServer } from 'vite'
-import { climbs, portfolios } from '../src/catalog.ts'
+import { climbs as catalog, portfolios } from '../src/catalog.ts'
 import { parkingNear } from '../src/geo.ts'
+import { sorts } from '../src/view.ts'
 import { service, weather } from './weather.mjs'
+
+// In the order shown, since only the first rows are drawn at once.
+const climbs = catalog.toSorted(sorts.Featured)
 
 const app = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 await app.listen()
@@ -64,7 +68,7 @@ try {
     await page.route(/\/src\/MapView\.tsx/, (route) => route.abort())
     await page.goto(base)
     await page.getByText('Map unavailable').waitFor()
-    assert.equal(await page.locator('.row').count(), climbs.length)
+    assert.equal(await page.locator('.summary h1').innerText(), climbs.length + ' climbs')
     await page.locator('.row').first().click()
     await btn('Close video').click()
   })
@@ -412,9 +416,12 @@ try {
       await page.locator('.sort .toggle').click()
       await btn('Nearest').click()
       await page.locator('.place').filter({ hasText: /mi$/ }).first().waitFor()
-      await page.locator('.results').evaluate((el) => el.scrollTo(0, 1e6))
-      await page.waitForTimeout(300)
-      const places = await page.locator('.place').allInnerTexts()
+      // More rows are drawn each time the end comes near.
+      for (let i = 0; i < 12; i++) {
+        await page.locator('.results').evaluate((el) => el.scrollTo(0, 1e6))
+        await page.waitForTimeout(100)
+      }
+      const places = await page.locator('.place').allTextContents()
       const vague = places.findIndex((t) => !/(mi|ft)$/.test(t))
       assert.ok(vague > 100 && places.slice(vague).every((t) => !/(mi|ft)$/.test(t)), String(vague))
       await btn('Show my location').click()
@@ -442,6 +449,23 @@ try {
     await page.getByRole('button', { name: 'Close video' }).click()
     await page.waitForURL(/area=Tramway$/)
     assert.equal(await page.locator('dialog').count(), 0)
+  })
+  await check('a shared video loads before the list', {}, async ({ page, btn }) => {
+    let answer
+    await page.route(/youtube/, (route) => (answer = () => route.fulfill({ body: 'A player' })))
+    const { id } = climbs[0]
+    await page.goto(base + '#climb/' + id)
+    await page.locator('dialog iframe').waitFor()
+    await page.waitForTimeout(400)
+    assert.equal(await page.locator('.row').count(), 0)
+    answer()
+    await page.locator('.row').nth(29).waitFor({ state: 'attached' })
+    await page.locator('.pin').first().waitFor({ state: 'attached' })
+    // Closing it early brings them as well.
+    await page.reload()
+    await page.locator('dialog iframe').waitFor()
+    await btn('Close video').click()
+    await page.locator('.row').nth(29).waitFor()
   })
   const trees = climbs.filter((c) => c.area === 'Joshua Tree' && parkingNear(c))
   const day = '?page=saved&show=todo&sort=Walking+order&area=Joshua+Tree'
@@ -555,8 +579,8 @@ try {
   await check('a damaged map address opens the whole catalog', {}, async ({ page }) => {
     await page.goto(base + '?map=37.2,-118.5,37.5,-118.1')
     await page
-      .locator('.row')
-      .nth(climbs.length - 1)
+      .locator('.summary h1')
+      .filter({ hasText: climbs.length + ' climbs' })
       .waitFor()
   })
   console.log('Faults passed')

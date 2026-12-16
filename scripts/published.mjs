@@ -229,7 +229,7 @@ try {
   await context.setOffline(true)
   await tab.reload()
   await tab.locator('.row').first().waitFor()
-  assert.equal(await tab.locator('.row').count(), climbs.length)
+  assert.equal(await tab.locator('.summary h1').innerText(), climbs.length + ' climbs')
   await tab.waitForFunction(() => document.querySelector('.thumbnail img')?.naturalWidth > 0)
   await tab.locator('.pin').first().waitFor({ state: 'attached' })
   assert.equal(await tab.locator('.map-error').count(), 0, 'The visited map should still load')

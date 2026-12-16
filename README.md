@@ -39,6 +39,8 @@ Every climb has a page at `climb/<id>/`, every comparison at `compare/<id>/` and
 
 Search engines can follow the links, but submitting `sitemap.xml` in [Google Search Console](https://search.google.com/search-console) helps them find every page.
 
+A link to one video loads that video first. The list, the map and the offline copy follow once it is ready or closed.
+
 The build also makes a smaller copy of each photograph for lists and pins, which cuts the first visit's photographs by more than half. Development serves the originals.
 
 ## Explore terrain

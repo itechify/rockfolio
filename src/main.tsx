@@ -100,6 +100,9 @@ const NoMap = () => (
 )
 
 const matches = climbs.filter(otherBeta)
+/** Rows drawn at first. A phone shows three, and every one drawn delays the answer to a tap. */
+const first = 30
+const more = 60
 /** Keep the previous array while its items are the same. */
 function useSame<T>(next: T[]) {
   const kept = useRef(next)
@@ -112,13 +115,16 @@ function App() {
   const [view, setView] = useState(currentView)
   const { page, q, grade, rating, type, sort, scope, list: shared, show: part } = view
   const { done, dates, notes } = view
-  const [limit, setLimit] = useState(150)
   const [hover, setHover] = useState('')
   const { marks, keep, temporary } = useMarks()
   const { saved } = marks
   const [now, watch] = useState(linked)
   const [comparing, setComparing] = useState(pairLink)
   const paired = page === 'Compare'
+  // A link to one video opens on top of everything else. The list, the map and the offline copy wait
+  // until it has loaded or closed, since they would take most of a slow connection from it.
+  const [waiting, setWaiting] = useState(!!now && navigator.onLine)
+  const start = () => setWaiting(false)
   const [wide, expand] = useState(false)
   const [fullList, listOnly] = useState(false)
   const [toast, setToast] = useState<Message | null>(null)
@@ -248,15 +254,31 @@ function App() {
     return suggest(typed, pool)
   }, [results, typed, page])
 
+  // Counted for one list, so that a new one starts short even after scrolling far down the last.
+  const listKey = [filterKey, sort, byDistance].join()
+  const [drawn, setDrawn] = useState({ listKey, rows: first })
+  const limit = drawn.listKey === listKey ? drawn.rows : first
+  const draw = (rows: number) => setDrawn({ listKey, rows: Math.max(limit, rows) })
   useEffect(() => {
-    setLimit(150)
+    setDrawn({ listKey, rows: first })
     list.current?.scrollTo(0, 0)
-  }, [filterKey, sort, byDistance])
+  }, [listKey])
   useEffect(() => {
     const name = now ? heading(now) : scope?.label
     document.title = [name, channel.name, 'Rockfolio'].filter(Boolean).join(' · ')
   }, [now, scope])
   useEffect(() => keepPhotos(saved), [saved])
+  useEffect(() => {
+    if (!now) start()
+    const timer = setTimeout(start, 15000)
+    return () => clearTimeout(timer)
+  }, [now])
+  useEffect(() => {
+    if (!waiting && import.meta.env.PROD && 'serviceWorker' in navigator)
+      navigator.serviceWorker.register('./sw.js').catch(() => {
+        /* The site works without offline support. */
+      })
+  }, [waiting])
   useEffect(() => {
     if (problem) say(problem)
     dismiss()
@@ -268,7 +290,7 @@ function App() {
     const { id } = stepped.current
     stepped.current = null
     if (index < 0) return
-    setLimit((n) => Math.max(n, index + 20))
+    draw(index + 20)
     requestAnimationFrame(() => {
       const row = list.current?.querySelector<HTMLElement>('[data-id="' + id + '"] .row')
       row?.scrollIntoView({ block: 'center' })
@@ -659,8 +681,8 @@ function App() {
             className="results"
             onScroll={(e) => {
               const el = e.currentTarget
-              if (limit < results.length && el.scrollHeight - el.scrollTop - el.clientHeight < 700)
-                setLimit((n) => n + 100)
+              if (limit < results.length && el.scrollHeight - el.scrollTop - el.clientHeight < 1500)
+                draw(limit + more)
             }}
           >
             {inArea && (count > 0 || inArea in kept) && (
@@ -735,7 +757,7 @@ function App() {
                     }}
                   />
                 ))
-              : results.slice(0, limit).map((c, i) => (
+              : results.slice(0, waiting ? 0 : limit).map((c, i) => (
                   <Fragment key={c.id}>
                     {walk && stretch(c) !== stretch(results[i - 1]) && (
                       <h2 className="stretch">{stretch(c)}</h2>
@@ -757,8 +779,8 @@ function App() {
                   </Fragment>
                 ))}
             {isAreas && forecasts && count > 0 && <Credit since={since} />}
-            {!isAreas && limit < results.length && (
-              <button className="more" onClick={() => setLimit((n) => n + 100)}>
+            {!isAreas && !waiting && limit < results.length && (
+              <button className="more" onClick={() => draw(limit + more)}>
                 Show more climbs
               </button>
             )}
@@ -778,32 +800,36 @@ function App() {
           )}
         </aside>
         <Suspense fallback={<section className="map" aria-label="Loading map" />}>
-          <MapView
-            home={home}
-            items={results}
-            paired={paired}
-            searchView={(box) => {
-              show({ ...view, scope: { kind: 'map', label: 'Map view', box } }, 'push')
-              expand(false)
-              setHover('')
-            }}
-            box={scope?.kind === 'map' ? scope.box : null}
-            here={here}
-            findMe={findMe}
-            locating={locating}
-            focus={focus}
-            grounds={grounds}
-            walk={walk}
-            hovered={hover}
-            setHover={setHover}
-            select={select}
-            wide={wide}
-            expand={() => {
-              listOnly(false)
-              expand(!wide)
-            }}
-            say={say}
-          />
+          {waiting ? (
+            <section className="map" aria-label="Loading map" />
+          ) : (
+            <MapView
+              home={home}
+              items={results}
+              paired={paired}
+              searchView={(box) => {
+                show({ ...view, scope: { kind: 'map', label: 'Map view', box } }, 'push')
+                expand(false)
+                setHover('')
+              }}
+              box={scope?.kind === 'map' ? scope.box : null}
+              here={here}
+              findMe={findMe}
+              locating={locating}
+              focus={focus}
+              grounds={grounds}
+              walk={walk}
+              hovered={hover}
+              setHover={setHover}
+              select={select}
+              wide={wide}
+              expand={() => {
+                listOnly(false)
+                expand(!wide)
+              }}
+              say={say}
+            />
+          )}
         </Suspense>
         {wide && (
           <button className="show-list" onClick={() => expand(false)}>
@@ -824,6 +850,7 @@ function App() {
               arrived.current = n
               step(pairs, n, true)
             }}
+            ready={start}
             total={pairs.length}
           />
         ) : (
@@ -847,6 +874,7 @@ function App() {
             }}
             comparePair={() => play(now, true, true)}
             step={(n) => step(results, n, false)}
+            ready={start}
           />
         ))}
       <Toast {...{ toast, setToast, toResults }} />
@@ -862,7 +890,3 @@ for (const type of ['pointerdown', 'keydown'])
     { capture: true, passive: true },
   )
 if (rightChannel()) createRoot(document.getElementById('root')!).render(<App />)
-if (import.meta.env.PROD && 'serviceWorker' in navigator)
-  navigator.serviceWorker.register('./sw.js').catch(() => {
-    /* The site works without offline support. */
-  })

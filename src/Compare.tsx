@@ -32,9 +32,11 @@ type Props = {
   /** The step that led here, so that its button keeps focus. */
   arrived: number
   total: number
+  /** Both players have loaded. */
+  ready: () => void
 }
 
-export function Compare({ c, close, solo, step, arrived, total }: Props) {
+export function Compare({ c, close, solo, step, arrived, total, ready: loaded }: Props) {
   const alternate = otherBeta(c)!
   const pair = [{ channel, climb: c }, alternate]
   const ref = useRef<HTMLDialogElement>(null)
@@ -87,6 +89,7 @@ export function Compare({ c, close, solo, step, arrived, total }: Props) {
                   if (++connected === 2) {
                     clearTimeout(timer)
                     if (!broken) setError(false)
+                    loaded()
                   }
                   setReady(connected)
                 },

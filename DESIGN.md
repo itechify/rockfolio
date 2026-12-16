@@ -99,6 +99,8 @@ Crop results to gently rounded rectangles and pins to circles with a white rim. 
 - A note is a plain field that is always open and saves as it is typed. It has no heading, button or save step.
 - Reserve green for climbs the visitor has sent, always with a check. Saved stays vermilion.
 - List the climbs inside a longer video as start time, name and grade. Shade the current one and leave out photographs, since they would all be the same.
+- Put the climbs nearby under a wide video. Without any, and beside a tall one, center the video on black.
+- Show the climb’s photograph in the frame until the player draws its own.
 - Keep Previous and Next in reach when the video details scroll.
 - Suppress CSS transitions and the dialog entrance when reduced motion is requested.
 

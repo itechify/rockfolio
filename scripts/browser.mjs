@@ -2,10 +2,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
-import { climbs, portfolios, otherBeta } from '../src/catalog.ts'
+import { climbs as catalog, portfolios, otherBeta } from '../src/catalog.ts'
 import { blank, filterClimbs, sorts } from '../src/view.ts'
 import { service, weather } from './weather.mjs'
 
+// In the order shown, since only the first rows are drawn at once.
+const climbs = catalog.toSorted(sorts.Featured)
 const app = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 await app.listen()
 let browser
@@ -35,11 +37,16 @@ try {
     const loc = (s) => page.locator(s)
     const tab = (name) => loc('nav a').filter({ hasText: name })
     const expectCount = async (n) => {
+      // Longer lists draw more rows on the way down.
+      const drawn = Math.min(n, 30)
       // The list can trail the search box by a frame.
       await page
-        .waitForFunction((n) => document.querySelectorAll('.row').length === n, n, { timeout: 2000 })
+        .waitForFunction((n) => document.querySelectorAll('.row').length === n, drawn, {
+          timeout: 2000,
+        })
         .catch(() => {})
-      assert.equal(await loc('.row').count(), n)
+      assert.equal(await loc('.row').count(), drawn)
+      assert.equal(parseInt((await loc('.summary h1').innerText()).replace(',', '')), n)
     }
     await page.goto(app.resolvedUrls.local[0])
     await loc('.pin').first().waitFor({ state: 'attached' })
@@ -163,7 +170,7 @@ try {
     await loc('.sort .toggle').click()
     await btn('Walking order').click()
     assert.match(page.url(), /sort=Walking\+order/)
-    const boulders = await loc('.place').allInnerTexts()
+    const boulders = await loc('.place').allTextContents()
     assert.ok(boulders.every((name) => trees.some((c) => name.startsWith(c.crag))))
     assert.equal(boulders.filter((b, i) => b !== boulders[i - 1]).length, new Set(boulders).size)
     await loc('.sort .toggle').click()
@@ -360,7 +367,10 @@ try {
     await loc('.elsewhere').filter({ hasText: '4 saved climbs to do here' }).click()
     await expectCount(4)
     assert.equal(await loc('.summary h1').innerText(), '4 climbs to do')
-    assert.match(await loc('.walk-note').first().innerText(), /^From .*arking.* on foot in straight lines/s)
+    assert.match(
+      await loc('.walk-note').first().innerText(),
+      /^From .*arking.* on foot in straight lines/s,
+    )
     assert.match(await loc('.row .place').first().innerText(), /from parking$/)
     assert.ok(
       ['Buttermilk Country', 'Happy Boulders'].includes(await loc('.stretch').first().innerText()),

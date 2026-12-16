@@ -53,6 +53,7 @@ export function Watch({
   comparePair,
   watch,
   here,
+  ready,
 }: SaveProps & {
   c: Climb
   sent: boolean
@@ -69,6 +70,8 @@ export function Watch({
   comparePair: () => void
   watch: (c: Climb) => void
   here: Point | null
+  /** The player has loaded. */
+  ready: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
@@ -102,6 +105,7 @@ export function Watch({
   const parking = parkingNear(c)
   const away = awayLabel(here, c, metric)
   const chapters = chaptersOf(c)
+  const related = chapters.length > 0 || neighbors.length > 0
   return (
     <dialog
       aria-label={c.name + ' beta video'}
@@ -124,42 +128,49 @@ export function Watch({
         if (e.key === 'ArrowLeft') step(-1)
       }}
     >
-      <div className="watch">
+      <div className={'watch' + (c.short || !related ? ' alone' : '')}>
         <button className="close" onClick={close} aria-label="Close video">
           <X />
         </button>
-        <div className="player">
-          {!playable && (
-            <div className="offline">
-              <img
+        <div className="stage">
+          {/* Already on this device, so it fills the frame until the player draws its own. */}
+          <div
+            className="player"
+            style={{ background: c.crop + ' / cover url("' + c.small + '") #0c0c0b' }}
+          >
+            {!playable && (
+              <div className="offline">
+                <img
+                  key={c.id}
+                  src={c.thumb}
+                  alt={photoAlt(c)}
+                  // The list's smaller copy is more likely to be stored.
+                  onError={(e) => {
+                    if (!e.currentTarget.src.includes('/small/')) e.currentTarget.src = c.small
+                  }}
+                />
+                <p role="status">You’re offline. The video plays when you reconnect.</p>
+              </div>
+            )}
+            {playable && (
+              <iframe
                 key={c.id}
-                src={c.thumb}
-                alt={photoAlt(c)}
-                // The list's smaller copy is more likely to be stored.
-                onError={(e) => {
-                  if (!e.currentTarget.src.includes('/small/')) e.currentTarget.src = c.small
-                }}
+                ref={frame}
+                title={c.title}
+                onLoad={ready}
+                src={
+                  'https://www.youtube-nocookie.com/embed/' +
+                  c.videoId +
+                  '?autoplay=1&playsinline=1&rel=0' +
+                  controlled() +
+                  (c.start ? '&start=' + c.start : '')
+                }
+                referrerPolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                allowFullScreen
               />
-              <p role="status">You’re offline. The video plays when you reconnect.</p>
-            </div>
-          )}
-          {playable && (
-            <iframe
-              key={c.id}
-              ref={frame}
-              title={c.title}
-              src={
-                'https://www.youtube-nocookie.com/embed/' +
-                c.videoId +
-                '?autoplay=1&playsinline=1&rel=0' +
-                controlled() +
-                (c.start ? '&start=' + c.start : '')
-              }
-              referrerPolicy="strict-origin-when-cross-origin"
-              allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-              allowFullScreen
-            />
-          )}
+            )}
+          </div>
         </div>
         <div className="details">
           <div className="author">
@@ -327,7 +338,7 @@ export function Watch({
             </a>
           )}
         </div>
-        {(chapters.length > 0 || neighbors.length > 0) && (
+        {related && (
           <div className="related">
             {chapters.length > 0 && (
               <section className="chapters" aria-label="Climbs in this video">

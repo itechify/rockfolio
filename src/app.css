@@ -362,6 +362,22 @@ kbd {
   width: 100%;
   text-align: left;
 }
+/* Rows out of sight skip layout, which otherwise slows every tap once the list is long. Their photographs
+   wait as well, until the row is close. Nothing shows outside such a box, so it holds the buttons too. */
+.results article {
+  width: auto;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 115px;
+}
+.results .row {
+  border-bottom: 1px solid var(--line);
+}
+.results article :focus-visible {
+  outline-offset: -3px;
+}
 .row,
 .area {
   display: flex;
@@ -392,10 +408,6 @@ kbd {
   object-fit: cover;
   object-position: 50% 47%;
   transition: transform 0.32s ease-out;
-}
-/* Photographs wait until their row is close. Browsers otherwise fetch about 25 on a slow connection. */
-.thumbnail {
-  content-visibility: auto;
 }
 .thumbnail > span {
   position: absolute;
@@ -479,7 +491,7 @@ kbd {
 article .save {
   position: absolute;
   top: 15px;
-  right: -8px;
+  right: 0;
   width: 34px;
   height: 37px;
   color: #838881;
@@ -792,12 +804,17 @@ dialog::backdrop {
   grid-template-rows: auto 1fr;
   min-height: 470px;
 }
-.player {
+.stage {
   /* Keep the whole picture in view while longer details scroll beside it. */
   grid-area: 1 / 1 / -1;
   align-self: start;
   position: sticky;
   top: 0;
+}
+.landscape .stage {
+  z-index: 1;
+}
+.player {
   background: #0c0c0b;
   display: grid;
   place-items: center;
@@ -809,7 +826,6 @@ dialog::backdrop {
 .landscape .player {
   width: min(60vw, 780px);
   aspect-ratio: 16/9;
-  z-index: 1;
 }
 iframe {
   border: 0;
@@ -1601,6 +1617,13 @@ iframe {
 }
 /* Beside a landscape video the details are the taller column, so the climbs go under the video. */
 @media (min-width: 651px) {
+  /* Nothing goes under the others, so the whole side is dark with the video halfway down. */
+  .alone .stage {
+    display: grid;
+    align-content: center;
+    height: min(100%, 94dvh);
+    background: #0c0c0b;
+  }
   .landscape .related {
     /* As wide as the video, however long its names are. */
     contain: inline-size;
@@ -1961,7 +1984,7 @@ iframe {
 }
 article .sent {
   position: absolute;
-  right: -8px;
+  right: 0;
   bottom: 14px;
   width: 34px;
   height: 37px;
@@ -2012,6 +2035,9 @@ article .sent.marked {
   color: white;
 }
 @media (max-width: 780px) {
+  .results article {
+    contain-intrinsic-size: auto 105px;
+  }
   article .sent {
     bottom: 9px;
   }
