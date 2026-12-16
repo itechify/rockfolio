@@ -18,6 +18,7 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { groundOf, placeScale, placeSign, type Ground } from './ground'
 import { useOnline } from './here'
+import { PlaceCard, type Place } from './PlaceCard'
 import { mapStyle, relief } from './style'
 import { channel, climbs, areaInfo, otherBeta, type Climb, type Point } from './catalog'
 import { clusters, arrange, distance, mapRegion, type Box, type Cluster, type Walk } from './geo'
@@ -131,6 +132,8 @@ export function MapView({
   const [region, setRegion] = useState('Southwest')
   const [moved, setMoved] = useState(false)
   const [menu, setMenu] = useState(false)
+  /** The sign whose name is shown. */
+  const [place, setPlace] = useState<Place | null>(null)
   const regionButton = useRef<HTMLButtonElement>(null)
   const [error, setError] = useState(false)
   const [reload, setReload] = useState(0)
@@ -168,6 +171,24 @@ export function MapView({
     m.on('idle', draw)
     m.on('resize', draw)
     m.on('movestart', () => setMenu(false))
+    // Signs are small, so a finger only has to land close to one.
+    const signAt = ({ x, y }: { x: number; y: number }, reach: number) => {
+      if (!m.getLayer('ground-places')) return
+      const box: [[number, number], [number, number]] = [
+        [x - reach, y - reach],
+        [x + reach, y + reach],
+      ]
+      return m.queryRenderedFeatures(box, { layers: ['ground-places'] })[0]
+    }
+    m.on('click', ({ point }) => {
+      const sign = signAt(point, 12)
+      if (sign?.geometry.type !== 'Point') return setPlace(null)
+      const { kind, name } = sign.properties
+      setPlace({ at: sign.geometry.coordinates as Point, kind, name })
+    })
+    m.on('mousemove', ({ point }) => {
+      m.getCanvas().style.cursor = signAt(point, 3) ? 'pointer' : ''
+    })
     m.on('dragstart', () => setRegion('Regions'))
     m.on('moveend', (event) => {
       if (event.originalEvent) setMoved(true)
@@ -228,6 +249,7 @@ export function MapView({
       current = false
     }
   }, [grounds.join(), online])
+  useEffect(() => setPlace(null), [grounds.join()])
   useEffect(() => {
     const source = loaded && map.current?.getSource<GeoJSONSource>('ground')
     if (source) source.setData(ground)
@@ -383,6 +405,18 @@ export function MapView({
             </div>
           )
         })}
+        {place && m && (
+          <PlaceCard
+            key={place.at.join()}
+            place={place}
+            {...m.project(place.at)}
+            width={m.getContainer().clientWidth}
+            close={() => {
+              setPlace(null)
+              m.getCanvas().focus({ preventScroll: true })
+            }}
+          />
+        )}
       </div>
       <div
         className="region"

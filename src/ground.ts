@@ -121,6 +121,14 @@ export const groundPlaces = (satellite: boolean, named: boolean): LayerSpecifica
   ]
 }
 
+const kinds: Record<string, string> = {
+  parking: 'Parking',
+  trailhead: 'Trailhead',
+  camp_site: 'Campground',
+  toilets: 'Toilets',
+  drinking_water: 'Drinking water',
+}
+export const placeName = (kind: string) => kinds[kind] ?? ''
 /** Lucide's shapes, drawn 24 units wide. */
 const shapes: Record<string, string> = {
   parking: 'M9 17V7h4a3 3 0 0 1 0 6H9',
