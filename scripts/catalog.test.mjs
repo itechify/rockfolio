@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { areas, climbs, parseTitle, normalize } from '../src/catalog.ts'
+import { areas, climbs, parseTitle, normalize, sandstone } from '../src/catalog.ts'
 import { clusters, distance } from '../src/geo.ts'
 import { land, years } from '../src/season.ts'
 import { youtube } from '../src/share.ts'
@@ -143,6 +143,15 @@ test('land managers and typical years belong to mapped areas', () => {
     assert.ok(manager.length <= 52 && need.length <= 90, area)
     assert.match(page, /^https:/)
   }
+})
+test('sandstone is known, and a search finds it', () => {
+  const all = Object.values(portfolios).flat()
+  const found = all.filter((c) => c.search.includes('sandstone'))
+  const places = new Set(found.map((c) => c.area))
+  assert.ok(places.size === 12 && [...places].every(sandstone))
+  for (const area of ['Red Rock', 'Horse Pens 40', "Moe's Valley", 'Albarracín'])
+    assert.ok(places.has(area), area)
+  assert.ok(!sandstone('Joshua Tree') && !sandstone('Nowhere'))
 })
 test('featured climbs open with the chosen ones, then go by rating', () => {
   for (const list of Object.values(portfolios)) {

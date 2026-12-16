@@ -1782,6 +1782,7 @@ iframe {
 }
 .fell svg {
   flex: none;
+  margin-top: 1px;
   color: #1c66b0;
 }
 .credit-weather {
@@ -1789,6 +1790,7 @@ iframe {
   color: var(--muted);
   font-size: 12px;
 }
+.fell a,
 .credit-weather a {
   text-decoration: underline;
   text-underline-offset: 2px;

@@ -80,7 +80,19 @@ export function Week({
           <Droplets size={16} />
           <span>
             {amount(fell)} of rain or snow in the last 3 days.
-            {sandstone && ' Wet sandstone breaks, so wait until it has dried inside as well.'}
+            {sandstone && (
+              <>
+                {' '}
+                <b>Wet sandstone breaks.</b> Wait at least 72 hours, longer in cold or shade.{' '}
+                <a
+                  href="https://accessfund.org/latest-news/open-gate-blog/how-to-assess-sandstone-after-rain-or-snow"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  How to check it
+                </a>
+              </>
+            )}
           </span>
         </p>
       )}

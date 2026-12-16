@@ -277,6 +277,22 @@ try {
       await again
     },
   )
+  await check('rain on sandstone comes with a warning', {}, async ({ page }) => {
+    await page.route(service, weather({ day: () => ({ precipitation_sum: 0.2 }) }))
+    await page.goto(base + '?page=areas')
+    await page.locator('.damp').first().waitFor()
+    const damp = await page
+      .locator('.area')
+      .filter({ has: page.locator('.damp') })
+      .allInnerTexts()
+    assert.ok(damp.some((text) => text.startsWith('Red Rock')))
+    assert.ok(!damp.some((text) => /^(Joshua Tree|Bishop)/.test(text)))
+    const fell = page.locator('.fell')
+    await page.goto(base + '?area=Red+Rock')
+    assert.match(await fell.innerText(), /^0\.6 in of rain or snow in the last 3 days\. Wet sandstone/)
+    await page.goto(base + '?area=Joshua+Tree')
+    assert.match(await fell.innerText(), /in the last 3 days\.$/)
+  })
   await check('search stays in the area and can leave it', {}, async ({ page, btn, focused }) => {
     await page.goto(base + '?channel=jaredsartini&area=Tramway')
     await page.getByRole('searchbox').fill('warm')
