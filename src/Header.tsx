@@ -1,0 +1,108 @@
+import { Bookmark, Check, Columns2, Compass, ExternalLink, MapPinned, Shuffle } from 'lucide-react'
+import { address } from './address'
+import { channel, channels, climbs, portfolios, type Channel } from './catalog'
+import { follow } from './share'
+import { Dropdown } from './ui'
+import { blank, pages, type Page, type View } from './view'
+
+export function Header({
+  page,
+  saved,
+  empty,
+  navigate,
+  along,
+  across,
+  random,
+}: {
+  page: Page
+  /** How many climbs are saved. */
+  saved: number
+  /** Nothing is listed, so there is nothing to pick from. */
+  empty: boolean
+  navigate: (to: Page, patch?: Partial<View>) => void
+  /** Filters that a page passes on to another. */
+  along: (to: Page) => Partial<View>
+  /** The same place on another channel. */
+  across: (profile: Channel) => string
+  random: () => void
+}) {
+  return (
+    <header>
+      <button className="brand" onClick={() => navigate('Explore')}>
+        <img src="./icon.svg" alt="" />
+        Rockfolio
+      </button>
+      <nav>
+        {pages.map((p, i) => {
+          const Icon = [Compass, MapPinned, Columns2, Bookmark][i]
+          return (
+            <a
+              key={p}
+              href={address({ ...blank, page: p, ...along(p) })}
+              onClick={follow(() => navigate(p, along(p)))}
+              aria-current={page === p ? 'page' : undefined}
+            >
+              <Icon size={18} />
+              {p}
+              {p === 'Saved' && saved > 0 && <small>{saved}</small>}
+            </a>
+          )
+        })}
+      </nav>
+      <button
+        className="random"
+        onClick={random}
+        disabled={empty}
+        title="Random climb"
+        aria-label="Random climb"
+      >
+        <Shuffle size={17} />
+        <span>Random climb</span>
+      </button>
+      <Dropdown
+        kind="profile"
+        name={'Switch Rockfolio, current channel ' + channel.name}
+        label={
+          <>
+            <img src={channel.avatar} alt="" />
+            <strong>{channel.name}</strong>
+          </>
+        }
+      >
+        <div className="channels">
+          <h3>Switch Rockfolio</h3>
+          {channels.map((profile) => {
+            const entries = portfolios[profile.key]
+            return (
+              <a
+                key={profile.key}
+                href={profile === channel ? '?channel=' + profile.key : across(profile)}
+                aria-current={profile === channel ? 'page' : undefined}
+              >
+                <img src={profile.avatar} alt="" />
+                <span>
+                  <b>{profile.name}</b>
+                  <small>
+                    {entries.length.toLocaleString('en-US')} entries ·{' '}
+                    {new Set(entries.filter((c) => c.point).map((c) => c.area)).size} mapped areas
+                  </small>
+                </span>
+                {profile === channel && <Check size={17} />}
+              </a>
+            )
+          })}
+        </div>
+        <a href={channel.url} target="_blank" rel="noreferrer">
+          YouTube channel <ExternalLink size={15} />
+        </a>
+        <button
+          onClick={() => {
+            navigate('Explore', { rating: 4 })
+          }}
+        >
+          🌟 View {climbs.filter((c) => c.rating === 4).length} Classics
+        </button>
+      </Dropdown>
+    </header>
+  )
+}

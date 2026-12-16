@@ -21,6 +21,7 @@ export const channels = [
     avatar: './jared.jpg',
   },
 ]
+export type Channel = (typeof channels)[number]
 export const channel =
   channels.find(
     (c) => c.key === new URLSearchParams(globalThis.location?.search).get('channel')?.toLowerCase(),
@@ -463,7 +464,7 @@ export const slug = (area: string) =>
     .replace(/^-|-$/g, '')
 export const ratingName = (n: number | null) =>
   n === null ? 'Unrated' : ['No stars', '1 star', '2 stars', '3 stars', 'Classic'][n]
-type Beta = { channel: (typeof channels)[number]; climb: Climb }
+type Beta = { channel: Channel; climb: Climb }
 /** What two channels would agree on: "The Swedge" and "Swedge", or "Up Dog" and "Updog". */
 function sameName(c: Climb) {
   const name = (c.aka || c.name).replace(/\s*\((?:two betas|alt\. angle|2nd view)\)/i, '')
@@ -472,7 +473,7 @@ function sameName(c: Climb) {
   return area + '|' + normalize(name).replace(/^the /, '').replace(/[\s-]/g, '')
 }
 /** Look up the same climb on the other channels. Prefer guide IDs over normalized names. */
-export function betaBeyond(home: (typeof channels)[number]) {
+export function betaBeyond(home: Channel) {
   const byRoute = new Map<string, Beta>()
   const byName = new Map<string, Beta>()
   for (const profile of channels) {

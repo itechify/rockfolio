@@ -3,28 +3,18 @@ import { useState, useDeferredValue, useEffect, useMemo, useRef, lazy, Suspense 
 import {
   ArrowDownWideNarrow,
   Bookmark,
-  Check,
   ChevronRight,
-  CircleCheck,
-  Columns2,
-  Compass,
   Download,
-  ExternalLink,
   Footprints,
   Link2,
   List,
-  ListFilter,
   Map as MapIcon,
   MapPinned,
-  Mountain,
-  Search,
   Share2,
   Sheet,
-  Shuffle,
-  Star,
-  X,
 } from 'lucide-react'
 import {
+  type Channel,
   type Climb,
   climbs,
   heading,
@@ -32,7 +22,6 @@ import {
   channels,
   portfolios,
   otherBeta,
-  ratingName,
   groupBy,
   sandstone,
   slug,
@@ -42,11 +31,7 @@ import {
   blank,
   filterClimbs,
   fold,
-  folded,
-  gradeOrder,
   isFiltered,
-  pages,
-  readView,
   scopeItems,
   scopeOf,
   sorts,
@@ -77,12 +62,25 @@ import { useForecast, weekendRain } from './forecast'
 import { Credit, Week } from './Weather'
 import { download, follow, gpx, pageLink, share, sharesNatively } from './share'
 import { spreadsheet } from './sheet'
-import { Dropdown, Options, Rating } from './ui'
+import { Dropdown, Options } from './ui'
 import { Row, type RowActions } from './Row'
 import { WalkNote } from './WalkNote'
-import { GradeFilter } from './GradeFilter'
+import {
+  address,
+  currentView,
+  hidden,
+  identity,
+  linked,
+  pairLink,
+  remember,
+  rightChannel,
+} from './address'
 import { Compare } from './Compare'
-import { Devices, pasteLink, Reminder } from './Devices'
+import { Empty } from './Empty'
+import { Filters } from './Filters'
+import { Header } from './Header'
+import { Toast, type Message } from './Toast'
+import { Devices, Reminder } from './Devices'
 import { Watch } from './Watch'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/manrope'
@@ -101,57 +99,13 @@ const NoMap = () => (
   </section>
 )
 
-const grades = gradeOrder(climbs)
-const types = [...new Set(climbs.map((c) => c.type))].sort()
-const allRatings = [-1, 4, 3, 2, 1, 0, null].filter(
-  (n) => n === -1 || climbs.some((c) => c.rating === n),
-)
 const matches = climbs.filter(otherBeta)
-function linked() {
-  const [mode, id] = location.hash.split('/')
-  if (mode !== '#climb' && mode !== '#compare') return
-  return climbs.find((c) => c.id === id)
-}
-let leaving = ''
-/** A link can name a climb without its channel. Open the channel that filmed it. */
-function rightChannel() {
-  const [, id] = location.hash.split('/')
-  if (!id || climbs.some((c) => c.id === id)) return true
-  const owner = channels.find((profile) => portfolios[profile.key].some((c) => c.id === id))
-  if (!owner) return true
-  // One new address is announced twice, and asking again would start the page over.
-  if (leaving !== id) location.replace('?channel=' + owner.key + location.hash)
-  leaving = id
-  return false
-}
-const pairLink = () => location.hash === '#compare' || location.hash.startsWith('#compare/')
-/**
- * A long list and private notes follow the #, where the address of an open video goes as well.
- * The browser's history holds them in the meantime.
- */
-const hidden = (): string => (folded.test(location.hash) ? location.hash : (history.state?.hidden ?? ''))
-const currentView = () => readView(location.search + hidden().replace('#', '&'), location.hash, climbs)
-const address = (view: View) =>
-  location.pathname +
-  fold(writeView(view, location.search)) +
-  (view.page === 'Compare' ? '#compare' : '')
-const identity = (view: View) => view.page + writeView(view, '')
-
 /** Keep the previous array while its items are the same. */
 function useSame<T>(next: T[]) {
   const kept = useRef(next)
   if (next.length !== kept.current.length || next.some((item, i) => item !== kept.current[i]))
     kept.current = next
   return kept.current
-}
-/** Safari limits how often the address can change. What it points to still opens. */
-function remember(mode: 'push' | 'replace', url: string, state: unknown = null) {
-  try {
-    if (mode === 'push') history.pushState(state, '', url)
-    else history.replaceState(state, '', url)
-  } catch {
-    /* The address catches up with the next change. */
-  }
 }
 /** Orders that depend on the visitor or the weather, which stay out of shared links. */
 const lives = ['Nearest', 'Last sent', 'Most to do', 'In season', 'Driest weekend'] as const
@@ -169,15 +123,8 @@ function App() {
   const paired = page === 'Compare'
   const [wide, expand] = useState(false)
   const [fullList, listOnly] = useState(false)
-  const [toast, setToast] = useState<{
-    text: string
-    undo?: () => void
-    /** The row that had focus is gone, so move focus to Undo. */
-    keyboard?: boolean
-  } | null>(null)
+  const [toast, setToast] = useState<Message | null>(null)
   const say = (text: string) => setToast({ text })
-  // Undo stays for as long as the keyboard is on it.
-  const [held, hold] = useState(false)
   const { here, locating, problem, locate: findMe, dismiss } = useHere()
   const [live, setLive] = useState<(typeof lives)[number] | ''>('')
   const nearest = live === 'Nearest' && !!here
@@ -296,11 +243,6 @@ function App() {
     const name = now ? heading(now) : scope?.label
     document.title = [name, channel.name, 'Rockfolio'].filter(Boolean).join(' · ')
   }, [now, scope])
-  useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), held ? 2 ** 31 - 1 : toast.undo ? 7000 : 3500)
-    return () => clearTimeout(timer)
-  }, [toast, held])
   useEffect(() => keepPhotos(saved), [saved])
   useEffect(() => {
     if (problem) say(problem)
@@ -464,7 +406,7 @@ function App() {
     page: page === 'Areas' ? 'Areas' : 'Explore',
     scope: scope?.kind === 'area' && there.some((c) => c.area === scope.label) ? scope : null,
   }
-  const across = (profile: (typeof channels)[number], to: Partial<View> = {}) =>
+  const across = (profile: Channel, to: Partial<View> = {}) =>
     '?channel=' + profile.key + writeView({ ...abroad, q: '', ...to }, '').replace('?', '&')
   const elsewhere = useMemo(
     () =>
@@ -541,83 +483,7 @@ function App() {
   const name = isAreas ? 'area' : paired ? 'pair' : 'climb'
   return (
     <>
-      <header>
-        <button className="brand" onClick={() => navigate('Explore')}>
-          <img src="./icon.svg" alt="" />
-          Rockfolio
-        </button>
-        <nav>
-          {pages.map((p, i) => {
-            const Icon = [Compass, MapPinned, Columns2, Bookmark][i]
-            return (
-              <a
-                key={p}
-                href={address({ ...blank, page: p, ...along(p) })}
-                onClick={follow(() => navigate(p, along(p)))}
-                aria-current={page === p ? 'page' : undefined}
-              >
-                <Icon size={18} />
-                {p}
-                {p === 'Saved' && saved.length > 0 && <small>{saved.length}</small>}
-              </a>
-            )
-          })}
-        </nav>
-        <button
-          className="random"
-          onClick={random}
-          disabled={!count}
-          title="Random climb"
-          aria-label="Random climb"
-        >
-          <Shuffle size={17} />
-          <span>Random climb</span>
-        </button>
-        <Dropdown
-          kind="profile"
-          name={'Switch Rockfolio, current channel ' + channel.name}
-          label={
-            <>
-              <img src={channel.avatar} alt="" />
-              <strong>{channel.name}</strong>
-            </>
-          }
-        >
-          <div className="channels">
-            <h3>Switch Rockfolio</h3>
-            {channels.map((profile) => {
-              const entries = portfolios[profile.key]
-              return (
-                <a
-                  key={profile.key}
-                  href={profile === channel ? '?channel=' + profile.key : across(profile)}
-                  aria-current={profile === channel ? 'page' : undefined}
-                >
-                  <img src={profile.avatar} alt="" />
-                  <span>
-                    <b>{profile.name}</b>
-                    <small>
-                      {entries.length.toLocaleString('en-US')} entries ·{' '}
-                      {new Set(entries.filter((c) => c.point).map((c) => c.area)).size} mapped areas
-                    </small>
-                  </span>
-                  {profile === channel && <Check size={17} />}
-                </a>
-              )
-            })}
-          </div>
-          <a href={channel.url} target="_blank" rel="noreferrer">
-            YouTube channel <ExternalLink size={15} />
-          </a>
-          <button
-            onClick={() => {
-              navigate('Explore', { rating: 4 })
-            }}
-          >
-            🌟 View {climbs.filter((c) => c.rating === 4).length} Classics
-          </button>
-        </Dropdown>
-      </header>
+      <Header {...{ page, navigate, along, across, random }} saved={saved.length} empty={!count} />
       <main className={(wide ? 'wide ' : '') + (fullList ? 'full-list' : '')}>
         <aside>
           <button
@@ -635,135 +501,10 @@ function App() {
           >
             <span />
           </button>
-          <div className="filters">
-            {paired && (
-              <div className="duo">
-                <div>
-                  {channels.map((profile) => (
-                    <img key={profile.key} src={profile.avatar} alt="" />
-                  ))}
-                </div>
-                <div>
-                  <strong>Compare beta</strong>
-                  <p>
-                    {channel.name} and {channels.find((p) => p !== channel)?.name} on the same climb
-                  </p>
-                </div>
-              </div>
-            )}
-            <div className="search">
-              <Search size={20} />
-              <input
-                type="search"
-                placeholder={
-                  scope?.kind === 'map'
-                    ? 'Search this part of the map'
-                    : scope && scope.kind !== 'climb'
-                      ? 'Search ' + scope.label
-                      : 'Search climbs or areas'
-                }
-                aria-label="Search climbs or areas"
-                value={q}
-                ref={input}
-                onChange={(e) => {
-                  // One climb is not a place to search in.
-                  update({ q: e.target.value, scope: scope?.kind === 'climb' ? null : scope })
-                }}
-                onFocus={() => listOnly(true)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') {
-                    update({ q: '' })
-                    toResults()
-                  }
-                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) toResults()
-                }}
-              />
-              {q ? (
-                <button
-                  aria-label="Clear search"
-                  onClick={() => {
-                    update({ q: '' })
-                    input.current?.focus()
-                  }}
-                >
-                  <X size={16} />
-                </button>
-              ) : (
-                <kbd>/</kbd>
-              )}
-            </div>
-            <div className="buttons">
-              <GradeFilter
-                grades={grades}
-                items={anyGrade}
-                grade={grade}
-                choose={(next) => update({ grade: next })}
-              />
-              <Dropdown
-                active={rating !== -1}
-                kind="rating-filter"
-                name={rating === -1 ? '' : 'Rating: ' + ratingName(rating)}
-                label={
-                  <>
-                    <Star />
-                    {rating === -1 ? 'Rating' : ratingName(rating)}
-                  </>
-                }
-              >
-                {allRatings
-                  .filter((n) => n === -1 || !paired || matches.some((c) => c.rating === n))
-                  .map((n) => (
-                    <button
-                      key={String(n)}
-                      aria-label={n === -1 ? 'All ratings' : ratingName(n)}
-                      aria-pressed={rating === n}
-                      onClick={() => update({ rating: n })}
-                    >
-                      {n === -1 ? 'All ratings' : <Rating value={n} />}
-                      {n === rating && <Check size={16} />}
-                    </button>
-                  ))}
-              </Dropdown>
-              {(!paired || new Set(matches.map((c) => c.type)).size > 1) && (
-                <Dropdown
-                  active={!!type}
-                  kind="type-filter"
-                  name={type && 'Type: ' + type}
-                  label={
-                    <>
-                      <Mountain />
-                      {type || 'Type'}
-                    </>
-                  }
-                >
-                  <Options
-                    values={[
-                      'All types',
-                      ...types.filter((t) => !paired || matches.some((c) => c.type === t)),
-                    ]}
-                    selected={type || 'All types'}
-                    choose={(next) => update({ type: next })}
-                  />
-                </Dropdown>
-              )}
-            </div>
-            {filtered && (
-              <div className="reset">
-                {scope && (
-                  <button
-                    onClick={() => {
-                      update({ scope: null })
-                      toResults()
-                    }}
-                  >
-                    {scope.label}
-                    <X size={14} />
-                  </button>
-                )}
-                <button onClick={reset}>Clear filters</button>
-              </div>
-            )}
-          </div>
+          <Filters
+            {...{ view, update, reset, toResults, input, anyGrade }}
+            expand={() => listOnly(true)}
+          />
           <div className="summary">
             <h1 ref={heard} tabIndex={-1} aria-live="polite" aria-atomic="true">
               {count.toLocaleString('en-US')}{' '}
@@ -929,76 +670,11 @@ function App() {
               </a>
             )}
             {!count && (
-              <div className="empty">
-                {page === 'Saved' && !saved.length && !shared ? (
-                  <>
-                    <Bookmark />
-                    <h2>Save your next climb</h2>
-                    <p>Use the bookmark beside a climb to keep it here on this device.</p>
-                    <button onClick={() => navigate('Explore')}>Explore climbs</button>
-                    <button onClick={() => pasteLink(say)}>Paste a link from another device</button>
-                  </>
-                ) : tracked && part !== 'all' && !filtered ? (
-                  <>
-                    <CircleCheck />
-                    <h2>{part === 'sent' ? 'Nothing sent yet' : 'Every saved climb is sent'}</h2>
-                    <p>
-                      {part === 'sent'
-                        ? 'Choose the check beside a saved climb once you’ve done it.'
-                        : 'Save another climb to plan what’s next.'}
-                    </p>
-                    <button
-                      onClick={() => {
-                        update({ show: 'all' })
-                        toResults()
-                      }}
-                    >
-                      Show all saved climbs
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <ListFilter />
-                    <h2>No matching climbs</h2>
-                    {correction ? (
-                      <p>
-                        Did you mean{' '}
-                        <button
-                          onClick={() => {
-                            update({ q: correction })
-                            toResults()
-                          }}
-                        >
-                          {correction}
-                        </button>
-                        ?
-                      </p>
-                    ) : (
-                      <p>Try a different area, name or grade.</p>
-                    )}
-                    {wider > 0 && (
-                      <button
-                        onClick={() => {
-                          update({ scope: null })
-                          toResults()
-                        }}
-                      >
-                        Search everywhere
-                      </button>
-                    )}
-                    {elsewhere > 0 && (
-                      <a className="elsewhere" href={across(other, { q: typed })}>
-                        <img src={other.avatar} alt="" />
-                        <span>
-                          {elsewhere.toLocaleString('en-US')} by {other.name}
-                        </span>
-                        <ChevronRight size={16} />
-                      </a>
-                    )}
-                    <button onClick={reset}>Clear filters</button>
-                  </>
-                )}
-              </div>
+              <Empty
+                {...{ view, update, reset, toResults, correction, wider, elsewhere, navigate, say }}
+                none={!saved.length}
+                there={across(other, { q: typed })}
+              />
             )}
             {isAreas
               ? byArea.map(([area, items]) => (
@@ -1129,28 +805,7 @@ function App() {
             step={(n) => step(results, n, false)}
           />
         ))}
-      <div role="status">
-        {toast && (
-          <div className="toast">
-            {toast.text}
-            {toast.undo && (
-              <button
-                autoFocus={toast.keyboard}
-                onFocus={(e) => hold(e.currentTarget.matches(':focus-visible'))}
-                onBlur={() => hold(false)}
-                onClick={() => {
-                  toast.undo!()
-                  hold(false)
-                  setToast(null)
-                  toResults()
-                }}
-              >
-                Undo
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+      <Toast {...{ toast, setToast, toResults }} />
     </>
   )
 }
