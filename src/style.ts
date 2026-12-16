@@ -1,4 +1,5 @@
 import type { StyleSpecification, LayerSpecification, ExpressionSpecification } from 'maplibre-gl'
+import { groundPlaces, groundSource, groundWays, type Ground } from './ground.ts'
 
 export const elevationTiles = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 const elevation = {
@@ -10,7 +11,12 @@ const elevation = {
   attribution: 'Elevation © Mapzen',
 }
 export const relief = { source: 'relief-dem', exaggeration: 1.35 }
-export function mapStyle(satellite: boolean, tilted = false): StyleSpecification {
+export function mapStyle(
+  satellite: boolean,
+  tilted: boolean,
+  ground: Ground,
+  named: boolean,
+): StyleSpecification {
   const vector = { source: 'earth' }
   const name: ExpressionSpecification = ['coalesce', ['get', 'name:en'], ['get', 'name']]
   const labels: LayerSpecification[] = []
@@ -98,6 +104,7 @@ export function mapStyle(satellite: boolean, tilted = false): StyleSpecification
       'source-layer': 'waterway',
       paint: { 'line-color': '#a3cbd7', 'line-width': 1 },
     },
+    ...groundWays(false),
     {
       id: 'roads',
       type: 'line',
@@ -164,6 +171,7 @@ export function mapStyle(satellite: boolean, tilted = false): StyleSpecification
     sources: {
       'relief-dem': { ...elevation },
       earth: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+      ground: groundSource(ground),
       ...(satellite
         ? {
             sat: {
@@ -181,7 +189,9 @@ export function mapStyle(satellite: boolean, tilted = false): StyleSpecification
           }),
     },
     layers: [
-      ...(satellite ? [{ id: 'satellite', type: 'raster' as const, source: 'sat' }] : land),
+      ...(satellite
+        ? [{ id: 'satellite', type: 'raster' as const, source: 'sat' }, ...groundWays(true)]
+        : land),
       {
         id: 'borders',
         type: 'line',
@@ -195,6 +205,7 @@ export function mapStyle(satellite: boolean, tilted = false): StyleSpecification
           'line-dasharray': [6, 3, 1.5, 3],
         },
       },
+      ...groundPlaces(satellite, named),
       ...labels,
     ],
   }

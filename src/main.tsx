@@ -451,6 +451,10 @@ function App() {
       : listOrder
   const inArea = scope?.kind === 'area' && !isAreas ? scope.label : ''
   const week = forecasts?.[inArea]
+  // The open area, and those on this device, which have to make do without the map's own roads.
+  const grounds = Object.keys(kept).filter((area) => kept[area] === 1)
+  const around = scope?.kind === 'spot' ? scope.area : inArea
+  if (around && !grounds.includes(around)) grounds.push(around)
   const noted = shared ? notes : marks.notes
   const waypoints = (title: string, file: string) =>
     results.some((c) => c.point) && (
@@ -978,6 +982,7 @@ function App() {
             findMe={findMe}
             locating={locating}
             focus={focus}
+            grounds={grounds}
             hovered={hover}
             setHover={setHover}
             select={select}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Map as GLMap, AttributionControl, LngLatBounds } from 'maplibre-gl'
+import { Map as GLMap, AttributionControl, LngLatBounds, type GeoJSONSource } from 'maplibre-gl'
 import {
   Maximize,
   Minimize,
@@ -16,6 +16,8 @@ import {
   Search,
 } from 'lucide-react'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { groundOf, placeScale, placeSign, type Ground } from './ground'
+import { useOnline } from './here'
 import { mapStyle, relief } from './style'
 import { channel, climbs, areaInfo, otherBeta, type Climb, type Point } from './catalog'
 import { clusters, arrange, distance, mapRegion, type Box, type Cluster } from './geo'
@@ -34,6 +36,8 @@ type Props = {
   setHover: (id: string) => void
   select: (group: Cluster, zoom: number) => void
   focus: Climb[] | null
+  /** Areas to show trails and parking around. */
+  grounds: string[]
   wide: boolean
   expand: () => void
 }
@@ -90,6 +94,7 @@ export function MapView({
   setHover,
   select,
   focus,
+  grounds,
   wide,
   expand,
 }: Props) {
@@ -100,6 +105,10 @@ export function MapView({
   const [loaded, setLoaded] = useState(false)
   const [tilted, setTilted] = useState(false)
   const [satellite, setSatellite] = useState(false)
+  const [ground, setGround] = useState<Ground>({ type: 'FeatureCollection', features: [] })
+  // The satellite view has no names of its own, and neither does a map that can't load.
+  const online = useOnline()
+  const named = satellite || !online
   const [region, setRegion] = useState('Southwest')
   const [moved, setMoved] = useState(false)
   const [menu, setMenu] = useState(false)
@@ -111,7 +120,7 @@ export function MapView({
     try {
       m = new GLMap({
         container: container.current!,
-        style: mapStyle(false),
+        style: mapStyle(false, false, ground, named),
         center: [-116.9, 35],
         zoom: 6,
         // Far enough out for a phone to show climbs on two continents.
@@ -131,6 +140,10 @@ export function MapView({
     m.touchZoomRotate.disableRotation()
     m.addControl(new AttributionControl({ compact: true }), 'bottom-right')
     southwest(m, true)
+    m.on('styleimagemissing', ({ id }) => {
+      const sign = placeSign(id)
+      if (sign && !m.hasImage(id)) m.addImage(id, sign, { pixelRatio: placeScale })
+    })
     const draw = () => tick((k) => k + 1)
     m.on('move', draw)
     m.on('idle', draw)
@@ -189,6 +202,19 @@ export function MapView({
       setRegion('Southwest')
     }
   }, [focus, reload, home, box?.join()])
+  useEffect(() => {
+    let current = true
+    groundOf(grounds).then((next) => current && setGround(next))
+    return () => {
+      current = false
+    }
+  }, [grounds.join(), online])
+  useEffect(() => {
+    const source = loaded && map.current?.getSource<GeoJSONSource>('ground')
+    if (source) source.setData(ground)
+    if (map.current?.getLayer('ground-names'))
+      map.current.setLayoutProperty('ground-names', 'visibility', named ? 'visible' : 'none')
+  }, [ground, named, loaded])
   const m = map.current
   const zoom = m?.getZoom() ?? 6
   const small = (container.current?.clientWidth ?? 800) < 650
@@ -452,7 +478,7 @@ export function MapView({
           title="Change map layer"
           aria-label={satellite ? 'Terrain' : 'Satellite'}
           onClick={() => {
-            m?.setStyle(mapStyle(!satellite, tilted))
+            m?.setStyle(mapStyle(!satellite, tilted, ground, !satellite || !online))
             setSatellite(!satellite)
           }}
         >

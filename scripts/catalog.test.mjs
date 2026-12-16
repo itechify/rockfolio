@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { areas, climbs, parseTitle, normalize, sandstone } from '../src/catalog.ts'
 import { clusters, distance } from '../src/geo.ts'
+import { groundFile } from '../src/ground.ts'
 import { land, years } from '../src/season.ts'
 import { youtube } from '../src/share.ts'
 test('ratings use the channel scale including Classic and no stars', () => {
@@ -123,6 +124,22 @@ test('beta pairs link distinct videos of the same climb', () => {
   // Another line on the same boulder is a different climb.
   assert.equal(other('Buttermilk Face Right'), undefined)
   assert.equal(other("Don's Scoop Right"), undefined)
+})
+test('each outdoor area has its roads and trails, small enough to keep', () => {
+  const outdoors = Object.values(portfolios)
+    .flat()
+    .filter((c) => c.point && c.type !== 'Gym')
+  for (const area of new Set(outdoors.map((c) => c.area))) {
+    const file = new URL('../public/' + groundFile(area), import.meta.url)
+    assert.ok(existsSync(file), 'Run `node scripts/trails.mjs` for ' + area)
+    const text = readFileSync(file, 'utf8')
+    assert.ok(text.length < 400000, area)
+    const { features } = JSON.parse(text)
+    const ways = features.filter((f) => f.geometry.type === 'MultiLineString')
+    assert.ok(ways.length, area)
+    for (const { geometry } of ways)
+      for (const line of geometry.coordinates) assert.ok(line.length > 1, area)
+  }
 })
 test('land managers and typical years belong to mapped areas', () => {
   const mapped = Object.values(portfolios)

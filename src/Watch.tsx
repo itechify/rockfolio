@@ -4,6 +4,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  CircleParking,
   CirclePlay,
   Columns2,
   Link2,
@@ -26,7 +27,7 @@ import {
   type Climb,
   type Point,
 } from './catalog'
-import { awayLabel, distanceLabel, nearby } from './geo'
+import { awayLabel, distanceLabel, nearby, parkingNear } from './geo'
 import { metric, useOnline } from './here'
 import { controlled } from './players'
 import { climbLink, follow, share, sharesNatively, youtube } from './share'
@@ -91,6 +92,7 @@ export function Watch({
   }
   const alternate = otherBeta(c)
   const neighbors = nearby(c, climbs)
+  const parking = parkingNear(c)
   const away = awayLabel(here, c, metric)
   const chapters = chaptersOf(c)
   return (
@@ -256,6 +258,27 @@ export function Watch({
             >
               <MapPinned size={17} />
               {c.precise ? 'Google Maps' : 'Area in Google Maps'}
+              <ArrowUpRight size={15} />
+            </a>
+          )}
+          {parking && (
+            <a
+              className="parking"
+              href={
+                'https://www.google.com/maps/dir/?api=1&destination=' +
+                parking.at[1] +
+                ',' +
+                parking.at[0]
+              }
+              target="_blank"
+              rel="noreferrer"
+              title="Directions to the closest parking on the map. The walk can be longer."
+            >
+              <CircleParking size={17} />
+              <span>
+                {parking.name || 'Closest mapped parking'}
+                <small>Directions · {distanceLabel(parking.meters, metric)} from the climb</small>
+              </span>
               <ArrowUpRight size={15} />
             </a>
           )}

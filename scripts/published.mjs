@@ -58,7 +58,9 @@ async function trip(base) {
     await btn('Keep offline').click()
     await btn('Kept offline').waitFor()
     const flats = portfolios.jaredsartini.filter((c) => c.area === 'Horse Flats')
-    const photos = flats.flatMap((c) => [c.small, c.thumb])
+    // The trails of Joshua Tree were only looked at.
+    const trails = ['./trails/horse-flats.json', './trails/joshua-tree.json']
+    const files = [...trails, ...flats.flatMap((c) => [c.small, c.thumb])]
     const missing = () =>
       tab.evaluate(
         (paths) =>
@@ -69,12 +71,12 @@ async function trip(base) {
                 .catch(() => 1),
             ),
           ).then((all) => all.reduce((a, b) => a + b, 0)),
-        photos,
+        files,
       )
     await tab.locator('.week li').first().waitFor()
     await context.setOffline(true)
     await context.route(service, (route) => route.abort())
-    assert.equal(await missing(), 0, 'Every photograph of a kept area opens offline')
+    assert.equal(await missing(), 0, 'Photographs and trails of a kept area open offline')
     // The forecast stays readable the next day, and says how old it is.
     await tab.clock.install({ time: new Date(Date.now() + 25 * 3600000) })
     await tab.goto(site + 'area/jaredsartini/horse-flats/')

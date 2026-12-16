@@ -24,8 +24,8 @@ export function KeepArea({ area, say }: { area: string; say: (text: string) => v
         }
       >
         <p>
-          {area}’s climbs, photographs and terrain open without a signal. Roads and trails are kept where
-          you’ve looked at the map.
+          {area}’s climbs, photographs, terrain, roads and trails open without a signal. Other details of
+          the map are kept where you’ve looked at it.
         </p>
         <button
           onClick={() => {
@@ -47,7 +47,7 @@ export function KeepArea({ area, say }: { area: string; say: (text: string) => v
     )
   return (
     <button
-      title="Store this area’s photographs and terrain for places without a signal"
+      title="Store this area’s photographs, terrain and trails for places without a signal"
       onClick={() => {
         if (!navigator.onLine) return say('You’re offline. Choose this again once you have a signal.')
         keepArea(area)

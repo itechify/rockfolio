@@ -1,4 +1,8 @@
 import { groupBy, type Climb, type Point } from './catalog.ts'
+import parking from './parking.json' with { type: 'json' }
+
+/** Places to park around each area, from OpenStreetMap. Some have no name. */
+const lots = parking as unknown as Record<string, [number, number, string][]>
 
 /** Names the pin of climbs known to be somewhere in an area, beside others with an exact spot. */
 export const unplaced = 'Approximate'
@@ -204,6 +208,15 @@ export function nearestOrder(list: Climb[], from: Point) {
   for (const c of list)
     if (!c.precise && c.point) away.set(c, Math.max(away.get(c)!, (furthest.get(c.area) ?? 0) + 1))
   return [...list].sort((a, b) => away.get(a)! - away.get(b)! || a.rank - b.rank)
+}
+/** The closest mapped place to park, in a straight line. Trails can take a longer way. */
+export function parkingNear(c: Climb) {
+  if (!c.precise || !c.point) return null
+  const { point } = c
+  const [closest] = (lots[c.area] ?? [])
+    .map(([x, y, name]) => ({ name, at: [x, y] as Point, meters: distance(point, [x, y]) }))
+    .sort((a, b) => a.meters - b.meters)
+  return closest?.meters < 2500 ? closest : null
 }
 /** Other filmed climbs within a short walk. Area centers are too coarse to compare. */
 export function nearby(c: Climb, list: Climb[], limit = 3) {

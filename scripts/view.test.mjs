@@ -9,6 +9,7 @@ import {
   distance,
   distanceLabel,
   nearby,
+  parkingNear,
   tilesAround,
   unplaced,
   walkingOrder,
@@ -286,6 +287,13 @@ test('distances and nearby climbs use verified points only', () => {
     }
   }
   assert.ok(jared.filter((c) => nearby(c, jared).length).length > 300)
+})
+test('parking is offered close to climbs with an exact spot only', () => {
+  const groundwater = jared.find((c) => c.name === 'Groundwater')
+  assert.equal(parkingNear(groundwater).name, 'Happy Boulders Parking Lot')
+  const found = [...climbs, ...jared].filter(parkingNear)
+  assert.ok(found.length > 400, String(found.length))
+  assert.ok(found.every((c) => c.precise && parkingNear(c).meters < 2500))
 })
 test('sent climbs stay saved, and saving again restores a sent mark', () => {
   const [a, b] = climbs.map((c) => c.id)

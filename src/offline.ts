@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { channel, climbs, slug } from './catalog.ts'
 import { tilesAround } from './geo.ts'
+import { groundFile } from './ground.ts'
 import { elevationTiles } from './style.ts'
 
 const most = 100
@@ -58,8 +59,9 @@ const prefix = 'rockfolio-area-' + channel.key + '-'
 const complete = './complete'
 
 /**
- * Photographs of the area's climbs and the terrain around them. The map's roads come from a
- * service that does not allow a web page to fetch them in bulk, so those are kept as they are seen.
+ * Photographs of the area's climbs, the terrain around them, and the roads and trails there. The
+ * rest of the map comes from a service that does not allow a web page to fetch it in bulk, so it is
+ * kept as it is seen.
  */
 function filesOf(area: string) {
   const items = climbs.filter((c) => c.area === area)
@@ -69,7 +71,8 @@ function filesOf(area: string) {
     return elevationTiles.replace('{z}', z).replace('{x}', x).replace('{y}', y)
   })
   const photos = [...new Set(items.flatMap((c) => [c.small, c.thumb]))]
-  return { photos: photos.map((path) => new URL(path, document.baseURI).href), terrain }
+  const full = (path: string) => new URL(path, document.baseURI).href
+  return { photos: photos.map(full), terrain, ground: full(groundFile(area)) }
 }
 /** In megabytes, from the average file. */
 export function sizeOf(area: string) {
@@ -109,8 +112,8 @@ export async function keepArea(area: string) {
   if (running.has(area)) return
   const control = new AbortController()
   running.set(area, control)
-  const { photos, terrain } = filesOf(area)
-  const files = [...photos, ...terrain]
+  const { photos, terrain, ground } = filesOf(area)
+  const files = [ground, ...photos, ...terrain]
   try {
     // Browsers clear sites they think are unimportant when space is short.
     navigator.storage?.persist?.().catch(() => {})

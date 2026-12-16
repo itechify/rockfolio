@@ -5,7 +5,7 @@ const SHELL_FILES = __SHELL__
 // Every site on this host shares one cache storage, so names carry a prefix.
 const PREFIX = 'rockfolio-'
 const SHELL = PREFIX + 'shell-' + VERSION
-const limits = { photos: 1500, terrain: 600, tiles: 900 }
+const limits = { photos: 1500, terrain: 600, tiles: 900, trails: 100 }
 
 self.addEventListener('install', (event) => {
   self.skipWaiting()
@@ -109,6 +109,7 @@ self.addEventListener('fetch', (event) => {
   }
   if (url.origin === self.location.origin) {
     if (/\/(small|thumbs)\//.test(url.pathname)) event.respondWith(cacheFirst(event, 'photos'))
+    else if (/\/trails\//.test(url.pathname)) event.respondWith(networkFirst(event, 'trails', request))
     else event.respondWith(appFile(request))
     return
   }
