@@ -5,11 +5,11 @@ import { areas, portfolios } from '../src/catalog.ts'
 
 const file = new URL('../src/climate.json', import.meta.url)
 const known = JSON.parse(readFileSync(file, 'utf8'))
-const used = new Set(
-  Object.values(portfolios)
-    .flat()
-    .map((c) => c.area),
-)
+// A gym is good all year.
+const outdoors = Object.values(portfolios)
+  .flat()
+  .filter((c) => c.type !== 'Gym')
+const used = new Set(outdoors.map((c) => c.area))
 const wanted = Object.keys(areas).filter((area) => used.has(area) && areas[area].center)
 const average = (numbers) => Math.round(numbers.reduce((a, b) => a + b, 0) / numbers.length)
 

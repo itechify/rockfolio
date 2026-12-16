@@ -21,7 +21,11 @@ export function About({ area }: { area: string }) {
           <summary>
             <CalendarDays size={16} />
             <span>{season || 'Typical year'}</span>
-            <small>{[areas[area].rock, height(year.elevation)].filter(Boolean).join(' · ')}</small>
+            <small>
+              {[areas[area].rock, year.elevation > 0 && height(year.elevation)]
+                .filter(Boolean)
+                .join(' · ')}
+            </small>
           </summary>
           <ol>
             {months.map((month, i) => (

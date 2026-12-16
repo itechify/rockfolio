@@ -127,7 +127,7 @@ test('beta pairs link distinct videos of the same climb', () => {
 test('land managers and typical years belong to mapped areas', () => {
   const mapped = Object.values(portfolios)
     .flat()
-    .filter((c) => areas[c.area]?.center)
+    .filter((c) => areas[c.area]?.center && c.type !== 'Gym')
     .map((c) => c.area)
   assert.deepEqual(
     [...new Set(mapped)].filter((area) => !years[area]),

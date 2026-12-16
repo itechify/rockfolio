@@ -54,8 +54,10 @@ test('seasons run through the new year and leave out hot, cold and wet months', 
   assert.equal(seasonName(year([40, 45, 55, 65, 75, 85, 88, 86, 78, 66, 47, 41])), 'Mar–May and Sep–Oct')
   assert.equal(seasonName(year(Array(12).fill(65))), 'All year')
   assert.equal(seasonName(year(Array(12).fill(90))), '')
-  const rain = [60, 55, 50, 45, 30, 20, 12, 12, 25, 50, 62, 60]
+  const rain = [60, 55, 50, 48, 30, 20, 12, 12, 25, 50, 62, 60]
   assert.equal(seasonName(year(Array(12).fill(65), rain)), 'May–Sep')
+  // A single good month says more about the limits than about the place.
+  assert.equal(seasonName(year([60, ...Array(11).fill(85)])), '')
 })
 test('a stored forecast starts from today, after the rain of three days', () => {
   const dates = ['27', '28', '29', '30', '31'].map((d) => '2026-12-' + d).concat('2027-01-01')

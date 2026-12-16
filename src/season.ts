@@ -20,12 +20,12 @@ export const months = [
 ]
 /** Cool enough for good friction, warm enough for bare hands, and dry on most days. */
 export const pleasant = ({ high, wet }: Year, month: number) =>
-  high[month] >= 48 && high[month] <= 78 && wet[month] <= 40
+  high[month] >= 48 && high[month] <= 78 && wet[month] <= 45
 export const inSeason = (area: string, month: number) => !!years[area] && pleasant(years[area], month)
-/** "Oct–Apr", "Mar–May and Sep–Nov", "All year" or nothing. */
+/** "Oct–Apr", "Mar–May and Sep–Nov", "All year" or nothing, as in the tropics. */
 export function seasonName(year: Year) {
   const good = months.map((_, month) => pleasant(year, month))
-  if (!good.includes(true)) return ''
+  if (good.filter(Boolean).length < 2) return ''
   if (!good.includes(false)) return 'All year'
   const short = (month: number) => months[month % 12].slice(0, 3)
   const runs: string[] = []
@@ -36,7 +36,7 @@ export function seasonName(year: Year) {
     while (good[(end + 1) % 12]) end++
     runs.push(short(start) + (end > start ? '–' + short(end) : ''))
   }
-  return runs.join(' and ')
+  return runs.join(', ').replace(/, ([^,]+)$/, ' and $1')
 }
 /** The season as a sentence of its own. */
 export const bestTime = (season: string) =>
