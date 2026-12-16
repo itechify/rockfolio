@@ -27,7 +27,9 @@ import {
   sandstone,
   slug,
 } from './catalog'
-import { awayLabel, legLabel, nearestOrder, planWalk, type Cluster } from './geo'
+import { awayLabel, legLabel, nearestOrder, planWalk, waysOf, type Cluster } from './geo'
+import { trailFinder } from './trails'
+import { useTrails } from './useTrails'
 import {
   blank,
   filterClimbs,
@@ -69,7 +71,7 @@ import { spreadsheet } from './sheet'
 import { dateLabel, Dropdown, Options } from './ui'
 import { Row, type RowActions } from './Row'
 import { Sends } from './Sends'
-import { Drive, WalkNote } from './WalkNote'
+import { Drive, Home, WalkNote } from './WalkNote'
 import {
   address,
   currentView,
@@ -241,7 +243,13 @@ function App() {
     if (!c.precise) return 'Somewhere in ' + c.area
     return oneArea ? c.sector || 'Elsewhere in ' + c.area : c.area
   }
-  const walk = useMemo(() => (planning ? planWalk(ordered, here) : null), [planning, ordered, here])
+  // A day reaches few areas. A longer list is for looking at, and would load them all.
+  const toured = planning ? groupBy(ordered, (c) => c.area).map(([area]) => area) : []
+  const trails = useTrails(toured.length < 7 ? toured : [])
+  const walk = useMemo(
+    () => (planning ? planWalk(ordered, here, trailFinder(trails)) : null),
+    [planning, ordered, here, trails],
+  )
   const results = walk?.list ?? ordered
   // Marking the open climb can take it off the list. Stepping goes on from where it was.
   const place = useRef(0)
@@ -542,7 +550,14 @@ function App() {
         onClick={() =>
           download(
             // Only the Saved page shows notes, so only its file has them.
-            [gpx(results, 'Rockfolio · ' + title, page === 'Saved' ? noted : {})],
+            [
+              gpx(
+                results,
+                'Rockfolio · ' + title,
+                page === 'Saved' ? noted : {},
+                walk ? waysOf(walk).walks : [],
+              ),
+            ],
             'rockfolio-' + file + '.gpx',
             'application/gpx+xml',
           )
@@ -844,6 +859,9 @@ function App() {
                       date={tracked ? sentOn(marks, c.id) : ''}
                       actions={actions}
                     />
+                    {walk?.home && walk.legs.has(c.id) && !walk.legs.has(results[i + 1]?.id) && (
+                      <Home meters={walk.home} />
+                    )}
                   </Fragment>
                 ))}
             {isAreas && forecasts && count > 0 && <Credit since={since} />}

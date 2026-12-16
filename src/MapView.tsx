@@ -21,7 +21,7 @@ import { useOnline } from './here'
 import { PlaceCard, type Place } from './PlaceCard'
 import { mapStyle, relief } from './style'
 import { channel, climbs, areaInfo, otherBeta, type Climb, type Point } from './catalog'
-import { clusters, arrange, distance, mapRegion, type Box, type Cluster, type Walk } from './geo'
+import { arrange, clusters, distance, mapRegion, waysOf, type Box, type Cluster, type Walk } from './geo'
 
 type Props = {
   home: number
@@ -85,21 +85,6 @@ function southwest(map: GLMap, instant = false) {
     center: mobile ? (wider ? [-115.8, 35.95] : [-116.08, 35.1]) : [-116.9, 35.03],
     duration: instant ? 0 : 600,
   })
-}
-/** The ways on foot and by car through a walk's climbs. A drive starts a new way on foot. */
-function waysOf({ list, start, legs }: Walk) {
-  const walks: Point[][] = [start?.parking ? [start.at] : []]
-  const drives: Point[][] = []
-  for (const c of list) {
-    if (!c.precise || !c.point) break
-    const { drive, meters } = legs.get(c.id) ?? {}
-    if (drive) {
-      if (drive.from) drives.push([drive.from, drive.to])
-      walks.push(meters === undefined ? [] : [drive.to])
-    }
-    walks.at(-1)!.push(c.point)
-  }
-  return { walks, drives }
 }
 /** Lines in pixels. Parts far out of view are skipped, as 3D bends them. */
 function path(lines: Point[][], map: GLMap) {

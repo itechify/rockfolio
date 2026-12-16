@@ -1,5 +1,6 @@
 // Checks for what goes wrong in use: lost downloads, slow positions, old tabs and lost focus.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import sharp from 'sharp'
 import { createServer } from 'vite'
@@ -641,6 +642,16 @@ try {
     assert.match(await drive.locator('a').getAttribute('href'), /google\.com\/maps\/dir/)
     assert.match(await page.locator('.row .place').last().innerText(), /(from|of) parking$/)
     assert.match(await page.locator('.walk-note').first().innerText(), / and 1 drive\.$/)
+    assert.match(await page.locator('.walk-note.home').innerText(), /^[\d.]+ mi back to the car$/)
+    // Its walks follow the trails once they have loaded, here and in the file for a GPS app.
+    await page.locator('.walk-note', { hasText: 'along trails' }).waitFor()
+    await page.locator('.export .toggle').click()
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'GPX' }).click(),
+    ])
+    const text = readFileSync(await file.path(), 'utf8')
+    assert.ok(text.match(/<trk>/g).length === 2 && text.match(/<trkpt/g).length > 20)
     // The place beside a climb shows it on the map without leaving the plan.
     await page.locator('.row').last().click()
     await page.locator('.location').click()
@@ -652,7 +663,7 @@ try {
     await page.goto(base)
     await store(page, [trees[0].id])
     await page.goto(base + day)
-    await page.locator('.walk-note').waitFor()
+    await page.locator('.walk-note').first().waitFor()
     // The plan's line begins at a parking sign.
     const at = async () => {
       const line = await page.locator('.way path').last().getAttribute('d')

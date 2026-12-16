@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { channelFor, climbs, difficulty, portfolios } from '../src/catalog.ts'
@@ -16,6 +17,7 @@ import {
   tilesAround,
   unplaced,
   walkingOrder,
+  waysOf,
 } from '../src/geo.ts'
 import {
   blank,
@@ -35,6 +37,7 @@ import {
 import { isDate, isSent, joinDates, joinNotes, noMarks, sentOn, today } from '../src/marks.ts'
 import { toggleSaved, toggleSent, writeDate, writeNote } from '../src/marks.ts'
 import { gpx } from '../src/share.ts'
+import { trailFinder, trailsOf } from '../src/trails.ts'
 import { spreadsheet } from '../src/sheet.ts'
 import { seasonName, years } from '../src/season.ts'
 import { heightLabel, heightOf, sharedHeight, warmth } from '../src/heights.ts'
@@ -547,6 +550,46 @@ test('a day on foot starts by the visitor or at parking, and counts its drives',
   const { drive } = trip.legs.get(trip.list[0].id)
   assert.deepEqual([drive.from, !!drive.lot], [undefined, true])
   assert.deepEqual(planWalk([], null).list, [])
+})
+test('a walk follows the trails that help', () => {
+  // One degree is 111,320 meters here, at the equator.
+  const at = (x, y) => [x / 111320, y / 111320]
+  const line = (kind, ...points) => ({
+    type: 'Feature',
+    properties: { kind },
+    geometry: { type: 'MultiLineString', coordinates: [points.map(([x, y]) => at(x, y))] },
+  })
+  const way = (features, from, to) => {
+    const trails = trailsOf({ type: 'FeatureCollection', features })
+    return trailFinder(trails ? { Here: trails } : {})(at(...from), at(...to), 'Here')
+  }
+  const near = (meters, expected, slack = 1) =>
+    assert.ok(Math.abs(meters - expected) < slack, meters + ' m')
+  // Two trails that almost touch lead around a corner.
+  const corner = [line('path', [0, 0], [400, 0]), line('path', [405, 5], [405, 300])]
+  const along = way(corner, [0, 10], [415, 300])
+  // Corners are cut a little.
+  near(along.meters, 10 + 400 + 300 + 10, 50)
+  near(along.onTrail, 650, 50)
+  assert.deepEqual([along.path[0], along.path.at(-1)], [at(0, 10), at(415, 300)])
+  assert.ok(along.path.length < 9, 'Straight stretches need no points')
+  // A detour is worse than open ground, and nobody walks along a motorway.
+  const detour = [line('path', [0, 0], [0, 400], [200, 400], [200, 0])]
+  assert.deepEqual(way(detour, [0, 0], [200, 0]).path, undefined)
+  near(way(detour, [0, 0], [200, 0]).meters, 200)
+  assert.equal(way([line('highway', [0, 0], [400, 0])], [0, 10], [400, 10]).onTrail, 0)
+
+  const bishop = jared.filter((c) => c.area === 'Bishop' && c.precise)
+  const file = readFileSync(new URL('../public/trails/bishop.json', import.meta.url), 'utf8')
+  const walk = planWalk(bishop, null, trailFinder({ Bishop: trailsOf(JSON.parse(file)) }))
+  assert.ok(walk.onTrail > walk.onFoot / 2)
+  const sum = [...walk.legs.values()].reduce((m, leg) => m + (leg.meters ?? 0) + (leg.back ?? 0), 0)
+  near(sum + (walk.home ?? 0), walk.onFoot)
+  const { walks } = waysOf(walk)
+  assert.equal(walks.length, walk.drives + 1)
+  const tracks = gpx(bishop, 'Bishop', {}, walks)
+  assert.match(tracks, /<trkpt lat="37\.\d+" lon="-118\.\d+"\/>/)
+  assert.match(tracks, /OpenStreetMap contributors/)
 })
 test('climbs far above or below their area say how the weather differs', () => {
   const spots = new Map([...climbs, ...jared].map((c) => [c.precise && c.point.join(), c.area]))

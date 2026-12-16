@@ -53,8 +53,15 @@ export const youtube = (c: Climb) =>
   'https://www.youtube.com/watch?v=' + c.videoId + (c.start ? '&t=' + c.start + 's' : '')
 export const directions = ([lng, lat]: Point) =>
   'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng
-/** Waypoints for GPS apps. Climbs without coordinates are left out. */
-export function gpx(list: Climb[], name: string, notes: Notes = {}) {
+const places = (line: Point[]) =>
+  line.map(([lng, lat]) => `<trkpt lat="${lat.toFixed(5)}" lon="${lng.toFixed(5)}"/>`).join('')
+/** Waypoints for GPS apps, and the way between them. Climbs without coordinates are left out. */
+export function gpx(list: Climb[], name: string, notes: Notes = {}, ways: Point[][] = []) {
+  const tracks = ways
+    .filter((line) => line.length > 1)
+    .map((line, i) => `  <trk><name>On foot ${i + 1}</name><trkseg>${places(line)}</trkseg></trk>\n`)
+  // The way follows OpenStreetMap's trails, which asks for its name on what is made from them.
+  const credit = `<copyright author="OpenStreetMap contributors"><license>https://www.openstreetmap.org/copyright</license></copyright>`
   const points = list
     .filter((c) => c.point)
     .map((c) => {
@@ -73,9 +80,9 @@ export function gpx(list: Climb[], name: string, notes: Notes = {}) {
     })
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="Rockfolio" xmlns="http://www.topografix.com/GPX/1/1">
-  <metadata><name>${xml(name)}</name></metadata>
+  <metadata><name>${xml(name)}</name>${tracks.length ? credit : ''}</metadata>
 ${points.join('\n')}
-</gpx>
+${tracks.join('')}</gpx>
 `
 }
 export function download(content: BlobPart[], filename: string, type: string) {
