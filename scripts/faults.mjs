@@ -586,6 +586,50 @@ try {
     const tilted = await pin()
     assert.ok(Math.abs(tilted - flat) < 160, 'The pin moved from ' + flat + ' to ' + tilted)
   })
+  await check('what is new stays until it is opened', {}, async ({ page }) => {
+    const seen = 'rockfolio:@BetaByJ:seen'
+    const newest = catalog.toSorted(sorts.Newest)
+    const news = page.locator('button.elsewhere')
+    const read = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), seen)
+    await page.goto(base)
+    await page.locator('.row').first().waitFor()
+    assert.equal(await news.count(), 0)
+    assert.equal((await read()).id, newest[0].videoId)
+    const before = { id: newest[2].videoId, day: '2026-01-05' }
+    await page.evaluate(([key, to]) => localStorage.setItem(key, JSON.stringify(to)), [seen, before])
+    await page.reload()
+    await news.waitFor()
+    await page.reload()
+    assert.match(await news.innerText(), /^2 new climbs since Jan 5/)
+    await news.click()
+    assert.match(page.url(), /sort=Newest/)
+    assert.equal(await news.count(), 0)
+    assert.equal(await page.locator('article').first().getAttribute('data-id'), newest[0].id)
+    assert.equal((await read()).id, newest[0].videoId)
+  })
+  await check('sends are charted by grade', {}, async ({ page, btn }) => {
+    const of = (grade) => climbs.filter((c) => c.grade === grade)
+    const ids = [...of('V3').slice(0, 2), of('V6')[0]].map((c) => c.id)
+    await page.goto(base)
+    await store(page, ids)
+    await page.evaluate(
+      ([ids, dates]) => {
+        localStorage.setItem('rockfolio:@BetaByJ:sent', JSON.stringify(ids))
+        localStorage.setItem('rockfolio:@BetaByJ:dates', JSON.stringify(dates))
+      },
+      [ids, { [ids[0]]: '2026-03-02', [ids[2]]: '2025-11-20' }],
+    )
+    await page.goto(base + '?page=saved')
+    await page.locator('.row').nth(2).waitFor()
+    assert.equal(await page.locator('.sends').count(), 0)
+    await btn('Sent 3').click()
+    assert.match(await page.locator('.sends').innerText(), /^1 in 2026, 1 in 2025, 1 without a date/)
+    assert.deepEqual(await page.locator('.sends small').allInnerTexts(), ['2', '', '', '1'])
+    await btn('V3, 2 sent').click()
+    await page.locator('.row').nth(2).waitFor({ state: 'detached' })
+    assert.match(page.url(), /grade=V3/)
+    assert.equal(await btn('V3, 2 sent').getAttribute('aria-pressed'), 'true')
+  })
   await check('a damaged map address opens the whole catalog', {}, async ({ page }) => {
     await page.goto(base + '?map=37.2,-118.5,37.5,-118.1')
     await page

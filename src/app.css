@@ -2124,6 +2124,52 @@ article .sent.marked {
 .empty .elsewhere svg:last-child {
   margin: 0;
 }
+button.elsewhere {
+  width: 100%;
+  text-align: left;
+}
+.sends {
+  padding: 14px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.sends p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sends p svg {
+  color: #2f6b2a;
+}
+.sends .bars {
+  margin: 8px 0 0;
+}
+.sends .bars button {
+  flex: 1;
+  max-width: 44px;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 92px;
+  padding: 4px 2px;
+  border-radius: 6px;
+}
+.sends .bars i {
+  background: #8fb883;
+}
+.sends .bars button:not(:disabled):hover i {
+  background: #6f9f62;
+}
+.sends .bars button[aria-pressed='true'] {
+  background: #fff2e9;
+}
+.sends small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 
 /* Appears for the keyboard only, since the list can run to hundreds of stops. */
 .skip {

@@ -5,7 +5,7 @@ import { GradeFilter } from './GradeFilter'
 import { Dropdown, Options, Rating } from './ui'
 import { gradeOrder, isFiltered, type View } from './view'
 
-const grades = gradeOrder(climbs)
+export const grades = gradeOrder(climbs)
 const types = [...new Set(climbs.map((c) => c.type))].sort()
 const allRatings = [-1, 4, 3, 2, 1, 0, null].filter(
   (n) => n === -1 || climbs.some((c) => c.rating === n),

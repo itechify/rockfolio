@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { climbs, difficulty, portfolios } from '../src/catalog.ts'
+import { added } from '../src/news.ts'
 import {
   arrange,
   awayLabel,
@@ -580,4 +581,16 @@ test('the sun rises and sets on time', () => {
   assert.equal(sunTimes('Red Rock', late).set.replace(/\s/, ' '), '4:30 PM')
   // The far north has no sunset in June.
   assert.equal(daylight([18.95, 69.65], '2026-06-21'), null)
+})
+
+test('news counts only what came after the last climb seen', () => {
+  const newest = climbs.toSorted(sorts.Newest)
+  assert.deepEqual(added(null), [])
+  assert.deepEqual(added({ id: newest[0].videoId, day: '2026-01-05' }), [])
+  // A video that has been taken down leaves nothing to count from.
+  assert.deepEqual(added({ id: 'gone', day: '2026-01-05' }), [])
+  assert.deepEqual(
+    added({ id: newest[3].videoId, day: '2026-01-05' }).toSorted(sorts.Newest),
+    newest.slice(0, 3),
+  )
 })

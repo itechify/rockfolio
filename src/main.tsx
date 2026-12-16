@@ -12,6 +12,7 @@ import {
   MapPinned,
   Share2,
   Sheet,
+  Sparkles,
 } from 'lucide-react'
 import {
   type Channel,
@@ -42,6 +43,7 @@ import {
   type View,
 } from './view'
 import { metric, useHere, useOnline } from './here'
+import { useNews } from './news'
 import {
   isSent,
   joinDates,
@@ -63,8 +65,9 @@ import { useForecast, weekendRain } from './forecast'
 import { Credit, Week } from './Weather'
 import { download, follow, gpx, pageLink, share, sharesNatively } from './share'
 import { spreadsheet } from './sheet'
-import { Dropdown, Options } from './ui'
+import { dateLabel, Dropdown, Options } from './ui'
 import { Row, type RowActions } from './Row'
+import { Sends } from './Sends'
 import { Drive, WalkNote } from './WalkNote'
 import {
   address,
@@ -78,7 +81,7 @@ import {
 } from './address'
 import { Compare } from './Compare'
 import { Empty } from './Empty'
-import { Filters } from './Filters'
+import { Filters, grades } from './Filters'
 import { Header } from './Header'
 import { Toast, type Message } from './Toast'
 import { Devices, Reminder } from './Devices'
@@ -119,6 +122,7 @@ function App() {
   const [hover, setHover] = useState('')
   const { marks, keep, temporary } = useMarks()
   const { saved } = marks
+  const news = useNews()
   const [now, watch] = useState(linked)
   const [comparing, setComparing] = useState(pairLink)
   const paired = page === 'Compare'
@@ -702,6 +706,31 @@ function App() {
               />
             )}
             {inArea && count > 0 && <About key={inArea} area={inArea} />}
+            {news.count > 0 && page === 'Explore' && !filtered && (
+              <button
+                className="elsewhere"
+                onClick={() => {
+                  setByDistance(false)
+                  update({ sort: 'Newest' })
+                  news.seen()
+                  toResults()
+                }}
+              >
+                <Sparkles size={20} />
+                <span>
+                  {news.count.toLocaleString('en-US')} new {news.count === 1 ? 'climb' : 'climbs'} since{' '}
+                  {dateLabel(news.since)}
+                </span>
+                <ChevronRight size={16} />
+              </button>
+            )}
+            {tracked && part === 'sent' && (
+              <Sends
+                {...{ grades, marks, grade }}
+                items={anyGrade}
+                choose={(grade) => update({ grade })}
+              />
+            )}
             {planned > 0 && (
               <a
                 className="elsewhere"
