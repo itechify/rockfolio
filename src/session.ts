@@ -5,7 +5,14 @@ import { progress } from './sendStats.ts'
 // Old sessions stored just true. They have no proof of ownership of a logbook send.
 type Ascent = { owner: string; day: string; implicit: boolean }
 type Entry = { attempts: number; sent?: true | Ascent; skipped?: boolean }
+/** One numbered stop can have several climbs. Distances are on foot, in meters. */
+export type CircuitStop = {
+  name: string
+  ids: string[]
+  drive?: { back?: number; parking: string | null; approach?: number }
+}
 export type Session = {
+  stops?: CircuitStop[]
   started: number
   ended?: number
   area: string
@@ -34,9 +41,13 @@ export function sessionClimbs(items: Climb[]) {
   return items.filter((c) => first.get(problemOf(c.id)) === c.id)
 }
 
-export function startSession(items: Climb[], started: number): Session {
+export function samePlan(day: Session, items: Climb[]) {
+  return day.ids.length === items.length && day.ids.every((id, i) => items[i].id === id)
+}
+
+export function startSession(items: Climb[], started: number, stops?: CircuitStop[]): Session {
   const ids = sessionClimbs(items).map((c) => c.id)
-  return { started, area: items[0].area, ids, current: ids[0], entries: {} }
+  return { started, stops, area: items[0].area, ids, current: ids[0], entries: {} }
 }
 
 export function reduceSession(session: Session, action: Action): Session {
@@ -49,6 +60,7 @@ export function reduceSession(session: Session, action: Action): Session {
     const tried = ids.filter((id) => entries[id]?.attempts)
     return {
       ...session,
+      stops: undefined,
       ended: Math.max(session.started, action.time),
       ids: tried,
       entries: Object.fromEntries(tried.map((id) => [id, entries[id]])),
@@ -131,6 +143,31 @@ export function elapsed(ms: number) {
     .join(':')
 }
 
+function restoreStops(value: Session['stops'], ids: string[]) {
+  if (!Array.isArray(value) || value.length > 4) return
+  const meters = (n?: number) => n === undefined || (Number.isFinite(n) && n >= 0)
+  let index = 0
+  for (const stop of value) {
+    if (
+      typeof stop?.name !== 'string' ||
+      !Array.isArray(stop.ids) ||
+      !stop.ids.length ||
+      stop.ids.some((id: string) => id !== ids[index++])
+    )
+      return
+    const drive = stop.drive
+    if (
+      drive !== undefined &&
+      (!drive ||
+        (drive.parking !== null && typeof drive.parking !== 'string') ||
+        !meters(drive.back) ||
+        !meters(drive.approach))
+    )
+      return
+  }
+  return index === ids.length ? value : undefined
+}
+
 /** Ignore missing catalog entries and malformed saves without blocking the atlas. */
 export function restoreSession(value: unknown, known: Set<string>): Session | undefined {
   const s = value as Session
@@ -179,5 +216,12 @@ export function restoreSession(value: unknown, known: Set<string>): Session | un
       !entries[id].skipped,
   )
   const pin = name && pinned.length ? { name, ids: pinned } : undefined
-  return { ...s, ids, entries, pin, current: first.get(problemOf(s.current)) ?? ids[0] ?? '' }
+  return {
+    ...s,
+    ids,
+    stops: restoreStops(s.stops, ids),
+    entries,
+    pin,
+    current: first.get(problemOf(s.current)) ?? ids[0] ?? '',
+  }
 }

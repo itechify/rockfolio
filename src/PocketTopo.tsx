@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ChevronRight, LocateFixed, Map as MapIcon, X } from 'lucide-react'
+import { CarFront, ChevronRight, LocateFixed, Map as MapIcon, X } from 'lucide-react'
 import {
   Map as GLMap,
   LngLatBounds,
@@ -12,6 +12,7 @@ import type { Climb, Point } from './catalog'
 import { arrange, distanceLabel, distance } from './geo'
 import { groundOf, placeSign, placeScale } from './ground'
 import { metric, type useHere } from './here'
+import type { Session } from './session'
 import { nextStops } from './sessionStops'
 import { mapStyle } from './style'
 import { trailFinder } from './trails'
@@ -193,6 +194,7 @@ function MapSheet({
 export default function PocketTopo({
   items,
   current,
+  itinerary,
   position,
   close,
   choose,
@@ -200,6 +202,7 @@ export default function PocketTopo({
   position: ReturnType<typeof useHere>
   items: Climb[]
   current: string
+  itinerary?: Session['stops']
   close: () => void
   choose: (id: string) => void
 }) {
@@ -207,7 +210,10 @@ export default function PocketTopo({
   const { here, accuracy, problem, locating, locate } = position
   const area = items[0].area
   const trails = useTrails([area])
-  const stops = useMemo(() => nextStops(items, current, trailFinder(trails)), [items, current, trails])
+  const stops = useMemo(
+    () => nextStops(items, current, trailFinder(trails), itinerary),
+    [items, current, trails, itinerary],
+  )
   const known = stops.flatMap(({ c }) => (c.point ? [c.point] : []))
   const far = here && known.every((p) => distance(here, p) >= 2000)
   useLayoutEffect(() => {
@@ -248,6 +254,10 @@ export default function PocketTopo({
                   <i />
                   Mapped trail
                 </>
+              ) : stops.some((s) => s.drive) ? (
+                <>
+                  <CarFront size={17} /> Drive between stops
+                </>
               ) : stops.length === 1 ? (
                 'Last stop'
               ) : stops.slice(1).every((s) => s.meters === 0) ? (
@@ -270,29 +280,57 @@ export default function PocketTopo({
           {problem && <p role="status">{problem}</p>}
         </>
       )}
-      {stops.map(({ c, number, meters }, i) => (
+      {stops.map(({ c, number, stop, name, drive, meters }, i) => (
         <button
           className="topo-stop"
           aria-current={i === 0 ? 'step' : undefined}
           key={c.id}
           onClick={() => choose(c.id)}
         >
-          <b>{number}</b>
+          <b>
+            <span className="sr">Climb </span>
+            {number}
+          </b>
           <OfflinePoster climb={c} alt="" />
           <span>
             <strong>{c.name}</strong>
-            <small>
-              {i === 0 ? 'Now' : i === 1 ? 'Next' : 'Then'} ·{' '}
-              {!c.point
-                ? 'Location unknown'
-                : !c.precise
-                  ? 'Approximate area'
-                  : meters === 0
-                    ? 'Same spot'
-                    : meters
-                      ? distanceLabel(meters, metric)
-                      : c.crag || c.sector || c.area}
-            </small>
+            {stop && (
+              <small>
+                Stop {stop} · {name}
+              </small>
+            )}
+            {drive ? (
+              <small className="topo-drive">
+                {drive.back !== undefined && (
+                  <>
+                    Back to the car · {distanceLabel(drive.back, metric)}
+                    <br />
+                  </>
+                )}
+                <span>
+                  Drive to {drive.parking === null ? 'the next stop' : drive.parking || 'mapped parking'}
+                </span>
+                <br />
+                {drive.approach !== undefined
+                  ? distanceLabel(drive.approach, metric) + ' from parking'
+                  : 'No parking mapped nearby'}
+              </small>
+            ) : (
+              (!stop || i > 0 || !c.precise || !c.point) && (
+                <small>
+                  {i === 0 ? 'Now' : i === 1 ? 'Next' : 'Then'} ·{' '}
+                  {!c.point
+                    ? 'Location unknown'
+                    : !c.precise
+                      ? 'Approximate area'
+                      : meters === 0
+                        ? 'Same spot'
+                        : meters
+                          ? distanceLabel(meters, metric)
+                          : c.crag || c.sector || c.area}
+                </small>
+              )
+            )}
           </span>
           <ChevronRight size={18} />
         </button>

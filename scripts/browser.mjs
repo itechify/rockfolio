@@ -1,3 +1,4 @@
+import { groupSessions } from './groupSessions.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
@@ -2527,6 +2528,7 @@ try {
     console.log(width + 'px passed')
     await page.close()
   }
+  await groupSessions(browser, app.resolvedUrls.local[0])
 } finally {
   await browser?.close()
   await app.close()

@@ -1,21 +1,32 @@
 import { anglesOf, problemOf, type Climb } from './catalog.ts'
 import type { Finder } from './geo.ts'
-import type { Marks } from './marks.ts'
+import { isSent, type Marks } from './marks.ts'
 import { sessionClimbs, type Session } from './session.ts'
 
 /** Keep the order fixed when a better location arrives. Stop at the end of the walk. */
-export function nextStops(items: Climb[], current: string, find: Finder) {
+export function nextStops(items: Climb[], current: string, find: Finder, stops?: Session['stops']) {
   const start = items.findIndex((c) => c.id === current)
   if (start < 0) return []
   return items.slice(start, start + 3).map((c, i, list) => {
     const prev = list[i - 1]
+    const index = stops?.findIndex((s) => s.ids.includes(c.id)) ?? -1
+    const stop = stops?.[index]
+    const drive = prev && stop?.ids[0] === c.id ? stop.drive : undefined
     const way =
-      prev?.precise && prev.point && c.precise && c.point && prev.area === c.area
+      !drive && prev?.precise && prev.point && c.precise && c.point && prev.area === c.area
         ? find(prev.point, c.point, c.area)
         : undefined
     // The first and last segments connect the trail to the rocks across unmapped ground.
     const trail = way?.onTrail ? way.path?.slice(1, -1) : undefined
-    return { c, number: start + i + 1, trail, meters: way?.meters }
+    return {
+      c,
+      number: start + i + 1,
+      stop: stop && index + 1,
+      name: stop?.name,
+      drive,
+      trail,
+      meters: way?.meters,
+    }
   })
 }
 
@@ -34,16 +45,16 @@ export function movesFor(c: Climb, marks: Marks) {
     .sort((a, b) => a.start - b.start)
 }
 
+export function remainingProjects(ids: string[], marks: Marks) {
+  return ids.filter((id) => !isSent(marks, id) && !marks.sent.includes(id))
+}
+
 export function projects(day: Session, items: Climb[], marks: Marks) {
+  const remaining = new Set(remainingProjects(day.ids, marks))
   return sessionClimbs(
     items.filter(({ id }) => {
       const entry = day.entries[id]
-      return (
-        entry?.attempts &&
-        !entry.skipped &&
-        !entry.sent &&
-        !(anglesOf(id) ?? [id]).some((key) => marks.sent.includes(key))
-      )
+      return entry?.attempts && !entry.skipped && !entry.sent && remaining.has(id)
     }),
   )
 }

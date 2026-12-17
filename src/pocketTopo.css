@@ -159,3 +159,15 @@ dialog.pocket-topo {
     }
   }
 }
+@media (max-width: 380px) {
+  .topo-stop {
+    gap: 8px;
+  }
+}
+.topo-drive {
+  text-wrap: balance;
+}
+.topo-drive span {
+  font-weight: 750;
+  color: var(--ink);
+}

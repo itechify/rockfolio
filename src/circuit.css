@@ -267,3 +267,20 @@
     flex-direction: column;
   }
 }
+dialog.switch-session {
+  width: min(360px, 92vw);
+  padding: 24px;
+  margin: auto;
+}
+.switch-session h2 {
+  margin: 0;
+  font: 800 21px/1.25 var(--head);
+}
+.switch-session p {
+  margin: 8px 0 20px;
+}
+.switch-session form {
+  display: flex;
+  justify-content: end;
+  gap: 12px;
+}

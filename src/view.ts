@@ -402,9 +402,10 @@ export function readView(query: string, hash: string, list: Climb[]): View {
   const ids = new Set(list.map((c) => c.id))
   const listed = (key: string) => [...new Set(get(key).split('.'))].filter((id) => ids.has(id))
   const shared = listed('list')
+  const type = list.some((c) => c.type === get('type')) ? get('type') : ''
   if (get('circuit') && scope?.kind === 'area' && page === 'Explore' && !shared.length) {
     const value = get('circuit')
-    if (value === 'setup') return { ...blank, scope, circuit: [] }
+    if (value === 'setup') return { ...blank, scope, type, circuit: [] }
     const bands = value.split(',').map((b) => b.split('~'))
     const order = gradeOrder(list)
     const valid = (b: string[]): b is Band =>
@@ -413,7 +414,7 @@ export function readView(query: string, hash: string, list: Climb[]): View {
       order.indexOf(b[0]) <= order.indexOf(b[1]) &&
       (b.every(isBoulderGrade) || b.every((g) => g.startsWith('5.')))
     if (bands.length >= 2 && bands.length <= 4 && bands.every(valid))
-      return { ...blank, scope, circuit: bands }
+      return { ...blank, scope, type, circuit: bands }
   }
   const shortlist: string[] = []
   if (get('shortlist') && !shared.length && (page === 'Areas' || page === 'Explore')) {
@@ -444,7 +445,7 @@ export function readView(query: string, hash: string, list: Climb[]): View {
       : {}),
     // A filter without a control would be hard to undo.
     rating: list.some((c) => c.rating !== null) ? stars : -1,
-    type: list.some((c) => c.type === get('type')) ? get('type') : '',
+    type,
     sort: sort ?? blank.sort,
     scope,
     day:

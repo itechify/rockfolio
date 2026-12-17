@@ -86,6 +86,9 @@ button.shortlist-toggle[aria-pressed='true'] {
   background: #eff0ec;
   color: var(--active);
 }
+.dock:has(.session-pill + .shortlist-tray .shortlist-count) :is(.resume-verb, .comparison-label) {
+  display: none;
+}
 .shortlist-tray .shortlist-count {
   padding-inline: 12px;
 }

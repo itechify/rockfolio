@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -13,16 +13,18 @@ import {
 import { type Climb } from './catalog'
 import { blank, isBoulderGrade, writeView, type Band } from './view'
 import { grades } from './Filters'
-import { nearestBand, scales, matchesBand, type circuit } from './circuit'
+import { forDiscipline, nearestBand, scales, matchesBand, type circuit } from './circuit'
 import { metric } from './here'
 import { distanceLabel, legLabel } from './geo'
 import { Drive, Home } from './WalkNote'
 import { isSent, toggleSaved, type useMarks } from './marks'
+import { samePlan } from './session'
 import type { useSession } from './useSession'
 import { pageLink, share, sharesNatively } from './share'
 import './circuit.css'
 
 type Props = Pick<ReturnType<typeof useMarks>, 'marks' | 'keep'> & {
+  type: string
   items: Climb[]
   bands: Band[]
   plan: ReturnType<typeof circuit> | null
@@ -151,7 +153,8 @@ function Setup({
 }
 
 export default function CircuitPanel({
-  items,
+  items: areaItems,
+  type,
   bands,
   plan,
   marks,
@@ -163,7 +166,15 @@ export default function CircuitPanel({
   setHover,
   build,
 }: Props) {
-  const area = items[0].area
+  const area = areaItems[0].area
+  const items = forDiscipline(areaItems, type)
+  const confirm = useRef<HTMLDialogElement>(null)
+  const active = session.active
+  const sameArea = active?.area === area
+  const matches = active && plan && samePlan(active, plan.climbs)
+  useLayoutEffect(() => {
+    confirm.current?.close()
+  }, [active?.started, plan?.climbs.map((c) => c.id).join('.')])
   const [names, rename] = useState(['', '', '', ''])
   const [editing, edit] = useState(false)
   const name = (i: number) => names[i].trim() || fallback(i)
@@ -184,13 +195,15 @@ export default function CircuitPanel({
     say('Saved ' + pending.length + (pending.length === 1 ? ' climb' : ' climbs'))
   }
   async function send() {
-    const query = writeView({ ...blank, scope: { kind: 'area', label: area }, circuit: bands }, '')
+    const query = writeView({ ...blank, type, scope: { kind: 'area', label: area }, circuit: bands }, '')
     const url = pageLink(query.replace('?', '&'))
     if (!(await share(url, area + ' group circuit'))) prompt('Copy this link', url)
     else if (!sharesNatively()) say('Group circuit link copied')
   }
   const walk = plan?.walk
   const moves = plan?.moves
+  const routes = plan?.climbs.some((c) => c.type === 'Route')
+  const mixed = routes && plan?.climbs.some((c) => c.type !== 'Route')
   return (
     <section className="circuit" aria-label="Group circuit">
       <div className="circuit-scroll">
@@ -208,6 +221,8 @@ export default function CircuitPanel({
         </div>
         <h1 ref={top} tabIndex={-1}>
           Group circuit
+          {type &&
+            ' · ' + (type === 'Route' ? 'Routes' : type === 'Boulder' ? 'Boulders' : type) + ' only'}
         </h1>
         {setup ? (
           <Setup
@@ -227,7 +242,8 @@ export default function CircuitPanel({
                     {plan.stops.length} {plan.stops.length === 1 ? 'stop' : 'stops'}
                   </span>
                   <span>
-                    {moves} pad {moves === 1 ? 'move' : 'moves'}
+                    {moves} {routes ? '' : 'pad '}
+                    {moves === 1 ? 'move' : 'moves'}
                   </span>
                   <span>
                     <Footprints size={15} />
@@ -303,6 +319,7 @@ export default function CircuitPanel({
                               <img src={c.small} style={{ objectPosition: c.crop }} alt="" />
                               <span>
                                 {c.name}
+                                {mixed && <small>{c.type}</small>}
                                 {c.gradeFrom && <small>Grade from {c.gradeFrom}</small>}
                               </span>
                               <b>{c.grade}</b>
@@ -327,10 +344,35 @@ export default function CircuitPanel({
       </div>
       {!setup && plan && plan.climbs.length > 0 && (
         <div className="circuit-actions">
-          <button className="primary circuit-primary" onClick={() => session.start(plan.climbs)}>
-            <Timer size={17} />
-            {session.active ? 'Resume session' : 'Start session'}
-          </button>
+          {!matches && (
+            <button
+              className="primary circuit-primary"
+              onClick={() =>
+                active ? confirm.current?.showModal() : session.start(plan.climbs, plan.itinerary)
+              }
+            >
+              <Timer size={17} />
+              {!active ? 'Start session' : sameArea ? 'Switch circuit' : 'Switch to ' + area}
+            </button>
+          )}
+          {active && !matches && (
+            <dialog ref={confirm} className="switch-session" aria-labelledby="switch-title">
+              <h2 id="switch-title">
+                Finish {active.area} and start {sameArea ? 'the new circuit' : area}?
+              </h2>
+              <p>Climbs you tried will stay in your logbook.</p>
+              <form method="dialog">
+                <button className="secondary">Go back</button>
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => session.start(plan.climbs, plan.itinerary, active.started)}
+                >
+                  Finish &amp; start
+                </button>
+              </form>
+            </dialog>
+          )}
           <button onClick={send}>
             <Share2 size={16} />
             Share plan

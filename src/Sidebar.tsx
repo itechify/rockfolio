@@ -56,7 +56,7 @@ export function Sidebar({
             </h1>
           }
         >
-          <Circuit key={planner.items[0].area} {...planner} />
+          <Circuit key={planner.items[0].area + planner.type} {...planner} />
         </Suspense>
       ) : (
         children
