@@ -88,7 +88,7 @@ import { dateLabel, Dropdown, Options } from './ui'
 import { rowIndex, shortcut } from './keys'
 import { Row, type RowActions } from './Row'
 import { Sends } from './Sends'
-import { SessionPill, StartSession, useSession } from './useSession'
+import { PinnedProjects, SessionPill, StartSession, useSession } from './useSession'
 import { Logbook } from './Logbook'
 import { Drive, Home, WalkNote } from './WalkNote'
 import {
@@ -234,7 +234,8 @@ function App() {
     const idle = globalThis.requestIdleCallback ?? ((go: () => void) => setTimeout(go, 2000))
     idle(early)
   }, [])
-  const { here, locating, problem, locate: findMe, dismiss } = useHere()
+  const position = useHere()
+  const { here, locating, problem, locate: findMe, dismiss } = position
   /** Needs the visitor's position, so it stays out of the address. */
   const [byDistance, setByDistance] = useState(false)
   const nearest = byDistance && !!here
@@ -433,6 +434,7 @@ function App() {
     return () => clearTimeout(timer)
   }, [now])
   useEffect(() => {
+    if (session.shown) return
     if (problem) say(problem)
     dismiss()
   }, [problem])
@@ -535,15 +537,16 @@ function App() {
   const arrived = useRef(0)
   /** How many entries back the list is. Zero when a link opened the first climb. */
   const depth = () => Number(history.state?.video ?? 0)
-  function play(c: Climb, replace = false, pair = paired, fromPin = false) {
+  function play(c: Climb, replace = false, pair = paired, fromPin = false, move?: string) {
     if (!replace) arrived.current = 0
     const hash = (pair ? '#compare/' : '#climb/') + c.id
-    if (replace) remember('replace', hash, history.state)
+    if (replace) remember('replace', hash, { ...history.state, move })
     else
       remember('push', hash, {
         video: now ? depth() && depth() + 1 : 1,
         hidden: hidden(),
         standalone: !results.includes(c),
+        move,
         walk: session.shown?.started ?? history.state?.walk,
       })
     const open = () => {
@@ -913,10 +916,13 @@ function App() {
           <Suspense fallback={null}>
             <SessionScreen
               day={session.shown}
+              {...{ marks, keep, position }}
+              finished={session.finished}
+              pin={session.pin}
               dispatch={session.dispatch}
               close={session.close}
               temporary={temporary || session.temporary}
-              play={(c) => play(c, false, false)}
+              play={(c, move) => play(c, false, false, false, move)}
               logged={isSent(marks, session.shown.current) || marks.sent.includes(session.shown.current)}
               send={session.send}
             />
@@ -1049,6 +1055,7 @@ function App() {
               }}
             >
               {paired && !filtered && !waiting && <MostFilmed results={results} play={play} />}
+              {tracked && <PinnedProjects {...session} />}
               {tracked && (saved.length > 0 || view.day || session.finished.length > 0) && (
                 <Logbook
                   {...{ marks, say }}

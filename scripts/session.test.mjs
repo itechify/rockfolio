@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { portfolios } from '../src/catalog.ts'
+import { lastAttempts, movesFor, nextStops, projects, saveProjects } from '../src/sessionStops.ts'
 import {
   noMarks,
   removeRecordedSend,
@@ -139,4 +140,79 @@ test('undo a hidden session send without restoring its bookmark or removing a co
   const undone = removeRecordedSend(hidden, 'a', date)
   assert.deepEqual(undone, noMarks)
   assert.deepEqual(syncSend(day, 'a', hidden, undone, false).entries, {})
+})
+
+test('pocket topo follows only mapped trail segments between successive precise stops', () => {
+  const items = [...list, { id: 'd' }].map((c, i) => ({
+    ...c,
+    area: 'Bishop',
+    point: [i, 2],
+    precise: true,
+  }))
+  const trail = [
+    [1.3, 2.1],
+    [1.8, 2.2],
+  ]
+  const find = (from, to) => ({ path: [from, ...trail, to], onTrail: 25, meters: 40, up: 0 })
+  const stops = nextStops(items, 'a', find)
+  assert.deepEqual(
+    stops.map((s) => s.number),
+    [1, 2, 3],
+  )
+  assert.deepEqual(
+    stops.map((s) => s.trail),
+    [undefined, trail, trail],
+  )
+  assert.deepEqual(
+    nextStops(items, 'd', find).map((s) => s.c.id),
+    ['d'],
+  )
+  assert.deepEqual(nextStops(items, 'gone', find), [])
+  for (const patch of [{ precise: false }, { point: null }, { area: 'Tramway' }]) {
+    const gap = [items[0], { ...items[1], ...patch }, items[2]]
+    assert.ok(nextStops(gap, 'a', assert.fail).every((s) => !s.trail && s.meters === undefined))
+  }
+  assert.ok(nextStops(items, 'a', () => ({ meters: 40, onTrail: 0 })).every((s) => !s.trail))
+})
+
+test('projects exclude skips, sends and untouched stops, and pin only selected projects', () => {
+  const day = run(start, 'attempt', 'next', 'attempt', 'skip', 'sent', { type: 'end', time: 5000 })
+  assert.deepEqual(projects(day, list, noMarks), [list[0]])
+  assert.deepEqual(projects(run(start, 'attempt'), list, noMarks), [list[0]])
+  const restore = (pin) => restoreSession({ ...day, pin }, new Set(start.ids)).pin
+  assert.deepEqual(restore({ name: ' Return ', ids: ['a', 'b', 'c', 'd', 'a'] }), {
+    name: 'Return',
+    ids: ['a'],
+  })
+  assert.equal(restore({ name: '  ', ids: ['a'] }), undefined)
+  assert.equal(restore({ name: 'Damaged', ids: 'a' }), undefined)
+})
+
+test('projects and previous attempts follow the problem while bookmarks and cues stay on their angle', () => {
+  const [a, b] = portfolios.adistefano91.filter((c) => c.name === 'La Marie Rose')
+  const day = run(startSession([a, b], 1000), 'attempt', 'attempt', { type: 'end', time: 2000 })
+  const marks = {
+    ...noMarks,
+    notes: { [b.id]: 'hips in' },
+    cruxes: { [b.videoId]: [{ start: 1, end: 3, cue: 'toe', id: 'one' }] },
+  }
+  assert.deepEqual(projects(day, [a, b], marks), [a])
+  assert.equal(lastAttempts([start, day], b.id), 2)
+  assert.equal(lastAttempts([day], list[0].id), undefined)
+  assert.deepEqual(projects(day, [a, b], toggleSent(marks, b.id)), [])
+  const kept = saveProjects(marks, [b, a])
+  assert.deepEqual(kept, { ...marks, saved: [b.id] })
+  assert.deepEqual(saveProjects(kept, [a]), kept)
+  assert.deepEqual(saveProjects(kept, [list[0]]), { ...kept, saved: [b.id, 'a'] })
+})
+
+test('move card cues overlap the current chapter and are ordered by timestamp', () => {
+  const moves = [
+    { start: 12, end: 13 },
+    { start: 1, end: 10 },
+    { start: 15, end: 20 },
+    { start: 9, end: 11 },
+  ]
+  const marks = { ...noMarks, cruxes: { film: moves } }
+  assert.deepEqual(movesFor({ videoId: 'film', start: 10, length: 5 }, marks), [moves[3], moves[0]])
 })

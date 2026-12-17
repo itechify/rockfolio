@@ -48,6 +48,7 @@ export const number = (n: number, digits = 0) =>
 /** The visitor's position, asked for only when a control needs it. It stays in this tab. */
 export function useHere() {
   const [here, setHere] = useState<Point | null>(null)
+  const [accuracy, setAccuracy] = useState(0)
   const [locating, setLocating] = useState(false)
   const [problem, setProblem] = useState('')
   function locate(then?: (point: Point) => void) {
@@ -63,6 +64,7 @@ export function useHere() {
       ({ coords }) => {
         const point: Point = [coords.longitude, coords.latitude]
         setHere(point)
+        setAccuracy(coords.accuracy)
         setLocating(false)
         if (!here) then?.(point)
       },
@@ -78,7 +80,7 @@ export function useHere() {
       { timeout: 12000, maximumAge: 30000 },
     )
   }
-  return { here, locating, problem, locate, dismiss: () => setProblem('') }
+  return { here, accuracy, locating, problem, locate, dismiss: () => setProblem('') }
 }
 
 function watchConnection(changed: () => void) {

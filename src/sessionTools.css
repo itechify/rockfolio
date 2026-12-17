@@ -50,3 +50,22 @@
   color: white;
   background: #c73b14;
 }
+.session-pinned button:first-child {
+  flex: 1;
+  flex-direction: column;
+  align-items: start;
+  gap: 4px;
+  background: white;
+  color: var(--ink);
+  text-align: left;
+  padding: 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.session-pinned strong {
+  font: 800 17px var(--head);
+}
+.session-pinned span {
+  color: var(--muted);
+  font-size: 13px;
+}
