@@ -8,6 +8,7 @@ import { capture, type Crux, type Range } from './crux'
 import { CruxList, TimedCue, interval, type CruxProps } from './Cruxes'
 import { ViewerMove, focusProps } from './NextMove'
 import type { Marks, useMarks } from './marks'
+import type { Session } from './session'
 import { connect } from './players'
 
 const span = 5
@@ -24,12 +25,14 @@ export function Study({
   cruxes,
   writeCrux,
   marks,
+  finished,
   keep,
   watch,
   setLooping,
 }: CruxProps & {
   watch: (climb: Climb) => void
   marks: Marks
+  finished: Session[]
   keep: ReturnType<typeof useMarks>['keep']
   c: Climb
   frame: RefObject<HTMLIFrameElement | null>
@@ -183,7 +186,10 @@ export function Study({
     : undefined
   return (
     <>
-      <ViewerMove {...{ c, marks, keep, star, editing, edit: select, play }} writeCrux={change} />
+      <ViewerMove
+        {...{ c, marks, finished, keep, star, editing, edit: select, play }}
+        writeCrux={change}
+      />
       <div className="study" role="group" aria-label="Study a move">
         {range?.crux ? (
           <button ref={exit} className="crux-stop" onClick={stop} aria-label="Exit loop">

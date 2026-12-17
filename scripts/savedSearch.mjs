@@ -200,7 +200,6 @@ async function privateMoves(page, base, capture) {
     .waitFor()
   assert.equal(await row(left).count(), 0)
   assert.equal(page.url(), saved)
-  await button('Share').tap()
   await page.getByRole('button', { name: /^Share 1 climb/ }).tap()
   await page.locator('.toast', { hasText: 'copied' }).waitFor()
   const link = await page.evaluate(() => navigator.clipboard.readText())
