@@ -1,10 +1,13 @@
-import { Bookmark, ChevronRight, CircleCheck, ListFilter } from 'lucide-react'
-import { channel, channels, type Channel } from './catalog'
+import { ArrowRight, Bookmark, ChevronRight, CircleCheck, ListFilter, MapPin } from 'lucide-react'
+import { channel, channels, type Channel, type Climb } from './catalog'
 import { CatalogStatus, type Catalogs } from './CatalogStatus'
 import { ImportMenu, type Bring } from './Transfer'
 import { number } from './here'
+import { Grade, GradeCredit, GradeSources } from './ui'
+import { ranked, type Rescue } from './rescue'
 import { savedFrom } from './marks'
 import { isFiltered, type Page, type View } from './view'
+import './empty.css'
 
 /** A line that leads to another channel. */
 export function OnChannel({
@@ -56,8 +59,8 @@ export function Empty({
   navigate,
   say,
   bring,
-  correction,
-  wider,
+  suggestions,
+  onMap,
   elsewhere,
   status,
 }: {
@@ -68,16 +71,21 @@ export function Empty({
   reset: () => void
   toResults: () => void
   navigate: (to: Page) => void
-  /** A search that would find something. */
-  correction: string
-  /** How many climbs match outside the open place. */
-  wider: number
+  suggestions: Rescue
+  onMap: (climb: Climb) => void
   elsewhere: Elsewhere
   status: Catalogs
 } & Bring) {
   const { page, show: part, list: shared } = view
   const tracked = page === 'Saved' && !shared
   const here = view.scope ? ' here' : ''
+  const kinds = ranked(suggestions, view, elsewhere.length)
+  const { correction, grades, relax, nearby } = suggestions
+  function apply(patch: Partial<View>) {
+    update(patch)
+    toResults()
+  }
+  const countLabel = (n: number) => number(n) + (n === 1 ? ' climb' : ' climbs')
   return (
     <div className="empty">
       {page === 'Saved' && none && !shared ? (
@@ -119,46 +127,103 @@ export function Empty({
         </>
       ) : (
         <>
-          {!status?.loading && <ListFilter />}
-          {(!status?.loading || elsewhere.length > 0) && (
-            <h2>
-              {elsewhere.length || status?.missing.length
-                ? 'No matches on ' + channel.name
-                : 'No matching climbs'}
-            </h2>
+          {kinds.length ? (
+            <div className="rescue">
+              {kinds.map((kind) => {
+                switch (kind) {
+                  case 'spelling':
+                    return (
+                      <p key={kind}>
+                        Did you mean{' '}
+                        <button onClick={() => apply({ q: correction })}>{correction}</button>?
+                      </p>
+                    )
+                  case 'grades':
+                    return (
+                      <section key={kind}>
+                        <h2>Closest grades{here}</h2>
+                        <div className="rescue-grades">
+                          {grades.map(({ grade, items }) => (
+                            <button key={grade} onClick={() => apply({ grade, bucket: false })}>
+                              <strong>{grade}</strong> · {countLabel(items.length)}
+                            </button>
+                          ))}
+                        </div>
+                        <GradeSources items={grades.flatMap((g) => g.items)} />
+                      </section>
+                    )
+                  case 'relax':
+                    return (
+                      <button className="relax" key={kind} onClick={() => apply(relax.patch)}>
+                        {relax.label} <ArrowRight size={16} /> {countLabel(relax.count)}
+                      </button>
+                    )
+                  case 'outside':
+                    return (
+                      <section key={kind}>
+                        <div className="rescue-heading">
+                          {!!nearby.length && <h2>Nearest matches</h2>}
+                          <button onClick={() => apply({ scope: null })}>Search everywhere</button>
+                        </div>
+                        {nearby.map(({ c, distance }) => (
+                          <button className="rescue-climb" key={c.id} onClick={() => onMap(c)}>
+                            <img src={c.small} alt="" style={{ objectPosition: c.crop }} />
+                            <span>
+                              <span className="rescue-name">
+                                <strong>{c.name}</strong>
+                                <span className="rescue-grade">
+                                  {c.grade ? <Grade grade={c.grade} from={c.gradeFrom} /> : 'Ungraded'}
+                                  <GradeCredit from={c.gradeFrom} />
+                                </span>
+                              </span>
+                              <span>
+                                {distance &&
+                                  (distance.startsWith('Within') ? distance : distance + ' away') +
+                                    ' · '}
+                                {c.area}
+                                {!c.precise && ' · Approximate'}
+                              </span>
+                              <span className="rescue-map">
+                                <MapPin size={15} /> Show on map
+                              </span>
+                            </span>
+                          </button>
+                        ))}
+                      </section>
+                    )
+                  case 'channels':
+                    return (
+                      <section key={kind}>
+                        <h2>{view.scope ? 'On other channels' : 'No matches on ' + channel.name}</h2>
+                        {elsewhere
+                          .slice()
+                          .sort((a, b) => b.count - a.count)
+                          .map(({ profile, count, href }) => (
+                            <OnChannel
+                              key={profile.key}
+                              {...{ profile, href }}
+                              text={countLabel(count)}
+                              preposition="on"
+                            />
+                          ))}
+                      </section>
+                    )
+                }
+              })}
+            </div>
+          ) : (
+            !status?.loading && (
+              <>
+                <ListFilter />
+                <h2>
+                  {status?.missing.length ? 'No matches on ' + channel.name : 'No matching climbs'}
+                </h2>
+                <p>Try a different area, name or grade.</p>
+                <button onClick={reset}>Clear filters</button>
+              </>
+            )
           )}
-          {elsewhere.map(({ profile, count, href }) => (
-            <OnChannel key={profile.key} {...{ profile, href }} text={number(count)} preposition="on" />
-          ))}
           <CatalogStatus status={status} />
-          {!status?.loading &&
-            (correction ? (
-              <p>
-                Did you mean{' '}
-                <button
-                  onClick={() => {
-                    update({ q: correction })
-                    toResults()
-                  }}
-                >
-                  {correction}
-                </button>
-                ?
-              </p>
-            ) : (
-              !elsewhere.length && !status?.missing.length && <p>Try a different area, name or grade.</p>
-            ))}
-          {wider > 0 && (
-            <button
-              onClick={() => {
-                update({ scope: null })
-                toResults()
-              }}
-            >
-              Search everywhere
-            </button>
-          )}
-          <button onClick={reset}>Clear filters</button>
         </>
       )}
     </div>
