@@ -1,5 +1,8 @@
 export type Range = { start: number; end: number }
-export type Crux = Range & { id: string; cue: string }
+/** A private reference, never a copy of the other channel's cue or times.
+ * Include both climb IDs because chapters share one set of video cues. */
+export type Angle = { owner: string; channel: string; climb: string; move: string }
+export type Crux = Range & { id: string; cue: string; angle?: Angle }
 /** Absolute video times, shared by all chapters of the same upload. */
 export type Cruxes = Record<string, Crux[]>
 export const cueLimit = 80
@@ -68,7 +71,22 @@ export function readCruxes(value: unknown, duration: (video: string) => number):
       )
         continue
       seen.add(item.id)
-      list.push({ id: item.id, start: item.start, end: item.end, cue: item.cue.slice(0, cueLimit) })
+      const move: Crux = {
+        id: item.id,
+        start: item.start,
+        end: item.end,
+        cue: item.cue.slice(0, cueLimit),
+      }
+      if (item.angle) {
+        const { owner, channel, climb, move: target } = item.angle
+        if (
+          [owner, channel, climb, target].every((s) => typeof s === 'string' && s.length > 0) &&
+          owner.split('~')[0] === video &&
+          climb.split('~')[0] !== video
+        )
+          move.angle = { owner, channel, climb, move: target }
+      }
+      list.push(move)
     }
     if (list.length && video !== '__proto__') result[video] = list
   }
@@ -89,7 +107,13 @@ export function joinCruxes(own: Cruxes = {}, brought: Cruxes = {}) {
   for (const [video, list] of Object.entries(brought)) {
     const here = own[video] ?? []
     const ids = new Set(here.map((c) => c.id))
-    result[video] = [...here, ...list.filter((c) => !ids.has(c.id))]
+    // The original cue may have reached this device before the pairing.
+    const links = new Map(list.map((c) => [c.id, c.angle]))
+    const updated = here.map((item) => {
+      const angle = links.get(item.id)
+      return !item.angle && angle ? { ...item, angle } : item
+    })
+    result[video] = [...updated, ...list.filter((c) => !ids.has(c.id))]
   }
   return result
 }

@@ -1,0 +1,243 @@
+.move-pair {
+  scroll-padding: 12px;
+}
+.move-pair .comparison-title {
+  border-bottom: 1px solid var(--control);
+}
+.move-pair .comparison-title span,
+.angle-credit,
+.angle-cue b,
+.angle-status,
+.angle-submit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.move-pair .comparison-title span {
+  margin-left: auto;
+  font-size: 13px;
+}
+.move-pair .dismiss {
+  width: 44px;
+  height: 44px;
+}
+.move-pair .partners {
+  margin-block: 12px 0;
+}
+.move-pair .partners button {
+  min-height: 44px;
+}
+.angle-credit {
+  font-size: 13px;
+  color: var(--line);
+  padding: 12px 0;
+  gap: 12px;
+}
+.angle-credit img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.angle-credit h2,
+.angle-cue strong {
+  font: 800 17px/1.28 var(--head);
+  letter-spacing: -0.025em;
+  color: white;
+  overflow-wrap: anywhere;
+}
+.angle-credit span {
+  text-align: right;
+  font-weight: 750;
+  margin-left: auto;
+}
+.angle-credit small {
+  display: block;
+  font-weight: 400;
+  font-size: 13px;
+}
+.angle-film {
+  position: relative;
+}
+.angle-film iframe:not(.loaded) {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.move-pair .angle-film :is(iframe, .pair-poster) {
+  height: clamp(220px, min(34vw, 94dvh - 410px), 460px);
+}
+.move-pair .horizontal .angle-film :is(iframe, .pair-poster) {
+  height: clamp(210px, min(26vw, 94dvh - 410px), 296px);
+}
+.angle-cue {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 16px 0;
+  align-items: center;
+}
+.angle-cue b {
+  color: var(--line);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.angle-cue strong {
+  flex: 1 0 50%;
+}
+.angle-cue span {
+  color: var(--line);
+  font-size: 13px;
+  flex: 1;
+}
+.angle-cue button.tertiary {
+  color: white;
+  background: var(--control);
+}
+.angle-status {
+  justify-content: center;
+  padding: 12px 0;
+  color: var(--line);
+  font-size: 14px;
+  border-top: 1px solid var(--control);
+}
+.move-pair .pair-nav {
+  border-color: var(--control);
+}
+.move-pair .pair-nav span {
+  font-size: 13px;
+  color: var(--line);
+  font-weight: 400;
+}
+.angle-form {
+  padding: 16px 0 max(16px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--control);
+}
+.angle-fields {
+  display: grid;
+  grid-template-columns: 100px 100px 1fr;
+  gap: 12px;
+}
+.angle-fields label {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 750;
+}
+.angle-fields input {
+  background: var(--control);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  border: 0;
+  border-radius: 9px;
+  height: 44px;
+  color: white;
+  margin-top: 5px;
+  padding-inline: 12px;
+}
+.angle-submit {
+  margin-top: 12px;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--line);
+}
+.move-pair .secondary {
+  color: var(--ink);
+}
+.move-pair .secondary:disabled {
+  opacity: 0.6;
+}
+.move-pair .replay-angles {
+  margin: 0 auto 12px;
+}
+@media (hover: hover) {
+  .comparison.move-pair .secondary:enabled:hover {
+    color: var(--ink);
+    background: white;
+  }
+}
+@media (max-width: 650px) {
+  .move-pair .angle .angle-film :is(iframe, .pair-poster) {
+    height: clamp(150px, 97dvh - 570px, 206px);
+  }
+  .move-pair .angle.reference {
+    display: grid;
+    grid-template-columns: 31% 1fr;
+    gap: 0 12px;
+    margin-block: 8px 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--control);
+  }
+  .reference .angle-credit {
+    padding: 0;
+  }
+  .reference .angle-credit img {
+    display: none;
+  }
+  .reference .angle-film {
+    grid-area: 1 / 1 / 3;
+  }
+  .move-pair .angle.reference .pair-poster {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+  .reference .angle-cue {
+    display: grid;
+    gap: 4px;
+    padding-bottom: 0;
+  }
+  .move-pair:has(.pair-nav) .angle .angle-film :is(iframe, .pair-poster) {
+    height: clamp(155px, calc((97dvh - 345px) / 2), 280px);
+  }
+  .angle-credit {
+    padding-block: 8px;
+    gap: 8px;
+  }
+  .angle-credit img {
+    width: 32px;
+    height: 32px;
+  }
+  .angle-credit h2 {
+    font-size: 15px;
+  }
+  .angle-cue {
+    padding-block: 8px;
+  }
+  .angle-cue strong {
+    font-size: 15px;
+  }
+  .angle-fields {
+    gap: 8px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .angle-fields label:last-child {
+    grid-column: 1/-1;
+  }
+  .angle-submit {
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .angle-form {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .angle-submit .secondary {
+    width: 100%;
+  }
+  .angle-form,
+  .angle-status {
+    padding-top: 8px;
+  }
+  .angle-status {
+    margin-top: 4px;
+    padding-bottom: 8px;
+  }
+  .move-pair .comparison-title {
+    padding-block: 6px;
+  }
+  .move-pair .partners {
+    margin-top: 6px;
+  }
+}

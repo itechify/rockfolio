@@ -150,7 +150,17 @@ export function Correction({
   )
 }
 
-export function ViewerMove({ c, marks, keep, play, edit, editing, writeCrux, star }: Props & CueTools) {
+export function ViewerMove({
+  c,
+  marks,
+  keep,
+  play,
+  edit,
+  editing,
+  writeCrux,
+  star,
+  angle,
+}: Props & CueTools) {
   const pencil = useRef<HTMLButtonElement>(null)
   const [prompt, show] = useState<Prompt>()
   const button = useRef<HTMLButtonElement>(null)
@@ -182,6 +192,7 @@ export function ViewerMove({ c, marks, keep, play, edit, editing, writeCrux, sta
                 <Star size={15} fill="currentColor" /> Unstar
               </button>
             </div>
+            {angle(move)}
             {editing === move.id && (
               <div className="crux">
                 <Editor

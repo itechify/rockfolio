@@ -44,6 +44,7 @@ import { isDate, sendDays, sendId, siblingSend, today, type Marks, type useMarks
 import { connect, controlled } from './players'
 import { climbLink, directions, follow, share, sharesNatively, youtube } from './share'
 import { CruxTimeline, type CruxProps } from './Cruxes'
+import { useAngles } from './useAngles'
 import { Study } from './Study'
 import { SwipeBar, SwipePhoto, useSwipe } from './Swipe'
 import { Theater } from './Theater'
@@ -165,6 +166,7 @@ export function Watch({
     else setManual(true)
   }
   const others = scout.partners(c)
+  const { angle, dialog } = useAngles(c, cruxes, keep, frame)
   const neighbors = nearby(c, climbs, swiping ? 3 : Infinity)
   const parking = parkingNear(c)
   const away = awayLabel(here, c, metric)
@@ -302,6 +304,7 @@ export function Watch({
             {!sharedCover && (
               <Study
                 key={'study-' + c.id}
+                angle={angle}
                 {...{ c, frame, playable, mark, cruxes, writeCrux, setLooping, marks, keep, watch }}
               />
             )}
@@ -513,6 +516,7 @@ export function Watch({
           </button>
         </div>
       </div>
+      {dialog}
     </dialog>
   )
 }

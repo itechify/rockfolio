@@ -5,7 +5,7 @@ import { Flag, Repeat, Turtle, X } from 'lucide-react'
 import { linkedCrux } from './address'
 import { duration, type Climb } from './catalog'
 import { capture, type Crux, type Range } from './crux'
-import { CruxList, TimedCue, interval, type CruxProps } from './Cruxes'
+import { CruxList, TimedCue, interval, type AngleAction, type CruxProps } from './Cruxes'
 import { ViewerMove, focusProps } from './NextMove'
 import type { Marks, useMarks } from './marks'
 import { connect } from './players'
@@ -26,8 +26,10 @@ export function Study({
   marks,
   keep,
   watch,
+  angle,
   setLooping,
 }: CruxProps & {
+  angle: AngleAction
   watch: (climb: Climb) => void
   marks: Marks
   keep: ReturnType<typeof useMarks>['keep']
@@ -183,7 +185,7 @@ export function Study({
     : undefined
   return (
     <>
-      <ViewerMove {...{ c, marks, keep, star, editing, edit: select, play }} writeCrux={change} />
+      <ViewerMove {...{ c, marks, keep, star, angle, editing, edit: select, play }} writeCrux={change} />
       <div className="study" role="group" aria-label="Study a move">
         {range?.crux ? (
           <button ref={exit} className="crux-stop" onClick={stop} aria-label="Exit loop">
@@ -238,7 +240,7 @@ export function Study({
           />
         )}
         <CruxList
-          {...{ c, editing, star, watch }}
+          {...{ c, editing, star, watch, angle }}
           cruxes={cruxes.filter((item) => item.id !== starred)}
           keyboard={keyboard}
           edit={select}
