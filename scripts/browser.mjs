@@ -257,6 +257,8 @@ try {
       reducedMotion: 'reduce',
     })
     await localOnly(page.context(), { showUpdates: true })
+    // Keep the coaching target on the first stop even on slow software WebGL.
+    await page.route('https://s3.amazonaws.com/elevation-tiles-prod/**', (route) => route.abort())
     const base = app.resolvedUrls.local[0]
     const sheet = page.getByRole('dialog', { name: 'What’s new' })
     const menu = page.locator('.profile .toggle')
@@ -2198,13 +2200,15 @@ try {
     await btn('Featured').click()
     await btn('Clear filters').click()
     await btn('Expand map').click()
-    await btn('3D terrain').click()
+    await cameraSettled()
+    await btn('3D terrain').click({ timeout: 30000 })
     assert.equal(await btn('3D terrain').getAttribute('aria-pressed'), 'true')
     // Let software-rendered 3D finish tilting before starting the next camera move.
     await cameraSettled()
-    await btn('Rotate right').click()
+    // A software-rendered frame can also delay the click acknowledgement past the 6s default.
+    await btn('Rotate right').click({ timeout: 30000 })
     await cameraSettled()
-    await btn('3D terrain').click()
+    await btn('3D terrain').click({ timeout: 30000 })
     assert.equal(await btn('3D terrain').getAttribute('aria-pressed'), 'false')
     await btn('Satellite').click()
     await btn('Terrain').click()

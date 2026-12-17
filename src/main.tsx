@@ -412,7 +412,8 @@ function App() {
   if (driest) byArea.sort((a, b) => weekendRain(forecasts[a[0]]) - weekendRain(forecasts[b[0]]))
   // Without a signal, the areas that open completely come first.
   const kept = useKept()
-  if (!useOnline()) byArea.sort((a, b) => Number(kept[b[0]] === 1) - Number(kept[a[0]] === 1))
+  const online = useOnline()
+  if (!online) byArea.sort((a, b) => Number(kept[b[0]] === 1) - Number(kept[a[0]] === 1))
   const framed = useRef<Climb[] | null>(null)
   const focus = useMemo(() => {
     if (center && listed.includes(center)) return [center]
@@ -1125,6 +1126,11 @@ function App() {
             >
               Skip to map
             </button>
+            {!online && (
+              <div className="photo-hint" role="status">
+                Photos unavailable offline
+              </div>
+            )}
             {temporary && (
               <div className="notice">Saved for this session only. Storage is disabled.</div>
             )}

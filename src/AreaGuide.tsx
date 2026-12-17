@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Bookmark, Check, ChevronDown, Droplets, Mountain, Users } from 'lucide-react'
+import { Photo } from './Photo'
 import { areas, regions, sandstone, type Climb } from './catalog'
 import { sentRows, type Marks } from './marks'
 import { extendGrade, matchesGrade } from './view'
@@ -178,7 +179,7 @@ export function AreaGuide({
       >
         <span className="guide-photos">
           {photos.map((c) => (
-            <img key={c.id} src={c.small} style={{ objectPosition: c.crop }} alt="" />
+            <Photo key={c.id} src={c.small} style={{ objectPosition: c.crop }} />
           ))}
         </span>
         <span className="guide-info">

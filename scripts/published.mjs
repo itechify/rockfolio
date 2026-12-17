@@ -10,6 +10,7 @@ import sharp from 'sharp'
 import { build, preview } from 'vite'
 import { allBeta, channels, climbs, otherBeta, portfolios } from '../src/catalog.ts'
 import { planTrip } from '../src/trip.ts'
+import { offlinePhotos, photoIndex } from './atlasPhotos.mjs'
 import { accessibility } from './a11y.mjs'
 import { localOnly } from './local.mjs'
 import { savedSearch } from './savedSearch.mjs'
@@ -701,6 +702,8 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     args: ['--enable-unsafe-swiftshader'],
   })
+  await photoIndex(browser, base)
+  await offlinePhotos(browser, base)
   await accessibility(browser, base)
   await offlineMeetings(browser, base)
   await coldSearch(browser, base)
