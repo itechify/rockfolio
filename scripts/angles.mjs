@@ -42,23 +42,31 @@ export async function checkAngles(browser, base, { published = false, capture = 
       if (r.url().includes('/assets/boulderinggems-')) catalogs.push(r.url())
     })
     await page.addInitScript(
-      ({ id, cue, key }) => {
+      ({ id, cue, key, phone }) => {
         if (window !== window.top || localStorage.getItem(key)) return
+        // Black Dot on Jared has three recordings. Protect a different one from the default match.
+        if (!phone)
+          localStorage.setItem(
+            'rockfolio:scout',
+            JSON.stringify({ choices: { 'jaredsartini/8yXevX2oJvY': true } }),
+          )
         localStorage.setItem(key, JSON.stringify([id]))
         localStorage.setItem(
           key + ':cruxes',
           JSON.stringify({ [id]: [{ id: 'heel', start: 7.5, end: 11, cue }] }),
         )
       },
-      { id, cue, key },
+      { id, cue, key, phone },
     )
     try {
       await page.goto(home)
-      await button('Pair with another angle').waitFor()
+      await button('Pair this move').waitFor()
       if (published) assert.equal(catalogs.length, 0)
       if (phone) await press(button('Star crux at 0:07.5 for next attempt'))
-      await press(button('Pair with another angle'))
-      await press(dialog.getByRole('button', { name: 'BoulderingGems' }))
+      await press(button('Pair this move'))
+      await dialog.waitFor()
+      if (phone) await press(dialog.getByRole('button', { name: 'BoulderingGems' }))
+      else assert.equal(await dialog.getByRole('button', { name: /Jared/i }).count(), 0)
       await dialog.getByText('from OpenBeta').waitFor()
       if (published) assert.ok(catalogs.length > 0)
       const offline = async () => {
@@ -81,7 +89,7 @@ export async function checkAngles(browser, base, { published = false, capture = 
       await dialog.getByLabel('New cue').fill(target)
       await capture(page, width, 'pair')
       await press(same)
-      await button('2 angles').waitFor()
+      await button('View paired move').waitFor()
       await capture(page, width, 'cue')
       assert.equal(page.url(), home)
       const [one, two] = await read()
@@ -90,13 +98,13 @@ export async function checkAngles(browser, base, { published = false, capture = 
       assert.equal(two.angle.move, one.id)
       assert.equal(one.angle.move, two.id)
       await page.context().setOffline(true)
-      await press(button('2 angles'))
+      await press(button('View paired move'))
       await offline()
       for (const text of [cue, target, '0:07.5–0:11', '0:20–0:24'])
         await dialog.getByText(text, { exact: true }).waitFor()
       await capture(page, width, 'paired')
       await page.keyboard.press('Escape')
-      await button('2 angles').waitFor()
+      await button('View paired move').waitFor()
       await page.context().setOffline(false)
       if (!phone) {
         await press(button('Edit crux at 0:07.5'))
@@ -148,24 +156,54 @@ export async function checkAngles(browser, base, { published = false, capture = 
         }
       })
       await page.reload()
-      await press(button('2 angles'))
+      await press(button('View paired move'))
       await page.waitForFunction(() => window.plays.length === 2)
       assert.deepEqual(await page.evaluate(() => window.plays), [
         ['BoulderingGems · Black Dot', 20],
         ['Beta by J · Black Dot', 7.5],
       ])
       await press(button('Unpair'))
-      await button('Pair with another angle').waitFor()
+      await button('Pair this move').waitFor()
       const [left, right] = await read()
       assert.equal(left.angle, undefined)
       assert.equal(right.angle, undefined)
       assert.equal(left.cue, cue)
       assert.equal(right.cue, target)
-      await press(button('Pair with another angle'))
+      await press(button('Pair this move'))
       await press(button('Use last 4 s'))
       assert.equal(await dialog.getByLabel('Start', { exact: true }).inputValue(), '0:16')
       assert.equal(await dialog.getByLabel('End', { exact: true }).inputValue(), '0:20')
       await press(button('Close angles'))
+      if (width === 1366) {
+        // Restore one side from a transfer and check repair without deleting the cue.
+        await page.evaluate(
+          ({ key, id, one }) => localStorage.setItem(key + ':cruxes', JSON.stringify({ [id]: [one] })),
+          { key, id, one },
+        )
+        await page.goto(home)
+        await press(button('View paired move'))
+        await dialog.getByText(/Transfer your saves/).waitFor()
+        await capture(page, width, 'missing-peer')
+        await press(button('Pair again'))
+        await dialog.getByLabel('Start', { exact: true }).fill('24')
+        await dialog.getByLabel('End', { exact: true }).fill('28')
+        await dialog.getByLabel('New cue').fill('Repaired cue')
+        await press(same)
+        await dialog.waitFor({ state: 'detached' })
+        // Delete after reloading, before the peer catalog is available.
+        await page.reload()
+        await press(button('Edit crux at 0:07.5'))
+        await press(button('Delete crux'))
+        await page.goto(peer)
+        await page
+          .locator('.crux-chip')
+          .getByText(/Repaired cue/)
+          .waitFor()
+        await page.locator('.crux-chip').getByText(new RegExp(target)).waitFor()
+        assert.equal(await button('Pair this move').count(), 2)
+        assert.equal(await button('View paired move').count(), 0)
+        await capture(page, width, 'detached-peer')
+      }
       assert.deepEqual(errors, [])
     } finally {
       await page.close()

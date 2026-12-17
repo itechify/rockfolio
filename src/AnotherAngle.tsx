@@ -21,6 +21,7 @@ type Props = {
 
 export default function AnotherAngle({ c, move, partners, keep, close }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
+  const [repairing, repair] = useState(false)
   const [choice, choose] = useState('')
   const [error, setError] = useState('')
   const status = useCatalogs()
@@ -56,8 +57,17 @@ export default function AnotherAngle({ c, move, partners, keep, close }: Props) 
       }
       const a = { ...original, move: current }
       const other = shelf.read()
+      if (repairing && counterpart(a, profile, target, other)) {
+        repair(false)
+        return own
+      }
       const result = next
-        ? pairMoves(a, { channel: profile, climb: target, move: next }, own, other)
+        ? pairMoves(
+            repairing ? { ...a, move: { ...current, angle: undefined } } : a,
+            { channel: profile, climb: target, move: next },
+            own,
+            other,
+          )
         : unpairMoves(a, profile, target, own, other)
       if (!result) {
         setError('Choose a moment within this climb.')
@@ -125,7 +135,7 @@ export default function AnotherAngle({ c, move, partners, keep, close }: Props) 
           </p>
         ) : (
           <>
-            {link && !match ? (
+            {link && !match && !repairing ? (
               <p className="hint" role="status">
                 The other cue isn’t on this device. Transfer your saves from {profile.name} to reconnect
                 it.
@@ -143,6 +153,7 @@ export default function AnotherAngle({ c, move, partners, keep, close }: Props) 
                   <Unlink size={16} /> Unpair
                 </button>
                 {match && <span>Both cues stay saved.</span>}
+                {!match && !repairing && <button onClick={() => repair(true)}>Pair again</button>}
               </div>
             )}
           </>

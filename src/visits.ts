@@ -1,6 +1,6 @@
 import type { Climb } from './catalog.ts'
 import { chapterCues, cueHistory, nextMove, type CueEvent } from './crux.ts'
-import { today, writePractice, type Marks } from './marks.ts'
+import { practiceTime, today, writePractice, type Marks } from './marks.ts'
 import type { Session } from './session.ts'
 import { attemptsByDay } from './story.ts'
 
@@ -39,14 +39,20 @@ export function lastVisits(c: Climb, marks: Marks, finished: Session[]) {
   })
 }
 
-/** Apply the wording to today's focus, just like entering a new correction. */
-export function repeatCorrection(marks: Marks, c: Climb, correction: CueEvent, now = Date.now()) {
-  const last = cueHistory(marks, c.id).at(-1)
-  return writePractice(marks, c.id, {
-    kind: 'correction',
-    move: nextMove(marks, c).move?.id ?? '',
-    text: correction.text,
-    day: today(new Date(now)),
-    at: Math.max(now, (last?.at ?? -1) + 1),
-  })
+/** Append today's choice, including a new star when restoring a different focus. */
+export function repeatCorrection(
+  marks: Marks,
+  c: Climb,
+  correction: CueEvent,
+  now = Date.now(),
+  move = nextMove(marks, c).move?.id ?? '',
+) {
+  const at = practiceTime(marks, c.id, now)
+  const day = today(new Date(now))
+  if (move !== (nextMove(marks, c).move?.id ?? '')) {
+    const cue = chapterCues(c, marks.cruxes).find((item) => item.id === move)
+    if (move && !cue) return marks
+    marks = writePractice(marks, c.id, { kind: 'star', move, text: cue?.cue ?? '', at, day })
+  }
+  return writePractice(marks, c.id, { kind: 'correction', move, text: correction.text, day, at })
 }

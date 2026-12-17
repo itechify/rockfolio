@@ -1213,7 +1213,7 @@ try {
     await session.locator('.session-list button').first().click()
     await btn('Undo send').click()
     assert.ok(await btn('Attempt').isEnabled())
-    assert.equal(await session.locator('.meta > span').last().innerText(), '1 attempt')
+    assert.equal(await session.locator('.live-attempts > span').last().innerText(), '1 attempt')
     await btn('Play beta').click()
     await btn('Mark sent').waitFor()
     await closeVideo()
@@ -1229,7 +1229,7 @@ try {
     await page.reload()
     await session.locator('[aria-current] .sent-tag').waitFor()
     assert.equal(await session.locator('h2').innerText(), climb)
-    assert.equal(await session.locator('.meta > span').last().innerText(), '1 attempt')
+    assert.equal(await session.locator('.live-attempts > span').last().innerText(), '1 attempt')
     await page.clock.setFixedTime(new Date(+start + 42 * 60000))
     await btn('Minimize session').click()
     await btn('Resume Joshua Tree · 1/19').click()
@@ -1411,9 +1411,29 @@ try {
     const c = climbs[0]
     const url = base + '?channel=betabyj#climb/' + c.id
     await page.goto(url)
-    await btn('Mark crux').waitFor()
-    if (phone) await press(btn('Mark crux'))
-    else await page.keyboard.press('m')
+    await btn('Study moves').waitFor()
+    assert.equal(await btn('Mark crux').count(), 0)
+    assert.equal(await btn('Next try').count(), 0)
+    for (const selector of [
+      '.place-save .location',
+      '.place-save .save',
+      '.scout-tools .find-button',
+      '.study-toggle',
+    ]) {
+      assert.ok(
+        await page.locator(selector).evaluate((el) => {
+          const rect = el.getBoundingClientRect()
+          return el.contains(
+            document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2),
+          )
+        }),
+        selector,
+      )
+    }
+    if (phone) {
+      await press(btn('Study moves'))
+      await press(btn('Mark crux'))
+    } else await page.keyboard.press('m')
     const cue = page.getByLabel('Crux cue')
     if (!phone) {
       await page.keyboard.type('keep hips in')
@@ -2002,7 +2022,7 @@ try {
       await targets([
         '.video .close',
         '.swipe-bar button',
-        '.actions .save',
+        '.place-save .save',
         '.actions .copy',
         '.details a[target=_blank]:not(.author)',
         '.next button',
@@ -2302,11 +2322,11 @@ try {
     })
     await loc('article[data-id="' + climbs[0].id + '"] .row').click()
     await page.getByLabel('Sent on').fill(yesterday)
-    await loc('dialog .actions .save').click()
+    await loc('dialog .place-save .save').click()
     await page.getByRole('button', { name: /^Restore .* send$/ }).click()
     assert.equal(await page.getByLabel('Sent on').inputValue(), yesterday)
-    await loc('dialog .actions .save').click()
-    await loc('dialog .actions .save').click()
+    await loc('dialog .place-save .save').click()
+    await loc('dialog .place-save .save').click()
     assert.equal(await page.getByLabel('Sent on').inputValue(), yesterday)
     await btn('Close video').click()
     assert.deepEqual(await loc('.logbook dd').allInnerTexts(), [
@@ -2541,7 +2561,7 @@ try {
     const partners = await loc('.other-beta').count()
     assert.ok(partners >= 2)
     assert.match(await loc('.discipline').innerText(), /Grade from /)
-    await btn('Compare with ' + partners + ' other channels').click()
+    await btn('Compare videos').click()
     await loc('.partners button').nth(1).click()
     const named = await loc('.partners [aria-pressed=true]').innerText()
     assert.equal(await loc('.angle .credit a').nth(1).innerText(), named)

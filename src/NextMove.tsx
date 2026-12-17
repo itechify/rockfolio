@@ -3,7 +3,7 @@ import { Check, LockKeyhole, Pencil, Play, Star } from 'lucide-react'
 import type { Climb } from './catalog'
 import { overlaps, cueLimit, nextMove, type Crux } from './crux'
 import { Editor, interval, time, type CueTools } from './Cruxes'
-import { today, writePractice, type Marks, type useMarks } from './marks'
+import { practiceTime, today, writePractice, type Marks, type useMarks } from './marks'
 import type { Session } from './session'
 import { lastAttempts } from './sessionStops'
 import { dateLabel } from './ui'
@@ -25,7 +25,7 @@ export function focusProps({ c, marks, keep }: Props) {
         const clear = nextMove(current, c).move?.id === item.id
         return writePractice(current, c.id, {
           kind: 'star',
-          at: Date.now(),
+          at: practiceTime(current, c.id),
           day: today(),
           move: clear ? '' : item.id,
           text: clear ? '' : item.cue,
@@ -40,7 +40,7 @@ export function Reminder({
   replay,
   children,
   visits,
-  label = 'Next attempt',
+  label = 'Next try',
 }: ReturnType<typeof nextMove> & {
   replay?: () => void
   label?: string
@@ -76,8 +76,7 @@ export function Reminder({
       {correction && (
         <p role="status">
           <small>
-            {correction.day === today() ? 'For today' : 'Last time'},{' '}
-            <time dateTime={correction.day}>{dateLabel(correction.day)}</time>
+            Next try · <time dateTime={correction.day}>{dateLabel(correction.day)}</time>
           </small>
           {correction.text}
         </p>
@@ -96,9 +95,8 @@ export function Correction({
   c,
   keep,
   prompt,
-  undo,
   close,
-}: Pick<Props, 'c' | 'keep'> & { prompt: Prompt; undo?: () => void; close: () => void }) {
+}: Pick<Props, 'c' | 'keep'> & { prompt: Prompt; close: () => void }) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')
@@ -125,7 +123,7 @@ export function Correction({
         ref={input}
         maxLength={cueLimit}
         autoFocus={prompt.keyboard}
-        placeholder="Add a correction"
+        placeholder="What will you change?"
         autoComplete="off"
         aria-label="Next try"
         aria-describedby={id + '-private'}
@@ -163,11 +161,6 @@ export function Correction({
           'Not now'
         )}
       </button>
-      {undo && (
-        <button type="button" className="tertiary undo-attempt" onClick={undo}>
-          Undo attempt
-        </button>
-      )}
     </form>
   )
 }
@@ -241,10 +234,10 @@ export function ViewerMove({
         <button
           ref={button}
           className="tertiary"
-          onClick={() => show({ at: Date.now(), keyboard: true, move: focus.move?.id })}
+          onClick={() => show({ at: practiceTime(marks, c.id), keyboard: true, move: focus.move?.id })}
         >
           <Pencil size={15} />
-          Add correction
+          Next try
         </button>
       )}
       {prompt && (

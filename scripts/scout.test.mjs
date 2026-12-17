@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { channel, channels, climbs, otherBeta, portfolios } from '../src/catalog.ts'
-import { readScout, scoutSettings } from '../src/scout.ts'
+import { catalogInfo, channel, channels, climbs, otherBeta, portfolios } from '../src/catalog.ts'
+import { readScout, revealScope, scoutSettings } from '../src/scout.ts'
 
 test('damaged scout settings cannot supply a reveal', () => {
   for (const raw of [null, '!', 'null'])
@@ -37,4 +37,34 @@ test('a protected partner is never embedded by comparison', () => {
   const scout = scoutSettings({ defaultOnly: false, choices })
   assert.equal(scout.only(c), false)
   assert.ok(!scout.partners(c).includes(partner))
+})
+
+test('legacy Scout choices protect all verified recordings, including cold comparison partners', () => {
+  const c = climbs.find((c) => c.name === 'Black Dot')
+  const jared = channels.find((p) => p.key === 'jaredsartini')
+  const group = catalogInfo[jared.key].siblings.find((ids) => ids.includes('8yXevX2oJvY'))
+  const prefs = {
+    defaultOnly: false,
+    choices: { 'jaredsartini/8yXevX2oJvY': true, 'jaredsartini/nNr9nGLYfiM': false },
+  }
+  const scout = scoutSettings(prefs)
+  for (const id of group) {
+    assert.ok(scout.only({ id }, jared))
+    assert.ok(scout.still.has(id))
+    assert.equal(scout.only({ id }, channel), false)
+  }
+  assert.equal(
+    scout.partners(c).some((p) => p.channel === jared),
+    false,
+  )
+  const alex = channels.find((p) => p.key === 'adistefano91')
+  const midnight = portfolios[alex.key].find((c) => c.name === 'Midnight Lightning')
+  assert.equal(revealScope(midnight), 'both recordings of Midnight Lightning')
+  assert.equal(
+    scoutSettings({ defaultOnly: true, choices: { ['adistefano91/' + midnight.id]: false } }).only(
+      midnight,
+      alex,
+    ),
+    true,
+  )
 })

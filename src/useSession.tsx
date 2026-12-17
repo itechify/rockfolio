@@ -6,6 +6,7 @@ import {
   removeRecordedSend,
   today,
   undoCorrection,
+  undoDraft,
   type useMarks,
   type Marks,
 } from './marks'
@@ -157,6 +158,10 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep'], marks: Mar
       return
     }
     const day = reduceSession(latest.active, action)
+    if (action.type === 'undoAttempt' && day !== latest.active) {
+      const at = latest.active.entries[day.current].drafts?.at(-1)
+      if (at != null) keep((current) => undoDraft(current, day.current, at))
+    }
     if (day.ended === undefined) save({ ...latest, active: day })
     else if (day.ids.length) save({ finished: [day, ...latest.finished] })
     else {

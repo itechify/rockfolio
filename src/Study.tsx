@@ -1,7 +1,7 @@
 // Repeat and saved cruxes use the same player clock. Only one range can own it at a time.
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
-import { Flag, Repeat, Turtle, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Columns2, Flag, Repeat, Turtle, X } from 'lucide-react'
 import { linkedCrux } from './address'
 import { duration, type Climb } from './catalog'
 import { capture, type Crux, type Range } from './crux'
@@ -9,6 +9,7 @@ import { CruxList, TimedCue, interval, type AngleAction, type CruxProps } from '
 import { ViewerMove, focusProps } from './NextMove'
 import type { Marks, useMarks } from './marks'
 import type { Session } from './session'
+import { lastAttempts } from './sessionStops'
 import { connect } from './players'
 
 const span = 5
@@ -29,8 +30,10 @@ export function Study({
   keep,
   watch,
   angle,
+  compare,
   setLooping,
 }: CruxProps & {
+  compare?: () => void
   angle: AngleAction
   watch: (climb: Climb) => void
   marks: Marks
@@ -42,6 +45,15 @@ export function Study({
   mark: RefObject<HTMLButtonElement | null>
   setLooping: (on: boolean) => void
 }) {
+  const [expanded, expand] = useState(
+    () =>
+      !!(
+        cruxes.length ||
+        marks.practice?.[c.id]?.length ||
+        lastAttempts(finished, c.id) ||
+        linkedCrux(c)
+      ),
+  )
   const { starred, star } = focusProps({ c, marks, keep })
   const exit = useRef<HTMLButtonElement>(null)
   const jumped = useRef(0)
@@ -79,6 +91,7 @@ export function Study({
   function replay(move: Range, id = 'shared') {
     control((p) => {
       p.setPlaybackRate(0.5)
+      expand(true)
       setSlow(true)
       setRange({ ...move, crux: id })
       setLooping(true)
@@ -143,6 +156,7 @@ export function Study({
     if (range?.crux === 'shared') setRange({ start, end, crux: item.id })
   }
   async function add(fromKeyboard: boolean) {
+    expand(true)
     if (draft) {
       if (fromKeyboard) cue.current?.focus()
       return
@@ -188,72 +202,92 @@ export function Study({
     : undefined
   return (
     <>
-      <ViewerMove
-        {...{ c, marks, finished, keep, star, angle, editing, edit: select, play }}
-        writeCrux={change}
-      />
-      <div className="study" role="group" aria-label="Study a move">
-        {range?.crux ? (
-          <button ref={exit} className="crux-stop" onClick={stop} aria-label="Exit loop">
-            <Repeat size={16} /> Looping {interval(range)} · ½× <X size={17} />
+      <div className="study-tools">
+        {compare && (
+          <button className="tertiary compare-link" onClick={compare}>
+            <Columns2 size={17} /> Compare videos
           </button>
-        ) : (
-          playable && (
-            <>
-              <button
-                aria-pressed={!!range}
-                aria-label={looped && 'Repeat ' + looped}
-                title={looped && 'Stop repeating'}
-                onClick={repeat}
-              >
-                <Repeat size={16} />
-                {looped || 'Repeat last 5 s'}
-              </button>
-              <button
-                aria-pressed={slow}
-                onClick={() =>
-                  control((p) => {
-                    p.setPlaybackRate(slow ? 1 : 0.5)
-                    setSlow(!slow)
-                  })
-                }
-              >
-                <Turtle size={16} />
-                Half speed
-              </button>
-            </>
-          )
         )}
         <button
-          className="mark-crux"
-          data-cue-mode={!playable ? 'offline' : manual ? 'manual' : 'video'}
-          ref={mark}
-          aria-keyshortcuts="m"
-          onClick={(e) => add(e.detail === 0)}
+          className="tertiary study-toggle"
+          aria-expanded={expanded}
+          onClick={() => {
+            if (expanded && range) stop()
+            expand(!expanded)
+          }}
         >
-          <Flag size={16} /> {shared ? 'Save this crux' : manual ? 'Add timed cue' : 'Mark crux'}
+          <Flag size={16} /> Study moves
+          {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
         </button>
-        {failed && <p role="status">YouTube’s controls didn’t answer. Use those in the video.</p>}
-        {draft && (
-          <TimedCue
-            {...{ c, cue, keyboard }}
-            waiting={draft === 'waiting'}
-            save={(move) => save(move, false)}
-            cancel={() => {
-              setDraft(undefined)
-              mark.current?.focus()
-            }}
-          />
-        )}
-        <CruxList
-          {...{ c, editing, star, watch, angle }}
-          cruxes={cruxes.filter((item) => item.id !== starred)}
-          keyboard={keyboard}
-          edit={select}
+      </div>
+      <div className="study-body" hidden={!expanded}>
+        <ViewerMove
+          {...{ c, marks, finished, keep, star, angle, editing, edit: select, play }}
           writeCrux={change}
-          play={play}
-          active={range?.crux}
         />
+        <div className="study" role="group" aria-label="Study moves">
+          {range?.crux ? (
+            <button ref={exit} className="crux-stop" onClick={stop} aria-label="Exit loop">
+              <Repeat size={16} /> Looping {interval(range)} · ½× <X size={17} />
+            </button>
+          ) : (
+            playable && (
+              <>
+                <button
+                  aria-pressed={!!range}
+                  aria-label={looped && 'Repeat ' + looped}
+                  title={looped && 'Stop repeating'}
+                  onClick={repeat}
+                >
+                  <Repeat size={16} />
+                  {looped || 'Repeat last 5 s'}
+                </button>
+                <button
+                  aria-pressed={slow}
+                  onClick={() =>
+                    control((p) => {
+                      p.setPlaybackRate(slow ? 1 : 0.5)
+                      setSlow(!slow)
+                    })
+                  }
+                >
+                  <Turtle size={16} />
+                  Half speed
+                </button>
+              </>
+            )
+          )}
+          <button
+            className="mark-crux"
+            data-cue-mode={!playable ? 'offline' : manual ? 'manual' : 'video'}
+            ref={mark}
+            aria-keyshortcuts="m"
+            onClick={(e) => add(e.detail === 0)}
+          >
+            <Flag size={16} /> {shared ? 'Save this crux' : manual ? 'Add timed cue' : 'Mark crux'}
+          </button>
+          {failed && <p role="status">YouTube’s controls didn’t answer. Use those in the video.</p>}
+          {draft && (
+            <TimedCue
+              {...{ c, cue, keyboard }}
+              waiting={draft === 'waiting'}
+              save={(move) => save(move, false)}
+              cancel={() => {
+                setDraft(undefined)
+                mark.current?.focus()
+              }}
+            />
+          )}
+          <CruxList
+            {...{ c, editing, star, watch, angle }}
+            cruxes={cruxes.filter((item) => item.id !== starred)}
+            keyboard={keyboard}
+            edit={select}
+            writeCrux={change}
+            play={play}
+            active={range?.crux}
+          />
+        </div>
       </div>
     </>
   )

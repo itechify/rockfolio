@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { channels, portfolios } from '../src/catalog.ts'
-import { counterpart, pairMoves, unpairMoves } from '../src/angles.ts'
+import { counterpart, detachPeer, pairMoves, unpairMoves } from '../src/angles.ts'
 import { cruxHash, readCruxes } from '../src/crux.ts'
 import { gains, joinMarks, noMarks, takeBack, writeCrux } from '../src/marks.ts'
 import { blank, fold, writeView, readView } from '../src/view.ts'
@@ -102,4 +102,14 @@ test('transferring a later pairing preserves local edits and can be undone', () 
   assert.deepEqual(joinMarks(restored, paired.own), restored)
   assert.deepEqual(takeBack(restored, local, restored), local)
   assert.deepEqual(takeBack(paired.own, noMarks, initial), paired.own)
+})
+
+test('deleting one cue detaches only the reciprocal reference and leaves peer data intact', () => {
+  const peer = { ...paired.other, saved: [], notes: { [other.id]: 'Unrelated note' } }
+  const detached = detachPeer(one, gems, peer)
+  assert.deepEqual(detached, { ...peer, cruxes: { [other.videoId]: [b.move] } })
+  assert.equal(detachPeer(one, gems, detached), detached)
+  const reassigned = writeCrux(peer, other, { ...two.move, angle: { ...two.move.angle, move: 'new' } })
+  assert.equal(detachPeer(one, gems, reassigned), reassigned)
+  assert.equal(detachPeer(one, jared, peer), peer)
 })

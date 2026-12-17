@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight, History, Pin, Star, X } from 'lucide-react'
-import { interval } from './Cruxes'
+import { nextMove } from './crux'
+import { interval, time } from './Cruxes'
 import type { VisitProps } from './NextMove'
 import { storyDate, tries } from './story'
 import { lastVisits, repeatCorrection } from './visits'
@@ -11,6 +12,7 @@ export default function Visits({ c, marks, finished, keep }: VisitProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const id = useId()
   const visits = lastVisits(c, marks, finished)
+  const target = nextMove(marks, c).move
   const pair = visits.length === 2
   function close() {
     dialog.current?.close()
@@ -26,7 +28,7 @@ export default function Visits({ c, marks, finished, keep }: VisitProps) {
     <>
       <button className="visit-link tertiary" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <History size={16} />
-        {pair ? 'Compare last two visits' : 'Review last visit'}
+        {pair ? 'Last two visits' : 'Last visit'}
         <ChevronRight size={16} />
       </button>
       {open && (
@@ -75,24 +77,46 @@ export default function Visits({ c, marks, finished, keep }: VisitProps) {
                     {move.cue}
                   </div>
                 )}
-                {corrections.map(({ event, fresh }, i) => (
-                  <div key={i} className="visit-correction">
-                    <p>
-                      {fresh && <b>New: </b>}
-                      {event.text}
-                    </p>
-                    <button
-                      className="primary"
-                      aria-label={'Use this today: ' + event.text}
-                      onClick={() => {
-                        keep((current) => repeatCorrection(current, c, event))
-                        close()
-                      }}
-                    >
-                      <Pin size={15} /> Use this today
-                    </button>
-                  </div>
-                ))}
+                {corrections.map(({ event, fresh }, i) => {
+                  const changed = event.move !== (target?.id ?? '')
+                  const apply = !changed
+                    ? 'Use this today'
+                    : target
+                      ? 'Apply to ' + time(target.start)
+                      : 'Apply to whole climb'
+                  function use(original: boolean) {
+                    keep((current) =>
+                      repeatCorrection(
+                        current,
+                        c,
+                        event,
+                        Date.now(),
+                        original ? event.move : (target?.id ?? ''),
+                      ),
+                    )
+                    close()
+                  }
+                  return (
+                    <div key={i} className="visit-correction">
+                      <p>
+                        {fresh && <b>New: </b>}
+                        {event.text}
+                      </p>
+                      <button
+                        className="primary"
+                        aria-label={apply + ': ' + event.text}
+                        onClick={() => use(false)}
+                      >
+                        <Pin size={15} /> {apply}
+                      </button>
+                      {changed && (
+                        <button className="tertiary" onClick={() => use(true)}>
+                          {event.move ? 'Use original move' : 'Use for whole climb'}
+                        </button>
+                      )}
+                    </div>
+                  )
+                })}
                 {notes.map((text, i) => (
                   <p className="visit-note" key={i}>
                     {text}

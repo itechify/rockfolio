@@ -4,7 +4,9 @@ import { type Marks, writeCrux } from './marks.ts'
 
 export type AngleSide = { channel: Channel; climb: Climb; move: Crux }
 
-function pointsTo(a: AngleSide, b: AngleSide) {
+type Reference = { channel: Channel; climb: Pick<Climb, 'id'>; move: Crux }
+
+function pointsTo(a: Reference, b: Reference) {
   const link = a.move.angle
   return (
     link?.owner === a.climb.id &&
@@ -14,12 +16,28 @@ function pointsTo(a: AngleSide, b: AngleSide) {
   )
 }
 
-/** A one-sided transfer, a deletion or a subsequent pairing must never expose an unrelated cue. */
-export function counterpart(a: AngleSide, channel: Channel, climb: Climb, marks: Marks) {
+function reciprocal(a: Reference, channel: Channel, climb: Pick<Climb, 'id' | 'videoId'>, marks: Marks) {
   const move = marks.cruxes?.[climb.videoId]?.find((item) => item.id === a.move.angle?.move)
   if (!move) return
   const b = { channel, climb, move }
-  if (pointsTo(a, b) && pointsTo(b, a) && overlaps(climb, move) && move.end <= climb.seconds) return move
+  if (pointsTo(a, b) && pointsTo(b, a)) return move
+}
+
+/** Only IDs are needed to detach a reciprocal link, even with the peer catalog offline. */
+export function detachPeer(a: AngleSide, channel: Channel, marks: Marks) {
+  const id = a.move.angle?.climb
+  if (!id || a.channel.key === channel.key) return marks
+  const videoId = id.split('~')[0]
+  const move = reciprocal(a, channel, { id, videoId }, marks)
+  if (!move) return marks
+  const list = marks.cruxes![videoId].map((item) => (item === move ? unlinked(item) : item))
+  return { ...marks, cruxes: { ...marks.cruxes, [videoId]: list } }
+}
+
+/** A one-sided transfer, a deletion or a subsequent pairing must never expose an unrelated cue. */
+export function counterpart(a: AngleSide, channel: Channel, climb: Climb, marks: Marks) {
+  const move = reciprocal(a, channel, climb, marks)
+  if (move && overlaps(climb, move) && move.end <= climb.seconds) return move
 }
 
 function unlinked({ angle: _, ...move }: Crux): Crux {

@@ -23,7 +23,7 @@ export async function checkVisits(browser, base, screenshots) {
     page.on('pageerror', (error) => errors.push(error.message))
     const press = (target) => (phone ? target.tap() : target.click())
     const button = (name) => page.getByRole('button', { name, exact: true })
-    const compare = button('Compare last two visits')
+    const compare = button('Last two visits')
     const dialog = page.getByRole('dialog', { name: 'Last two visits' })
     const shot = async (name) => {
       if (!screenshots) return
@@ -96,7 +96,7 @@ export async function checkVisits(browser, base, screenshots) {
       assert.ok(await compare.evaluate((el) => el === document.activeElement))
       await compare.press('Space')
     }
-    await press(button('Use this today: ' + earlier))
+    await press(button('Apply to 0:42: ' + earlier))
     await page.locator('.session .next-move').getByText(earlier).waitFor()
     assert.equal(page.url(), url)
     const practice = () =>
@@ -111,14 +111,25 @@ export async function checkVisits(browser, base, screenshots) {
     await press(button('View climb details'))
     await page.locator('.video .next-move').getByText(earlier).waitFor()
     await page.context().setOffline(false)
-    await press(page.locator('.video').getByRole('button', { name: 'Compare last two visits' }))
+    await press(page.locator('.video').getByRole('button', { name: 'Last two visits' }))
     await dialog.waitFor()
     await shot('viewer')
     await press(button('Use this today: ' + later))
     await page.locator('.video .next-move').getByText(later).waitFor()
     assert.deepEqual((await practice()).slice(0, -1), history)
+    await press(page.locator('.video').getByRole('button', { name: 'Last two visits' }))
+    await press(button('Use original move'))
+    await page.locator('.video .next-move').getByText('Set the heel').waitFor()
+    assert.deepEqual(
+      (await practice()).slice(-2).map((e) => [e.kind, e.move]),
+      [
+        ['star', 'heel'],
+        ['correction', 'heel'],
+      ],
+    )
+    assert.deepEqual((await practice()).slice(0, history.length), history)
     await page.reload()
-    await page.locator('.video .next-move').getByText(later).waitFor()
+    await page.locator('.video .next-move').getByText(earlier).waitFor()
     await page.evaluate(() =>
       localStorage.setItem('rockfolio:scout', JSON.stringify({ defaultOnly: true })),
     )

@@ -946,10 +946,20 @@ iframe {
 .details .meta {
   margin: 14px 0 21px;
 }
-.details .location {
-  padding: 15px 0;
+.place-save {
+  display: flex;
+  align-items: center;
   width: 100%;
+  gap: 12px;
+  margin-bottom: 12px;
   border-block: 1px solid var(--line);
+}
+.details .location {
+  padding: 12px 0;
+  min-height: 52px;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
   text-align: left;
   font-size: 15px;
   font-weight: 650;
@@ -958,6 +968,7 @@ iframe {
 }
 .location small {
   display: block;
+  text-wrap: balance;
   color: var(--muted);
   font-size: 12px;
   line-height: 1.5;
@@ -971,7 +982,7 @@ iframe {
   display: flex;
   width: 100%;
   gap: 8px;
-  margin: 22px 0 14px;
+  margin: 0 0 14px;
 }
 .actions button {
   flex: 1;
@@ -981,11 +992,16 @@ iframe {
   font-weight: 650;
   background: #f1f2ee;
 }
-.actions .save {
+.place-save .save {
+  flex: none;
+  padding: 10px;
+  min-height: 44px;
+  border-radius: 9px;
+  font: var(--action);
   background: var(--ink);
   color: white;
 }
-.actions .save.marked {
+.place-save .save.marked {
   background: #ffeadf;
   color: #ba3611;
 }
@@ -1333,7 +1349,7 @@ iframe {
     padding: 10px 0;
   }
   .actions {
-    margin: 12px 0 8px;
+    margin: 0 0 8px;
   }
   .next {
     padding: 10px 20px 6px;

@@ -72,7 +72,6 @@ import {
   useMarks,
   writeDate,
   writeNote,
-  writeCrux,
   VideoCruxes,
 } from './marks'
 import { keepFirstView, keepPhotos, useKept, watchPhotos } from './offline'
@@ -1585,7 +1584,6 @@ function App() {
               }
               cruxes={marks.cruxes?.[now.videoId] ?? []}
               keep={keep}
-              writeCrux={(item, remove) => keep((marks) => writeCrux(marks, now, item, remove))}
               note={marks.notes[now.id] ?? ''}
               write={(text) => keep((marks) => writeNote(marks, now.id, text))}
               locate={() => locate(now)}

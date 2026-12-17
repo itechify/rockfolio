@@ -9,7 +9,6 @@ import {
   CircleCheck,
   CircleParking,
   CirclePlay,
-  Columns2,
   Link2,
   MapPin,
   MapPinned,
@@ -62,7 +61,6 @@ export function Watch({
   toggleSent,
   writeDate,
   cruxes,
-  writeCrux,
   keep,
   note,
   write,
@@ -81,7 +79,7 @@ export function Watch({
   here,
   ready,
 }: SendProps &
-  CruxProps & {
+  Pick<CruxProps, 'cruxes'> & {
     keep: ReturnType<typeof useMarks>['keep']
     note: string
     write: (text: string) => void
@@ -169,7 +167,7 @@ export function Watch({
     else setManual(true)
   }
   const others = scout.partners(c)
-  const { angle, dialog } = useAngles(c, cruxes, keep, frame)
+  const { angle, dialog, change: writeCrux, deleteFailed } = useAngles(c, cruxes, keep, frame)
   const neighbors = nearby(c, climbs, swiping ? 3 : Infinity)
   const parking = parkingNear(c)
   const away = awayLabel(here, c, metric)
@@ -282,11 +280,6 @@ export function Watch({
             <div className="viewer-title">
               <h1 aria-live="polite">{c.name}</h1>
             </div>
-            {!hidden && !c.timed && (
-              <p className="collection">
-                In {c.title} · start unknown. Playback starts at the beginning.
-              </p>
-            )}
             <div className="meta">
               {c.grade && <Grade grade={c.grade} from={c.gradeFrom} />}
               <Rating value={c.rating} />
@@ -295,50 +288,44 @@ export function Watch({
                 {c.gradeFrom && <span aria-hidden="true"> · Grade from {c.gradeFrom}</span>}
               </span>
             </div>
-            <ScoutTools key={c.id} {...{ c, hidden, solo }} />
-            {others.length > 0 && c.timed && (
-              <button className="compare-link" onClick={comparePair}>
-                <Columns2 size={18} />
-                Compare with{' '}
-                {others.length > 1 ? others.length + ' other channels' : others[0].channel.name}
-                <ChevronRight size={16} />
+            <div className="place-save">
+              <button className="location" onClick={locate} disabled={!c.point}>
+                <MapPin size={18} />
+                <span>
+                  {locationName(c)}
+                  {away && <em>{away}</em>}
+                  <small>
+                    {[
+                      // A sector without boulders of its own lends them its name.
+                      c.sector !== c.crag && c.sector,
+                      c.crag,
+                      positionLabel(c),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </small>
+                </span>
+                {c.point && <ChevronRight size={16} />}
               </button>
+              <SaveButton c={c} saved={saved} toggle={toggle} large />
+            </div>
+            <ScoutTools key={c.id} {...{ c, hidden, solo }} />
+            {!hidden && !c.timed && (
+              <p className="collection">
+                In {c.title} · start unknown. Playback starts at the beginning.
+              </p>
             )}
             {!sharedCover && (
               <Study
                 key={'study-' + c.id}
                 finished={finished}
                 angle={angle}
+                compare={others.length && c.timed ? comparePair : undefined}
                 {...{ c, frame, playable, mark, cruxes, writeCrux, setLooping, marks, keep, watch }}
               />
             )}
-            <button className="location" onClick={locate} disabled={!c.point}>
-              <MapPin size={18} />
-              <span>
-                {locationName(c)}
-                {away && <em>{away}</em>}
-                <small>
-                  {[
-                    // A sector without boulders of its own lends them its name.
-                    c.sector !== c.crag && c.sector,
-                    c.crag,
-                    positionLabel(c),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </small>
-              </span>
-              {c.point && <ChevronRight size={16} />}
-            </button>
-            {height > 0 && (
-              <p className="height">
-                <MountainSnow size={17} />
-                <span>
-                  At {heightLabel(height)}, so usually {warmth(height, c.area)} than {c.area}’s forecast
-                  {/* Where it lies through most winters in California. */}
-                  {height > 2300 && '. Snow stays longer, too'}.
-                </span>
-              </p>
+            {!sharedCover && deleteFailed && (
+              <p role="alert">Couldn’t delete this cue. Check storage and try again.</p>
             )}
             <SendControls key={'sends-' + c.id} {...{ c, marks, saved, toggle, toggleSent, writeDate }}>
               <button
@@ -358,6 +345,16 @@ export function Watch({
             </SendControls>
             {manual && (
               <input aria-label="Climb link" readOnly value={link} onFocus={(e) => e.target.select()} />
+            )}
+            {height > 0 && (
+              <p className="height">
+                <MountainSnow size={17} />
+                <span>
+                  At {heightLabel(height)}, so usually {warmth(height, c.area)} than {c.area}’s forecast
+                  {/* Where it lies through most winters in California. */}
+                  {height > 2300 && '. Snow stays longer, too'}.
+                </span>
+              </p>
             )}
             {!hidden && (
               <>
@@ -546,7 +543,6 @@ function revealSendAction(element: HTMLElement | null) {
 function SendControls({
   c,
   marks,
-  saved,
   toggle,
   toggleSent,
   writeDate,
@@ -587,7 +583,6 @@ function SendControls({
   return (
     <>
       <div className="actions">
-        <SaveButton c={c} saved={saved} toggle={toggle} large />
         {/* Keep asking which send after a removal, even when just one remains. */}
         {owner && (sends.length > 1 || removed) ? (
           <button

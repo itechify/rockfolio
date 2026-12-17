@@ -42,7 +42,7 @@ export async function checkScout(browser, base) {
       assert.equal(
         await page
           .locator(
-            'iframe,script[src*="youtube"],.crux-timeline,.crux-hint,.study,.next-move,.session-moves,.correction,.autoplay',
+            'iframe,script[src*="youtube"],.crux-timeline,.crux-hint,.study,.cue-angle,.visit-link,.next-move,.session-moves,.correction,.autoplay',
           )
           .count(),
         0,
@@ -101,6 +101,10 @@ export async function checkScout(browser, base) {
       await click('Close video')
       await click('Attempt')
       await page.locator('.session .meta').getByText('1 attempt').waitFor()
+      await click('Undo attempt')
+      await page.locator('.live-attempts').getByText('0 attempts').waitFor()
+      await safe()
+      await click('Attempt')
       await click('Sent')
       await page.getByRole('button', { name: 'Undo send', exact: true }).waitFor()
       await safe()
@@ -127,6 +131,54 @@ export async function checkScout(browser, base) {
       await still.waitFor()
       assert.match(await page.locator('.details .meta').innerText(), /Grade from OpenBeta/)
       await safe()
+      const alex = base + '?channel=adistefano91&q=Midnight+Lightning'
+      await page.evaluate(() => {
+        localStorage.removeItem('rockfolio:scout')
+        const key = 'rockfolio:@Adistefano91'
+        const id = '0IwrfPiQm1Y'
+        localStorage.setItem(key, JSON.stringify([id]))
+        localStorage.setItem(
+          key + ':practice',
+          JSON.stringify({
+            [id]: [{ at: 1, day: '2026-12-01', kind: 'correction', move: '', text: 'Stay left' }],
+          }),
+        )
+        const finished = [1, 2].map((n) => ({
+          started: n * 86400000,
+          ended: n * 86400000 + 1,
+          ids: [id],
+          current: id,
+          area: 'Yosemite',
+          entries: { [id]: { attempts: 1 } },
+        }))
+        localStorage.setItem(key + ':sessions', JSON.stringify({ finished }))
+      })
+      await page.goto(alex + '#climb/ArnCfXQyM5M')
+      await click('Scout only')
+      await still.waitFor()
+      playback.length = 0
+      await page.evaluate(() => (window.framesCreated = 0))
+      for (const offline of [false, true]) {
+        await context.setOffline(offline)
+        await click('Next climb')
+        await page.waitForURL(/#climb\/0IwrfPiQm1Y$/)
+        await page.locator('.place-save .save.marked').waitFor()
+        await safe()
+        await click('Reveal beta')
+        await page
+          .getByRole('heading', { name: 'Reveal beta for both recordings of Midnight Lightning?' })
+          .waitFor()
+        await click('Cancel')
+        await click('Previous')
+        await page.locator('.place-save .save:not(.marked)').waitFor()
+        await safe()
+      }
+      await click('Reveal beta')
+      await click('Show beta')
+      await page.getByRole('button', { name: 'Last two visits' }).waitFor()
+      assert.doesNotMatch(await page.locator('.video').innerText(), /Stay left/)
+      await click('Next climb')
+      await page.locator('.next-move').getByText('Stay left').waitFor()
       assert.deepEqual(errors, [])
     } finally {
       await context.close()

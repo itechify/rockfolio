@@ -1,10 +1,18 @@
 import { useSyncExternalStore } from 'react'
-import { allBeta, catalogInfo, channel, channels, type Channel, type Climb } from './catalog.ts'
+import { allBeta, anglesOf, catalogInfo, channel, channels, type Climb } from './catalog.ts'
 
 type Choice = Pick<Climb, 'id'>
 type Preferences = { defaultOnly: boolean; choices: Record<string, boolean> }
 const key = 'rockfolio:scout'
-const name = (c: Choice, profile: Channel) => profile.key + '/' + c.id
+const recordings = (c: Choice) => anglesOf(c.id) ?? [c.id]
+
+export function revealScope(c: Climb) {
+  const count = recordings(c).length
+  return (
+    (count === 1 ? '' : count === 2 ? 'both recordings of ' : 'all ' + count + ' recordings of ') +
+    c.name
+  )
+}
 
 export function readScout(raw: string | null): Preferences {
   try {
@@ -21,7 +29,9 @@ export function readScout(raw: string | null): Preferences {
 }
 
 export function scoutSettings(prefs: Preferences) {
-  const only = (c: Choice, profile = channel) => prefs.choices[name(c, profile)] ?? prefs.defaultOnly
+  // Older choices may differ between recordings. Keep the more protective choice.
+  const only = (c: Choice, profile = channel) =>
+    recordings(c).some((id) => prefs.choices[profile.key + '/' + id] ?? prefs.defaultOnly)
   // Chapters share a single set of hover frames and timed cues. Neither can
   // safely preview the upload while any of its chapters are hidden.
   const still = new Set<string>()
@@ -67,8 +77,11 @@ export function scoutDefault(defaultOnly: boolean) {
 }
 export function scoutClimb(c: Choice, on: boolean) {
   const choices = { ...current.choices }
-  if (on || current.defaultOnly) choices[name(c, channel)] = on
-  else delete choices[name(c, channel)]
+  for (const id of recordings(c)) {
+    const key = channel.key + '/' + id
+    if (on || current.defaultOnly) choices[key] = on
+    else delete choices[key]
+  }
   save({ defaultOnly: current.defaultOnly, choices })
 }
 function subscribe(notify: () => void) {

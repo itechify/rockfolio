@@ -43,6 +43,7 @@ export function Coach({
         observer.disconnect()
         setTarget(el)
         if (feature === 'crux') {
+          document.querySelector<HTMLButtonElement>('.study-toggle[aria-expanded="false"]')?.click()
           // Study keeps a loaded video playable even when the connection drops.
           setMode(el.dataset.cueMode)
           observer.observe(el, { attributeFilter: ['data-cue-mode'] })

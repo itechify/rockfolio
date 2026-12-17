@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { EyeOff } from 'lucide-react'
 import type { Climb } from './catalog'
+import { revealScope } from './scout'
 import './reveal.css'
 
 export function Reveal({ c, reveal, close }: { c: Climb; reveal: () => void; close: () => void }) {
@@ -30,10 +31,8 @@ export function Reveal({ c, reveal, close }: { c: Climb; reveal: () => void; clo
         <strong>
           <EyeOff size={17} /> Scout only
         </strong>
-        <h2 id="reveal-title">Show the full video?</h2>
-        <p id="reveal-warning">
-          This shows the moves and turns off Scout only for <b>{c.name}</b>.
-        </p>
+        <h2 id="reveal-title">Reveal beta for {revealScope(c)}?</h2>
+        <p id="reveal-warning">This shows the moves and turns off Scout only.</p>
         <footer>
           <button className="secondary" onClick={close}>
             Cancel
