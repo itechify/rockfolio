@@ -80,8 +80,8 @@ async function startupBudget(base) {
     const main = bytes(atlas)
     const total = files.reduce((sum, file) => sum + bytes(file), 0)
     console.log('Cold phone', { main, total, rowsMs: Math.round(ms) })
-    assert.ok(main <= 90000, 'Atlas JS exceeds 90 kB gzip: ' + main)
-    assert.ok(total <= 235000, 'Initial JS and CSS exceed 235 kB gzip: ' + files.join(', '))
+    assert.ok(main <= 80000, 'Atlas JS exceeds 80 kB gzip: ' + main)
+    assert.ok(total <= 220000, 'Initial JS and CSS exceed 220 kB gzip: ' + files.join(', '))
     // Leave room for CPU contention on shared runners.
     assert.ok(ms < 4500, 'First row took ' + Math.round(ms) + ' ms')
   } finally {
