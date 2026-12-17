@@ -96,7 +96,7 @@ import {
   remember,
   rightChannel,
 } from './address'
-import { Compare } from './Compare'
+import { Compare, MostFilmed } from './Compare'
 import { useCatalogs } from './useCatalogs'
 import { Empty, OnChannel, SavedThere, type Elsewhere } from './Empty'
 import { Filters, grades } from './Filters'
@@ -809,6 +809,7 @@ function App() {
                 draw(limit + more)
             }}
           >
+            {paired && !filtered && !waiting && <MostFilmed results={results} play={play} />}
             {tracked && (saved.length > 0 || view.day) && (
               <Logbook
                 {...{ marks, say }}
