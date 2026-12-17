@@ -3,7 +3,15 @@ import { Check, Reply as ReplyIcon, Share2, X } from 'lucide-react'
 import { channel, climbs, ratingName, type Climb } from './catalog'
 import { scales } from './circuit'
 import { type Marks } from './marks'
-import { decodeReply, encodeReply, overlap, type Choice, type Reply } from './replies'
+import {
+  decodeReply,
+  encodeReply,
+  overlap,
+  receiveReply,
+  weekendLabel,
+  type Choice,
+  type Reply,
+} from './replies'
 import { sessionClimbs } from './session'
 import { climbLink, pageLink, share, sharesNatively } from './share'
 import { fold, gradeLabel, writeView, type Band, type View } from './view'
@@ -14,52 +22,88 @@ const bandText = (band: Band) => [...new Set(band)].join('–')
 const label = (c: Climb) =>
   [c.name, c.grade, c.gradeFrom && 'from ' + c.gradeFrom].filter(Boolean).join(' · ')
 
-export function useReplies(columns: Choice[], plan: View, raw?: string) {
-  // Each link contains one pick. Combine independently opened links only on this device.
-  const key =
+function replyKey(plan: View, weekend: string) {
+  return (
     'rockfolio:' +
     channel.handle +
     ':replies:' +
+    weekend +
+    ':' +
     writeView({ ...plan, shortlist: plan.shortlist?.slice().sort() }, '')
-  const [stored, setStored] = useState<string[]>([])
-  const incoming = raw && decodeReply(raw, columns, grades)
-  const latest = incoming && encodeReply(incoming)
-  useEffect(() => {
-    function read() {
-      try {
-        const data = JSON.parse(localStorage.getItem(key) ?? '[]')
-        return Array.isArray(data) ? data.filter((v) => typeof v === 'string') : []
-      } catch {
-        return []
-      }
+  )
+}
+
+export function useReplies(columns: Choice[], plan: View, weekend: string, raw?: string) {
+  // Other weekends stay archived in their own keys. An old link still shows its dated pick.
+  const key = replyKey(plan, weekend)
+  const [stored, setStored] = useState<Reply[]>([])
+  const incoming = raw ? decodeReply(raw, columns, grades) : undefined
+  const archived = incoming && incoming.stamp?.weekend !== weekend ? incoming : undefined
+  function read(): Reply[] {
+    try {
+      const data = JSON.parse(localStorage.getItem(key) ?? '[]')
+      if (Array.isArray(data))
+        return data
+          .flatMap((v) => (typeof v === 'string' ? (decodeReply(v, columns, grades) ?? []) : []))
+          .filter((r) => r.stamp?.weekend === weekend)
+    } catch {
+      return stored
     }
+    return []
+  }
+  function save(next: Reply[]) {
+    setStored(next)
+    try {
+      localStorage.setItem(key, JSON.stringify(next.map(encodeReply)))
+    } catch {
+      /* This tab still shows the reply. */
+    }
+  }
+  useEffect(() => {
     function refresh(event: StorageEvent) {
       if (event.key === key || event.key === null) setStored(read())
     }
     const values = read()
-    if (latest) {
-      const next = [...new Set([latest, ...values])].slice(0, 12)
-      setStored(next)
-      try {
-        localStorage.setItem(key, JSON.stringify(next))
-      } catch {
-        /* This tab still shows the reply. */
-      }
-    } else setStored(values)
+    if (incoming && !archived) save(receiveReply(values, incoming))
+    else setStored(values)
     window.addEventListener('storage', refresh)
     return () => window.removeEventListener('storage', refresh)
-  }, [key, latest])
-  const replies = stored.flatMap((value) => decodeReply(value, columns, grades) ?? [])
-  return { replies, invalid: !!raw && !incoming }
+  }, [key, raw])
+  function dismiss(reply: Reply) {
+    if (reply !== archived) save(read().filter((r) => encodeReply(r) !== encodeReply(reply)))
+  }
+  const replies = archived ? [archived, ...stored] : stored
+  return { replies, invalid: !!raw && !incoming, dismiss }
 }
 
-export function Picks({ replies, marks }: { replies: Reply[]; marks: Marks }) {
+export function Picks({
+  replies,
+  marks,
+  weekend,
+  dismiss,
+}: {
+  replies: Reply[]
+  marks: Marks
+  weekend: string
+  dismiss: (r: Reply) => void
+}) {
   return (
     <div className="partner-picks">
       {replies.map((reply, i) => {
         const { shared, warmups } = overlap(reply, climbs, marks)
         return (
-          <div key={i}>
+          <div key={i} className={reply.stamp?.weekend !== weekend ? 'archived' : undefined}>
+            <div className="pick-date">
+              {reply.stamp
+                ? (reply.stamp.weekend < weekend ? 'Past · ' : '') + weekendLabel(reply.stamp.weekend)
+                : 'Weekend unknown'}
+              <button
+                aria-label={'Dismiss pick from ' + (reply.name || 'partner')}
+                onClick={() => dismiss(reply)}
+              >
+                <X size={17} />
+              </button>
+            </div>
             <strong>
               <ReplyIcon size={16} />
               {reply.name || 'Partner'} picked {reply.area}
@@ -94,10 +138,12 @@ export function Picks({ replies, marks }: { replies: Reply[]; marks: Marks }) {
 export function ReplyForm({
   columns,
   plan,
+  weekend,
   close,
 }: {
   columns: Choice[]
   plan: View
+  weekend: string
   close: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -106,11 +152,10 @@ export function ReplyForm({
   const [problems, choose] = useState<Climb[]>([])
   const [band, setBand] = useState<Band | null>(null)
   const [copied, setCopied] = useState('')
+  const sent = useRef(new Map<string, { id: string; revision: number }>())
   const items = sessionClimbs(columns.find((c) => c.area === area)!.items)
   const scale = grades.find((g) => g.includes(band?.[0] ?? ''))
-  const reply = encodeReply({ area, name, problems, band })
-  const query = fold(writeView({ ...plan, reply }, ''))
-  const url = pageLink(query.replace('?', '&'))
+  const draft = encodeReply({ area, name, problems, band })
   const filters = [plan.grade, plan.q, plan.type, plan.rating !== -1 && ratingName(plan.rating)].filter(
     Boolean,
   )
@@ -120,8 +165,29 @@ export function ReplyForm({
     return () => el.close()
   }, [])
   async function send() {
+    // A random ID per sender, plan and weekend lets two devices reply under the same name.
+    const key = replyKey(plan, weekend) + ':sender:' + name.trim()
+    let previous = sent.current.get(key)
+    try {
+      previous ??= JSON.parse(localStorage.getItem(key) ?? 'null')
+    } catch {
+      /* Revisions still work while this form stays open. */
+    }
+    const stamp = {
+      weekend,
+      id: previous?.id ?? crypto.randomUUID(),
+      revision: (previous?.revision ?? 0) + 1,
+    }
+    sent.current.set(key, stamp)
+    try {
+      localStorage.setItem(key, JSON.stringify(stamp))
+    } catch {
+      /* Storage is optional. */
+    }
+    const reply = encodeReply({ area, name, problems, band, stamp })
+    const url = pageLink(fold(writeView({ ...plan, reply }, '')).replace('?', '&'))
     if (!(await share(url, 'My weekend pick on Rockfolio'))) prompt('Copy this link', url)
-    else if (!sharesNatively()) setCopied(url)
+    else if (!sharesNatively()) setCopied(draft)
   }
   return (
     <dialog
@@ -129,6 +195,7 @@ export function ReplyForm({
       ref={dialog}
       aria-labelledby="reply-title"
       onCancel={(e) => {
+        e.stopPropagation()
         e.preventDefault()
         close()
       }}
@@ -228,6 +295,7 @@ export function ReplyForm({
         </p>
         <small>
           {[
+            weekendLabel(weekend),
             channel.handle,
             plan.shortlist!.join(', '),
             ...filters.map((f) => gradeLabel(String(f))),
@@ -236,7 +304,7 @@ export function ReplyForm({
         <small>Notes, saves, sends and other replies stay private.</small>
       </section>
       <button className="reply-send" onClick={send}>
-        {copied === url ? (
+        {copied === draft ? (
           <>
             <Check size={17} />
             Link copied

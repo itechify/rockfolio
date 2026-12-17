@@ -25,8 +25,10 @@ import { metric } from './here'
 import type { Marks } from './marks'
 import { months } from './season'
 import { climbLink, directions, follow, pageLink, share, sharesNatively } from './share'
+import { nextSaturday } from './replies'
 import { Picks, ReplyForm, useReplies } from './Replies'
 import { DryAlternative } from './DryAlternative'
+import { mergeAreas, selectArea } from './areaSelection'
 import { compareAreas } from './shortlist'
 import { Shortlist, useLocalAreas } from './ShortlistTray'
 import { Grade, GradeCredit, GradeSources } from './ui'
@@ -119,9 +121,11 @@ export default function WeekendShortlist({
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [votes, vote] = useLocalAreas('weekend-votes')
-  const { incoming, local, save } = useContext(Shortlist)
+  const { incoming, local, save, clearReply } = useContext(Shortlist)
   const [choosing, choose] = useState(false)
-  const merged = [...new Set([...local, ...names])]
+  const [skipped, skip] = useState<string[]>([])
+  const merged = mergeAreas(local, names, skipped)
+  const trigger = useRef<HTMLButtonElement>(null)
   const [copied, setCopied] = useState(false)
   useLayoutEffect(() => {
     const el = dialog.current!
@@ -138,7 +142,11 @@ export default function WeekendShortlist({
   )
   const [replying, reply] = useState(false)
   const plan: View = { ...filters, page: 'Areas', shortlist: names }
-  const { replies, invalid } = useReplies(columns, plan, view.reply)
+  const weekend =
+    columns.find((c) => c.pair.length === 2)?.pair[0].date ??
+    columns.find((c) => c.pair.length)?.pair[0].date ??
+    nextSaturday()
+  const { replies, invalid, dismiss } = useReplies(columns, plan, weekend, view.reply)
   const latest = replies[0]?.area
   useLayoutEffect(() => {
     if (latest)
@@ -170,6 +178,7 @@ export default function WeekendShortlist({
       ref={dialog}
       aria-labelledby="short-title"
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return
         e.preventDefault()
         close()
       }}
@@ -197,7 +206,14 @@ export default function WeekendShortlist({
         <p className="short-date">{title}</p>
       </div>
       {replying && (
-        <ReplyForm key={writeView(plan, '')} {...{ columns, plan }} close={() => reply(false)} />
+        <ReplyForm
+          key={writeView(plan, '')}
+          {...{ columns, plan, weekend }}
+          close={() => {
+            reply(false)
+            requestAnimationFrame(() => trigger.current?.focus())
+          }}
+        />
       )}
       {invalid && <p className="short-omitted">This reply doesn’t match the comparison.</p>}
       {omitted && (
@@ -205,22 +221,45 @@ export default function WeekendShortlist({
       )}
       {incoming && (
         <div className="short-save">
-          <button aria-expanded={choosing} onClick={() => choose(!choosing)}>
+          <button
+            aria-expanded={choosing}
+            onClick={() => {
+              skip([])
+              choose(!choosing)
+            }}
+          >
             <ListPlus size={18} /> {choosing ? 'Cancel' : 'Save to my shortlist'}
           </button>
           {!choosing && (
-            <button className="reply-open" onClick={() => reply(true)}>
+            <button ref={trigger} className="reply-open" onClick={() => reply(true)}>
               <Reply size={17} />
               Reply with my pick
             </button>
           )}
           {choosing && (
             <>
-              <button disabled={merged.length > 4} onClick={() => save(merged)}>
-                Merge{' '}
-                <small>
-                  {merged.length > 4 ? 'Limit of 4 areas. Remove an area first.' : merged.join(' · ')}
-                </small>
+              <fieldset className="short-merge">
+                <legend>Choose areas to add</legend>
+                {names.map((area) => (
+                  <label key={area}>
+                    <input
+                      type="checkbox"
+                      checked={merged.includes(area)}
+                      disabled={local.includes(area)}
+                      onChange={(e) => skip(selectArea(skipped, area, !e.target.checked))}
+                    />
+                    {area} {local.includes(area) && <small>Already saved</small>}
+                  </label>
+                ))}
+                <p role="status">
+                  {merged.length} of 4 areas{merged.length > 4 ? ' · Uncheck an area to fit' : ''}
+                </p>
+              </fieldset>
+              <button
+                disabled={merged.length > 4 || merged.length === local.length}
+                onClick={() => save(merged)}
+              >
+                Merge <small>{merged.join(' · ')}</small>
               </button>
               <button onClick={() => save(names)}>
                 Replace <small>{names.join(' · ')}</small>
@@ -360,6 +399,7 @@ export default function WeekendShortlist({
                   <img src={photo.small} alt="" style={{ objectPosition: photo.crop }} />
                 </a>
                 <button
+                  disabled={choosing}
                   aria-label={'Remove ' + area + ' from shortlist'}
                   onClick={() => {
                     setCopied(false)
@@ -383,12 +423,22 @@ export default function WeekendShortlist({
                   aria-pressed={chosen}
                   aria-label={'I’m in for ' + area}
                   title="Vote on this device"
-                  onClick={() => vote(chosen ? votes.filter((a) => a !== area) : [...votes, area])}
+                  onClick={() => vote((current) => selectArea(current, area, !chosen))}
                 >
                   <Hand size={16} fill={chosen ? 'currentColor' : 'none'} /> I’m in
                 </button>
               </div>
-              {!!replies.length && <Picks replies={picks} marks={marks} />}
+              {!!replies.length && (
+                <Picks
+                  replies={picks}
+                  marks={marks}
+                  weekend={weekend}
+                  dismiss={(pick) => {
+                    dismiss(pick)
+                    if (view.reply) clearReply()
+                  }}
+                />
+              )}
               {labels.map(([key, Icon, label]) => {
                 const lead = key !== 'access' && (key !== 'classics' || rated) && best[key].has(area)
                 return (

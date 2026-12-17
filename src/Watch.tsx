@@ -36,7 +36,7 @@ import { Autoplay } from './Autoplay'
 import { awayLabel, distanceLabel, nearby, parkingNear } from './geo'
 import { heightLabel, heightOf, warmth } from './heights'
 import { metric, useOnline } from './here'
-import { isDate, sendId, today, type Marks } from './marks'
+import { isDate, sendId, siblingSend, today, type Marks } from './marks'
 import { connect, controlled } from './players'
 import { climbLink, directions, follow, share, sharesNatively, youtube } from './share'
 import { CruxTimeline, type CruxProps } from './Cruxes'
@@ -488,7 +488,7 @@ export function Watch({
 type SendProps = SaveProps & {
   c: Climb
   marks: Marks
-  toggleSent: (owner?: string) => (() => void) | undefined
+  toggleSent: (owner?: string, mergeDay?: string) => (() => void) | undefined
   writeDate: (owner: string, day: string) => void
 }
 
@@ -517,8 +517,25 @@ function SendControls({
   const hiddenSend = !owner && marks.sent.includes(c.id)
   const sends = (anglesOf(c.id) ?? [c.id]).filter((id) => sendId(marks, id) === id)
   const [open, expand] = useState(false)
-  const [removed, setRemoved] = useState<{ label: string; undo: () => void }>()
+  const [removed, setRemoved] = useState<{ label: string; undo: () => void; merged?: boolean }>()
   const trigger = useRef<HTMLButtonElement>(null)
+  const field = useRef<HTMLInputElement>(null)
+  const typing = useRef(false)
+  const [collision, confirm] = useState<string>()
+  useLayoutEffect(() => {
+    if (field.current) field.current.value = date
+    confirm(undefined)
+  }, [owner, date])
+  function commit(input: HTMLInputElement) {
+    const day = input.value
+    if (!owner || input.validity.badInput || (day && !isDate(day))) {
+      input.value = date
+      return
+    }
+    if (day === date) return
+    if (siblingSend(marks, owner, day)) confirm(day)
+    else writeDate(owner, day)
+  }
   function change(id?: string) {
     const undo = toggleSent(id)
     setRemoved(id && undo ? { label: sendLabel(marks.dates[id]), undo } : undefined)
@@ -558,12 +575,13 @@ function SendControls({
       <div role="status" className="send-undo">
         {removed && (
           <>
-            Removed your {removed.label}
+            {removed.merged ? 'Merged' : 'Removed'} your {removed.label}
             <button
               ref={revealSendAction}
               onClick={() => {
                 removed.undo()
-                trigger.current?.focus({ preventScroll: true })
+                if (removed.merged) field.current?.focus()
+                else trigger.current?.focus({ preventScroll: true })
                 setRemoved(undefined)
                 expand(false)
               }}
@@ -587,21 +605,57 @@ function SendControls({
           <input
             className={date ? '' : 'blank'}
             aria-label="Sent on"
-            key={owner}
             type="date"
             max={today()}
             // Left to the browser, so that a date can be typed one part at a time.
             defaultValue={date}
-            onChange={({ target: { value, validity } }) => {
-              // A date with one part missing reads as empty, but is no wish to clear it.
-              if (value ? isDate(value) : !validity.badInput) writeDate(owner, value)
+            ref={field}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                commit(e.currentTarget)
+              } else typing.current = !e.altKey && e.key !== ' '
             }}
-            onBlur={({ target }) => {
-              if (target.validity.badInput || (target.value && !isDate(target.value)))
-                target.value = date
+            onPointerDown={() => {
+              typing.current = false
+            }}
+            onChange={(e) => {
+              confirm(undefined)
+              // Native pickers commit on change. A keyboard step fires change too.
+              if (!typing.current) commit(e.currentTarget)
+            }}
+            onBlur={(e) => {
+              typing.current = false
+              if (collision === undefined) commit(e.currentTarget)
             }}
           />
         </label>
+      )}
+      {owner && collision !== undefined && (
+        <div className="send-undo" role="alert" ref={revealSendAction}>
+          Merge with the {sendLabel(collision)}?
+          <button
+            onClick={() => {
+              field.current!.value = date
+              confirm(undefined)
+              field.current?.focus()
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            onClick={() => {
+              // Keep the send already on that day. Undo restores this exact owner.
+              const undo = toggleSent(owner, collision)
+              if (undo) setRemoved({ label: sendLabel(date), undo, merged: true })
+              confirm(undefined)
+              expand(false)
+              field.current?.focus()
+            }}
+          >
+            Merge
+          </button>
+        </div>
       )}
     </>
   )

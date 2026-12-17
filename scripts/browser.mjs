@@ -8,6 +8,7 @@ import { blank, filterClimbs, matchesGrade, sorts } from '../src/view.ts'
 import { seenKey, whatsNew } from '../src/whatsNew.ts'
 import { planWalk } from '../src/geo.ts'
 import { localOnly } from './local.mjs'
+import { checkPlanning } from './planning.mjs'
 import { service, weather } from './weather.mjs'
 
 // In the order shown, since only the first rows are drawn at once.
@@ -452,6 +453,7 @@ try {
     assert.match(await guest.locator('.circuit li').first().innerText(), /Climber 1/)
     await guest.close()
   }
+  await checkPlanning(browser, app.resolvedUrls.local[0])
   // A wet crag, a shortlist and two independent replies on the sender's device.
   for (const width of [1366, 390]) {
     const from = Date.parse('2026-12-16T12:00:00Z')

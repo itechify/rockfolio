@@ -60,6 +60,7 @@ import {
   isSent,
   removeSend,
   sendId,
+  siblingSend,
   sentRows,
   sentOn,
   toggleSaved,
@@ -599,7 +600,7 @@ function App() {
     date: '',
     time: 0,
   })
-  function mark(c: Climb, owner = sendId(marks, c.id)) {
+  function mark(c: Climb, owner = sendId(marks, c.id), mergeDay?: string) {
     const date = owner ? (marks.dates[owner] ?? '') : ''
     const { id, time } = slip.current
     const back = !date && id === c.id && Date.now() - time < 60000 ? slip.current.date : undefined
@@ -607,6 +608,7 @@ function App() {
     const removed = session.edit(
       owner ?? c.id,
       (current) => {
+        if (owner && mergeDay !== undefined && !siblingSend(current, owner, mergeDay)) return current
         const next = owner
           ? removeSend(current, owner, date)
           : isSent(current, c.id)
@@ -1413,7 +1415,7 @@ function App() {
               saved={saved.includes(now.id)}
               toggle={() => toggle(now)}
               marks={marks}
-              toggleSent={(owner) => mark(now, owner)}
+              toggleSent={(owner, mergeDay) => mark(now, owner, mergeDay)}
               writeDate={(owner, day) =>
                 session.edit(owner, (current) =>
                   sendId(current, now.id) === owner ? writeDate(current, owner, day) : current,

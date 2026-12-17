@@ -10,6 +10,7 @@ import {
   noMarks,
   removeSend,
   sendId,
+  siblingSend,
   sentOn,
   takeBack,
   toggleSaved,
@@ -221,4 +222,26 @@ test('a filtered crux preview describes exactly the intervals that will be impor
   assert.equal(details, '1 crux')
   assert.deepEqual(videos, [{ video: first.videoId, names: [first.name], intervals: [item] }])
   assert.deepEqual(brought.cruxes, { [first.videoId]: [item] })
+})
+
+test('editing a repeat never merges dates without an explicit removal and Undo restores the owner', () => {
+  const repeats = { ...legacy, dates: { [a]: day, [b]: later } }
+  for (const [owner, other] of [
+    [a, b],
+    [b, a],
+  ]) {
+    const target = repeats.dates[other]
+    assert.equal(siblingSend(repeats, owner, target), other)
+    assert.equal(writeDate(repeats, owner, target), repeats)
+    const merged = removeSend(repeats, owner, repeats.dates[owner])
+    assert.deepEqual(merged.sent, [other])
+    assert.deepEqual(merged.dates, { [other]: target })
+    const restored = undoSent(merged, repeats, owner)
+    assert.deepEqual(restored.dates, repeats.dates)
+    assert.deepEqual(new Set(restored.sent), new Set(repeats.sent))
+    assert.deepEqual(restored.notes, repeats.notes)
+  }
+  const undated = writeDate(repeats, b, '')
+  assert.equal(writeDate(undated, a, ''), undated)
+  assert.equal(siblingSend({ ...repeats, saved: [a] }, a, later), undefined)
 })

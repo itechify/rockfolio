@@ -1,3 +1,4 @@
+import { mergeAreas, selectArea, sameAreas } from '../src/areaSelection.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { climbs, portfolios } from '../src/catalog.ts'
@@ -112,4 +113,19 @@ test('comparison links preserve combined and European grade constraints and omit
   const plan = compare({ ...blank, q: 'white flight', grade: 'V3' })
   assert.equal(plan.omitted, true)
   assert.equal(writeView(plan.filters, ''), '?grade=V3')
+})
+
+test('a merge can accept one new area and preserves existing choices as other tabs edit', () => {
+  const local = ['Tramway', 'Joshua Tree', 'Bishop']
+  const draft = ['Red Rock', 'Squamish']
+  assert.equal(mergeAreas(local, draft, []).length, 5)
+  const merged = mergeAreas(local, draft, ['Red Rock'])
+  assert.deepEqual(merged, [...local, 'Squamish'])
+  assert.deepEqual(mergeAreas(merged, draft, ['Squamish']), [...merged, 'Red Rock'])
+  assert.equal(selectArea(merged, 'Squamish', true), merged)
+  const next = selectArea(merged, 'Tramway', false)
+  assert.deepEqual(next, ['Joshua Tree', 'Bishop', 'Squamish'])
+  assert.ok(!sameAreas(next, merged))
+  assert.ok(!sameAreas(merged, merged.toReversed()))
+  assert.ok(sameAreas(merged, merged.slice()))
 })

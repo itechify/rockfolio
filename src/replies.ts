@@ -1,23 +1,76 @@
 import { channel, problemOf, slug, type Climb } from './catalog.ts'
 import { matchesBand, scales } from './circuit.ts'
-import { isSent, type Marks } from './marks.ts'
+import { isSent, today, type Marks } from './marks.ts'
 import { sessionClimbs } from './session.ts'
 import { sorts, type Band } from './view.ts'
 
 export type Choice = { area: string; items: Climb[] }
-export type Reply = { area: string; problems: Climb[]; name: string; band: Band | null }
+type Revision = { weekend: string; id: string; revision: number }
+export type Reply = {
+  area: string
+  problems: Climb[]
+  name: string
+  band: Band | null
+  stamp?: Revision
+}
+
+/** If the forecast is unavailable, use the coming Saturday on the visitor's calendar. */
+export function nextSaturday(now = new Date()) {
+  const day = new Date(now)
+  day.setDate(day.getDate() + 6 - day.getDay())
+  return today(day)
+}
+
+export function weekendLabel(weekend: string) {
+  const saturday = new Date(weekend + 'T12:00Z')
+  const sunday = new Date(+saturday + 86400000)
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).formatRange(saturday, sunday)
+}
 
 // Explicit allowlist. Neither bookmarks nor previously received replies travel with a pick.
-export function encodeReply({ area, problems, name, band }: Reply) {
-  return JSON.stringify([channel.key, slug(area), problems.map((c) => c.id), name.trim(), band])
+export function encodeReply({ area, problems, name, band, stamp }: Reply) {
+  const fields = [channel.key, slug(area), problems.map((c) => c.id), name.trim(), band]
+  return JSON.stringify(stamp ? [...fields, stamp.weekend, stamp.id, stamp.revision] : fields)
+}
+
+/** Opening an earlier link again must not roll back a revised pick. */
+export function receiveReply(existing: Reply[], incoming: Reply) {
+  const stamp = incoming.stamp
+  const same = (r: Reply) =>
+    stamp
+      ? r.stamp?.id === stamp.id && r.stamp.weekend === stamp.weekend
+      : encodeReply(r) === encodeReply(incoming)
+  const previous = existing.find(same)
+  if (previous?.stamp && stamp && previous.stamp.revision >= stamp.revision) return existing
+  return [incoming, ...existing.filter((r) => !same(r))].slice(0, 12)
 }
 
 export function decodeReply(raw: string, choices: Choice[], grades: string[][]): Reply | undefined {
   if (raw.length > 512) return
   try {
     const value = JSON.parse(raw)
-    if (!Array.isArray(value) || value.length !== 5) return
-    const [key, area, ids, name, band] = value
+    if (!Array.isArray(value) || ![5, 8].includes(value.length)) return
+    const [key, area, ids, name, band, weekend, id, revision] = value
+    let stamp: Revision | undefined
+    if (value.length === 8) {
+      if (
+        typeof weekend !== 'string' ||
+        !/^\d{4}-\d\d-\d\d$/.test(weekend) ||
+        new Date(weekend + 'T12:00Z').getUTCDay() !== 6 ||
+        !new Date(weekend + 'T12:00Z').toISOString().startsWith(weekend) ||
+        typeof id !== 'string' ||
+        !/^[a-zA-Z0-9-]{8,64}$/.test(id) ||
+        !Number.isSafeInteger(revision) ||
+        revision < 1
+      )
+        return
+      stamp = { weekend, id, revision }
+    }
     const choice = choices.find((c) => slug(c.area) === area)
     if (
       key !== channel.key ||
@@ -43,7 +96,13 @@ export function decodeReply(raw: string, choices: Choice[], grades: string[][]):
         ))
     )
       return
-    return { area: choice.area, problems, name: name.trim(), band: band as Band | null }
+    return {
+      area: choice.area,
+      problems,
+      name: name.trim(),
+      band: band as Band | null,
+      ...(stamp && { stamp }),
+    }
   } catch {
     return
   }
