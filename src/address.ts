@@ -1,6 +1,6 @@
 // How the app and the address bar keep in step.
-import { channel, channels, climbs, isUnnamed, catalogInfo, rememberChannel } from './catalog'
-import { fold, folded, readView, writeView, type View } from './view'
+import { channel, channels, climbs, isUnnamed, catalogInfo, rememberChannel } from './catalog.ts'
+import { fold, folded, readView, writeView, type View } from './view.ts'
 
 export function linked() {
   const [mode, id] = location.hash.split('/')
@@ -13,10 +13,23 @@ function named(search: string) {
   if (/[?&]channel=/.test(search) || (channel === channels[0] && plain)) return search
   return search.replace(/^\??/, '?channel=' + channel.key + '&').replace(/&$/, '')
 }
+/** The cached shell still has the comparison path. Give it the same address as the
+ * published page, including the starts and partner that only the browser can see. */
+export function comparisonHash(path: string, hash: string) {
+  const id = path.replace(/%7E/gi, '~').match(/\/compare\/([\w~-]+)\/?$/)?.[1]
+  if (!id) return
+  return '#compare/' + id + hash.replace('#', '/')
+}
 /** Opens this channel again next time. */
 export function nameChannel() {
+  const base = document.querySelector('base')
+  const comparison = base && comparisonHash(location.pathname, location.hash)
+  if (base && comparison) {
+    // rightChannel needs a distinct URL to navigate to if another catalog owns this climb.
+    remember('replace', base.href + '?channel=' + channel.key + comparison)
+    base.remove()
+  } else remember('replace', location.pathname + named(location.search) + location.hash, history.state)
   rememberChannel()
-  remember('replace', location.pathname + named(location.search) + location.hash, history.state)
 }
 let leaving = ''
 /** A link can name a climb without its channel. Open the channel that filmed it. */

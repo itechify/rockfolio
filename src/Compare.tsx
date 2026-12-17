@@ -20,7 +20,8 @@ import {
   Turtle,
 } from 'lucide-react'
 import { allBeta, channel, duration, locationName, type Beta, type Climb } from './catalog'
-import { gradeText } from './ui'
+import { gradeText, OfflinePoster } from './ui'
+import { useOnline } from './here'
 import { controlled, forgetPlayers, loadPlayers } from './players'
 import { compareLink, follow, pairLink, share, sharesNatively, youtube } from './share'
 import { startAt, type Pair } from './sync'
@@ -163,6 +164,10 @@ function Comparison({
   const [marked, setMarked] = useState(false)
   const lengths: Pair = [c.seconds, other.climb.seconds]
   const enabled = ready === 2 && !error
+  const online = useOnline()
+  // Keep connected players through a drop. Discard a partial connection and
+  // start both frames together when the signal returns.
+  const playable = online || enabled
   const {
     players,
     stateChanged,
@@ -190,6 +195,12 @@ function Comparison({
     return () => el.close()
   }, [])
   useEffect(() => {
+    if (!playable) {
+      setReady(0)
+      setError(false)
+      loaded()
+      return
+    }
     const el = ref.current!
     let disposed = false
     const fail = () => {
@@ -238,8 +249,10 @@ function Comparison({
       disposed = true
       clearTimeout(timer)
       players.current.forEach((p) => p.destroy())
+      players.current = []
+      if (!navigator.onLine) forgetPlayers()
     }
-  }, [])
+  }, [playable])
   function mark(next: Pair, { side, reset = false }: { side?: number; reset?: boolean } = {}) {
     align(next, side)
     const usual = other === others[0]
@@ -360,24 +373,31 @@ function Comparison({
                     {climb.gradeFrom && ' from ' + climb.gradeFrom}
                   </span>
                 )}
-                <iframe
-                  title={profile.name + ' · ' + climb.name}
-                  src={
-                    'https://www.youtube-nocookie.com/embed/' +
-                    climb.videoId +
-                    '?playsinline=1&rel=0' +
-                    controlled() +
-                    '&start=' +
-                    Math.floor(initial[i])
-                  }
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                  allowFullScreen
-                  style={{
-                    backgroundImage: 'url("' + climb.small + '")',
-                    backgroundPosition: climb.crop,
-                  }}
-                />
+                {!playable ? (
+                  <div className="pair-poster">
+                    <OfflinePoster climb={climb} alt="" />
+                    <strong>{climb.name}</strong>
+                  </div>
+                ) : (
+                  <iframe
+                    title={profile.name + ' · ' + climb.name}
+                    src={
+                      'https://www.youtube-nocookie.com/embed/' +
+                      climb.videoId +
+                      '?playsinline=1&rel=0' +
+                      controlled() +
+                      '&start=' +
+                      Math.floor(initial[i])
+                    }
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                    allowFullScreen
+                    style={{
+                      backgroundImage: 'url("' + climb.small + '")',
+                      backgroundPosition: climb.crop,
+                    }}
+                  />
+                )}
                 <div className="alignment" role="group" aria-label={profile.name + ' start'}>
                   <Flag size={14} /> Start
                   <button
@@ -408,7 +428,7 @@ function Comparison({
             </div>
           ))}
         </div>
-        <div className="transport" role="group" aria-label="Control both videos">
+        <div className="transport" hidden={!playable} role="group" aria-label="Control both videos">
           <button disabled={!enabled} onClick={() => move(-2)} aria-label="Back 2 seconds">
             −2 s
           </button>
@@ -473,7 +493,9 @@ function Comparison({
           </label>
         </div>
         <p className="hint" role="status">
-          {error ? (
+          {!playable ? (
+            'You’re offline. Both videos will load when you reconnect.'
+          ) : error ? (
             'Shared controls unavailable. Try each video separately or open it on YouTube.'
           ) : !enabled ? (
             'Connecting both players…'
@@ -486,7 +508,7 @@ function Comparison({
             'Scrub each video to the same move, then choose Set starts.'
           )}
         </p>
-        <p className="pair-keys">
+        <p className="pair-keys" hidden={!playable}>
           <kbd>Space</kbd> Play / pause <kbd>← →</kbd> Seek 2 s <kbd>, .</kbd> Step 0.1 s <kbd>S</kbd>{' '}
           Half speed <kbd>Shift + ← →</kbd> Change pair
         </p>

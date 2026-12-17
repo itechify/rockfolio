@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { groundOf, placeScale, placeSign, type Ground } from './ground'
+import { trackMapRequest } from './offline'
 import { useOnline } from './here'
 import { MapPins } from './MapPins'
 import { PlaceCard, type Place } from './PlaceCard'
@@ -171,6 +172,7 @@ export function MapView({
     try {
       m = new GLMap({
         container: container.current!,
+        transformRequest: trackMapRequest,
         style: mapStyle(false, false, ground, named),
         center: [-116.9, 35],
         zoom: 6,

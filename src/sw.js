@@ -70,12 +70,54 @@ async function networkFirst(event, name, key) {
   if (!hit) return fresh
   return Promise.race([fresh.catch(() => hit), after(3).then(() => hit)])
 }
+// Tile addresses change with each map release. Offline, any release will do.
+const tileKey = (url) => url.href.replace(/\/planet\/\w+\//, '/planet/')
+const terrain = 'https://s3.amazonaws.com/elevation-tiles-prod/'
+const earth = 'https://tiles.openfreemap.org'
+const photo = (url) =>
+  url.href.startsWith(self.registration.scope) && /\/(small|thumbs)\//.test(url.pathname)
+
+/** Fill only holes left by the first load. Prefer the browser's HTTP cache for these replays. */
+async function backfill(href) {
+  const url = new URL(href)
+  const name = photo(url)
+    ? 'photos'
+    : url.origin === earth
+      ? 'tiles'
+      : href.startsWith(terrain)
+        ? 'terrain'
+        : null
+  if (!name) return
+  const key = name === 'tiles' ? tileKey(url) : href
+  if (await find(name, key)) return
+  const response = await fetch(href, { cache: 'force-cache' })
+  if (response.ok) await store(name, key, response)
+}
+self.addEventListener('message', (event) => {
+  if (event.data?.type !== 'first-view' || !Array.isArray(event.data.urls)) return
+  const pending = new Set(event.data.urls.slice(0, 128)).values()
+  const next = async () => {
+    for (const href of pending) await backfill(href).catch(() => {})
+  }
+  event.waitUntil(Promise.all(Array.from({ length: 4 }, next)))
+})
+
 /** The stored app, opened at the place this address names. */
-function storedPage(url) {
+async function storedPage(url) {
   // Climbs and areas have pages of their own, but the stored app can open the same place.
   const { scope } = self.registration
   const path = decodeURI(url.pathname).replace(/%7E/gi, '~')
-  const link = path.match(/\/((?:climb|compare)\/[\w~-]+)\/?$/)
+  // Only the page sees the fragment with the marked starts and partner. Keep the
+  // navigation URL intact and resolve the shell's relative assets from the site root.
+  if (/\/compare\/[\w~-]+\/?$/.test(path)) {
+    const shell = await caches.match('./', lookup(SHELL))
+    if (!shell) return
+    const base = path.endsWith('/') ? '../../' : '../'
+    return new Response((await shell.text()).replace('<head>', `<head><base href="${base}">`), {
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    })
+  }
+  const link = path.match(/\/(climb\/[\w~-]+)\/?$/)
   if (link) return Response.redirect(scope + '#' + link[1])
   const area = path.match(/\/area\/(\w+)\/([\w-]+)\/?$/)
   if (area) return Response.redirect(scope + '?channel=' + area[1] + '&area=' + area[2])
@@ -108,14 +150,11 @@ self.addEventListener('fetch', (event) => {
     return
   }
   if (url.origin === self.location.origin) {
-    if (/\/(small|thumbs)\//.test(url.pathname)) event.respondWith(cacheFirst(event, 'photos'))
+    if (photo(url)) event.respondWith(cacheFirst(event, 'photos'))
     else if (/\/trails\//.test(url.pathname)) event.respondWith(networkFirst(event, 'trails', request))
     else event.respondWith(appFile(request))
     return
   }
-  if (url.href.startsWith('https://s3.amazonaws.com/elevation-tiles-prod/'))
-    event.respondWith(cacheFirst(event, 'terrain'))
-  // Tile addresses change with each map release. Offline, any release will do.
-  if (url.hostname === 'tiles.openfreemap.org')
-    event.respondWith(networkFirst(event, 'tiles', url.href.replace(/\/planet\/\w+\//, '/planet/')))
+  if (url.href.startsWith(terrain)) event.respondWith(cacheFirst(event, 'terrain'))
+  if (url.origin === earth) event.respondWith(networkFirst(event, 'tiles', tileKey(url)))
 })

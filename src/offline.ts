@@ -28,6 +28,38 @@ export function keepPhotos(saved: string[]) {
   }, 4000)
 }
 
+// Vector tiles load in MapLibre workers, outside the page's resource timing buffer.
+const firstMap = new Set<string>()
+export function trackMapRequest(url: string) {
+  if (canKeep && !navigator.serviceWorker.controller && firstMap.size < 64) firstMap.add(url)
+  return { url }
+}
+
+/** The first visit draws the map and index while the offline shell is still installing. */
+export function keepFirstView() {
+  if (!canKeep || navigator.serviceWorker.controller) return
+  const workers = navigator.serviceWorker
+  workers.addEventListener(
+    'controllerchange',
+    () => {
+      const photos = new Set<string>()
+      for (const image of document.images) {
+        const url = image.currentSrc || (image.loading !== 'lazy' && image.src)
+        if (url && /\/(small|thumbs)\//.test(url)) photos.add(url)
+      }
+      // Include photos already scrolled away, and backgrounds used by the players.
+      for (const { name } of performance.getEntriesByType('resource'))
+        if (/\/(small|thumbs)\//.test(name)) photos.add(name)
+      workers.controller?.postMessage({
+        type: 'first-view',
+        urls: [...[...photos].slice(0, 64), ...firstMap],
+      })
+      firstMap.clear()
+    },
+    { once: true },
+  )
+}
+
 /** A photograph that can't load leaves its plain background, and comes back with the signal. */
 export function watchPhotos() {
   const lost = new Set<HTMLImageElement>()

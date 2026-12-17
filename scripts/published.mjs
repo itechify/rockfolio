@@ -7,9 +7,230 @@ import { join } from 'node:path'
 import { chromium } from 'playwright'
 import sharp from 'sharp'
 import { build, preview } from 'vite'
-import { channels, climbs, otherBeta, portfolios } from '../src/catalog.ts'
+import { allBeta, channels, climbs, otherBeta, portfolios } from '../src/catalog.ts'
 import { localOnly } from './local.mjs'
 import { service, weather } from './weather.mjs'
+
+// waitForFunction sees a promise as truthy before Cache Storage has answered.
+async function waitForCache(tab, files) {
+  await tab.evaluate(async (files) => {
+    const deadline = performance.now() + 15000
+    for (const file of files) {
+      while (!(await caches.match(file, { ignoreVary: true }))) {
+        if (performance.now() > deadline) throw new Error('Missing from cache: ' + file)
+        await new Promise(requestAnimationFrame)
+      }
+    }
+  }, files)
+}
+
+/** Let the map draw before installation finishes, without a second online visit. */
+async function firstVisit(base) {
+  const fresh = await browser.newContext({ viewport: { width: 1024, height: 768 } })
+  await localOnly(fresh, { firstVisit: true })
+  await fresh.route(service, weather())
+  const install = Promise.withResolvers()
+  await fresh.route('**/manifest.webmanifest', async (route) => {
+    if (route.request().serviceWorker()) await install.promise
+    await route.continue()
+  })
+  const earth = 'https://tiles.openfreemap.org/planet'
+  await fresh.route(earth, (route) =>
+    route.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      json: { tiles: [earth + '/version/{z}/{x}/{y}.pbf'] },
+    }),
+  )
+  const first = await fresh.newPage()
+  const failed = []
+  first.on('pageerror', (e) => failed.push(e.message))
+  const drawn = () =>
+    first.waitForFunction(() => {
+      const photos = [...document.querySelectorAll('.thumbnail img')].slice(0, 5)
+      return (
+        photos.length === 5 &&
+        photos.every((img) => img.naturalWidth > 0) &&
+        document.querySelector('.pin img')?.naturalWidth > 0
+      )
+    })
+  try {
+    const tile = fresh.waitForEvent('response', (r) => r.url().startsWith(earth + '/version/'))
+    await first.goto(base)
+    await first
+      .locator('.welcome-grid img')
+      .nth(channels.length * 3 - 1)
+      .waitFor()
+    for (const { name } of channels)
+      await first.locator('.welcome-grid').getByText(name, { exact: true }).waitFor()
+    await first.getByText('Just explore').click()
+    await drawn()
+    const url = (await tile).url()
+    assert.equal(await first.evaluate(() => !!navigator.serviceWorker.controller), false)
+    install.resolve()
+    await first.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated')
+    const photos = await first.evaluate(() => [
+      ...[...document.querySelectorAll('.thumbnail img')].slice(0, 5).map((img) => img.src),
+      document.querySelector('.pin img').src,
+    ])
+    await waitForCache(first, [earth, url.replace('/version/', '/'), ...photos])
+    // Route fixtures can answer even when Playwright is offline.
+    await fresh.route(/^https:/, (route) => route.abort())
+    await fresh.setOffline(true)
+    await first.reload()
+    await drawn()
+    assert.ok(await first.evaluate(async (tile) => (await fetch(tile)).ok, url))
+    assert.equal(await first.locator('.map-error').count(), 0)
+    assert.deepEqual(failed, [])
+  } finally {
+    install.resolve()
+    await fresh.close()
+  }
+}
+
+/** Cached posters keep the phone controls reachable and the comparison ready to resume. */
+async function offlineVideo(base) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  })
+  await localOnly(context)
+  const tab = await context.newPage()
+  const errors = []
+  tab.on('pageerror', (e) => errors.push(e.message))
+  await context.route(/youtube/, (route) =>
+    route.request().resourceType() === 'document'
+      ? route.fulfill({ contentType: 'text/html', body: 'Player' })
+      : route.fulfill({
+          contentType: 'text/javascript',
+          body: `
+          window.YT = { PlayerState: { UNSTARTED: -1 }, Player: class {
+            constructor(frame, { events }) { events.onReady({ target: this }) }
+            getPlayerState() { return -1 }
+            pauseVideo() {}
+            seekTo() {}
+            mute() {}
+            destroy() {}
+          }}
+          window.onYouTubeIframeAPIReady()
+        `,
+        }),
+  )
+  const connected = () => tab.locator('.start-pair:enabled').waitFor()
+  const offline = async () => {
+    await tab.locator('.comparison [role=status]', { hasText: 'offline' }).waitFor()
+    assert.equal(await tab.locator('dialog iframe').count(), 0)
+    assert.equal(await tab.locator('.pair-poster').count(), 2)
+  }
+  try {
+    await tab.goto(base)
+    await tab.waitForFunction(() => !!navigator.serviceWorker.controller)
+    for (const name of ['Joystick', 'Black Dot']) {
+      const c = climbs.find((climb) => climb.name === name)
+      await tab.goto(base + '?q=' + encodeURIComponent(name))
+      const row = tab.locator('article[data-id="' + c.id + '"] .row')
+      await row.tap()
+      await tab.getByRole('button', { name: 'Mark sent' }).tap()
+      await tab.getByRole('button', { name: 'Close video' }).tap()
+      await waitForCache(tab, [c.thumb])
+      await context.setOffline(true)
+      await row.tap()
+      await tab.waitForFunction(() => document.querySelector('.offline img')?.naturalWidth > 0)
+      assert.ok(
+        await tab
+          .locator('.offline img')
+          .evaluate(
+            (img) =>
+              img.getBoundingClientRect().bottom <=
+              document.querySelector('.stage').getBoundingClientRect().bottom,
+          ),
+        name,
+      )
+      for (const selector of ['.swipe-bar', '.compare-link']) {
+        assert.ok(
+          await tab.locator(selector).evaluate((el) => {
+            const { x, y, width, height } = el.getBoundingClientRect()
+            return el.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+          }),
+          name + ' ' + selector,
+        )
+      }
+      await tab.locator('.compare-link').tap()
+      await offline()
+      if (name === 'Joystick') {
+        // A brief signal delivers the loader, but not the API it would normally install.
+        await tab.route(
+          '**/iframe_api',
+          (route) =>
+            route.fulfill({ contentType: 'text/javascript', body: 'window.interrupted = true' }),
+          { times: 1 },
+        )
+        await context.setOffline(false)
+        await tab.waitForFunction(() => window.interrupted)
+        await context.setOffline(true)
+        await offline()
+      }
+      await context.setOffline(false)
+      await connected()
+      assert.equal(await tab.locator('dialog iframe').count(), 2)
+    }
+    await tab.setViewportSize({ width: 1366, height: 900 })
+    const id = 'o2rO_Xt-Yj0'
+    await tab.goto(base + 'compare/' + id + '/')
+    await tab.locator('.partners').getByText('BoulderingGems').click()
+    await connected()
+    for (const button of await tab.getByLabel('Start 0.1 seconds later', { exact: true }).all())
+      await button.click()
+    await tab.locator('.alignment').last().getByLabel('Start 0.1 seconds later').click()
+    await tab.evaluate(() => {
+      navigator.clipboard.writeText = async (link) => {
+        window.copied = link
+      }
+    })
+    await tab.locator('.copy-pair').click()
+    await tab.getByRole('button', { name: 'Copied link' }).waitFor()
+    const link = await tab.evaluate(() => window.copied)
+    assert.equal(link, base + 'compare/' + id + '/#0.1/0.2/boulderinggems')
+    const marks = async () => {
+      assert.equal(await tab.locator('.partners [aria-pressed=true]').innerText(), 'BoulderingGems')
+      assert.deepEqual(await tab.locator('.alignment small').allTextContents(), ['0:00.1', '0:00.2'])
+    }
+    const roof = climbs.find((c) => c.id === id)
+    const partner = allBeta(roof).find((o) => o.channel.key === 'boulderinggems')
+    await waitForCache(tab, [roof.small, partner.climb.small])
+    await context.setOffline(true)
+    await tab.goto(link)
+    await offline()
+    await marks()
+    await tab.waitForFunction(
+      () =>
+        [...document.querySelectorAll('.pair-poster img')].filter((img) => img.naturalWidth).length ===
+        2,
+    )
+    await context.setOffline(false)
+    await connected()
+    await marks()
+    const frames = await tab.locator('dialog iframe').elementHandles()
+    assert.equal(frames.length, 2)
+    await context.setOffline(true)
+    await tab.waitForFunction(() => !navigator.onLine)
+    await context.setOffline(false)
+    await connected()
+    for (const frame of frames) assert.ok(await frame.evaluate((el) => el.isConnected))
+    await tab.reload()
+    await connected()
+    await marks()
+    // A different lead channel needs its own catalog, even when the app starts on Beta by J.
+    await context.setOffline(true)
+    await tab.goto(base + 'compare/lemqmZ_BbEM%7E2/#1.2/2.4')
+    await offline()
+    assert.equal(await tab.locator('.credit a').first().innerText(), 'Jared Sartini')
+    assert.deepEqual(await tab.locator('.alignment small').allTextContents(), ['0:01.2', '0:02.4'])
+    assert.deepEqual(errors, [])
+  } finally {
+    await context.close()
+  }
+}
 
 /** An area kept on a phone before a trip, then opened with no signal and with a hopeless one. */
 async function trip(base) {
@@ -265,24 +486,8 @@ try {
   tab.setDefaultTimeout(8000)
   const errors = []
   tab.on('pageerror', (e) => errors.push(e.message))
-  // A first visit meets every channel without loading their catalogs.
-  {
-    const fresh = await browser.newContext({ viewport: { width: 1366, height: 768 } })
-    await localOnly(fresh, { firstVisit: true })
-    await fresh.route(service, weather())
-    const first = await fresh.newPage()
-    const failed = []
-    first.on('pageerror', (e) => failed.push(e.message))
-    await first.goto(base)
-    await first
-      .locator('.welcome-grid img')
-      .nth(channels.length * 3 - 1)
-      .waitFor()
-    for (const { name } of channels)
-      await first.locator('.welcome-grid').getByText(name, { exact: true }).waitFor()
-    assert.deepEqual(failed, [])
-    await fresh.close()
-  }
+  await firstVisit(base)
+  await offlineVideo(base)
   // A climb's own page opens the app in place, in one load, and Back leaves it.
   const guest = portfolios.jaredsartini.find((c) => c.id.includes('~2'))
   await tab.goto(base)
@@ -388,10 +593,7 @@ try {
   const kept = climbs.at(-1)
   await tab.goto(base + '?q=' + encodeURIComponent(kept.name))
   await tab.locator('article[data-id="' + kept.id + '"] .save').click()
-  await tab.waitForFunction((photo) => caches.match(photo, { ignoreVary: true }), kept.thumb, {
-    polling: 250,
-    timeout: 12000,
-  })
+  await waitForCache(tab, [kept.thumb])
   await tab.goto(base)
   await tab.locator('.pin').first().waitFor({ state: 'attached' })
   await tab.waitForTimeout(2500)

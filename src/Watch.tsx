@@ -39,7 +39,16 @@ import { climbLink, directions, follow, share, sharesNatively, youtube } from '.
 import { Study } from './Study'
 import { SwipeBar, SwipePhoto, useSwipe } from './Swipe'
 import { Theater } from './Theater'
-import { dateLabel, Grade, gradeText, Rating, SaveButton, SentButton, type SaveProps } from './ui'
+import {
+  dateLabel,
+  Grade,
+  gradeText,
+  OfflinePoster,
+  Rating,
+  SaveButton,
+  SentButton,
+  type SaveProps,
+} from './ui'
 
 export function Watch({
   c,
@@ -188,15 +197,7 @@ export function Watch({
           >
             {!playable && (
               <div className="offline">
-                <img
-                  key={c.id}
-                  src={c.thumb}
-                  alt={photoAlt(c)}
-                  // The list's smaller copy is more likely to be stored.
-                  onError={(e) => {
-                    if (!e.currentTarget.src.includes('/small/')) e.currentTarget.src = c.small
-                  }}
-                />
+                <OfflinePoster climb={c} alt={photoAlt(c)} />
                 <p role="status">You’re offline. The video plays when you reconnect.</p>
               </div>
             )}

@@ -69,7 +69,7 @@ import {
   writeNote,
   type Marks,
 } from './marks'
-import { keepPhotos, useKept, watchPhotos } from './offline'
+import { keepFirstView, keepPhotos, useKept, watchPhotos } from './offline'
 import { KeepArea } from './Offline'
 import { About } from './About'
 import { AreaGuide } from './AreaGuide'
@@ -1182,6 +1182,7 @@ function App() {
   )
 }
 
+if (import.meta.env.PROD) keepFirstView()
 watchPhotos()
 for (const type of ['pointerdown', 'keydown'])
   addEventListener(

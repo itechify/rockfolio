@@ -284,7 +284,7 @@ export function publish(): Plugin {
         const preload = `<script>
       (() => {
         const query = new URLSearchParams(location.search)
-        if (location.hash || [...query.keys()].some(key => key !== 'channel')) return
+        if (document.querySelector('base') || location.hash || [...query.keys()].some(key => key !== 'channel')) return
         let key = query.get('channel')?.toLowerCase()
         if (key == null) {
           try { key = history.state?.channel ?? localStorage.getItem('rockfolio:channel') } catch {}
