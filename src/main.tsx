@@ -78,25 +78,14 @@ import { shortcut } from './keys'
 import { Row, type RowActions } from './Row'
 import { PinnedProjects, SessionPill, StartSession, useSession } from './useSession'
 import { Drive, Home, WalkNote } from './WalkNote'
-import {
-  address,
-  currentView,
-  hidden,
-  identity,
-  linked,
-  nameChannel,
-  pairLink,
-  remember,
-  rightChannel,
-  savedQuery,
-} from './address'
+import { address, currentView, identity, linked, nameChannel, pairLink, rightChannel } from './address'
 import { CatalogStatus } from './CatalogStatus'
 import { Empty, OnChannel, SavedThere } from './Empty'
 import { rescue } from './rescue'
 import { Filters, grades } from './Filters'
 import { Header } from './Header'
 import { Toast, type Message } from './Toast'
-import { animateChart, morph, turnPage } from './motion'
+import { animateChart, turnPage } from './motion'
 import { chapterCues } from './crux'
 import { SavedWarmup, useWarmupPair } from './Warmup'
 import { places, playback, savedTools } from './features'
@@ -105,6 +94,7 @@ import { useSheets } from './useSheets'
 import { useRows } from './useRows'
 import { useElsewhere } from './useElsewhere'
 import { useMarking } from './useMarking'
+import { usePlayer } from './usePlayer'
 import { MapView, SessionScreen } from './screens'
 import './compare.css'
 import './motion.css'
@@ -292,21 +282,6 @@ function App() {
     [view.circuit, listed, finder, type],
   )
   const results = group?.climbs ?? walk?.list ?? ordered
-  // Marking the open climb can take it off the list. Stepping goes on from where it was.
-  const place = useRef(0)
-  if (now && results.includes(now)) place.current = results.indexOf(now)
-  // A jump outside the list plays alone. Remember that choice per history entry so
-  // Back restores its queue, and removing a save during playback still allows stepping.
-  const onWalk =
-    !!now &&
-    !!session.active &&
-    history.state?.walk === session.active.started &&
-    session.walk.includes(now)
-  const queue = onWalk ? session.walk : now && history.state?.standalone ? [now] : results
-  const pairs = useMemo(
-    () => (partners.length ? queue.filter(otherBeta) : []),
-    [queue, !!partners.length],
-  )
   const driest = sort === 'Driest weekend' && !!forecasts
   const seasonal = sort === 'In season'
   const month = new Date().getMonth()
@@ -351,6 +326,16 @@ function App() {
   const listKey = [filterKey, sort, byDistance].join()
   const rows = useRows(listKey, results, waiting, now, isAreas)
   const { list, stepped, cursor, cursorIndex } = rows
+  const { play, close, returnToPhoto, onWalk, queue, pairs } = usePlayer({
+    now,
+    watch,
+    setComparing,
+    view,
+    results,
+    session,
+    stepped,
+    pairing: partners.length > 0,
+  })
   useEffect(() => {
     const name = now ? heading(now) : scope?.label
     document.title = [name, channel.name, 'Rockfolio'].filter(Boolean).join(' · ')
@@ -366,11 +351,6 @@ function App() {
     if (problem) say(problem)
     dismiss()
   }, [problem])
-  // Deep links, comparisons and a climb reached by stepping have no originating photo.
-  const origin = useRef<{ climb: Climb; photo: HTMLElement | null } | null>(null)
-  function returnToPhoto(update: () => void) {
-    morph(origin.current?.climb === now ? origin.current?.photo : null, false, update)
-  }
   const change = useEffectEvent(() => {
     welcome.close()
     sheets.dismiss()
@@ -433,63 +413,6 @@ function App() {
       window.removeEventListener('hashchange', change)
     }
   }, [])
-  /** Which way the last pair was reached, so that focus stays on Previous or Next. */
-  const arrived = useRef(0)
-  /** How many entries back the list is. Zero when a link opened the first climb. */
-  const depth = () => Number(history.state?.video ?? 0)
-  function play(c: Climb, replace = false, pair = paired, fromPin = false, move?: string) {
-    const loading = playback.wait()
-    if (!replace) arrived.current = 0
-    const hash = (pair ? '#compare/' : '#climb/') + c.id
-    if (replace) remember('replace', hash, { ...history.state, move })
-    else
-      remember('push', hash, {
-        video: now ? depth() && depth() + 1 : 1,
-        hidden: hidden(),
-        savedQuery: savedQuery(view),
-        standalone: !results.includes(c),
-        move,
-        walk: session.shown?.started ?? history.state?.walk,
-      })
-    const open = () => {
-      setComparing(pair)
-      watch(c)
-    }
-    if (now || pair) return open()
-    const photo =
-      document.querySelector<HTMLElement>('.session-photo img') ??
-      document.querySelector<HTMLElement>(
-        fromPin
-          ? `.pin[data-id="${c.id}"] > img`
-          : `article[data-id="${c.id}"] .thumbnail:not(.split) img`,
-      )
-    const source = { climb: c, photo }
-    origin.current = source
-    if (!loading || !photo) return morph(photo, true, open)
-    // Wait before capturing the photo so the transition has a player to land on.
-    const url = location.href
-    void loading.then(() => {
-      if (origin.current === source && location.href === url) morph(photo, true, open)
-    })
-  }
-  function adjacent(items: Climb[], n: number) {
-    const index = items.indexOf(now!)
-    const at = index < 0 ? place.current - (n > 0 ? 1 : 0) : index
-    return items[(at + n + items.length) % items.length]
-  }
-  function step(items: Climb[], n: number, pair: boolean) {
-    const next = adjacent(items, n)
-    if (!next) return
-    if (!onWalk) stepped.current = next
-    play(next, true, pair)
-  }
-  function close() {
-    returnToPhoto(() => {
-      if (depth()) history.go(-depth())
-      else remember('replace', address(view), { savedQuery: savedQuery(view) })
-      watch(undefined)
-    })
-  }
   const { toggle, mark } = useMarking({ marks, keep, session, view, now, setToast, toResults })
   function select(group: Pick<Cluster, 'label' | 'items'>, zoom: number) {
     setHover('')
@@ -1321,26 +1244,15 @@ function App() {
               c={now}
               close={close}
               solo={() => play(now, true, false)}
-              arrived={arrived.current}
-              step={(n) => {
-                arrived.current = n
-                step(pairs, n, true)
-              }}
+              {...pairs}
               ready={start}
-              total={pairs.length}
             />
           ) : (
             <player.Watch
               c={now}
               close={close}
               onWalk={onWalk}
-              results={queue}
-              total={queue.length + (queue.includes(now) ? 0 : 1)}
-              position={
-                queue === results ? Math.min(place.current, results.length) + 1 : queue.indexOf(now) + 1
-              }
-              previous={adjacent(queue, -1)}
-              next={adjacent(queue, 1)}
+              {...queue(now)}
               pairWarmup={warmup.pairWith}
               finished={session.finished}
               pinned={session.finished.some((day) => day.pin?.ids.includes(now.id))}
@@ -1365,7 +1277,6 @@ function App() {
               }}
               comparePair={() => play(now, true, true)}
               solo={() => play(now, true, false)}
-              step={(n) => step(queue, n, false)}
               ready={start}
             />
           ))}
