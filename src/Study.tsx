@@ -83,7 +83,9 @@ export function Study({
     if (!playable) return
     function open() {
       const move = linkedCrux(c)
+      const saved = cruxes.find((item) => item.id === history.state?.move)
       if (move) replay(move)
+      else if (saved) replay(saved, saved.id)
     }
     open()
     window.addEventListener('hashchange', open)

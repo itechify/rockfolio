@@ -66,6 +66,7 @@ dialog.session {
   position: absolute;
   bottom: 14px;
   left: 14px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -324,5 +325,155 @@ dialog.session {
 @media (min-width: 781px) {
   .session-list {
     contain: size;
+  }
+}
+.session-cover {
+  position: relative;
+}
+.session-map {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  padding: 0 14px;
+  min-height: 44px;
+  background: white;
+  font-size: 14px;
+  font-weight: 750;
+  border-radius: 9px;
+  box-shadow: var(--shadow);
+}
+.session-map svg,
+.session-pin svg {
+  color: #c73b14;
+}
+.session-moves {
+  margin-top: 16px;
+  font-size: 15px;
+  max-height: 20dvh;
+  overflow: auto;
+}
+.session-moves small,
+.session-moves button,
+.session-moves div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.session-moves small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.session-moves p {
+  white-space: pre-wrap;
+  line-height: 1.4;
+  margin: 0 0 8px;
+}
+.session-moves button,
+.session-moves div {
+  width: 100%;
+  background: #f6f7f4;
+  padding: 10px 12px;
+  min-height: 46px;
+  border-radius: 9px;
+  font-size: 14px;
+  text-align: left;
+  font-weight: 650;
+  color: #c73b14;
+  outline-offset: -3px;
+}
+.session-moves :is(button, div) + :is(button, div) {
+  margin-top: 6px;
+}
+.session-moves b {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.session-moves span {
+  color: var(--ink);
+  flex: 1;
+  min-width: 0;
+}
+.session-moves + .session-actions {
+  margin-top: 16px;
+}
+.session-projects {
+  margin: 16px 0;
+  background: #f6f7f4;
+  border-radius: 12px;
+  padding: 16px;
+}
+.session-projects h3 {
+  font: 800 17px var(--head);
+  letter-spacing: -0.025em;
+  margin: 0 0 8px;
+}
+.session-projects label,
+.session-projects div,
+.session-projects form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.session-projects label {
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.session-projects label span {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 13px;
+}
+.session-projects input[type='checkbox'] {
+  accent-color: #c73b14;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0 4px 0 0;
+}
+.session-projects form {
+  flex-wrap: wrap;
+}
+.session-projects form input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 12px;
+  font-size: 16px;
+}
+.session-projects button {
+  background: white;
+  flex: 1;
+  min-height: 44px;
+  border-radius: 9px;
+  font-weight: 700;
+}
+.session-projects div:last-child,
+.session-projects form {
+  margin-top: 8px;
+}
+.session-projects div:not(.session-pin) button:first-child,
+.session-projects form button:last-child {
+  background: var(--ink);
+  color: white;
+}
+.session-projects [data-saved='true']:disabled {
+  opacity: 1;
+}
+.session-projects .session-pin button {
+  flex: none;
+  background: none;
+  color: #c73b14;
+  margin-left: auto;
+}
+@media (max-width: 360px) {
+  .session-map,
+  .session-photo span {
+    padding: 0 8px;
+    min-height: 44px;
   }
 }

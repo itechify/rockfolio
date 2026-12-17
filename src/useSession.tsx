@@ -83,6 +83,13 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep']) {
     save({ ...latest, active: day })
     open(day)
   }
+  function pin(item: Session, pin?: Session['pin']) {
+    const latest = temporary ? shelf : read()
+    save({
+      ...latest,
+      finished: latest.finished.map((day) => (day.started === item.started ? { ...day, pin } : day)),
+    })
+  }
   function dispatch(action: Action) {
     const latest = temporary ? shelf : read()
     if (
@@ -142,6 +149,7 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep']) {
     start,
     open,
     dispatch,
+    pin,
     send,
     edit,
     temporary,
@@ -194,4 +202,28 @@ export function StartSession({
       )}
     </div>
   )
+}
+
+/** A pin belongs to one outing. Keep its selection and order separate from ordinary bookmarks. */
+export function PinnedProjects({ finished, active, start, open }: ReturnType<typeof useSession>) {
+  return finished.map((day) => {
+    const pin = day.pin
+    if (!pin) return null
+    return (
+      <div className="session-start session-pinned" key={day.started}>
+        <button onClick={() => open(day)}>
+          <strong>{pin.name}</strong>
+          <span>
+            {day.area} · {pin.ids.length} {pin.ids.length === 1 ? 'project' : 'projects'}
+          </span>
+        </button>
+        {!active && (
+          <button onClick={() => start(pin.ids.map((id) => climbs.find((c) => c.id === id)!))}>
+            <Timer size={16} />
+            Start list
+          </button>
+        )}
+      </div>
+    )
+  })
 }

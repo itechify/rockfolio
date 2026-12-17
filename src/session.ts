@@ -12,6 +12,7 @@ export type Session = {
   ids: string[]
   current: string
   entries: Record<string, Entry>
+  pin?: { name: string; ids: string[] }
 }
 export type Action =
   | { type: 'attempt' | 'skip' | 'next' | 'clearLegacy' }
@@ -168,5 +169,15 @@ export function restoreSession(value: unknown, known: Set<string>): Session | un
     }
   }
   if (s.ended !== undefined && !ids.some((id) => entries[id]?.attempts)) return
-  return { ...s, ids, entries, current: first.get(problemOf(s.current)) ?? ids[0] ?? '' }
+  const name = typeof s.pin?.name === 'string' ? s.pin.name.trim().slice(0, 60) : ''
+  const pinned = ids.filter(
+    (id) =>
+      Array.isArray(s.pin?.ids) &&
+      s.pin.ids.includes(id) &&
+      entries[id]?.attempts &&
+      !entries[id].sent &&
+      !entries[id].skipped,
+  )
+  const pin = name && pinned.length ? { name, ids: pinned } : undefined
+  return { ...s, ids, entries, pin, current: first.get(problemOf(s.current)) ?? ids[0] ?? '' }
 }

@@ -1100,6 +1100,100 @@ try {
       `,
           }),
     )
+  // Take a cue to the boulder, find the next stops and plan a return.
+  for (const [width, height] of [
+    [1366, 900],
+    [390, 844],
+  ]) {
+    const page = await browser.newPage({
+      viewport: { width, height },
+      hasTouch: width === 390,
+      reducedMotion: 'reduce',
+      permissions: ['geolocation'],
+      geolocation: { longitude: -116.155, latitude: 33.984, accuracy: 42 },
+    })
+    await localOnly(page.context())
+    await players(page)
+    await page.route(service, weather())
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    const press = (target) => (width === 390 ? target.tap() : target.click())
+    const btn = (name) => page.getByRole('button', { name, exact: true })
+    const base = app.resolvedUrls.local[0]
+    await page.goto(base + '?channel=betabyj&area=Joshua+Tree')
+    await press(btn('Start session'))
+    const session = page.locator('dialog.session')
+    await session.locator('.session-list strong').nth(2).waitFor()
+    const names = await session.locator('.session-list strong').allTextContents()
+    const [first, second] = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('rockfolio:@BetaByJ:sessions')).active.ids,
+    )
+    await page.evaluate((id) => {
+      const key = 'rockfolio:@BetaByJ'
+      localStorage.setItem(key, JSON.stringify([id]))
+      localStorage.setItem(
+        key + ':notes',
+        JSON.stringify({ [id]: 'Brush the left pocket before pulling on.' }),
+      )
+      localStorage.setItem(
+        key + ':cruxes',
+        JSON.stringify({ [id]: [{ id: 'heel', start: 2, end: 5, cue: 'Keep the right heel low' }] }),
+      )
+    }, first)
+    await page.reload()
+    const card = session.locator('.session-moves')
+    await card.getByText('Brush the left pocket before pulling on.').waitFor()
+    await page.context().setOffline(true)
+    await card.getByText('Keep the right heel low').waitFor()
+    await btn('View climb details').waitFor()
+    assert.equal(await card.getByRole('button').count(), 0)
+    await page.context().setOffline(false)
+    await press(card.getByRole('button', { name: /Keep the right heel low/ }))
+    await btn('Exit loop').waitFor()
+    assert.deepEqual(await page.evaluate(() => [feeds[0].rate, feeds[0].at]), [0.5, 2])
+    await press(btn('Close video'))
+    await page.waitForURL((url) => !url.hash)
+    await press(btn('Pocket topo'))
+    const topo = page.getByRole('dialog', { name: 'Pocket topo' })
+    await topo.locator('.topo-map .way path').first().waitFor({ state: 'attached' })
+    assert.deepEqual(await topo.locator('.topo-stop strong').allTextContents(), names.slice(0, 3))
+    await press(btn('Locate me'))
+    await topo.locator('.topo-accuracy').waitFor()
+    await press(topo.locator('.topo-stop').nth(1))
+    assert.equal(await session.locator('h2').innerText(), names[1])
+    await press(btn('Pocket topo'))
+    await topo.locator('.topo-accuracy').waitFor()
+    await press(btn('Close pocket topo'))
+    await press(btn('Attempt'))
+    await press(btn('Attempt'))
+    await press(btn('Next'))
+    await press(btn('Skip'))
+    await press(btn('End session'))
+    const projects = page.locator('.session-projects')
+    await projects.getByText('Keep these projects').waitFor()
+    assert.equal(await projects.getByRole('checkbox').count(), 1)
+    assert.ok(await projects.getByRole('checkbox', { name: /2 attempts/ }).isChecked())
+    await press(btn('Save as to-do'))
+    await btn('Saved for later').waitFor()
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('rockfolio:@BetaByJ'))), [
+      first,
+      second,
+    ])
+    await press(btn('Pin as list'))
+    await page.getByLabel('Project list name').fill('Next weekend')
+    await press(btn('Pin in Saved'))
+    await projects.getByText(/Next weekend · Pinned/).waitFor()
+    await press(btn('Done'))
+    await session.waitFor({ state: 'detached' })
+    await page.goto(base + '?channel=betabyj&page=saved&show=todo')
+    await page.locator('.session-pinned').getByText('Next weekend').waitFor()
+    await page.locator('article[data-id="' + second + '"]').waitFor()
+    await press(btn('Start list'))
+    await card.getByText(/Last session · 2 attempts/).waitFor()
+    assert.equal(await session.locator('h2').innerText(), names[1])
+    assert.deepEqual(errors, [])
+    await page.close()
+  }
   // Saved moves use the same clock as Compare. A single viewer only needs onReady.
   for (const [width, height] of [
     [1366, 900],

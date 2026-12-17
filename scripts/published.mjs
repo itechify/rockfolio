@@ -492,6 +492,16 @@ async function trip(base) {
     await btn('Attempt').click()
     await tab.reload()
     await tab.locator('.session .meta').getByText('1 attempt').waitFor()
+    await tab.locator('.session-list button').filter({ hasText: 'The Falcon' }).click()
+    await btn('Pocket topo').click()
+    const topo = tab.getByRole('dialog', { name: 'Pocket topo' })
+    await topo.locator('.topo-map canvas').waitFor()
+    await topo.locator('.topo-map .way path').first().waitFor({ state: 'attached' })
+    assert.equal(await topo.locator('.topo-stop').count(), 3)
+    await tab.waitForFunction(() =>
+      [...document.querySelectorAll('.topo-stop img')].every((img) => img.naturalWidth > 0),
+    )
+    await btn('Close pocket topo').click()
     await btn('End session').click()
     await btn('Done').click()
     await tab.locator('.session').waitFor({ state: 'detached' })

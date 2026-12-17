@@ -1,6 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
+  Bookmark,
+  History,
+  Map as MapIcon,
+  Pin,
   Check,
   ChevronDown,
   CircleCheck,
@@ -15,9 +19,13 @@ import {
   X,
 } from 'lucide-react'
 import { channel, climbs, type Climb } from './catalog'
+import { interval } from './Cruxes'
+import { type useHere, useOnline } from './here'
+import { type Marks, type useMarks } from './marks'
+import { lastAttempts, movesFor, projects, saveProjects } from './sessionStops'
 import { celebrate } from './motion'
 import { elapsed, sessionStats, type Action, type Session } from './session'
-import { Grade, GradeCredit, Rating } from './ui'
+import { Grade, GradeCredit, OfflinePoster, Rating } from './ui'
 import { Prepare } from './Offline'
 import './session.css'
 
@@ -62,7 +70,134 @@ function useScreenAwake(active: boolean) {
   }, [active])
 }
 
-function Summary({ day, items, close }: { day: Session; items: Climb[]; close: () => void }) {
+const PocketTopo = lazy(async () => {
+  try {
+    return await import('./PocketTopo')
+  } catch {
+    return { default: () => <p role="alert">Map unavailable. Reload to try again.</p> }
+  }
+})
+
+function Moves({
+  c,
+  marks,
+  finished,
+  play,
+  online,
+}: Pick<Props, 'marks' | 'finished' | 'play'> & { c: Climb; online: boolean }) {
+  const last = lastAttempts(finished, c.id)
+  const note = marks.notes[c.id]
+  const moves = movesFor(c, marks)
+  if (!last && !note && !moves.length) return null
+  return (
+    <section className="session-moves" aria-label="Move card">
+      {last && (
+        <small>
+          <History size={15} />
+          Last session · {attemptLabel(last)}
+        </small>
+      )}
+      {note && <p>{note}</p>}
+      {moves.map((move) => {
+        const content = (
+          <>
+            <b>{interval(move)}</b>
+            <span>{move.cue || 'Crux'}</span>
+          </>
+        )
+        return online ? (
+          <button key={move.id} onClick={() => play(c, move.id)} title="Replay at half speed">
+            {content}
+            <Play size={14} fill="currentColor" />
+            ½×
+          </button>
+        ) : (
+          <div key={move.id}>{content}</div>
+        )
+      })}
+    </section>
+  )
+}
+
+type ProjectProps = Pick<Props, 'day' | 'marks' | 'keep' | 'pin'> & { items: Climb[] }
+function Projects({ day, items: choices, keep, pin }: ProjectProps) {
+  const [picked, select] = useState(() => day.pin?.ids ?? choices.map((c) => c.id))
+  const [naming, nameList] = useState(false)
+  const [name, rename] = useState(day.pin?.name ?? day.area + ' projects')
+  const [saved, setSaved] = useState(false)
+  const selected = choices.filter((c) => picked.includes(c.id))
+  if (!choices.length && !day.pin) return null
+  return (
+    <section className="session-projects">
+      <h3>Keep these projects</h3>
+      {day.pin && (
+        <div className="session-pin" role="status">
+          <Pin size={17} />
+          <span>{day.pin.name} · Pinned in Saved</span>
+          <button onClick={() => pin(day)}>Unpin</button>
+        </div>
+      )}
+      {choices.map((c) => (
+        <label key={c.id}>
+          <input
+            type="checkbox"
+            checked={picked.includes(c.id)}
+            onChange={(e) => {
+              setSaved(false)
+              select(e.target.checked ? [...picked, c.id] : picked.filter((id) => id !== c.id))
+            }}
+          />
+          <strong>{c.name}</strong>
+          <span>{attemptLabel(day.entries[c.id].attempts)}</span>
+        </label>
+      ))}
+      {!!choices.length &&
+        (naming ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              pin(day, { name: name.trim(), ids: selected.map((c) => c.id) })
+              nameList(false)
+            }}
+          >
+            <input
+              autoFocus
+              aria-label="Project list name"
+              value={name}
+              maxLength={60}
+              onChange={(e) => rename(e.target.value)}
+              onFocus={(e) => e.target.select()}
+            />
+            <button type="button" onClick={() => nameList(false)}>
+              Cancel
+            </button>
+            <button disabled={!name.trim() || !selected.length}>Pin in Saved</button>
+          </form>
+        ) : (
+          <div>
+            <button
+              data-saved={saved}
+              disabled={!selected.length || saved}
+              onClick={() => {
+                keep((current) => saveProjects(current, selected))
+                setSaved(true)
+              }}
+            >
+              {saved ? <Check size={16} /> : <Bookmark size={16} />}
+              {saved ? 'Saved for later' : selected.length === 1 ? 'Save as to-do' : 'Save as to-dos'}
+            </button>
+            <button disabled={!selected.length} onClick={() => nameList(true)}>
+              <Pin size={16} />
+              {day.pin ? 'Edit list' : 'Pin as list'}
+            </button>
+          </div>
+        ))}
+    </section>
+  )
+}
+
+function Summary({ day, items, close, ...projectProps }: ProjectProps & { close: () => void }) {
+  const choices = projects(day, items, projectProps.marks)
   const stats = sessionStats(day, items)
   const { tried, sent, attempts, perSend, records } = stats
   const [busy, setBusy] = useState(false)
@@ -101,7 +236,7 @@ function Summary({ day, items, close }: { day: Session; items: Climb[]; close: (
         {!!photos.length && (
           <div className="session-frames">
             {photos.map((c) => (
-              <img key={c.id} alt="" src={c.thumb} style={{ objectPosition: c.crop }} />
+              <OfflinePoster key={c.id} climb={c} alt="" />
             ))}
           </div>
         )}
@@ -130,18 +265,21 @@ function Summary({ day, items, close }: { day: Session; items: Climb[]; close: (
             <GradeCredit from={c.gradeFrom} />
           </div>
         ))}
-        {tried.map((c) => (
-          <div className="session-result" key={c.id}>
-            <span>{c.name}</span>
-            <span>{attemptLabel(day.entries[c.id].attempts)}</span>
-            {day.entries[c.id].sent && (
-              <span className="sent-tag">
-                <Check size={16} />
-                Sent
-              </span>
-            )}
-          </div>
-        ))}
+        <Projects {...projectProps} day={day} items={choices} />
+        {tried
+          .filter((c) => !choices.includes(c))
+          .map((c) => (
+            <div className="session-result" key={c.id}>
+              <span>{c.name}</span>
+              <span>{attemptLabel(day.entries[c.id].attempts)}</span>
+              {day.entries[c.id].sent && (
+                <span className="sent-tag">
+                  <Check size={16} />
+                  Sent
+                </span>
+              )}
+            </div>
+          ))}
       </div>
       <div className="session-actions">
         {failed && <p role="alert">Couldn’t make the image. Try again.</p>}
@@ -161,12 +299,32 @@ type Props = {
   close: () => void
   dispatch: (action: Action) => Session | undefined
   temporary: boolean
-  play: (c: Climb) => void
+  play: (c: Climb, move?: string) => void
+  marks: Marks
+  keep: ReturnType<typeof useMarks>['keep']
+  finished: Session[]
+  pin: (day: Session, pin?: Session['pin']) => void
+  position: ReturnType<typeof useHere>
   logged: boolean
   send: (c: Climb) => void
 }
 
-export default function SessionScreen({ day, close, dispatch, temporary, play, send, logged }: Props) {
+export default function SessionScreen({
+  day,
+  close,
+  dispatch,
+  temporary,
+  play,
+  send,
+  logged,
+  marks,
+  keep,
+  finished,
+  pin,
+  position,
+}: Props) {
+  const online = useOnline()
+  const [topo, showTopo] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const current = useRef<HTMLButtonElement>(null)
   const active = day.ended === undefined
@@ -203,7 +361,7 @@ export default function SessionScreen({ day, close, dispatch, temporary, play, s
         <div className="notice">Storage unavailable. Keep this tab open to retain your session.</div>
       )}
       {!active ? (
-        <Summary day={day} items={items} close={close} />
+        <Summary {...{ day, items, close, marks, keep, pin }} />
       ) : (
         <>
           <div className="session-bar">
@@ -215,13 +373,42 @@ export default function SessionScreen({ day, close, dispatch, temporary, play, s
           </div>
           <div className="session-layout">
             <div className="session-body">
-              <button className="session-photo" aria-label="Play beta" onClick={() => play(c)}>
-                <img key={c.id} src={c.thumb} style={{ objectPosition: c.crop }} alt="" />
-                <span>
-                  <Play size={16} fill="currentColor" />
-                  Play beta
-                </span>
-              </button>
+              <div className="session-cover">
+                <button
+                  className="session-photo"
+                  aria-label={online ? 'Play beta' : 'View climb details'}
+                  onClick={() => play(c)}
+                >
+                  <OfflinePoster key={String(online)} climb={c} alt="" />
+                  <span>
+                    {online ? (
+                      <>
+                        <Play size={16} fill="currentColor" /> Play beta
+                      </>
+                    ) : (
+                      'Climb details'
+                    )}
+                  </span>
+                </button>
+                <button className="session-map" aria-haspopup="dialog" onClick={() => showTopo(true)}>
+                  <MapIcon size={17} />
+                  Pocket topo
+                </button>
+              </div>
+              {topo && (
+                <Suspense fallback={<p role="status">Opening topo…</p>}>
+                  <PocketTopo
+                    items={items}
+                    current={c.id}
+                    position={position}
+                    close={() => showTopo(false)}
+                    choose={(id) => {
+                      showTopo(false)
+                      dispatch({ type: 'choose', id })
+                    }}
+                  />
+                </Suspense>
+              )}
               <div className="session-place">
                 <MapPin size={16} />
                 {[c.crag || c.sector, c.area].filter(Boolean).join(' · ')}
@@ -239,6 +426,7 @@ export default function SessionScreen({ day, close, dispatch, temporary, play, s
                 <Rating value={c.rating} />
                 <span aria-live="polite">{attemptLabel(entry?.attempts ?? 0)}</span>
               </div>
+              <Moves key={c.id} {...{ c, marks, finished, play, online }} />
               <div className="session-actions">
                 <button disabled={!!sent} onClick={() => dispatch({ type: 'attempt' })}>
                   <Plus size={22} />
