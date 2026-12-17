@@ -59,7 +59,8 @@ export async function accessibility(browser, base) {
     const row = page.locator('.row').first()
     await row.press('Enter')
     await modal('Video', 'dialog.video', row)
-    const jump = page.locator('.quick-jump')
+    if (phone) await page.getByRole('searchbox').tap()
+    const jump = phone ? button('All channels') : page.locator('.quick-jump')
     await jump.press('Enter')
     await modal('Quick jump', '.palette [role=option]', jump)
     await page.keyboard.press('?')
@@ -142,6 +143,7 @@ export async function accessibility(browser, base) {
         await page.setViewportSize(viewport)
         await page.goto(base + '?channel=jaredsartini&area=Tramway')
         if (viewport.width === 390) await button('Shortlist Tramway').tap()
+        await button('Map options').tap()
         await button('Tour').tap()
         await button('Pause tour').tap()
         await page.waitForFunction(() => {

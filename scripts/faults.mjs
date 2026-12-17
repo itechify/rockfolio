@@ -456,11 +456,11 @@ try {
         await page.evaluate(() => document.activeElement.querySelector('strong')?.innerText),
         name,
       )
-      await page.locator('.rating-filter .toggle').focus()
+      await page.locator('.more-filters .toggle').focus()
       await page.keyboard.press('Enter')
       await btn('Classic').focus()
       await page.keyboard.press('Enter')
-      assert.equal(await page.evaluate(() => document.activeElement.ariaLabel), 'Rating: Classic')
+      assert.equal(await page.evaluate(() => document.activeElement.ariaLabel), 'More filters, Classic')
       await btn('Clear filters').focus()
       await page.keyboard.press('Enter')
       assert.match(await focused(), /^<h1/)
@@ -644,7 +644,7 @@ try {
     assert.match(await focused(), /^<h1/)
     await page.locator('.row').filter({ hasText: 'Iron Man' }).first().waitFor()
     // Typed letter by letter, the first empty result is not the last one.
-    await btn('Clear filters').click()
+    await btn('Clear search').click()
     await page.getByRole('searchbox').pressSequentially('spcae wrangler', { delay: 30 })
     await btn('space wrangler').click()
     await page.locator('.row').filter({ hasText: 'Space Wrangler' }).waitFor()
@@ -920,6 +920,7 @@ try {
     const pin = async () => (await page.locator('.pin').boundingBox()).y
     await page.waitForTimeout(2500)
     const flat = await pin()
+    await btn('Map options').click()
     await btn('3D terrain').click()
     await page.waitForTimeout(1200)
     const regions = page.locator('.region-btn')

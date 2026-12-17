@@ -28,15 +28,26 @@
   min-height: 44px;
   color: #c73b14;
 }
-.rescue .elsewhere {
-  color: var(--ink);
-  justify-content: start;
-}
 .rescue .elsewhere svg:last-child {
   margin-left: auto;
 }
-.rescue .elsewhere:hover {
-  color: #c73b14;
+.rescue .elsewhere {
+  color: var(--ink);
+  justify-content: start;
+  margin-top: 8px;
+  min-height: 56px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--field);
+}
+.rescue .elsewhere img {
+  width: 34px;
+  height: 34px;
+}
+@media (hover: hover) {
+  .rescue .elsewhere:hover {
+    color: #c73b14;
+  }
 }
 .rescue-heading,
 .rescue-grades,
@@ -138,10 +149,4 @@
   main:not(.full-list) .area-guide .empty:has(.rescue) {
     padding-top: 4px;
   }
-}
-
-/* Always a way back to the whole list, after the suggestions. */
-.rescue-reset {
-  display: flex;
-  justify-content: flex-start;
 }

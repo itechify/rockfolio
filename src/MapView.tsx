@@ -16,6 +16,7 @@ import {
   Focus,
   LocateFixed,
   Layers,
+  Mountain,
   Globe2,
   ChevronDown,
   Check,
@@ -34,7 +35,8 @@ import { mapStyle, relief } from './style'
 import { catalogInfo, channel, mapRegion, type Climb, type Point } from './catalog'
 import { distance, waysOf, type Box, type Cluster, type Walk } from './geo'
 import type { TourActions } from './Tour'
-import './tour-button.css'
+import { Dropdown } from './ui'
+import './map-menu.css'
 
 type Props = {
   onMapReady: (ready: boolean) => void
@@ -318,7 +320,7 @@ export function MapView({
     })
     const observer = new ResizeObserver(() => resize(m))
     observer.observe(container.current!)
-    // A label font loading, Tour appearing or 3D adding orbit controls changes the free space.
+    // A label font loading or 3D adding orbit controls changes the free space.
     const controls = new ResizeObserver(draw)
     const frame = container.current!.parentElement!
     for (const button of frame.querySelectorAll('.map-layers, .region-btn, .map-tools'))
@@ -589,44 +591,48 @@ export function MapView({
         </div>
       </div>
       <div className="map-layers">
-        <button
-          className="floating layers"
-          title="Change map layer"
-          aria-label={satellite ? 'Terrain' : 'Satellite'}
-          onClick={() => {
-            if (!satellite && !online) return say('Satellite images need a connection.')
-            m?.setStyle(mapStyle(!satellite, tilted, ground, !satellite || !online))
-            setSatellite(!satellite)
-          }}
+        <Dropdown
+          kind="map-menu"
+          name="Map options"
+          label={
+            <>
+              <Layers size={17} />
+              {tilted ? '3D' : 'Map'}
+            </>
+          }
         >
-          {satellite ? <RotateCcw size={17} /> : <Layers size={17} />}
-          <span>{satellite ? 'Terrain' : 'Satellite'}</span>
-        </button>
-        <button
-          disabled={!loaded}
-          className="floating terrain-toggle"
-          aria-label="3D terrain"
-          aria-pressed={tilted}
-          title={tilted ? 'Return to flat map' : 'Tilt into 3D terrain'}
-          onClick={() => {
-            if (!m) return
-            m.setTerrain(tilted ? null : relief)
-            m.easeTo({ pitch: tilted ? 0 : 56, bearing: 0, duration: 650 })
-            setTilted(!tilted)
-          }}
-        >
-          3D
-        </button>
-        {tourActions && (
           <button
-            disabled={!ready}
-            className="floating tour-button"
-            title="Take the tour"
-            onClick={beginTour}
+            title="Change map layer"
+            aria-label={satellite ? 'Terrain' : 'Satellite'}
+            onClick={() => {
+              if (!satellite && !online) return say('Satellite images need a connection.')
+              m?.setStyle(mapStyle(!satellite, tilted, ground, !satellite || !online))
+              setSatellite(!satellite)
+            }}
           >
-            <Route size={17} /> <span>Tour</span>
+            {satellite ? <RotateCcw size={17} /> : <Layers size={17} />}
+            <span>{satellite ? 'Terrain' : 'Satellite'}</span>
           </button>
-        )}
+          <button
+            disabled={!loaded}
+            aria-label="3D terrain"
+            aria-pressed={tilted}
+            title={tilted ? 'Return to flat map' : 'Tilt into 3D terrain'}
+            onClick={() => {
+              if (!m) return
+              m.setTerrain(tilted ? null : relief)
+              m.easeTo({ pitch: tilted ? 0 : 56, bearing: 0, duration: 650 })
+              setTilted(!tilted)
+            }}
+          >
+            <Mountain size={17} /> 3D terrain {tilted && <Check size={16} />}
+          </button>
+          {tourActions && (
+            <button disabled={!ready} className="tour-button" title="Take the tour" onClick={beginTour}>
+              <Route size={17} /> <span>Tour</span>
+            </button>
+          )}
+        </Dropdown>
         {tilted && (
           <div className="floating orbit">
             <button aria-label="Rotate left" onClick={() => m?.rotateTo(m.getBearing() - 35)}>

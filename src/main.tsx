@@ -239,12 +239,16 @@ function App() {
       say('Send story unavailable. Reload to try again.')
     }
   }
-  const [jump, setJump] = useState<typeof import('./Palette')>()
-  async function togglePalette() {
+  const [jump, setJump] = useState<{ Palette: typeof import('./Palette').Palette; query?: string }>()
+  async function togglePalette(fromField = false) {
     welcome.close()
     try {
       const palette = await import('./Palette')
-      setJump((open) => (open ? undefined : palette))
+      setJump((open) =>
+        open
+          ? undefined
+          : { Palette: palette.Palette, query: fromField && page !== 'Saved' ? q : undefined },
+      )
     } catch {
       say('Quick jump unavailable. Reload to try again.')
     }
@@ -939,7 +943,6 @@ function App() {
       {...{
         view: filter,
         update,
-        reset,
         toResults,
         suggestions,
         elsewhere,
@@ -1003,7 +1006,7 @@ function App() {
           {...{ page, navigate, along, across, random }}
           saved={saved.length}
           empty={!count}
-          search={togglePalette}
+          search={() => togglePalette()}
           shortcuts={shortcuts}
           about={welcome.open}
           updates={welcome.openUpdates}
@@ -1041,6 +1044,11 @@ function App() {
         {help && <help.Shortcuts close={() => setHelp(undefined)} />}
         {jump && (
           <jump.Palette
+            query={jump.query}
+            localSearch={(q) => {
+              update({ q })
+              requestAnimationFrame(() => input.current?.focus())
+            }}
             close={() => setJump(undefined)}
             play={(c) => play(c, false, false)}
             navigate={(to, area) => {
@@ -1116,6 +1124,7 @@ function App() {
             }
           >
             <Filters
+              searchAll={() => togglePalette(true)}
               {...{ view, update, reset, toResults, input, anyGrade }}
               expand={() => listOnly(true)}
             />
@@ -1185,6 +1194,18 @@ function App() {
                     update({ sort: next === 'Most climbs' ? blank.sort : next })
                   }}
                 />
+                {planned > 0 && (
+                  <a
+                    href={address(plan)}
+                    onClick={follow(() => {
+                      setByDistance(false)
+                      navigate('Saved', plan)
+                      toResults()
+                    })}
+                  >
+                    Saved to do · Walking order ({planned})
+                  </a>
+                )}
               </Dropdown>
             </div>
             <button
@@ -1383,23 +1404,6 @@ function App() {
                   bucket={view.bucket}
                   choose={(grade, bucket) => update({ grade, bucket })}
                 />
-              )}
-              {planned > 0 && (
-                <a
-                  className="elsewhere"
-                  href={address(plan)}
-                  onClick={follow(() => {
-                    setByDistance(false)
-                    navigate('Saved', plan)
-                    toResults()
-                  })}
-                >
-                  <Footprints size={20} />
-                  <span>
-                    {planned} saved {planned === 1 ? 'climb' : 'climbs'} to do here, in walking order
-                  </span>
-                  <ChevronRight size={16} />
-                </a>
               )}
               {walk && <WalkNote walk={walk} />}
               {!areaItems.length && empty}

@@ -95,7 +95,6 @@ test('the best single change has the exact count reached by applying it', () => 
     [climb('V3', { rating: null }), 'Any rating'],
     [climb('V3', { type: 'Route' }), 'Any type'],
     [climb('V2/4'), 'Any grade'],
-    [climb('V3', { search: 'slab' }), 'Remove search'],
   ]
   for (const [best, label] of variations) {
     const list = [
@@ -112,6 +111,7 @@ test('the best single change has the exact count reached by applying it', () => 
     assert.equal(filterClimbs(list, { ...view, ...relax.patch }).length, relax.count)
   }
   assert.equal(rescue([climb('V4', { rating: 1 })], view).relax, undefined)
+  assert.equal(rescue([climb('V3', { search: 'slab' })], view).relax, undefined)
 })
 test('zero stars and unrated are both active rating filters', () => {
   for (const rating of [null, 0]) {
@@ -145,12 +145,13 @@ test('suggestions respect saved notes, sent dates, shared ids and comparison eli
   const comparison = rescue(climbs, { ...blank, page: 'Compare', grade: 'V99' })
   assert.equal(comparison.relax.count, climbs.filter(otherBeta).length)
 })
-test('a spelling correction is actionable in place and ranks first', () => {
+test('a matching recording outranks a spelling correction', () => {
   const list = [climb('V2', { search: 'space wrangler' })]
   const view = { ...blank, scope: area, q: 'spcae wrangler' }
   const help = rescue(list, view)
   assert.equal(help.correction, 'space wrangler')
-  assert.equal(ranked(help, view, 2)[0], 'spelling')
+  assert.equal(ranked(help, view, 0)[0], 'spelling')
+  assert.deepEqual(ranked(help, view, 2).slice(0, 2), ['channels', 'spelling'])
   assert.equal(rescue(list, { ...view, grade: 'V3' }).correction, '')
 })
 test('at most three kinds, preferring local grades and the best change for combined filters', () => {

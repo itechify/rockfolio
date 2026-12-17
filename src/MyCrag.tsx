@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   Bookmark,
   Check,
@@ -10,9 +10,8 @@ import {
   X,
 } from 'lucide-react'
 import type { Climb } from './catalog'
-import { cragIndex, type CragRow } from './crag'
+import { cragIndex, relativeDay, type CragRow } from './crag'
 import type { Marks } from './marks'
-import { Photo } from './Photo'
 import { useScout } from './scout'
 import type { Session } from './session'
 import { dateLabel, Grade, GradeCredit } from './ui'
@@ -27,21 +26,27 @@ function Line({ c, row, play }: { c: Climb; row?: CragRow; play: Open }) {
         <strong>{c.name}</strong>
         {c.grade && <Grade grade={c.grade} from={c.gradeFrom} />}
         <GradeCredit from={c.gradeFrom} />
+        {row?.day && row.status !== 'Sent' && (
+          <small className="crag-last">
+            {row.attempts} {row.attempts === 1 ? 'try' : 'tries'} · Last tried{' '}
+            <time dateTime={row.day}>{relativeDay(row.day) ?? dateLabel(row.day)}</time>
+          </small>
+        )}
         {row?.hint && <span className="crag-hint">{row.hint}</span>}
       </span>
       {row && (
         <span className="crag-status">
           <span
-            className={row.status === 'Sent' ? 'sent-tag' : row.status === 'Saved' ? 'crag-saved' : ''}
+            className={
+              row.status === 'Sent' ? 'sent-tag' : row.status === 'Saved, untried' ? 'crag-saved' : ''
+            }
           >
             {row.status === 'Sent' && <Check size={14} />}
-            {row.status === 'Saved' && <Bookmark size={12} fill="currentColor" />}
-            {row.status === 'Tried' && row.attempts === 1 ? 'Tried once' : row.status}
+            {row.status === 'Saved, untried' && <Bookmark size={12} fill="currentColor" />}
+            {row.status}
           </span>
-          {row.day && (
+          {row.day && row.status === 'Sent' && (
             <small>
-              {row.status === 'Project' && row.attempts === 1 && '1 try · '}
-              {row.status !== 'Sent' && row.attempts > 1 && row.attempts + ' tries · '}
               <time dateTime={row.day}>{dateLabel(row.day)}</time>
             </small>
           )}
@@ -74,10 +79,13 @@ export function MyCrag({
     return () => dialog.close()
   }, [])
   const { still } = useScout()
-  const { groups, projects, oldest, sent, saved, tried } = useMemo(
+  const { groups, projects, todo, sent, untried, tried } = useMemo(
     () => cragIndex(items, marks, finished, still),
     [items, marks, finished, still],
   )
+  const [all, setAll] = useState(false)
+  const choose = projects.length > 0 && projects.length < todo.length
+  const selection = choose && !all ? projects : todo
   return (
     <dialog
       ref={ref}
@@ -99,27 +107,17 @@ export function MyCrag({
           <X size={21} />
         </button>
         <p>
-          {sent} sent · {projects.length} {projects.length === 1 ? 'project' : 'projects'} · {saved}{' '}
-          saved{tried > 0 && ' · ' + tried + ' tried'}
+          {[
+            sent && sent + ' sent',
+            projects.length && projects.length + (projects.length === 1 ? ' project' : ' projects'),
+            tried && tried + ' tried',
+            untried && untried + ' saved, untried',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
       </div>
       <div className="crag-scroll">
-        {oldest && (
-          <button className="crag-oldest secondary" onClick={() => play(oldest.c)}>
-            <Photo src={oldest.c.small} style={{ objectPosition: oldest.c.crop }} />
-            <span>
-              <small>
-                Untouched since{' '}
-                {new Date(oldest.day + 'T12:00').toLocaleDateString([], {
-                  month: 'short',
-                  year: 'numeric',
-                })}
-              </small>
-              <strong>{oldest.c.name}</strong>
-            </span>
-            <ChevronRight size={18} />
-          </button>
-        )}
         <div className="crag-groups">
           {groups.map(({ name, climbs, more }) => (
             <section key={name}>
@@ -144,19 +142,27 @@ export function MyCrag({
           ))}
         </div>
       </div>
-      {!!projects.length && start && (
+      {!!selection.length && start && (
         <div className="crag-foot">
-          <span>
-            {projects.length} {projects.length === 1 ? 'project' : 'projects'} · Walking order
-          </span>
+          {choose && (
+            <div role="group" aria-label="Climbs to start in walking order">
+              <button aria-pressed={!all} onClick={() => setAll(false)}>
+                Projects · {projects.length}
+              </button>
+              <button aria-pressed={all} onClick={() => setAll(true)}>
+                All to do · {todo.length}
+              </button>
+            </div>
+          )}
           <button
             className="primary"
             onClick={() => {
               close()
-              start(projects)
+              start(selection)
             }}
           >
-            <Footprints size={18} /> Start with projects here
+            <Footprints size={18} /> Start here · {selection.length}{' '}
+            {selection.length === 1 ? 'climb' : 'climbs'}
           </button>
         </div>
       )}

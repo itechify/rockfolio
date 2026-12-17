@@ -18,15 +18,40 @@
 .header-tools .random {
   padding: 0 14px;
 }
-.header-tools button:enabled:hover {
-  background: #eff0ec;
+@media (hover: hover) {
+  .header-tools button:enabled:hover {
+    background: #eff0ec;
+  }
+  .shortcut-hint:hover kbd {
+    color: var(--active);
+    border-color: var(--accent);
+  }
 }
 .shortcut-hint {
   display: none;
 }
-.shortcut-hint:hover kbd {
-  color: var(--active);
-  border-color: var(--accent);
+.search-scope {
+  display: none;
+}
+@media (max-width: 780px) {
+  .full-list .search-scope,
+  .palette .search-scope {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .search-scope button {
+    flex: 1;
+    min-height: 44px;
+    font: var(--action);
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+  }
+  .search-scope button[aria-pressed='true'] {
+    color: var(--active);
+    border-bottom-color: var(--accent);
+  }
 }
 @media (min-width: 781px) and (hover: hover) and (pointer: fine) {
   .shortcut-hint {
@@ -78,6 +103,9 @@
   }
 }
 @media (max-width: 780px) {
+  #root:has(main:not(.wide) .search-scope) .header-tools .quick-jump {
+    display: none;
+  }
   header nav {
     margin-left: auto;
     gap: 2px;

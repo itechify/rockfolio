@@ -326,11 +326,37 @@ kbd {
   background: #fff2e9;
   color: #be3b14;
 }
-.rating-filter .popover {
-  left: 50%;
-  transform: translateX(-50%);
+.more-filters .popover {
+  right: 0;
+  display: flex;
+  width: min(310px, 100vw - 32px);
+  max-height: min(44dvh, 370px);
 }
-.type-filter .popover,
+.more-filters [role='group'] {
+  flex: 1;
+}
+.more-filters strong {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 8px 11px;
+}
+.more-filters [role='group'] + [role='group'] {
+  border-left: 1px solid var(--line);
+  padding-left: 6px;
+  margin-left: 6px;
+}
+@media (max-width: 780px) {
+  /* The menu opens over the map in the half-height sheet, above its zoom controls. */
+  aside:has(.more-filters .popover) {
+    z-index: 5;
+  }
+  main:not(.full-list) .filters .buttons .more-filters .popover {
+    top: auto;
+    bottom: calc(100% + 8px);
+    max-height: min(40dvh, 355px);
+  }
+}
 .sort .popover {
   right: 0;
 }
@@ -754,7 +780,6 @@ article.over .thumbnail img {
 .region,
 .expand,
 .map-tools,
-.layers,
 .show-list {
   position: absolute;
   z-index: 4;
@@ -767,11 +792,9 @@ article.over .thumbnail img {
 .region {
   top: 21px;
 }
-.layers,
 .region {
   left: 21px;
 }
-.layers,
 .region-btn {
   padding: 0 14px;
 }
@@ -780,9 +803,6 @@ article.over .thumbnail img {
 }
 .region .popover {
   min-width: 190px;
-}
-.layers {
-  bottom: 24px;
 }
 .map-tools {
   display: flex;
@@ -1233,7 +1253,6 @@ iframe {
   .region {
     top: 12px;
   }
-  .layers,
   .region {
     left: 12px;
   }
@@ -1249,13 +1268,9 @@ iframe {
   .zoom {
     height: auto;
   }
-  .layers,
   .region-btn {
     font-size: 13px;
     padding: 0 10px;
-  }
-  .layers {
-    bottom: 31px;
   }
   .maplibregl-ctrl-bottom-right {
     bottom: 12px !important;
@@ -1348,7 +1363,6 @@ iframe {
 @media (max-width: 400px) {
   .buttons .toggle {
     padding: 0 5px;
-    font-size: 12px;
   }
   .buttons .toggle.applied svg:first-child {
     display: none;
@@ -1375,12 +1389,6 @@ iframe {
     display: none;
   }
   .wide .map-tools {
-    display: flex;
-  }
-  .layers {
-    display: none;
-  }
-  .wide .layers {
     display: flex;
   }
 }
@@ -2070,12 +2078,6 @@ iframe {
 .compact .maplibregl-ctrl-attrib.maplibregl-compact-show {
   max-width: min(250px, calc(100vw - 144px));
   line-height: 16px;
-}
-.compact .layers {
-  padding: 0;
-}
-.compact .layers span {
-  display: none;
 }
 
 .sr {
