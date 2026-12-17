@@ -32,6 +32,7 @@ import {
   type Climb,
   type Point,
 } from './catalog'
+import { ViewerWarmup } from './Warmup'
 import { Autoplay } from './Autoplay'
 import { awayLabel, distanceLabel, nearby, parkingNear } from './geo'
 import { heightLabel, heightOf, warmth } from './heights'
@@ -58,6 +59,7 @@ import {
 export function Watch({
   c,
   saved,
+  pinned,
   toggle,
   marks,
   toggleSent,
@@ -89,6 +91,7 @@ export function Watch({
     step: (by: number) => void
     results: Climb[]
     onWalk: boolean
+    pinned: boolean
     total: number
     position: number
     previous?: Climb
@@ -347,6 +350,7 @@ export function Watch({
                 onChange={(e) => write(e.target.value)}
               />
             </label>
+            {(saved || pinned) && <ViewerWarmup {...{ c, marks, keep, watch }} />}
             <a href={youtube(c)} target="_blank" rel="noreferrer">
               <CirclePlay size={17} />
               <span>
