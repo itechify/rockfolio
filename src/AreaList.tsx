@@ -14,7 +14,6 @@ type Navigation = {
 
 function BestBets({
   groups,
-  region,
   month,
   pending,
   since,
@@ -22,14 +21,12 @@ function BestBets({
   hover,
 }: Navigation & {
   groups: AreaSummary[]
-  region: string
   month: number
   pending: boolean
   since: number
 }) {
-  const picks = bestBets(groups, month, region)
+  const picks = bestBets(groups, month)
   if (!picks.length) return null
-  const place = region === 'Regions' || region === 'World' ? 'all regions' : 'the ' + region + ' region'
   return (
     <section className="best-bets" aria-labelledby="best-heading">
       <h2 id="best-heading">Best bets {weekendTitle(groups.find((g) => g.days?.length)?.days)}</h2>
@@ -38,9 +35,9 @@ function BestBets({
           Why these? <ChevronDown size={15} />
         </summary>
         <p>
-          We rank areas that match your filters in {place}. They get 40 points for being in season and up
-          to 40 for dry weather. We use the higher chance of rain or snow over the weekend. Without both
-          days, we use this month’s typical share of wet days.
+          We rank areas that match your filters. They get 40 points for being in season and up to 40 for
+          dry weather. We use the higher chance of rain or snow over the weekend. Without both days, we
+          use this month’s typical share of wet days.
         </p>
         <p>
           Each climb adds 0.2 points (up to 10). Each to-do adds 2 more (up to 10). We skip sandstone
@@ -106,7 +103,6 @@ function BestBets({
 export function AreaList({
   byArea,
   month,
-  region,
   weather: { forecasts, fell, pending, since },
   todoIn,
   marks,
@@ -117,7 +113,6 @@ export function AreaList({
 }: Navigation & {
   byArea: [string, Climb[]][]
   month: number
-  region: string
   weather: ReturnType<typeof useForecast>
   todoIn: (items: Climb[]) => number
   marks: Marks
@@ -133,7 +128,7 @@ export function AreaList({
   }))
   return (
     <>
-      <BestBets {...{ groups, region, month, pending, since, hover, open }} />
+      <BestBets {...{ groups, month, pending, since, hover, open }} />
       {groups.map((group) => (
         <AreaCard
           key={group.area}

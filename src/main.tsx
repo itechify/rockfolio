@@ -182,7 +182,6 @@ function useSame<T>(next: T[]) {
   return kept.current
 }
 function App() {
-  const [region, setRegion] = useState('Southwest')
   const [home, recenter] = useState(0)
   const [view, setView] = useState(currentView)
   const { page, q, grade, rating, type, sort, scope, list: shared, show: part } = view
@@ -277,10 +276,10 @@ function App() {
     listOnly(false)
     setHover('')
   }
-  /** Grades and ratings describe the climber, so they hold between the list and its areas. */
+  /** Keep the chosen region and climbing filters when switching between the list and its areas. */
   const along = (to: Page): Partial<View> =>
     to !== page && [to, page].every((p) => p === 'Explore' || p === 'Areas')
-      ? { grade, rating, type }
+      ? { grade, rating, type, scope: scope?.kind === 'region' ? scope : null }
       : {}
   const filtered = isFiltered(view)
   // Keep typing responsive on a large catalog. The list and map catch up between keystrokes.
@@ -369,7 +368,7 @@ function App() {
     if (scope || page === 'Saved' || (filtered && new Set(listed.map((c) => c.area)).size <= 4))
       return listed
     return null
-  }, [listed, center, !listed.length && scope?.label])
+  }, [listed, center, scope?.kind, !listed.length && scope?.label])
   framed.current = focus
   const suggestions = useMemo(
     () => (results.length ? null : rescue(climbs, filter, marks, metric)),
@@ -653,8 +652,16 @@ function App() {
       scope: scope?.kind === 'area' && Object.hasOwn(theirs.areas, scope.label) ? scope : null,
     }
   }
-  const across = (profile: Channel, to: Partial<View> = {}) =>
-    '?channel=' + profile.key + writeView({ ...abroad(profile), q: '', ...to }, '').replace('?', '&')
+  // Use the current input even if the deferred list is still catching up. Saved searches
+  // may contain private notes and must never appear on another channel's links.
+  const across = (
+    profile: Channel,
+    query = page === 'Explore' || isAreas ? q : '',
+    extra: Partial<View> = {},
+  ) =>
+    '?channel=' +
+    profile.key +
+    writeView({ ...abroad(profile), ...extra, q: query }, '').replace('?', '&')
   const checkOthers =
     page !== 'Saved' && !paired && (!results.length || (!isAreas && scope?.kind === 'area'))
   const totalsOnly =
@@ -672,7 +679,7 @@ function App() {
             const count = totalsOnly
               ? catalogInfo[profile.key].areas[scope.label]
               : filterClimbs(portfolios[profile.key], to).length
-            return count ? [{ profile, count, href: across(profile, to) }] : []
+            return count ? [{ profile, count, href: across(profile, typed, to) }] : []
           }),
     [results, filterKey, status, waiting],
   )
@@ -1099,7 +1106,7 @@ function App() {
             {!areaItems.length && empty}
             {isAreas ? (
               <AreaList
-                {...{ byArea, month, region, weather, todoIn, marks, kept, here }}
+                {...{ byArea, month, weather, todoIn, marks, kept, here }}
                 hover={setHover}
                 open={(area) => {
                   show(
@@ -1184,6 +1191,7 @@ function App() {
           ) : (
             <MapView
               home={home}
+              fullList={fullList}
               tourActions={
                 page === 'Explore' && !now && !jump && !welcome.Welcome && !fullList
                   ? {
@@ -1195,7 +1203,12 @@ function App() {
                     }
                   : undefined
               }
-              {...{ region, setRegion }}
+              selectedRegion={scope?.kind === 'region' ? scope.label : undefined}
+              chooseRegion={
+                page === 'Explore' || isAreas
+                  ? (label) => show({ ...view, scope: { kind: 'region', label } }, 'push', true)
+                  : undefined
+              }
               items={results}
               paired={paired}
               searchView={(box) => {

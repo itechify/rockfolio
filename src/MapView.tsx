@@ -30,8 +30,9 @@ import './tour-button.css'
 
 type Props = {
   tourActions?: TourActions
-  region: string
-  setRegion: (place: string) => void
+  selectedRegion?: string
+  chooseRegion?: (place: string) => void
+  fullList: boolean
   home: number
   paired: boolean
   searchView: (box: Box) => void
@@ -68,6 +69,17 @@ const places = [
 ].filter((p) => p === 'World' || climbs.some((c) => c.point && mapRegion(c) === p))
 function inRegion(c: Climb, place: string) {
   return c.point && (place === 'World' || mapRegion(c) === place)
+}
+// The map can switch between flex and absolute positioning without changing its
+// pixel size. Resizing a WebGL canvas discards its drawing buffer even at the same size.
+function resize(map: GLMap) {
+  const { clientWidth, clientHeight } = map.getContainer()
+  if (
+    clientWidth &&
+    clientHeight &&
+    (map.transform.width !== clientWidth || map.transform.height !== clientHeight)
+  )
+    map.resize()
 }
 function fit(map: GLMap, items: Climb[], from?: Point) {
   const bounds = new LngLatBounds()
@@ -125,9 +137,10 @@ function path(lines: Point[][], map: GLMap) {
 }
 export function MapView({
   tourActions,
+  fullList,
   home,
-  region,
-  setRegion,
+  selectedRegion,
+  chooseRegion,
   paired,
   searchView,
   box,
@@ -145,6 +158,14 @@ export function MapView({
   expand,
   say,
 }: Props) {
+  const [phone, setPhone] = useState(() => matchMedia('(max-width: 780px)').matches)
+  useEffect(() => {
+    const media = matchMedia('(max-width: 780px)')
+    const changed = () => setPhone(media.matches)
+    media.addEventListener('change', changed)
+    return () => media.removeEventListener('change', changed)
+  }, [])
+  const hidden = phone && fullList
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<GLMap | null>(null)
   const initial = useRef(true)
@@ -161,6 +182,8 @@ export function MapView({
   const online = useOnline()
   const named = satellite || !online
   const [moved, setMoved] = useState(false)
+  const [cameraRegion, setRegion] = useState('Regions')
+  const region = selectedRegion ?? cameraRegion
   const [menu, setMenu] = useState(false)
   /** The sign whose name is shown. */
   const [place, setPlace] = useState<Place | null>(null)
@@ -189,6 +212,7 @@ export function MapView({
         minZoom: 0,
         maxZoom: 18,
         attributionControl: false,
+        trackResize: false,
         renderWorldCopies: false,
         dragRotate: false,
         pitchWithRotate: false,
@@ -270,15 +294,20 @@ export function MapView({
       )
         setError(true)
     })
-    const observer = new ResizeObserver(() => {
-      const frame = m.getContainer()
-      if (!frame.clientHeight || !frame.clientWidth) return
-      m.resize()
-    })
+    const observer = new ResizeObserver(() => resize(m))
     observer.observe(container.current!)
+    // A label font loading, Tour appearing or 3D adding orbit controls changes the free space.
+    const controls = new ResizeObserver(draw)
+    const frame = container.current!.parentElement!
+    for (const button of frame.querySelectorAll('.map-layers, .region-btn, .map-tools'))
+      controls.observe(button)
+    document.fonts.ready.then(() => {
+      if (map.current === m) draw()
+    })
     draw()
     return () => {
       observer.disconnect()
+      controls.disconnect()
       m.remove()
       map.current = null
     }
@@ -287,26 +316,28 @@ export function MapView({
   const parked = walk?.start?.parking ? walk.start.at : undefined
   useEffect(() => {
     if (!map.current) return
+    // Leave the camera at its last visible position while a phone search covers it.
+    // On reveal only the final search needs a flight.
+    if (hidden) {
+      map.current.stop()
+      return
+    }
     setMoved(false)
+    setRegion('Regions')
     setPlace(null)
     // The list can take its place back in the same moment, which leaves less of the map.
-    map.current.resize()
+    resize(map.current)
     const first = initial.current
     initial.current = false
     if (box) {
       if (box.join() !== searched.current)
         map.current.fitBounds([box[0], box[1], box[2], box[3]], { duration: 0 })
-      setRegion('Regions')
       return
     }
     if (focus) {
       fit(map.current, focus, focus.length === walk?.list.length ? parked : undefined)
-      setRegion('Regions')
-    } else {
-      if (!first) southwest(map.current)
-      setRegion('Southwest')
-    }
-  }, [focus, reload, home, box?.join()])
+    } else if (!first) southwest(map.current)
+  }, [hidden, focus, reload, home, box?.join()])
   useEffect(() => {
     let current = true
     groundOf(tourArea ? [tourArea] : grounds).then((next) => current && setGround(next))
@@ -331,6 +362,7 @@ export function MapView({
     setMenu(false)
     regionButton.current?.focus()
     if (!m) return
+    if (chooseRegion) return chooseRegion(place)
     if (place === 'Southwest') southwest(m)
     else
       fit(
@@ -434,7 +466,7 @@ export function MapView({
               <button
                 key={place}
                 aria-pressed={region === place}
-                disabled={!items.some((c) => inRegion(c, place))}
+                disabled={!chooseRegion && !items.some((c) => inRegion(c, place))}
                 onClick={() => jump(place)}
               >
                 {place}

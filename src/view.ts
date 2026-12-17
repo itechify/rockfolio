@@ -2,7 +2,7 @@
 // stepped through with the browser's Back button.
 import { groupBy, normalize, slug, type Climb } from './catalog.ts'
 import { europeanTest } from './grades.ts'
-import { clusters, unplaced, type Box } from './geo.ts'
+import { clusters, mapRegion, unplaced, type Box } from './geo.ts'
 import {
   isDate,
   isSent,
@@ -20,6 +20,7 @@ export const shows = ['all', 'todo', 'sent'] as const
 // Areas and places are looked up by name. A spot is a pin drawn at boulder scale or the visible map.
 export type Scope =
   | { kind: 'area'; label: string }
+  | { kind: 'region'; label: string }
   | { kind: 'place'; label: string; level: number }
   | { kind: 'spot'; label: string; box: Box; area: string }
   | { kind: 'map'; label: string; box: Box }
@@ -187,6 +188,8 @@ const inside = ([x, y]: number[], [west, south, east, north]: Box) =>
   x >= west - slack && x <= east + slack && y >= south - slack && y <= north + slack
 /** Every climb in a scope, whatever the other filters are. */
 export function scopeItems(scope: Scope, list: Climb[]): Climb[] {
+  if (scope.kind === 'region')
+    return scope.label === 'World' ? list : list.filter((c) => mapRegion(c) === scope.label)
   if (scope.kind === 'area') return list.filter((c) => c.area === scope.label)
   if (scope.kind === 'climb') return list.filter((c) => c.id === scope.id)
   if (scope.kind === 'map') return list.filter((c) => c.point && inside(c.point, scope.box))
@@ -258,6 +261,7 @@ const keys = [
   'type',
   'sort',
   'area',
+  'region',
   'place',
   'level',
   'spot',
@@ -286,6 +290,7 @@ export function writeView(view: View, query: string) {
   if (view.rating !== -1) set('rating', view.rating === null ? 'unrated' : String(view.rating))
   set('type', view.type)
   if (view.sort !== blank.sort) set('sort', view.sort)
+  if (scope?.kind === 'region') set('region', scope.label)
   if (scope?.kind === 'area') set('area', scope.label)
   if (scope?.kind === 'place') {
     set('place', scope.label)
@@ -357,6 +362,8 @@ export function readView(query: string, hash: string, list: Climb[]): View {
     scope = { kind: 'area', label }
   } else if (get('place'))
     scope = { kind: 'place', label: get('place'), level: Number(get('level')) || 7 }
+  else if (get('region') && (page === 'Explore' || page === 'Areas'))
+    scope = { kind: 'region', label: get('region') }
   if (scope && scope.kind !== 'map' && !scopeItems(scope, list).length) scope = null
   const ids = new Set(list.map((c) => c.id))
   const listed = (key: string) => [...new Set(get(key).split('.'))].filter((id) => ids.has(id))

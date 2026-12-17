@@ -18,6 +18,168 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     args: ['--enable-unsafe-swiftshader'],
   })
+  // Use real touch and motion here. The regression only appeared when the sheet
+  // uncovered a software-rendered map during an in-flight camera animation.
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
+    await localOnly(page.context())
+    await page.route(service, (route) => route.abort())
+    await page.goto(app.resolvedUrls.local[0])
+    await page.locator('.pin').first().waitFor()
+    const search = page.getByRole('searchbox')
+    await search.tap()
+    await search.fill('Tramway V4')
+    await page.locator('.summary h1', { hasText: /^5 climbs$/ }).waitFor()
+    // Reproduce the reviewer's typing cadence, including the tap during the return flight.
+    await page.waitForTimeout(1350)
+    await search.clear()
+    await page.waitForTimeout(450)
+    assert.ok(await page.locator('.full-list').isVisible())
+    const areas = page.locator('nav a', { hasText: 'Areas' })
+    await areas.evaluate((link) => {
+      window.navigationTiming = new Promise((resolve) => {
+        link.addEventListener(
+          'click',
+          () => {
+            const start = performance.now()
+            let previous = start,
+              longest = 0,
+              first = 0
+            requestAnimationFrame(function frame() {
+              const time = performance.now()
+              longest = Math.max(longest, time - previous)
+              previous = time
+              if (!first && link.hasAttribute('aria-current') && document.querySelector('.area'))
+                first = time - start
+              if (time - start < 600) requestAnimationFrame(frame)
+              else resolve({ first, longest })
+            })
+          },
+          { once: true, capture: true },
+        )
+      })
+    })
+    await areas.tap()
+    await page.locator('.area').first().waitFor()
+    const { first, longest } = await page.evaluate(() => window.navigationTiming)
+    console.log('Phone Areas after search (ms)', { first, longest })
+    assert.ok(first > 0 && first < 600 && longest < 900, 'Stalled Areas navigation')
+    await page.close()
+  }
+  for (const [width, height] of [
+    [390, 844],
+    [1024, 768],
+    [1366, 900],
+  ]) {
+    const page = await browser.newPage({
+      viewport: { width, height },
+      hasTouch: width === 390,
+      reducedMotion: 'reduce',
+    })
+    await localOnly(page.context())
+    const base = app.resolvedUrls.local[0]
+    for (const channel of ['betabyj', 'jaredsartini']) {
+      await page.goto(base + '?channel=' + channel)
+      await page.locator('.tour-button:enabled').waitFor()
+      await page.locator('.pin-label').first().waitFor()
+      await page.evaluate(() => document.fonts.ready)
+      const checkPins = async () => {
+        const collisions = await page.evaluate(() => {
+          const boxes = (selector) =>
+            Array.from(document.querySelectorAll(selector), (el) => el.getBoundingClientRect())
+          const buttons = boxes('.map-layers,.map-tools,.expand,.region-btn')
+          const labels = boxes('.pin-label')
+          const overlaps = (a, b) =>
+            a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+          return (
+            boxes('.pin,.pin-label,.count').some((a) => buttons.some((b) => overlaps(a, b))) ||
+            labels.some((a, i) => labels.slice(i + 1).some((b) => overlaps(a, b)))
+          )
+        })
+        assert.ok(!collisions, channel + ' at ' + width)
+      }
+      await checkPins()
+      assert.ok(
+        await page
+          .locator('nav a,.pin-label')
+          .evaluateAll((nodes) => nodes.every((el) => parseFloat(getComputedStyle(el).fontSize) >= 12)),
+      )
+      if (width === 390) {
+        for (const label of channel === 'betabyj' ? ['Eastern Sierra', "Moe's Valley"] : ['SoCal']) {
+          const pin = page.getByText(label, { exact: true }).and(page.locator('.pin-label'))
+          assert.ok(await pin.evaluate((el) => el.scrollWidth <= el.clientWidth))
+        }
+      }
+      if (channel === 'jaredsartini') {
+        await page.locator('.region-btn').click()
+        await page.getByRole('button', { name: 'Colorado', exact: true }).click()
+        await page.locator('.region-btn', { hasText: 'Colorado' }).waitFor()
+        await page.locator('.pin-label', { hasText: 'Estes Park' }).waitFor()
+        await checkPins()
+      }
+    }
+    await page.close()
+  }
+  {
+    const page = await browser.newPage({
+      viewport: { width: 1024, height: 768 },
+      reducedMotion: 'reduce',
+    })
+    await localOnly(page.context())
+    const base = app.resolvedUrls.local[0] + '?channel=betabyj'
+    const tab = (name) => page.locator('nav a', { hasText: name })
+    const search = page.getByRole('searchbox')
+    const v4 = async () => {
+      await page.locator('.grade-filter .toggle').click()
+      await page.getByRole('button', { name: /^V4, \d+ climb/ }).click()
+      await page.keyboard.press('Escape')
+    }
+    await page.goto(base)
+    await page.locator('.region-btn').click()
+    await page.getByRole('button', { name: 'Europe', exact: true }).click()
+    await v4()
+    await tab('Areas').click()
+    await page.locator('.area').first().waitFor()
+    assert.equal(await page.locator('.region-btn').innerText(), 'Europe')
+    assert.equal(await page.locator('h1').innerText(), '2 areas')
+    for (const selector of ['.area strong', '.best-bets strong'])
+      assert.deepEqual((await page.locator(selector).allInnerTexts()).sort(), ['Albarracín', 'Sintra'])
+    await tab('Explore').click()
+    assert.equal(await page.locator('.region-btn').innerText(), 'Europe')
+    await page.getByRole('button', { name: 'Europe, leave this place' }).click()
+    await page.locator('h1', { hasText: 'climbs' }).waitFor()
+    const switchToJared = async () => {
+      await page.locator('.profile .toggle').click()
+      await page.locator('.channels a', { hasText: 'Jared Sartini' }).click()
+      await page.waitForURL(/channel=jaredsartini/)
+      await search.waitFor()
+    }
+    await page.goto(base)
+    await search.fill('Tramway')
+    await v4()
+    await switchToJared()
+    assert.equal(await search.inputValue(), 'Tramway')
+    assert.equal(await page.locator('h1').innerText(), '43 climbs')
+    await page.goto(base + '&page=areas')
+    await search.fill('Joystick')
+    await switchToJared()
+    assert.equal(await search.inputValue(), 'Joystick')
+    assert.equal(await page.locator('h1').innerText(), '1 area')
+    await page.goto(base)
+    await search.fill('Swank Stretch')
+    await switchToJared()
+    assert.equal(await search.inputValue(), 'Swank Stretch')
+    await page.locator('.empty .elsewhere', { hasText: 'Beta by J' }).waitFor()
+    await page.locator('.empty').getByText('Clear filters').click()
+    await page.locator('.row').first().waitFor()
+    assert.equal(await search.inputValue(), '')
+    await page.goto(base + '&page=saved')
+    await search.fill('private note')
+    await switchToJared()
+    assert.equal(await search.inputValue(), '')
+    assert.ok(!new URL(page.url()).searchParams.has('q'))
+    await page.close()
+  }
   // Start with a genuinely empty profile, including the first visit through a shared climb.
   {
     const page = await browser.newPage({

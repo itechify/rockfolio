@@ -1,4 +1,5 @@
 import { groupBy, type Climb, type Point } from './catalog.ts'
+import { pinSize, type Obstacle } from './mapGeometry.ts'
 import { heightLabel } from './heights.ts'
 import { number } from './here.ts'
 import parking from './parking.json' with { type: 'json' }
@@ -119,14 +120,11 @@ export function arrange(
   project: (p: Point) => { x: number; y: number },
   zoom: number,
   small: boolean,
+  measure: (name: string) => number,
+  controls: Obstacle[] = [],
 ) {
-  const placed: { x: number; y: number; width: number }[] = []
+  const placed = controls.slice()
   const gap = small ? 69 : 102
-  // Room for the photograph and count, or for a longer name, which the styles cut off at a maximum.
-  const widthOf = ({ label }: Cluster) =>
-    small
-      ? Math.min(104, Math.max(60, label.length * 6.1 + 16))
-      : Math.min(154, Math.max(82, label.length * 7.1 + 22))
   const nudges: Record<string, Point> = {
     'Inland Empire': [-0.65, -0.16],
     Idyllwild: [-0.6, -0.15],
@@ -161,15 +159,17 @@ export function arrange(
         top = y + dy * gap
       // Displace nearby markers in screen space, keeping their geographic anchor. The closest free
       // position always lines up with the edge of a marker that is already there.
-      const width = widthOf(marker)
-      const apart = (p: (typeof placed)[number]) => (p.width + width) / 2
+      const { half, above, below } = pinSize(measure(marker.label), small)
       const overlaps = (a: number, b: number) =>
-        placed.some((p) => Math.abs(p.x - a) < apart(p) - 0.01 && Math.abs(p.y - b) < gap - 0.01)
+        placed.some(
+          (p) => a + half > p.left && a - half < p.right && b + below > p.top && b - above < p.bottom,
+        )
       if (overlaps(left, top)) {
         const [fromX, fromY] = [left, top]
         let best = Infinity
-        for (const a of [fromX, ...placed.flatMap((p) => [p.x - apart(p), p.x + apart(p)])])
-          for (const b of [fromY, ...placed.flatMap((p) => [p.y - gap, p.y + gap])]) {
+        const rows = [fromY, ...placed.flatMap((p) => [p.top - below, p.bottom + above])]
+        for (const a of [fromX, ...placed.flatMap((p) => [p.left - half, p.right + half])])
+          for (const b of rows) {
             const far = Math.hypot(a - fromX, b - fromY)
             if (far >= best || overlaps(a, b)) continue
             best = far
@@ -177,7 +177,7 @@ export function arrange(
             top = b
           }
       }
-      placed.push({ x: left, y: top, width })
+      placed.push({ left: left - half, right: left + half, top: top - above, bottom: top + below })
       return { ...marker, x, y, left, top }
     })
 }

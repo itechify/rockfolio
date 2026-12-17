@@ -28,7 +28,25 @@ export const MapPins = memo(function MapPins(props: Props) {
       const { x, y } = map.project(point)
       return x > -130 && x < width + 130 && y > -130 && y < height + 130
     })
-    return { groups, pins: arrange(nearby, (p) => map.project(p), zoom, small), zoom }
+    const canvas = document.createElement('canvas').getContext('2d')!
+    canvas.font = '750 ' + (small ? 12 : 13) + 'px "DM Sans Variable", sans-serif'
+    canvas.letterSpacing = '-0.01em'
+    const measure = (label: string) => canvas.measureText(label).width
+    const frame = map.getContainer()
+    const origin = frame.getBoundingClientRect()
+    const buttons = frame.parentElement!.querySelectorAll(
+      '.map-layers, .map-tools, .region-btn, .expand, .search-view',
+    )
+    const controls = Array.from(buttons, (button) => {
+      const rect = button.getBoundingClientRect()
+      return {
+        left: rect.left - origin.left - 4,
+        right: rect.right - origin.left + 4,
+        top: rect.top - origin.top - 4,
+        bottom: rect.bottom - origin.top + 4,
+      }
+    })
+    return { groups, pins: arrange(nearby, (p) => map.project(p), zoom, small, measure, controls), zoom }
   }, [map, items, small, revision, width, height])
   const target = hovered.replace(/^(?:pin|area)-/, '')
   const current = target ? groups.find((g) => g.items.some((c) => c.id === target)) : undefined
