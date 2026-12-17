@@ -89,7 +89,40 @@ export async function checkMeetings(browser, base, shots) {
 
 // The development server doesn't install the offline shell. Run this journey
 // against the published build with a separate service worker on each phone.
-export async function offlineMeetings(browser, base) {
+export async function offlineMeetings(browser, base, shots) {
+  const phone = await browser.newPage({
+    viewport: { width: 360, height: 740 },
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  })
+  const context = phone.context()
+  try {
+    await localOnly(context)
+    await context.route(service, weather())
+    await phone.goto(base + '?channel=jaredsartini')
+    await phone.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated')
+    await context.setOffline(true)
+    await phone.goto(base + plan)
+    await phone.locator('.grip').tap()
+    await phone.getByLabel('My grades').selectOption('1')
+    await phone.getByRole('button', { name: 'Start session' }).tap()
+    await phone.locator('.meeting-route button').nth(2).tap()
+    await phone.locator('.session h2', { hasText: 'Meet only' }).waitFor()
+    await phone.getByText('Photo unavailable. Reconnect to load it.').waitFor()
+    await phone.locator('.meeting-route [aria-current] .missing-photo').waitFor()
+    assert.equal(await phone.locator('.meeting-route [aria-current] b').innerText(), '3')
+    const expand = phone.locator('.meeting-enlarge')
+    assert.ok(await expand.isDisabled())
+    if (shots) await phone.screenshot({ path: shots + '/uncached-360.png' })
+    await context.setOffline(false)
+    await phone.locator('.session-photo img:not([hidden])').waitFor()
+    await expand.tap()
+    await phone.locator('.meeting-photo[open] img').evaluate((img) => img.decode())
+    if (shots) await phone.screenshot({ path: shots + '/reconnected-360.png' })
+  } finally {
+    await context.close()
+  }
+
   const a = await partner(browser, base, 390, 0)
   const b = await partner(browser, base, 360, 1)
   try {

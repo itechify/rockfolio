@@ -72,8 +72,9 @@ export function Correction({
   c,
   keep,
   prompt,
+  undo,
   close,
-}: Pick<Props, 'c' | 'keep'> & { prompt: Prompt; close: () => void }) {
+}: Pick<Props, 'c' | 'keep'> & { prompt: Prompt; undo?: () => void; close: () => void }) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')
@@ -89,7 +90,7 @@ export function Correction({
       }}
     >
       <label htmlFor={id}>
-        What to change next time?{' '}
+        Next try{' '}
         <small id={id + '-private'}>
           <LockKeyhole size={13} />
           Private
@@ -102,7 +103,7 @@ export function Correction({
         autoFocus={prompt.keyboard}
         placeholder="Add a correction"
         autoComplete="off"
-        aria-label="What to change next time?"
+        aria-label="Next try"
         aria-describedby={id + '-private'}
         value={text}
         onChange={(e) => {
@@ -138,6 +139,11 @@ export function Correction({
           'Not now'
         )}
       </button>
+      {undo && (
+        <button type="button" className="tertiary undo-attempt" onClick={undo}>
+          Undo attempt
+        </button>
+      )}
     </form>
   )
 }

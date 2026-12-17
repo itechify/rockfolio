@@ -12,6 +12,7 @@ import {
   EyeOff,
   Footprints,
   MapPin,
+  Minus,
   Play,
   Plus,
   Share2,
@@ -29,6 +30,8 @@ import { sendDays, sendId, siblingSend, today, type Marks, type useMarks } from 
 import { lastAttempts, movesFor, projects, saveProjects } from './sessionStops'
 import { celebrate } from './motion'
 import { FindButton } from './FindButton'
+import { Photo } from './Photo'
+import type { useSession } from './useSession'
 import { MeetingStops } from './MeetingStops'
 import { elapsed, myStops, sessionStats, type Action, type Session } from './session'
 import { dateLabel, Grade, GradeCredit, OfflinePoster, Rating } from './ui'
@@ -233,8 +236,10 @@ function Summary({
   items,
   close,
   correct,
+  credits,
+  adjust,
   ...projectProps
-}: ProjectProps & Pick<Props, 'close' | 'correct'>) {
+}: ProjectProps & Pick<Props, 'close' | 'correct' | 'credits' | 'adjust'>) {
   const [editing, edit] = useState(false)
   const [undo, setUndo] = useState<() => void>()
   const choices = projects(day, items, projectProps.marks)
@@ -307,7 +312,7 @@ function Summary({
         ))}
         <div className="session-edit">
           <button className="secondary" aria-expanded={editing} onClick={() => edit(!editing)}>
-            {editing ? 'Finish correcting' : 'Correct this session'}
+            {editing ? 'Finish correcting' : 'Edit results'}
           </button>
           {undo && (
             <button
@@ -317,7 +322,7 @@ function Summary({
                 setUndo(undefined)
               }}
             >
-              <Undo2 size={16} /> Undo
+              <Undo2 size={16} /> Undo send change
             </button>
           )}
         </div>
@@ -327,19 +332,58 @@ function Summary({
             {items.map((c) => {
               const entry = day.entries[c.id]
               if (!entry) return null
-              const action = entry.sent ? 'Remove send' : 'Mark sent'
+              const owners = entry.sent ? [] : credits(day, c.id).map(({ outing }) => outing)
+              const live = owners.some((outing) => outing.ended === undefined)
+              const action = entry.sent ? 'Remove send' : owners.length ? 'Move send here' : 'Mark sent'
+              function step(delta: -1 | 1) {
+                setUndo(undefined)
+                adjust(c.id, delta)
+              }
               return (
-                <div className="session-result" key={c.id}>
-                  <span>
-                    {c.name}
-                    <small>{entry.attempts ? attemptLabel(entry.attempts) : 'Send removed'}</small>
-                  </span>
+                <div className="session-result edit-result" key={c.id}>
+                  <strong>{c.name}</strong>
+                  {!!owners.length && (
+                    <small>
+                      {live
+                        ? 'Logged in your active session.'
+                        : owners.length > 1
+                          ? 'Credited to ' + owners.length + ' other sessions.'
+                          : 'Credited to the session at ' +
+                            new Date(owners[0].started).toLocaleTimeString(undefined, {
+                              hour: 'numeric',
+                              minute: '2-digit',
+                            }) +
+                            '.'}
+                    </small>
+                  )}
+                  <div className="attempt-count">
+                    <button
+                      className="secondary"
+                      aria-label={'Subtract attempt for ' + c.name}
+                      disabled={busy || entry.attempts <= (entry.sent ? 1 : 0)}
+                      onClick={() => step(-1)}
+                    >
+                      <Minus size={16} />
+                    </button>
+                    <span aria-live="polite">{attemptLabel(entry.attempts)}</span>
+                    <button
+                      className="secondary"
+                      aria-label={'Add attempt for ' + c.name}
+                      disabled={busy}
+                      onClick={() => step(1)}
+                    >
+                      <Plus size={16} />
+                    </button>
+                  </div>
                   <button
                     className="secondary"
                     aria-label={action + ' for ' + c.name}
-                    disabled={busy}
+                    disabled={busy || live}
                     onClick={() => {
-                      const revert = correct(c.id)
+                      const revert = correct(
+                        c.id,
+                        owners.map((outing) => outing.started),
+                      )
                       setUndo(() => revert)
                     }}
                   >
@@ -393,9 +437,8 @@ type Props = {
   finished: Session[]
   pin: (day: Session, pin?: Session['pin']) => void
   position: ReturnType<typeof useHere>
-  correct: (id: string) => (() => void) | undefined
   send: (c: Climb) => void
-}
+} & Pick<ReturnType<typeof useSession>, 'correct' | 'adjust' | 'credits'>
 
 export default function SessionScreen({
   day,
@@ -405,6 +448,8 @@ export default function SessionScreen({
   play,
   send,
   correct,
+  credits,
+  adjust,
   marks,
   keep,
   finished,
@@ -416,6 +461,13 @@ export default function SessionScreen({
   const attempt = useRef<HTMLButtonElement>(null)
   const [topo, showTopo] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const focusHeading = useRef(false)
+  function advance(type: 'skip' | 'next', keyboard: boolean) {
+    showPrompt(undefined)
+    const next = dispatch({ type })
+    focusHeading.current = keyboard && !!next && next.current !== day.current
+  }
   const current = useRef<HTMLButtonElement>(null)
   const active = day.ended === undefined
   useScreenAwake(active)
@@ -429,7 +481,10 @@ export default function SessionScreen({
     if (!active) el.querySelector('button')?.focus()
     const row = current.current
     if (row && matchMedia('(min-width: 781px)').matches) row.scrollIntoView({ block: 'nearest' })
-    el.scrollTop = 0
+    if (focusHeading.current) {
+      focusHeading.current = false
+      heading.current?.focus()
+    } else el.scrollTop = 0
   }, [day.current, active])
 
   const all = day.ids.map((id) => byId.get(id)!)
@@ -470,7 +525,7 @@ export default function SessionScreen({
         <div className="notice">Storage unavailable. Keep this tab open to retain your session.</div>
       )}
       {!active ? (
-        <Summary {...{ day, items, close, marks, keep, pin, correct }} />
+        <Summary {...{ day, items, close, marks, keep, pin, correct, adjust, credits }} />
       ) : (
         <>
           <div className="session-bar">
@@ -484,6 +539,7 @@ export default function SessionScreen({
             <div className="session-body">
               {stops && at && <MeetingStops {...{ day, stops, at, byId, choose }} />}
               <div className="session-cover">
+                <p role="status">Photo unavailable. Reconnect to load it.</p>
                 {meetOnly ? (
                   <div className="session-photo">
                     <OfflinePoster climb={c} alt={'Meeting photo for stop ' + at.number} />
@@ -537,11 +593,13 @@ export default function SessionScreen({
               </div>
               {meetOnly ? (
                 <>
-                  <h2 aria-live="polite">Meet only</h2>
+                  <h2 ref={heading} tabIndex={-1} aria-live="polite">
+                    Meet only
+                  </h2>
                   <div className="meet-only">
                     No climbs in your range here. Meet your group or walk on.
                     {rows.length > 1 && (
-                      <button className="primary" onClick={() => dispatch({ type: 'next' })}>
+                      <button className="primary" onClick={(e) => advance('next', e.detail === 0)}>
                         Next stop <ArrowRight size={18} />
                       </button>
                     )}
@@ -549,7 +607,9 @@ export default function SessionScreen({
                 </>
               ) : (
                 <>
-                  <h2 aria-live="polite">{c.name}</h2>
+                  <h2 ref={heading} tabIndex={-1} aria-live="polite">
+                    {c.name}
+                  </h2>
                   <div className="meta">
                     {c.grade ? (
                       <>
@@ -607,17 +667,14 @@ export default function SessionScreen({
                             ? 'Sent again today'
                             : 'Sent'}
                     </button>
-                    <button
-                      disabled={!!sent}
-                      onClick={() => {
-                        showPrompt(undefined)
-                        dispatch({ type: 'skip' })
-                      }}
-                    >
+                    <button disabled={!!sent} onClick={(e) => advance('skip', e.detail === 0)}>
                       <SkipForward size={17} />
                       Skip
                     </button>
-                    <button disabled={rows.length === 1} onClick={() => dispatch({ type: 'next' })}>
+                    <button
+                      disabled={rows.length === 1}
+                      onClick={(e) => advance('next', e.detail === 0)}
+                    >
                       Next
                       <ArrowRight size={19} />
                     </button>
@@ -626,6 +683,11 @@ export default function SessionScreen({
                     <Correction
                       key={prompt.at}
                       {...{ c, keep, prompt }}
+                      undo={() => {
+                        dispatch({ type: 'undoAttempt' })
+                        showPrompt(undefined)
+                        attempt.current?.focus()
+                      }}
                       close={() => {
                         showPrompt(undefined)
                         attempt.current?.focus()
@@ -657,7 +719,7 @@ export default function SessionScreen({
                       onClick={() => dispatch({ type: 'choose', id: item.id })}
                     >
                       {!stop && <small>{i + 1}</small>}
-                      <img
+                      <Photo
                         loading="lazy"
                         src={item.small}
                         alt=""

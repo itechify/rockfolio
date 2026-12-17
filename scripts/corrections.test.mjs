@@ -18,6 +18,9 @@ import {
 } from '../src/marks.ts'
 import {
   correctSession,
+  adjustAttempts,
+  otherCredits,
+  undoSessionSend,
   finishedSession,
   reduceSession,
   restoreSession,
@@ -143,4 +146,72 @@ test('repeat dates stay in the private fragment, import together and undo togeth
     assert.deepEqual(new Set(sendDays(imported, a.id)), new Set([friday, saturday]))
     assert.deepEqual(takeBack(imported, own, imported), own)
   }
+})
+
+test('one credit per problem and date, with explicit transfers across angles', () => {
+  const original = finish(syncSend(attempt(start), a.id, hidden, both, true))
+  const later = finish(attempt(startSession([b], time + 1000)))
+  const history = [later, original]
+  assert.deepEqual(otherCredits(later, b.id, history), [{ outing: original, key: a.id }])
+  assert.equal(correctSession(later, both, b.id, history), undefined)
+  assert.equal(correctSession(later, both, b.id, history, [time + 1]), undefined)
+  assert.equal(correctSession(later, both, b.id, [{ ...original, ended: undefined }], [time]), undefined)
+  const moved = correctSession(later, both, b.id, history, [time])
+  assert.equal(moved.marks, both)
+  assert.equal(moved.session.entries[b.id].sent.owner, a.id)
+  assert.equal(moved.moved[0].next.entries[a.id].sent, undefined)
+  assert.equal(moved.moved[0].next.entries[a.id].attempts, 1)
+  assert.equal(sendStory(a, both, [moved.session, moved.moved[0].next]).attempts, 2)
+  assert.deepEqual(otherCredits({ ...later, started: time - 86400000 }, b.id, [original]), [])
+  // Before exclusive credit, both of these entries could refer to the same ascent.
+  const repair = correctSession(moved.session, both, b.id, [original, moved.session])
+  assert.equal(repair.marks, both)
+  assert.equal(repair.session.entries[b.id].sent, undefined)
+  assert.deepEqual(stats(original, repair.marks).sent, [a])
+})
+
+test('undoing a send only changes the corrected project membership', () => {
+  const project = finish(attempt(start))
+  const before = {
+    ...project,
+    ids: [a.id, 'other'],
+    entries: { ...project.entries, other: { attempts: 1 } },
+  }
+  const newer = { name: 'Return in spring', ids: ['other'] }
+  const sent = correctSession(before, hidden, a.id)
+  const removed = correctSession(sent.session, sent.marks, a.id)
+  const restored = undoSessionSend({ ...removed.session, pin: newer }, sent.session, a.id)
+  assert.deepEqual(restored.pin, newer)
+  assert.deepEqual(restored.entries, sent.session.entries)
+  const pinned = { ...before, pin: { name: 'Original', ids: [a.id] } }
+  const added = correctSession(pinned, hidden, a.id)
+  assert.equal(added.session.pin, undefined)
+  assert.deepEqual(undoSessionSend(added.session, pinned, a.id).pin, pinned.pin)
+  assert.deepEqual(undoSessionSend({ ...added.session, pin: newer }, pinned, a.id).pin, {
+    ...newer,
+    ids: [a.id, 'other'],
+  })
+})
+
+test('attempt corrections persist at zero or the successful try minimum and update the story', () => {
+  const undo = (day) => reduceSession(day, { type: 'undoAttempt' })
+  assert.equal(undo(start), start)
+  const single = undo(attempt(attempt(start)))
+  assert.equal(single.entries[a.id].attempts, 1)
+  const active = syncSend(single, a.id, hidden, both, true)
+  assert.equal(undo(active), active)
+  const sent = finish(active)
+  assert.equal(adjustAttempts(sent, both, a.id, -1), sent)
+  const two = adjustAttempts(sent, both, a.id, 1)
+  assert.equal(stats(two, both).perSend, 2)
+  const corrected = adjustAttempts(two, both, a.id, -1)
+  assert.equal(sendStory(b, both, [corrected]).attempts, 1)
+  const removed = correctSession(corrected, both, a.id)
+  const zero = adjustAttempts(removed.session, removed.marks, a.id, -1)
+  assert.equal(adjustAttempts(zero, removed.marks, a.id, -1), zero)
+  const restored = restoreSession(JSON.parse(JSON.stringify(zero)), new Set([a.id]))
+  assert.equal(stats(restored, removed.marks).attempts, 0)
+  const again = correctSession(restored, removed.marks, a.id)
+  assert.equal(stats(again.session, again.marks).attempts, 1)
+  assert.equal(again.session.entries[a.id].sent.implicit, true)
 })

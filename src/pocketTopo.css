@@ -50,14 +50,14 @@ dialog.pocket-topo {
 .topo-pin:hover {
   outline: 3px solid white;
 }
-.topo-pin img {
+.topo-pin :is(img, .missing-photo) {
   width: 100%;
   height: 100%;
   object-fit: cover;
   border: 2px solid white;
   border-radius: 50%;
 }
-.topo-pin[data-vague='true'] img {
+.topo-pin[data-vague='true'] :is(img, .missing-photo) {
   border-style: dashed;
 }
 .topo-pin b,
@@ -119,13 +119,13 @@ dialog.pocket-topo {
 .topo-stop[aria-current] {
   background: #f6f7f4;
 }
-.topo-stop img {
+.topo-stop :is(img, .missing-photo) {
   width: 68px;
   height: 54px;
   object-fit: cover;
   border-radius: 9px;
 }
-.topo-stop span {
+.topo-stop span:not(.missing-photo) {
   flex: 1;
 }
 .topo-stop strong {

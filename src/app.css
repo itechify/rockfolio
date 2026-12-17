@@ -1845,7 +1845,7 @@ iframe {
   position: absolute;
   inset: 0;
 }
-.offline img {
+.offline img:not([hidden]) {
   display: block;
   width: 100%;
   height: 100%;

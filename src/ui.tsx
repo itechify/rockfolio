@@ -3,6 +3,7 @@ import { BookOpen, Bookmark, Check, ChevronDown, CircleCheck, Star } from 'lucid
 import { rated, ratingName, type Climb } from './catalog'
 import { american, european } from './grades'
 import { celebrate } from './motion'
+import { Photo } from './Photo'
 import { bothGrades } from './here'
 
 /** A saved photo, falling back to the smaller copy seen in the index. */
@@ -14,14 +15,12 @@ export function OfflinePoster({
   alt: string
 }) {
   return (
-    <img
+    <Photo
       key={climb.videoId}
       src={'./thumbs/' + climb.videoId + '.webp'}
       alt={alt}
       style={{ objectPosition: climb.crop }}
-      onError={(e) => {
-        if (!e.currentTarget.src.includes('/small/')) e.currentTarget.src = climb.small
-      }}
+      fallback={climb.small}
     />
   )
 }

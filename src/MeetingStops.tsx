@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Check, Expand, Share2, X } from 'lucide-react'
+import { Photo } from './Photo'
 import type { Climb } from './catalog'
 import type { myStops, Session } from './session'
 import { pageLink, share, sharesNatively } from './share'
@@ -24,6 +25,8 @@ export function MeetingStops({
   const [copied, setCopied] = useState<number>()
   const photo = useRef<HTMLDialogElement>(null)
   const anchor = byId.get(at.anchor)!
+  const [ready, setReady] = useState(false)
+  useLayoutEffect(() => setReady(false), [anchor])
   const group = day.group
   const message = 'Meet at stop ' + at.number + ' · ' + at.name
   async function send() {
@@ -56,7 +59,7 @@ export function MeetingStops({
               }
               onClick={() => choose(stop.target)}
             >
-              <img src={c.small} style={{ objectPosition: c.crop }} alt="" />
+              <Photo src={c.small} style={{ objectPosition: c.crop }} alt="" />
               <b>{stop.number}</b>
             </button>
           )
@@ -65,13 +68,14 @@ export function MeetingStops({
       <div className="meeting-caption">
         <button
           className="meeting-enlarge"
+          disabled={!ready}
           aria-haspopup="dialog"
           onClick={() => photo.current?.showModal()}
         >
           <strong aria-live="polite">
             Stop {at.number} · {at.name}
           </strong>
-          <Expand size={16} />
+          {ready && <Expand size={16} />}
           <span className="sr">Enlarge meeting photo</span>
         </button>
         {group && (
@@ -111,7 +115,7 @@ export function MeetingStops({
             <X size={20} />
           </button>
         </div>
-        <img src={anchor.small} alt={anchor.name} />
+        <Photo key={anchor.id} src={anchor.small} alt={anchor.name} onLoad={() => setReady(true)} />
       </dialog>
     </section>
   )

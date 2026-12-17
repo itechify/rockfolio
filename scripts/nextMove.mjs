@@ -19,7 +19,7 @@ export async function checkNextMove(browser, base, capture = async () => {}) {
     await localOnly(page.context())
     const press = (el) => (phone ? el.tap() : el.click())
     const button = (name) => page.getByRole('button', { name, exact: true })
-    const input = page.getByRole('textbox', { name: 'What to change next time?' })
+    const input = page.getByRole('textbox', { name: 'Next try' })
     const cue = 'Left heel before the pinch'
     const change = 'Pull the heel in before reaching for the lip.'
     const id = 'wjEYyWXA35Q'
