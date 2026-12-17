@@ -1139,7 +1139,7 @@ function App() {
                       c={c}
                       saved={saved.includes(c.id)}
                       sent={isSent(incoming ?? marks, c.id)}
-                      tracking={page === 'Saved' && !shared}
+                      tracking={tracked}
                       over={hover === c.id || hover === 'pin-' + c.id}
                       paired={paired}
                       spot={spotOf(c)}
