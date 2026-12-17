@@ -1,3 +1,4 @@
+import { recognize } from './recognition.mjs'
 import { offlineMeetings } from './meeting.mjs'
 // Checks on the built site: link previews and browsing without a connection.
 import assert from 'node:assert/strict'
@@ -518,6 +519,7 @@ async function trip(base) {
     await tab.reload()
     await tab.locator('.session .meta').getByText('1 attempt').waitFor()
     await tab.locator('.session-list button').filter({ hasText: 'The Falcon' }).click()
+    await recognize(tab, false)
     await btn('Pocket topo').click()
     const topo = tab.getByRole('dialog', { name: 'Pocket topo' })
     await topo.locator('.topo-map canvas').waitFor()

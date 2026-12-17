@@ -478,3 +478,11 @@ dialog.session {
     min-height: 44px;
   }
 }
+
+.session-cover .find-button {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: white;
+  box-shadow: var(--shadow);
+}

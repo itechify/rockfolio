@@ -2904,3 +2904,26 @@ body:has(.page) {
 .send-undo button:hover {
   color: white;
 }
+
+.viewer-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+.viewer-title h1 {
+  flex: 1 1 min-content;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.viewer-title .find-button {
+  flex: none;
+}
+.find-button {
+  -webkit-tap-highlight-color: transparent;
+}
+.find-button svg {
+  color: var(--active);
+}

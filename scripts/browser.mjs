@@ -1,3 +1,4 @@
+import { checkRecognition } from './recognition.mjs'
 import { checkMeetings } from './meeting.mjs'
 import { checkCompromise } from './compromise.mjs'
 import { groupSessions } from './groupSessions.mjs'
@@ -2600,6 +2601,7 @@ try {
   }
   await checkStories(browser, app.resolvedUrls.local[0])
   await groupSessions(browser, app.resolvedUrls.local[0])
+  await checkRecognition(browser, app.resolvedUrls.local[0])
   await checkMeetings(browser, app.resolvedUrls.local[0])
 } finally {
   await browser?.close()
