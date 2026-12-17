@@ -14,6 +14,7 @@ import {
 import { climbs, type Climb } from './catalog'
 import { compromise, type Compromise } from './compromise'
 import { distanceLabel } from './geo'
+import { LongDrive } from './LongDrive'
 import { metric } from './here'
 import type { Marks } from './marks'
 import { weekendLabel, type Draft, type Reply } from './replies'
@@ -164,7 +165,7 @@ function DayPlan({
 }) {
   const list = day.climbs.map((c) => c.id)
   const url = pageLink(
-    fold(writeView({ ...blank, page: 'Saved', list, sort: walking }, '')).replace('?', '&'),
+    fold(writeView({ ...blank, page: 'Saved', list, plan: true, sort: walking }, '')).replace('?', '&'),
   )
   async function send() {
     if (!(await share(url, 'Our climbing day on Rockfolio'))) prompt('Copy this link', url)
@@ -177,11 +178,7 @@ function DayPlan({
         {list.length ? (
           <>
             <Changes day={day} />
-            {day.longDrive && (
-              <p className="long-drive">
-                <strong>That’s a long drive for one day.</strong> Road distance will be longer.
-              </p>
-            )}
+            {day.longDrive && <LongDrive />}
             {areas.length > 1 && (
               <div className="plan-areas" role="group" aria-label="Areas in day plan">
                 {areas.map((area) => (

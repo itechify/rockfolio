@@ -93,7 +93,7 @@ import { rowIndex, shortcut } from './keys'
 import { Row, type RowActions } from './Row'
 import { Sends } from './Sends'
 import { PinnedProjects, SessionPill, StartSession, useSession } from './useSession'
-import { SharedDay } from './SharedDay'
+import { PlanHeading, SharedDay } from './SharedDay'
 import { Logbook } from './Logbook'
 import { Drive, Home, WalkNote } from './WalkNote'
 import {
@@ -268,6 +268,9 @@ function App() {
   const { forecasts, fell, since } = weather
   /** Frame this climb alone, though the list holds its whole area. */
   const [center, centerOn] = useState<Climb | null>(null)
+  const dayPlan = view.plan ? shared : null
+  const [finding, setFinding] = useState(false)
+  const showTools = !dayPlan || finding
   const input = useRef<HTMLInputElement>(null)
   const searchPending = useRef(false)
   useLayoutEffect(() => {
@@ -275,7 +278,7 @@ function App() {
       searchPending.current = false
       input.current.focus()
     }
-  }, [wide, view.circuit])
+  }, [wide, view.circuit, showTools])
   const list = useRef<HTMLDivElement>(null)
   const stepped = useRef<Climb | null>(null)
   /** Counts sort choices, so that a slow position fix can't replace a later one. */
@@ -318,6 +321,7 @@ function App() {
       page,
       sort,
       list: shared,
+      plan: view.plan,
       done,
       dates,
       repeats,
@@ -360,7 +364,6 @@ function App() {
     [filterKey, onSaved, listed],
   )
   const [returnPlan, setReturnPlan] = useState<string[]>()
-  const dayPlan = page === 'Saved' && sort === walking ? shared : null
   const tracked = page === 'Saved' && !shared
   const datable = tracked && listed.some((c) => sentOn(marks, c.id))
   const mostCruxes = tracked && sort === 'Most cruxes'
@@ -561,7 +564,8 @@ function App() {
     if (action === 'help') return void shortcuts()
     if (action === 'search') {
       // Filters remount when the planner closes. Focus before the next keystroke.
-      searchPending.current = wide || !!view.circuit
+      searchPending.current = wide || !!view.circuit || !showTools
+      if (dayPlan) setFinding(true)
       if (view.circuit) update({ circuit: undefined })
       expand(false)
       listOnly(true)
@@ -752,7 +756,12 @@ function App() {
   async function shareList() {
     const ids = results.map((c) => c.id)
     const link = pageLink(
-      fold(writeView({ ...blank, page: 'Saved', list: ids, sort: listOrder }, '')).replace('?', '&'),
+      fold(
+        writeView(
+          { ...blank, page: 'Saved', list: ids, sort: listOrder, plan: listOrder === walking },
+          '',
+        ),
+      ).replace('?', '&'),
     )
     if (!(await share(link, ids.length + ' climbs on Rockfolio'))) prompt('Copy this link', link)
     else if (!sharesNatively())
@@ -1115,28 +1124,46 @@ function App() {
                 : undefined
             }
           >
-            <Filters
-              {...{ view, update, reset, toResults, input, anyGrade }}
-              expand={() => listOnly(true)}
-            />
-            <div className="summary">
-              <h1 ref={heard} tabIndex={-1} aria-live="polite" aria-atomic="true">
-                {!count && status?.loading ? (
-                  channel.name
-                ) : (
-                  <>
-                    {number(count)}
-                    {areaItems.length > count && ' of ' + number(areaItems.length)}{' '}
-                    {shared ? 'shared ' : tracked && part === 'all' ? 'saved ' : ''}
-                    {name}
-                    {count === 1 && areaItems.length <= 1 ? '' : 's'}
-                    {tracked && (part === 'todo' ? ' to do' : part === 'sent' ? ' sent' : '')}
-                    {suggestions?.correction && (
-                      <span className="sr">. Did you mean {suggestions.correction}?</span>
-                    )}
-                  </>
-                )}
-              </h1>
+            {dayPlan && (
+              <PlanHeading
+                ref={heard}
+                total={dayPlan.length}
+                count={count}
+                open={finding}
+                toggle={() => {
+                  if (!finding) listOnly(true)
+                  setFinding(!finding)
+                }}
+              />
+            )}
+            {showTools && (
+              <Filters
+                {...{ view, update, reset, toResults, input, anyGrade }}
+                expand={() => listOnly(true)}
+              />
+            )}
+            <div className={showTools ? 'summary' : undefined} hidden={!showTools}>
+              {dayPlan ? (
+                <span>Sort climbs</span>
+              ) : (
+                <h1 ref={heard} tabIndex={-1} aria-live="polite" aria-atomic="true">
+                  {!count && status?.loading ? (
+                    channel.name
+                  ) : (
+                    <>
+                      {number(count)}
+                      {areaItems.length > count && ' of ' + number(areaItems.length)}{' '}
+                      {shared ? 'shared ' : tracked && part === 'all' ? 'saved ' : ''}
+                      {name}
+                      {count === 1 && areaItems.length <= 1 ? '' : 's'}
+                      {tracked && (part === 'todo' ? ' to do' : part === 'sent' ? ' sent' : '')}
+                      {suggestions?.correction && (
+                        <span className="sr">. Did you mean {suggestions.correction}?</span>
+                      )}
+                    </>
+                  )}
+                </h1>
+              )}
               {areaItems.length > 0 && count > 0 && (
                 <button
                   className="show-climbs"
@@ -1269,13 +1296,18 @@ function App() {
                   ))}
                 </div>
               )}
-              {dayPlan && <SharedDay key={dayPlan.join('.')} ids={dayPlan} session={session} />}
+              {dayPlan && (
+                <SharedDay key={dayPlan.join('.')} ids={dayPlan} results={results} session={session} />
+              )}
               {tracked && returnPlan && (
                 <button
                   className="elsewhere"
                   onClick={() => {
                     setByDistance(false)
-                    show({ ...blank, page: 'Saved', list: returnPlan, sort: walking }, 'push')
+                    show(
+                      { ...blank, page: 'Saved', list: returnPlan, plan: true, sort: walking },
+                      'push',
+                    )
                     toResults()
                   }}
                 >
@@ -1296,7 +1328,7 @@ function App() {
                 </div>
               )}
               {tracked && <Storage />}
-              {page === 'Saved' && incoming && results.length > 0 && (
+              {page === 'Saved' && incoming && (dayPlan || results.length > 0) && (
                 <div className="list-tools">
                   <ImportActions {...{ incoming, results, marks, keep, setToast }} />
                   <button

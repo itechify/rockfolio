@@ -1,16 +1,44 @@
+.plan-heading {
+  gap: 8px;
+  padding-bottom: 0;
+}
+.plan-heading button {
+  min-height: 44px;
+  flex: none;
+  font: var(--action);
+}
+.plan-heading button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.plan-heading + .filters {
+  padding-block: 8px 12px;
+}
+.plan-heading ~ .summary {
+  padding-block: 0;
+}
+.plan-heading ~ .summary > span {
+  min-height: 0;
+}
+.plan-heading ~ .summary .toggle {
+  min-height: 44px;
+}
 .shared-day {
   border-bottom: 1px solid var(--line);
-  padding: 4px 0 12px;
+  padding-bottom: 8px;
   font-size: 14px;
 }
 .shared-day > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  font: var(--action);
+  color: var(--muted);
 }
-.shared-day strong {
-  font: 800 17px/1.28 var(--head);
-  letter-spacing: -0.025em;
+.shared-day > div span svg {
+  vertical-align: middle;
+}
+.shared-day .prepare {
+  margin-right: -12px;
 }
 .shared-day button:not(.prepare) {
   width: 100%;
@@ -19,9 +47,30 @@
 .shared-day p {
   margin-top: 8px;
 }
+.shared-day .long-drive {
+  border-left: 3px solid var(--accent);
+  padding-left: 8px;
+  margin: 4px 0 8px;
+  line-height: 1.4;
+}
 .shared-day summary {
   cursor: pointer;
-  padding: 12px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
   font: var(--action);
   color: var(--muted);
+}
+.shared-day summary::-webkit-details-marker {
+  display: none;
+}
+.shared-day details[open] summary svg {
+  transform: rotate(180deg);
+}
+@media (hover: hover) {
+  .shared-day summary:hover,
+  .plan-heading button:hover {
+    color: var(--active);
+  }
 }
