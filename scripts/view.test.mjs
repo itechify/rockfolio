@@ -32,6 +32,7 @@ import {
   searchTest,
   sorts,
   suggest,
+  walking,
   writeView,
 } from '../src/view.ts'
 import { gains, isDate, isSent, joinDates, joinMarks, joinNotes, noMarks } from '../src/marks.ts'
@@ -184,6 +185,23 @@ test('views survive a trip through the address', () => {
   assert.equal(readView('', '#compare/abc', climbs).page, 'Compare')
   assert.equal(writeView(blank, '?channel=jaredsartini&q=old'), '?channel=jaredsartini')
 })
+test('a shared day survives changing sort, while sorting an ordinary list keeps it a list', () => {
+  const ids = climbs.slice(0, 4).map((c) => c.id)
+  const legacy = '?page=saved&sort=Walking+order&list=' + ids.join('.')
+  const plan = readView(legacy, '', climbs)
+  assert.equal(plan.plan, true)
+  assert.equal(writeView(plan, ''), legacy)
+  for (const sort of ['Hardest', blank.sort, walking]) {
+    const sorted = { ...plan, sort, grade: 'V4' }
+    const url = writeView(sorted, legacy)
+    assert.deepEqual(readView(url, '', climbs), sorted)
+    assert.equal(writeView(blank, url), '')
+    const list = { ...blank, page: 'Saved', list: ids, sort }
+    assert.deepEqual(readView(writeView(list, url), '', climbs), list)
+  }
+  assert.deepEqual(readView('?plan=1&list=missing', '', climbs), blank)
+})
+
 test('a list too long for a server stays out of what it sees', () => {
   const list = jared.slice(0, 900).map((c) => c.id)
   const view = { ...blank, page: 'Saved', list, done: list.slice(5) }

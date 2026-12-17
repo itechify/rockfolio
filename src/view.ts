@@ -56,6 +56,8 @@ export type View = {
   day: string
   /** Climbs in a list someone shared. */
   list: string[] | null
+  /** Keep a shared itinerary when the recipient changes the display order. */
+  plan?: boolean
   /** Which of those were sent and when, and notes. Only a link to your own other device has these. */
   done: string[]
   dates: Dates
@@ -349,6 +351,7 @@ const keys = [
   'show',
   'day',
   'list',
+  'plan',
   'done',
   'dates',
   'cruxes',
@@ -392,6 +395,8 @@ export function writeView(view: View, query: string) {
   if (view.page === 'Saved' && view.show !== 'all') set('show', view.show)
   if (view.page === 'Saved' && !view.list && view.show === 'sent') set('day', view.day)
   if (view.list) {
+    // Older links used Walking order to mark a day plan. Only write exceptions.
+    if (!!view.plan !== (view.sort === walking)) set('plan', view.plan ? '1' : '0')
     set('list', view.list.join('.'))
     set('done', view.done.join('.'))
     for (const id of view.list) set(note + id, view.notes[id] ?? '')
@@ -549,6 +554,9 @@ export function readView(query: string, hash: string, list: Climb[], savedQuery 
         : '',
     show: shows.find((s) => s === get('show')) ?? 'all',
     list: shared.length ? shared : null,
+    ...(shared.length && (get('plan') === '1' || (sort === walking && get('plan') !== '0'))
+      ? { plan: true }
+      : {}),
     done: listed('done').filter((id) => shared.includes(id)),
     dates,
     ...(Object.keys(repeats).length && { repeats }),

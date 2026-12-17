@@ -3,6 +3,7 @@ import test from 'node:test'
 import { climbs } from '../src/catalog.ts'
 import { scales } from '../src/circuit.ts'
 import { compromise, warmUp } from '../src/compromise.ts'
+import { dayRoute } from '../src/dayRoute.ts'
 import { distance, parkingNear } from '../src/geo.ts'
 import { noMarks } from '../src/marks.ts'
 import { encodeReply, restoreDraft } from '../src/replies.ts'
@@ -93,6 +94,18 @@ test('the drive between parking lots is distinct from the walk and the first app
   assert.equal(combined.longDrive, true)
   assert.equal(plan(sam).driveMeters, 0)
   assert.equal(plan(sam).longDrive, false)
+})
+
+test('the shared climbs alone reproduce the organizer’s drive estimate and warning', () => {
+  for (const day of [plan(sam), plan(jo, sam)]) {
+    const recipient = dayRoute(day.climbs)
+    assert.equal(recipient.driveMeters, day.driveMeters)
+    assert.equal(recipient.longDrive, day.longDrive)
+    assert.deepEqual(
+      recipient.stops,
+      day.stops.map(({ requests, ...stop }) => stop),
+    )
+  }
 })
 
 test('a single-area alternative drops even shared requests elsewhere and recalculates warm-ups', () => {
