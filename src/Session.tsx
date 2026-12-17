@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useScout } from './scout'
 import {
   ArrowRight,
   Bookmark,
@@ -8,6 +9,7 @@ import {
   Check,
   ChevronDown,
   CircleCheck,
+  EyeOff,
   Footprints,
   MapPin,
   Play,
@@ -448,9 +450,11 @@ export default function SessionScreen({
   const days = sendDays(marks, owner)
   const logged = !sent && !!days.length
   const already = logged && (days.includes(today()) || !!siblingSend(marks, owner, today()))
+  const scout = useScout()
+  const hidden = scout.only(c)
   const focus = nextMove(marks, c, prompt?.at)
   // A cue can change in the viewer while this session stays open underneath.
-  useLayoutEffect(() => showPrompt(undefined), [day.current, focus.move?.id])
+  useLayoutEffect(() => showPrompt(undefined), [day.current, focus.move?.id, hidden])
   const count = items.filter((item) => day.entries[item.id]?.sent).length
   return (
     <dialog
@@ -487,12 +491,16 @@ export default function SessionScreen({
                 ) : (
                   <button
                     className="session-photo"
-                    aria-label={online ? 'Play beta' : 'View climb details'}
+                    aria-label={hidden ? 'Scout only' : online ? 'Play beta' : 'View climb details'}
                     onClick={() => play(c)}
                   >
                     <OfflinePoster key={String(online)} climb={c} alt="" />
                     <span>
-                      {online ? (
+                      {hidden ? (
+                        <>
+                          <EyeOff size={16} /> Scout only
+                        </>
+                      ) : online ? (
                         <>
                           <Play size={16} fill="currentColor" /> Play beta
                         </>
@@ -554,11 +562,15 @@ export default function SessionScreen({
                     <Rating value={c.rating} />
                     <span aria-live="polite">{attemptLabel(entry?.attempts ?? 0)}</span>
                   </div>
-                  <Moves key={c.id} {...{ c, marks, finished, play, online }} />
-                  <Reminder
-                    {...focus}
-                    replay={online && focus.move ? () => play(c, focus.move?.id) : undefined}
-                  />
+                  {!scout.still.has(c.videoId) && (
+                    <>
+                      <Moves key={c.id} {...{ c, marks, finished, play, online }} />
+                      <Reminder
+                        {...focus}
+                        replay={online && focus.move ? () => play(c, focus.move?.id) : undefined}
+                      />
+                    </>
+                  )}
                   {logged && (
                     <button className="tertiary session-logged" onClick={() => play(c)}>
                       <History size={16} />
@@ -570,7 +582,7 @@ export default function SessionScreen({
                       ref={attempt}
                       disabled={!!sent}
                       onClick={(e) => {
-                        if (dispatch({ type: 'attempt' }))
+                        if (dispatch({ type: 'attempt' }) && !hidden)
                           showPrompt({ at: Date.now(), keyboard: e.detail === 0, move: focus.move?.id })
                       }}
                     >
@@ -610,7 +622,7 @@ export default function SessionScreen({
                       <ArrowRight size={19} />
                     </button>
                   </div>
-                  {prompt && (
+                  {!hidden && prompt && (
                     <Correction
                       key={prompt.at}
                       {...{ c, keep, prompt }}

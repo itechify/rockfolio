@@ -11,6 +11,7 @@ import {
   lazy,
   Suspense,
 } from 'react'
+import { useScout } from './scout'
 import {
   ArrowDownWideNarrow,
   ChevronRight,
@@ -201,7 +202,9 @@ function App() {
   const session = useSession(keep, marks)
   const news = useNews()
   const [now, watch] = useState(linked)
+  const scout = useScout()
   const [comparing, setComparing] = useState(pairLink)
+  const partners = now && comparing && now.timed ? scout.partners(now) : []
   const paired = page === 'Compare'
   // A link to one video opens on top of everything else. The list, the map and the offline copy wait
   // until it has loaded or closed, since they would take most of a slow connection from it.
@@ -1489,9 +1492,10 @@ function App() {
           )}
         </main>
         {now &&
-          (comparing && otherBeta(now) ? (
+          (partners.length ? (
             <Compare
-              key={now.id}
+              key={now.id + partners.map((o) => o.channel.key).join()}
+              others={partners}
               c={now}
               close={close}
               solo={() => play(now, true, false)}
@@ -1537,6 +1541,7 @@ function App() {
                 play(c, false, false)
               }}
               comparePair={() => play(now, true, true)}
+              solo={() => play(now, true, false)}
               step={(n) => step(queue, n, false)}
               ready={start}
             />

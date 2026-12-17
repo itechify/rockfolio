@@ -112,16 +112,15 @@ type Props = {
   ready: () => void
 }
 
-export function Compare(props: Props) {
-  const { c } = props
-  const others = allBeta(c)
+export function Compare(props: Props & { others: Beta[] }) {
+  const { c, others } = props
   const [other, choose] = useState(() => others.find((o) => o.channel.key === named()) ?? others[0])
   const [chosen, setChosen] = useState(false)
   return (
     <Comparison
       key={other.channel.key}
       {...props}
-      {...{ others, other, chosen }}
+      {...{ other, chosen }}
       choose={(next) => {
         const [, , first] = location.hash.split('/')
         const marks = [first ?? c.start, next.climb.start, next.channel.key]

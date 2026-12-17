@@ -4,7 +4,15 @@ const desktop =
   '(min-width: 781px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
 
 /** Keep the local photo underneath. Only mount the extra images after a deliberate hover. */
-export function Flipbook({ videoId, children }: { videoId: string; children: ReactNode }) {
+export function Flipbook({
+  videoId,
+  children,
+  still,
+}: {
+  videoId: string
+  children: ReactNode
+  still: boolean
+}) {
   const [hovered, hover] = useState(false)
   return (
     <span
@@ -16,7 +24,7 @@ export function Flipbook({ videoId, children }: { videoId: string; children: Rea
       onPointerCancel={() => hover(false)}
     >
       {children}
-      {hovered && <Frames key={videoId} videoId={videoId} />}
+      {!still && hovered && <Frames key={videoId} videoId={videoId} />}
     </span>
   )
 }

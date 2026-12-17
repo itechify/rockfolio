@@ -1,0 +1,63 @@
+.scout-photo {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--ink);
+}
+.scout-photo img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.scout-photo p {
+  display: none;
+}
+.scout-photo .missing-photo {
+  height: auto;
+  background: none;
+  color: white;
+  align-self: end;
+}
+.scout-photo .missing-photo + p {
+  display: block;
+  align-self: start;
+  color: white;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.scout-tools {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.scout-tools > button {
+  flex: 1 0 auto;
+}
+.scout-tools > button svg,
+.scout-status svg {
+  color: var(--active);
+}
+.scout-status {
+  font-size: 14px;
+  margin: 2px 0 16px;
+}
+.scout-status strong {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: var(--action);
+}
+.scout-status p {
+  margin-top: 4px;
+  color: var(--muted);
+}
+@media (hover: none) {
+  .scout-tools > .secondary:enabled:hover {
+    color: var(--ink);
+    background: var(--field);
+  }
+}

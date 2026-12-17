@@ -1,0 +1,41 @@
+dialog.reveal {
+  width: min(94vw, 380px);
+  border-radius: 18px;
+}
+.reveal > div {
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+.reveal strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--active);
+  font: var(--action);
+}
+.reveal h2 {
+  margin: 16px 0 8px;
+  font: 800 21px/1.25 var(--head);
+  letter-spacing: -0.035em;
+}
+.reveal p {
+  font-size: 15px;
+  line-height: 1.4;
+}
+.reveal footer {
+  margin-top: 24px;
+  display: flex;
+  gap: 12px;
+}
+.reveal footer button {
+  flex: 1;
+}
+@media (hover: none) {
+  .reveal .primary:enabled:hover {
+    background: var(--ink);
+  }
+  .reveal .secondary:enabled:hover {
+    color: var(--ink);
+    background: var(--field);
+  }
+}

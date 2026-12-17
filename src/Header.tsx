@@ -5,6 +5,7 @@ import {
   Columns2,
   Compass,
   ExternalLink,
+  EyeOff,
   Info,
   MapPinned,
   Ruler,
@@ -12,6 +13,7 @@ import {
   Shuffle,
   Sparkles,
 } from 'lucide-react'
+import { scoutDefault, useScout } from './scout'
 import { address } from './address'
 import { channel, channels, climbs, catalogInfo, type Channel } from './catalog'
 import { bothGrades, number, otherUnits, switchGrades, switchUnits } from './here'
@@ -53,6 +55,7 @@ export function Header({
   updates: () => void
   unseen: boolean
 }) {
+  const { defaultOnly } = useScout()
   return (
     <header>
       <button className="brand" onClick={() => navigate('Explore')}>
@@ -161,6 +164,9 @@ export function Header({
         {classics > 0 && (
           <button onClick={() => navigate('Explore', { rating: 4 })}>🌟 View {classics} Classics</button>
         )}
+        <button aria-pressed={defaultOnly} onClick={() => scoutDefault(!defaultOnly)}>
+          Scout only by default {defaultOnly ? <Check size={16} /> : <EyeOff size={16} />}
+        </button>
         <button onClick={switchUnits}>
           Use {otherUnits} <Ruler size={16} />
         </button>

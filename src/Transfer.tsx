@@ -1,6 +1,7 @@
 // Saves live in one browser. These move them to another or bring them in from Mountain Project, and say
 // when this browser will not keep them.
 import { useRef, useState } from 'react'
+import { useScout } from './scout'
 import {
   ChevronDown,
   ClipboardPaste,
@@ -124,7 +125,9 @@ export function ImportActions({
       return after
     })
   }
+  const scout = useScout()
   const all = importPreview(incoming)
+  const visible = all.videos.filter(({ video }) => !scout.still.has(video))
   if (!gains(marks, joinMarks(marks, all.brought))) return null
   const count = results.length
   const total = incoming.saved.length
@@ -136,12 +139,12 @@ export function ImportActions({
     )
   return (
     <>
-      {all.videos.length > 0 && (
+      {visible.length > 0 && (
         <details className="incoming-cruxes">
           <summary>
             Review incoming cruxes <ChevronDown size={16} />
           </summary>
-          {all.videos.map(({ video, names, intervals }) => (
+          {visible.map(({ video, names, intervals }) => (
             <section key={video}>
               <h2>{names.join(' · ')}</h2>
               {[...intervals]

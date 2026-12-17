@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useScout } from './scout'
 import { CruxHint } from './Cruxes'
 import { Flipbook } from './Flipbook'
-import { Play } from 'lucide-react'
+import { EyeOff, Play } from 'lucide-react'
 import { areaInfo } from './catalog'
 import type { Cluster } from './geo'
 import { cardPosition } from './mapGeometry'
@@ -49,6 +50,8 @@ function Card({ pin, paired, width, height, select }: Props) {
   const { items, label } = pin
   const single = items.length === 1
   const first = items[0]
+  const scout = useScout()
+  const hidden = scout.only(first)
   // Keep the pin's own frame, then pick the hardest climbs from different videos.
   const photos = [first]
   const graded = items
@@ -72,7 +75,7 @@ function Card({ pin, paired, width, height, select }: Props) {
       <div className="peek-photos">
         {photos.map((c) => (
           <div key={c.id}>
-            <Flipbook videoId={c.videoId}>
+            <Flipbook still={scout.still.has(c.videoId)} videoId={c.videoId}>
               <img src={c.small} alt="" style={{ objectPosition: c.crop }} />
             </Flipbook>
             {!single && c.grade && <Grade grade={c.grade} from={c.gradeFrom} />}
@@ -87,8 +90,16 @@ function Card({ pin, paired, width, height, select }: Props) {
               {first.grade && <Grade grade={first.grade} />}
               <span>{first.area}</span>
               <b>
-                <Play size={13} fill="currentColor" />
-                {paired ? 'Compare' : 'Play'}
+                {hidden ? (
+                  <>
+                    <EyeOff size={14} /> Scout only
+                  </>
+                ) : (
+                  <>
+                    <Play size={13} fill="currentColor" />
+                    {paired ? 'Compare' : 'Play'}
+                  </>
+                )}
               </b>
             </>
           ) : (
@@ -104,7 +115,7 @@ function Card({ pin, paired, width, height, select }: Props) {
             </>
           )}
         </p>
-        {single && <CruxHint video={first.videoId} />}
+        {single && !hidden && <CruxHint video={first.videoId} />}
         {classics > 0 && (
           <small>🌟 {single ? 'Classic' : classics + (classics === 1 ? ' Classic' : ' Classics')}</small>
         )}

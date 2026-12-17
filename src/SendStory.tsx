@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { useScout } from './scout'
 import { CircleCheck, LockKeyhole, Share2 } from 'lucide-react'
 import { type Climb } from './catalog'
 import { interval } from './Cruxes'
@@ -30,7 +31,12 @@ export function SendStory({
   const [includeCues, setIncludeCues] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
-  const { timeline, attempts, summary, move, cues, note } = sendStory(c, marks, sessions)
+  const scout = useScout()
+  const { timeline, attempts, summary, move, cues, note } = sendStory(
+    c,
+    scout.still.has(c.videoId) ? { ...marks, practice: undefined, cruxes: undefined, notes: {} } : marks,
+    sessions,
+  )
   const thin = !attempts && timeline.length === 1 && !timeline[0].corrections.length
   const knownArea = c.area && c.area !== 'Area unknown' && c.area !== 'Multiple areas'
   const cue = move?.cue.trim()

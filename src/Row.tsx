@@ -1,5 +1,6 @@
 import { memo, type RefObject } from 'react'
-import { BookOpen, CircleCheck, Columns2, MapPin, Play } from 'lucide-react'
+import { useScout } from './scout'
+import { BookOpen, CircleCheck, Columns2, EyeOff, MapPin, Play } from 'lucide-react'
 import { duration, locationName, otherBeta, type Climb } from './catalog'
 import { CruxHint } from './Cruxes'
 import { Photo } from './Photo'
@@ -105,7 +106,9 @@ export const Row = memo(function Row({
   date: string
   actions: RefObject<RowActions>
 }) {
-  const other = otherBeta(c)
+  const scout = useScout()
+  const hidden = scout.only(c)
+  const other = paired ? otherBeta(c) : c.timed && scout.partners(c)[0]
   return (
     <article
       ref={firstPaint}
@@ -131,13 +134,28 @@ export const Row = memo(function Row({
         onClick={follow(() => actions.current.play(c))}
       >
         <span className={'thumbnail' + (paired ? ' split' : '')}>
-          <Flipbook videoId={c.videoId}>{photo(c, priority)}</Flipbook>
+          <Flipbook still={scout.still.has(c.videoId)} videoId={c.videoId}>
+            {photo(c, priority)}
+          </Flipbook>
           {paired && other ? (
-            <Flipbook videoId={other.climb.videoId}>{photo(other.climb, priority)}</Flipbook>
+            <Flipbook
+              still={hidden || scout.still.has(other.climb.videoId)}
+              videoId={other.climb.videoId}
+            >
+              {photo(other.climb, priority)}
+            </Flipbook>
           ) : (
             <span className="duration" aria-hidden="true">
-              <Play size={10} fill="white" />
-              {duration(c.length)}
+              {hidden ? (
+                <>
+                  <EyeOff size={12} /> Scout only
+                </>
+              ) : (
+                <>
+                  <Play size={10} fill="white" />
+                  {duration(c.length)}
+                </>
+              )}
             </span>
           )}
         </span>
@@ -157,7 +175,7 @@ export const Row = memo(function Row({
             ) : (
               <span className="discipline">{c.type}</span>
             )}{' '}
-            <Rating value={c.rating} /> <CruxHint video={c.videoId} />
+            <Rating value={c.rating} /> {!scout.still.has(c.videoId) && <CruxHint video={c.videoId} />}
             {sent && (!tracking || date) && (
               <span className="sent-tag">
                 <CircleCheck size={15} />
@@ -165,7 +183,7 @@ export const Row = memo(function Row({
               </span>
             )}
           </span>{' '}
-          {note && <span className="noted">{note}</span>}
+          {!hidden && note && <span className="noted">{note}</span>}
         </span>
       </a>
       {tracking && sent && (

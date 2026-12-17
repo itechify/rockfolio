@@ -20,7 +20,6 @@ import {
   X,
 } from 'lucide-react'
 import {
-  allBeta,
   anglesOf,
   channel,
   chaptersOf,
@@ -33,8 +32,10 @@ import {
   type Climb,
   type Point,
 } from './catalog'
+import { useScout } from './scout'
+import { Photo } from './Photo'
 import { ViewerWarmup } from './Warmup'
-import { FindButton } from './FindButton'
+import { ScoutTools } from './ScoutTools'
 import { Autoplay } from './Autoplay'
 import { awayLabel, distanceLabel, nearby, parkingNear } from './geo'
 import { heightLabel, heightOf, warmth } from './heights'
@@ -72,6 +73,7 @@ export function Watch({
   next,
   locate,
   comparePair,
+  solo,
   watch,
   here,
   ready,
@@ -91,6 +93,7 @@ export function Watch({
     next?: Climb
     locate: () => void
     comparePair: () => void
+    solo: () => void
     watch: (c: Climb) => void
     here: Point | null
     /** The player has loaded. */
@@ -103,10 +106,17 @@ export function Watch({
   /** Where a press began. Text selected past the edge should not close the video. */
   const pressed = useRef<EventTarget | null>(null)
   const online = useOnline()
+  const scout = useScout()
+  const hidden = scout.only(c)
+  const sharedCover = scout.still.has(c.videoId)
+  useEffect(() => {
+    if (hidden) ready()
+  }, [c, hidden])
   // A dropped connection should not interrupt a video that is already loaded.
   const loaded = useRef('')
-  if (online) loaded.current = c.id
-  const playable = loaded.current === c.id
+  if (hidden) loaded.current = ''
+  else if (online) loaded.current = c.id
+  const playable = !hidden && loaded.current === c.id
   const mark = useRef<HTMLButtonElement>(null)
   const [looping, setLooping] = useState(false)
   const [auto, setAuto] = useState(false)
@@ -115,7 +125,7 @@ export function Watch({
   const opened = useRef({ c, key: 0 })
   const shown = useRef(c)
   const carry = useRef(false)
-  if (shown.current !== c) {
+  if (shown.current !== c || (hidden && opened.current.c !== c)) {
     shown.current = c
     if (!carry.current || !playable) opened.current = { c, key: opened.current.key + 1 }
   }
@@ -127,6 +137,8 @@ export function Watch({
     el.showModal()
     return () => el.close()
   }, [])
+  // Stop at a timed chapter boundary when the next climb may still be hidden.
+  const end = sharedCover && c.chapter && c.timed ? c.start + c.length : undefined
   useEffect(() => {
     setShared(false)
     setManual(false)
@@ -143,7 +155,7 @@ export function Watch({
     if (!frame.current) return
     connect(frame.current).then((player) => {
       player.setPlaybackRate(1)
-      player.loadVideoById({ videoId: c.videoId, startSeconds: c.start })
+      player.loadVideoById({ videoId: c.videoId, startSeconds: c.start, endSeconds: end })
     })
   }, [c])
   const link = climbLink(c)
@@ -151,17 +163,17 @@ export function Watch({
     if (await share(link, c.name + ' · ' + channel.name)) setShared(!sharesNatively())
     else setManual(true)
   }
-  const others = allBeta(c)
+  const others = scout.partners(c)
   const neighbors = nearby(c, climbs, swiping ? 3 : Infinity)
   const parking = parkingNear(c)
   const away = awayLabel(here, c, metric)
-  const chapters = chaptersOf(c)
+  const chapters = sharedCover ? [] : chaptersOf(c)
   const height = heightOf(c)
   const related = chapters.length > 0 || (swiping && neighbors.length > 0)
   const theater = !swiping && (total > 1 || neighbors.length > 0)
   return (
     <dialog
-      aria-label={c.name + ' beta video'}
+      aria-label={c.name + (hidden ? ' · Scout only' : ' beta video')}
       ref={ref}
       className={c.short ? 'video short' : 'video landscape'}
       onCancel={(e) => {
@@ -207,9 +219,17 @@ export function Watch({
           {/* Already on this device, so it fills the frame until the player draws its own. */}
           <div
             className="player"
-            style={{ background: c.crop + ' / cover url("' + c.small + '") #0c0c0b' }}
+            style={
+              hidden ? undefined : { background: c.crop + ' / cover url("' + c.small + '") #0c0c0b' }
+            }
           >
-            {!playable && (
+            {hidden && (
+              <div className="scout-photo">
+                <Photo key={c.id} src={c.thumb} fallback={c.small} alt={photoAlt(c)} />
+                <p role="status">Photo unavailable. Reconnect to load it.</p>
+              </div>
+            )}
+            {!hidden && !playable && (
               <div className="offline">
                 <OfflinePoster climb={c} alt={photoAlt(c)} />
                 <p role="status">You’re offline. The video plays when you reconnect.</p>
@@ -229,7 +249,8 @@ export function Watch({
                   opened.current.c.videoId +
                   '?autoplay=1&playsinline=1&rel=0' +
                   controlled() +
-                  (opened.current.c.start ? '&start=' + opened.current.c.start : '')
+                  (opened.current.c.start ? '&start=' + opened.current.c.start : '') +
+                  (end && opened.current.c === c ? '&end=' + end : '')
                 }
                 referrerPolicy="strict-origin-when-cross-origin"
                 allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
@@ -237,7 +258,7 @@ export function Watch({
               />
             )}
           </div>
-          <CruxTimeline seconds={c.seconds} cruxes={cruxes} />
+          {!sharedCover && <CruxTimeline seconds={c.seconds} cruxes={cruxes} />}
         </div>
         <SwipeBar {...{ position, total, hint, dismiss }} />
         <div className="watch-scroll" ref={panel}>
@@ -254,9 +275,8 @@ export function Watch({
             </a>
             <div className="viewer-title">
               <h1 aria-live="polite">{c.name}</h1>
-              <FindButton key={c.id} c={c} from="climb" />
             </div>
-            {!c.timed && (
+            {!hidden && !c.timed && (
               <p className="collection">
                 In {c.title} · start unknown. Playback starts at the beginning.
               </p>
@@ -269,6 +289,7 @@ export function Watch({
                 {c.gradeFrom && <span aria-hidden="true"> · Grade from {c.gradeFrom}</span>}
               </span>
             </div>
+            <ScoutTools key={c.id} {...{ c, hidden, solo }} />
             {others.length > 0 && c.timed && (
               <button className="compare-link" onClick={comparePair}>
                 <Columns2 size={18} />
@@ -277,12 +298,16 @@ export function Watch({
                 <ChevronRight size={16} />
               </button>
             )}
-            <ViewerMove key={'move-' + c.id} {...{ c, marks, keep }} />
-            <Study
-              key={c.id}
-              {...focusProps({ c, marks, keep })}
-              {...{ c, frame, playable, mark, cruxes, writeCrux, setLooping }}
-            />
+            {!sharedCover && (
+              <>
+                <ViewerMove key={'move-' + c.id} {...{ c, marks, keep }} />
+                <Study
+                  key={c.id}
+                  {...focusProps({ c, marks, keep })}
+                  {...{ c, frame, playable, mark, cruxes, writeCrux, setLooping }}
+                />
+              </>
+            )}
             <button className="location" onClick={locate} disabled={!c.point}>
               <MapPin size={18} />
               <span>
@@ -330,27 +355,31 @@ export function Watch({
             {manual && (
               <input aria-label="Climb link" readOnly value={link} onFocus={(e) => e.target.select()} />
             )}
-            <label className="note">
-              <Pencil size={16} />
-              <textarea
-                aria-label="Your note"
-                placeholder="Add a note"
-                title="Stays on this device unless you transfer your saves or include notes in an export"
-                // Browsers that can't fit the field to its text go by this.
-                rows={Math.min(6, Math.max(note.split('\n').length, Math.ceil(note.length / 32)))}
-                value={note}
-                onChange={(e) => write(e.target.value)}
-              />
-            </label>
-            {(saved || pinned) && <ViewerWarmup {...{ c, marks, keep, watch }} />}
-            <a href={youtube(c)} target="_blank" rel="noreferrer">
-              <CirclePlay size={17} />
-              <span>
-                Watch on YouTube
-                <small className="by">Filmed by {channel.name}</small>
-              </span>
-              <ArrowUpRight size={15} />
-            </a>
+            {!hidden && (
+              <>
+                <label className="note">
+                  <Pencil size={16} />
+                  <textarea
+                    aria-label="Your note"
+                    placeholder="Add a note"
+                    title="Stays on this device unless you transfer your saves or include notes in an export"
+                    // Browsers that can't fit the field to its text go by this.
+                    rows={Math.min(6, Math.max(note.split('\n').length, Math.ceil(note.length / 32)))}
+                    value={note}
+                    onChange={(e) => write(e.target.value)}
+                  />
+                </label>
+                {(saved || pinned) && <ViewerWarmup {...{ c, marks, keep, watch }} />}
+                <a href={youtube(c)} target="_blank" rel="noreferrer">
+                  <CirclePlay size={17} />
+                  <span>
+                    Watch on YouTube
+                    <small className="by">Filmed by {channel.name}</small>
+                  </span>
+                  <ArrowUpRight size={15} />
+                </a>
+              </>
+            )}
             {(c.guide || c.near) && (
               <a href={c.guide || c.near} target="_blank" rel="noreferrer">
                 <Mountain size={17} />

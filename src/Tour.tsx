@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useScout } from './scout'
 import type { Map as GLMap } from 'maplibre-gl'
-import { ArrowUpRight, ChevronLeft, ChevronRight, Pause, Play, X } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, EyeOff, Pause, Play, X } from 'lucide-react'
 import { areaInfo, climbs, regions, type Climb } from './catalog'
 import { areaLink, climbLink, follow } from './share'
 import { relief } from './style'
@@ -86,6 +87,7 @@ export function Tour({
   openArea,
   showTrails,
 }: TourActions & { map: GLMap; exit: () => void; showTrails: (area: string) => void }) {
+  const scout = useScout()
   const card = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const links = useRef<HTMLDivElement>(null)
@@ -270,7 +272,11 @@ export function Tour({
               >
                 <div>
                   <img src={c.small} alt="" style={{ objectPosition: c.crop }} />
-                  <Play size={22} fill="currentColor" />
+                  {scout.only(c) ? (
+                    <EyeOff size={22} aria-label="Scout only" />
+                  ) : (
+                    <Play size={22} fill="currentColor" />
+                  )}
                   {c.grade && <Grade grade={c.grade} from={c.gradeFrom} />}
                 </div>
                 <strong>{c.name}</strong>
