@@ -14,7 +14,16 @@ export type Partner = Pick<
 export type Partners = Record<string, { key: string; climb: Partner }[]>
 export type Directory = Record<
   string,
-  { ids: string[]; areas: Record<string, number>; mapped: number; ratings: (number | null)[] }
+  {
+    ids: string[]
+    areas: Record<string, number>
+    mapped: number
+    ratings: (number | null)[]
+    /** The first photographs in Featured order, for the welcome. */
+    featured: { id: string; small: string; crop?: string }[]
+    /** Mapped areas with the most climbs. */
+    top: string[]
+  }
 >
 export const directory: Directory | undefined = undefined
 export async function load(key: string): Promise<{ videos: Video[]; partners?: Partners }> {

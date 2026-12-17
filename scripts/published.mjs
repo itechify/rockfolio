@@ -158,6 +158,24 @@ try {
   tab.setDefaultTimeout(8000)
   const errors = []
   tab.on('pageerror', (e) => errors.push(e.message))
+  // A first visit meets every channel without loading their catalogs.
+  {
+    const fresh = await browser.newContext({ viewport: { width: 1366, height: 768 } })
+    await localOnly(fresh, { firstVisit: true })
+    await fresh.route(service, weather())
+    const first = await fresh.newPage()
+    const failed = []
+    first.on('pageerror', (e) => failed.push(e.message))
+    await first.goto(base)
+    await first
+      .locator('.welcome-grid img')
+      .nth(channels.length * 3 - 1)
+      .waitFor()
+    for (const { name } of channels)
+      await first.locator('.welcome-grid').getByText(name, { exact: true }).waitFor()
+    assert.deepEqual(failed, [])
+    await fresh.close()
+  }
   // A climb's own page opens the app in place, in one load, and Back leaves it.
   const guest = portfolios.jaredsartini.find((c) => c.id.includes('~2'))
   await tab.goto(base)

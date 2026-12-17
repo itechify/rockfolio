@@ -1,28 +1,15 @@
 import { useLayoutEffect, useRef } from 'react'
 import { ArrowUpDown, ChevronRight, Columns2, Film, Search, X } from 'lucide-react'
-import { channel, channels, groupBy, portfolios, type Channel } from './catalog'
+import { catalogInfo, channel, channels, type Channel } from './catalog'
 import { shortcut } from './Header'
 import { number } from './here'
 import { follow } from './share'
-import { sorts } from './view'
 import './welcome.css'
 
+/** From the directory built with the site, so the other channels needn't load first. */
 function preview(profile: Channel) {
-  const entries = portfolios[profile.key]
-  const places = groupBy(
-    entries.filter((c) => c.point),
-    (c) => c.area,
-  ).sort((a, b) => b[1].length - a[1].length)
-  return {
-    profile,
-    count: entries.length,
-    places: places.length,
-    highlights: places
-      .slice(0, 3)
-      .map(([area]) => area)
-      .join(' · '),
-    photos: [...entries].sort(sorts.Featured).slice(0, 3),
-  }
+  const { ids, mapped, top, featured } = catalogInfo[profile.key]
+  return { profile, count: ids.length, places: mapped, highlights: top.join(' · '), photos: featured }
 }
 const cards = channels.map(preview)
 const total = cards.reduce((sum, card) => sum + card.count, 0)

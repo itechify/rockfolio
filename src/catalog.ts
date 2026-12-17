@@ -709,6 +709,17 @@ export const catalogInfo: Directory =
           ),
           mapped: new Set(items.filter((c) => c.point).map((c) => c.area)).size,
           ratings: [...new Set(items.map((c) => c.rating))],
+          featured: [...items]
+            .sort((a, b) => a.rank - b.rank)
+            .slice(0, 3)
+            .map(({ id, small, crop }) => ({ id, small, crop })),
+          top: groupBy(
+            items.filter((c) => c.point),
+            (c) => c.area,
+          )
+            .sort((a, b) => b[1].length - a[1].length)
+            .slice(0, 3)
+            .map(([area]) => area),
         },
       ]
     }),
