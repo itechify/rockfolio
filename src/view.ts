@@ -7,7 +7,8 @@ import { clusters, unplaced, type Box } from './geo.ts'
 import {
   isDate,
   isSent,
-  sentOn,
+  sendDays,
+  sendId,
   sentRows,
   noMarks,
   type Dates,
@@ -51,6 +52,7 @@ export type View = {
   /** Which of those were sent and when, and notes. Only a link to your own other device has these. */
   done: string[]
   dates: Dates
+  repeats?: Marks['repeats']
   notes: Notes
   cruxes?: Cruxes
   practice?: Practice
@@ -265,7 +267,7 @@ export function filterClimbs(list: Climb[], view: View, marks: Marks = noMarks, 
     (c) =>
       (!only || only.has(c.id)) &&
       (part === 'all' || isSent(marks, c.id) === (part === 'sent')) &&
-      (part !== 'sent' || !view.day || sentOn(marks, c.id) === view.day) &&
+      (part !== 'sent' || !view.day || sendDays(marks, sendId(marks, c.id) ?? '').includes(view.day)) &&
       (skip === 'grade' || (bucket ? c.filters[0] === bucket : matchesGrade(c, view.grade))) &&
       (skip === 'rating' || view.rating === -1 || c.rating === view.rating) &&
       (skip === 'type' || !view.type || c.type === view.type) &&
@@ -353,8 +355,15 @@ export function writeView(view: View, query: string) {
       if (entries.length) set('practice', JSON.stringify(Object.fromEntries(entries)))
     }
     // In the same order as the sent climbs.
-    if (view.done.some((id) => view.dates[id]))
-      set('dates', view.done.map((id) => (view.dates[id] ?? '').replaceAll('-', '')).join('.'))
+    if (view.done.some((id) => view.dates[id] || view.repeats?.[id]))
+      set(
+        'dates',
+        view.done
+          .map((id) =>
+            [view.dates[id] ?? '', ...(view.repeats?.[id] ?? [])].join(',').replaceAll('-', ''),
+          )
+          .join('.'),
+      )
   }
   const text = params.toString().replaceAll('%2C', ',')
   return text && '?' + text
@@ -452,12 +461,21 @@ export function readView(query: string, hash: string, list: Climb[], savedQuery 
       if (shortlist.length === 4) break
     }
   }
-  const days = get('dates')
+  // One dot-separated field per video, with optional additional days after commas.
+  const dates: Dates = {}
+  const repeats: NonNullable<Marks['repeats']> = {}
+  const days = get('dates').split('.')
+  get('done')
     .split('.')
-    .map((day) => day.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3'))
-  const dated = get('done')
-    .split('.')
-    .map((id, i) => [id, days[i] ?? ''])
+    .forEach((id, i) => {
+      if (!shared.includes(id) || !days[i]) return
+      const [day, ...more] = days[i]
+        .split(',')
+        .map((day) => day.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3'))
+      if (isDate(day)) dates[id] = day
+      const valid = more.filter((d) => !d || isDate(d))
+      if (valid.length) repeats[id] = valid
+    })
   return {
     page: shared.length ? 'Saved' : page,
     ...(shortlist.length >= 2 && { shortlist }),
@@ -482,7 +500,8 @@ export function readView(query: string, hash: string, list: Climb[], savedQuery 
     show: shows.find((s) => s === get('show')) ?? 'all',
     list: shared.length ? shared : null,
     done: listed('done').filter((id) => shared.includes(id)),
-    dates: Object.fromEntries(dated.filter(([id, day]) => shared.includes(id) && isDate(day))),
+    dates,
+    ...(Object.keys(repeats).length && { repeats }),
     ...(practice && { practice }),
     ...(get('cruxes') && {
       cruxes: transferred(

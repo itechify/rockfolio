@@ -1,3 +1,4 @@
+import { checkCorrections } from './corrections.mjs'
 import { checkMeetings } from './meeting.mjs'
 import { checkCompromise } from './compromise.mjs'
 import { groupSessions } from './groupSessions.mjs'
@@ -1269,6 +1270,7 @@ try {
       `,
           }),
     )
+  await checkCorrections(browser, app.resolvedUrls.local[0])
   await checkNextMove(browser, app.resolvedUrls.local[0])
   // Take a cue to the boulder, find the next stops and plan a return.
   for (const [width, height] of [
@@ -2277,10 +2279,10 @@ try {
     await loc('article[data-id="' + climbs[0].id + '"] .row').click()
     await page.getByLabel('Sent on').fill(yesterday)
     await loc('dialog .actions .save').click()
-    await loc('dialog .actions .sent').click()
+    await page.getByRole('button', { name: /^Restore .* send$/ }).click()
     assert.equal(await page.getByLabel('Sent on').inputValue(), yesterday)
     await loc('dialog .actions .save').click()
-    await loc('dialog button.sent-on').click()
+    await loc('dialog .actions .save').click()
     assert.equal(await page.getByLabel('Sent on').inputValue(), yesterday)
     await btn('Close video').click()
     assert.deepEqual(await loc('.logbook dd').allInnerTexts(), [

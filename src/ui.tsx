@@ -196,30 +196,38 @@ export function SaveButton({
 export function SentButton({
   c,
   sent,
+  restore,
   toggle,
   large = false,
   tabIndex,
 }: {
   c: Climb
   sent: boolean
+  restore?: string
   toggle: () => void
   large?: boolean
   tabIndex?: number
 }) {
+  const label =
+    restore === undefined
+      ? undefined
+      : restore
+        ? 'Restore ' + dateLabel(restore) + ' send'
+        : 'Restore undated send'
   return (
     <button
       className={'sent ' + (sent ? 'marked' : '')}
       tabIndex={tabIndex}
       aria-label={large ? undefined : 'Sent ' + c.name}
-      title={sent ? 'Mark as not sent' : 'Mark as sent'}
+      title={label ?? (sent ? 'Mark as not sent' : 'Mark as sent')}
       aria-pressed={sent}
       onClick={(e) => {
-        if (!sent) celebrate(e.currentTarget)
+        if (!sent && !label) celebrate(e.currentTarget)
         toggle()
       }}
     >
       <CircleCheck size={19} />
-      {large && (sent ? 'Sent' : 'Mark sent')}
+      {large && (label ?? (sent ? 'Sent' : 'Mark sent'))}
     </button>
   )
 }

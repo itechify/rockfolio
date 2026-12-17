@@ -1,5 +1,4 @@
 import { channel, type Climb } from './catalog'
-import type { Dates } from './marks'
 import { progress, sendCharts } from './sendStats'
 import { elapsed, type Session, type sessionStats } from './session'
 import { download } from './share'
@@ -233,14 +232,14 @@ function png(canvas: HTMLCanvasElement) {
   )
 }
 
-export async function shareSeason(sent: Climb[], dates: Dates, start: string, end: string) {
-  const recent = sent.filter((c) => dates[c.id] >= start && dates[c.id] <= end)
+export async function shareSeason(sent: { climb: Climb; day: string }[], start: string, end: string) {
+  const recent = sent.filter(({ day }) => day >= start && day <= end)
   const period = recent.length
     ? date.format(new Date(start)) + ' – ' + date.format(new Date(end))
     : 'All time'
-  const items = (recent.length ? recent : [...sent]).sort((a, b) =>
-    (dates[b.id] ?? '').localeCompare(dates[a.id] ?? ''),
-  )
+  const items = (recent.length ? recent : [...sent])
+    .sort((a, b) => b.day.localeCompare(a.day))
+    .map((a) => a.climb)
   const blob = await render(items, period)
   return shareCard(blob, 'season')
 }

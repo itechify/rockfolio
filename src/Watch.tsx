@@ -36,7 +36,7 @@ import { Autoplay } from './Autoplay'
 import { awayLabel, distanceLabel, nearby, parkingNear } from './geo'
 import { heightLabel, heightOf, warmth } from './heights'
 import { metric, useOnline } from './here'
-import { isDate, sendId, siblingSend, today, type Marks, type useMarks } from './marks'
+import { isDate, sendDays, sendId, siblingSend, today, type Marks, type useMarks } from './marks'
 import { connect, controlled } from './players'
 import { climbLink, directions, follow, share, sharesNatively, youtube } from './share'
 import { CruxTimeline, type CruxProps } from './Cruxes'
@@ -44,16 +44,7 @@ import { ViewerMove, focusProps } from './NextMove'
 import { Study } from './Study'
 import { SwipeBar, SwipePhoto, useSwipe } from './Swipe'
 import { Theater } from './Theater'
-import {
-  dateLabel,
-  Grade,
-  gradeText,
-  OfflinePoster,
-  Rating,
-  SaveButton,
-  SentButton,
-  type SaveProps,
-} from './ui'
+import { Grade, gradeText, OfflinePoster, Rating, SaveButton, SentButton, type SaveProps } from './ui'
 
 export function Watch({
   c,
@@ -137,6 +128,8 @@ export function Watch({
     const el = ref.current!
     el.scrollTo(0, 0)
     panel.current!.scrollTo(0, 0)
+    if (onWalk && marks.sent.includes(c.id) && !saved)
+      panel.current!.querySelector('.actions .sent')?.scrollIntoView({ block: 'center' })
     // A swipe can leave focus in the previous climb’s note, or on a control that disappeared.
     if (!el.contains(document.activeElement) || panel.current!.contains(document.activeElement))
       el.querySelector<HTMLElement>('.next > :last-child')?.focus({ preventScroll: true })
@@ -496,7 +489,7 @@ export function Watch({
 type SendProps = SaveProps & {
   c: Climb
   marks: Marks
-  toggleSent: (owner?: string, mergeDay?: string) => (() => void) | undefined
+  toggleSent: (owner?: string, mergeDay?: string, day?: string) => (() => void) | undefined
   writeDate: (owner: string, day: string) => void
 }
 
@@ -523,7 +516,9 @@ function SendControls({
   const owner = sendId(marks, c.id)
   const date = marks.dates[owner ?? c.id] ?? ''
   const hiddenSend = !owner && marks.sent.includes(c.id)
-  const sends = (anglesOf(c.id) ?? [c.id]).filter((id) => sendId(marks, id) === id)
+  const sends = (anglesOf(c.id) ?? [c.id]).flatMap((id) =>
+    sendId(marks, id) === id ? sendDays(marks, id).map((day) => ({ id, day })) : [],
+  )
   const [open, expand] = useState(false)
   const [removed, setRemoved] = useState<{ label: string; undo: () => void; merged?: boolean }>()
   const trigger = useRef<HTMLButtonElement>(null)
@@ -544,9 +539,9 @@ function SendControls({
     if (siblingSend(marks, owner, day)) confirm(day)
     else writeDate(owner, day)
   }
-  function change(id?: string) {
-    const undo = toggleSent(id)
-    setRemoved(id && undo ? { label: sendLabel(marks.dates[id]), undo } : undefined)
+  function change(id?: string, day = date) {
+    const undo = toggleSent(id, undefined, day)
+    setRemoved(id && undo ? { label: sendLabel(day), undo } : undefined)
     expand(false)
     trigger.current?.focus({ preventScroll: true })
   }
@@ -567,15 +562,21 @@ function SendControls({
             <ChevronDown size={16} />
           </button>
         ) : (
-          <SentButton c={c} sent={!!owner} toggle={() => change(owner)} large />
+          <SentButton
+            c={c}
+            sent={!!owner}
+            restore={hiddenSend ? date : undefined}
+            toggle={hiddenSend ? toggle : () => change(owner)}
+            large
+          />
         )}
         {children}
       </div>
       {open && (
         <div className="send-choices" ref={revealSendAction}>
-          {sends.map((id) => (
-            <button key={id} onClick={() => change(id)}>
-              Remove {sendLabel(marks.dates[id])}
+          {sends.map(({ id, day }) => (
+            <button key={id + day} onClick={() => change(id, day)}>
+              Remove {sendLabel(day)}
             </button>
           ))}
         </div>
@@ -599,12 +600,6 @@ function SendControls({
           </>
         )}
       </div>
-      {hiddenSend && (
-        <button className="note sent-on" onClick={toggle}>
-          <CalendarCheck size={16} />
-          Send{date && ' from ' + dateLabel(date)} hidden from logbook · Undo
-        </button>
-      )}
       {owner && (
         <label className="note sent-on">
           <CalendarCheck size={16} />

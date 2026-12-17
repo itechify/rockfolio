@@ -194,11 +194,11 @@ function App() {
   const [home, recenter] = useState(0)
   const [view, setView] = useState(currentView)
   const { page, q, grade, rating, type, sort, scope, list: shared, show: part } = view
-  const { done, dates, notes, cruxes, practice } = view
+  const { done, dates, repeats, notes, cruxes, practice } = view
   const [hover, setHover] = useState('')
   const { marks, keep, temporary } = useMarks()
   const { saved } = marks
-  const session = useSession(keep)
+  const session = useSession(keep, marks)
   const news = useNews()
   const [now, watch] = useState(linked)
   const [comparing, setComparing] = useState(pairLink)
@@ -305,7 +305,19 @@ function App() {
   const shortlist = useShortlist(view, show, setToast, weather)
   const update = (patch: Partial<View>) => show({ ...(coming.current ?? view), ...patch })
   const reset = () => {
-    show({ ...blank, page, sort, list: shared, done, dates, notes, cruxes, practice, show: part })
+    show({
+      ...blank,
+      page,
+      sort,
+      list: shared,
+      done,
+      dates,
+      repeats,
+      notes,
+      cruxes,
+      practice,
+      show: part,
+    })
     toResults()
   }
   function navigate(to: Page, patch: Partial<View> = {}, mode: 'push' | 'replace' = 'push') {
@@ -626,8 +638,8 @@ function App() {
     date: '',
     time: 0,
   })
-  function mark(c: Climb, owner = sendId(marks, c.id), mergeDay?: string) {
-    const date = owner ? (marks.dates[owner] ?? '') : ''
+  function mark(c: Climb, owner = sendId(marks, c.id), mergeDay?: string, removedDay?: string) {
+    const date = owner ? (removedDay ?? ((!now && view.day) || marks.dates[owner] || '')) : ''
     const { id, time } = slip.current
     const back = !date && id === c.id && Date.now() - time < 60000 ? slip.current.date : undefined
     let changed = false
@@ -653,15 +665,26 @@ function App() {
       session: removed ? session.active?.started : undefined,
     }
     const undo = () => {
-      session.edit(owner ?? c.id, (current) => undoSent(current, marks, owner ?? c.id), removed)
+      session.edit(owner ?? c.id, (current) => undoSent(current, marks, owner ?? c.id, date), removed)
     }
     // The video has its own Undo, leaving an import toast intact underneath.
     if (now) return undo
     // The row moves to the other part of the list, so say so and offer a way back.
-    if (!tracked || part === 'all') return
+    const corrected =
+      owner &&
+      session.finished.some((day) =>
+        Object.values(day.entries).some(
+          ({ sent }) => sent && sent !== true && sent.owner === owner && sent.day === date,
+        ),
+      )
+    if (!tracked || (part === 'all' && !corrected && !marks.repeats?.[owner ?? ''])) return
     const keyboard = !!document.activeElement?.matches(':focus-visible')
     setToast({
-      text: owner ? 'Removed send for ' + c.name : 'Marked ' + c.name + ' sent',
+      text: corrected
+        ? 'Removed ' + c.name + ' send from session and logbook'
+        : owner
+          ? 'Removed send for ' + c.name
+          : 'Marked ' + c.name + ' sent',
       undo,
       keyboard,
     })
@@ -727,6 +750,7 @@ function App() {
     const sent = marks.sent.filter((id) => saved.includes(id))
     const texts = {
       dates: marks.dates,
+      repeats: marks.repeats,
       notes: marks.notes,
       cruxes: marks.cruxes,
       practice: marks.practice,
@@ -866,8 +890,11 @@ function App() {
     </button>
   )
   const incoming = useMemo(
-    () => (shared ? dedupeSends({ saved: shared, sent: done, notes, dates, cruxes, practice }) : null),
-    [shared, done, notes, dates, cruxes, practice],
+    () =>
+      shared
+        ? dedupeSends({ saved: shared, sent: done, notes, dates, repeats, cruxes, practice })
+        : null,
+    [shared, done, notes, dates, repeats, cruxes, practice],
   )
   function random() {
     const others = results.filter((c) => c !== now)
@@ -996,7 +1023,7 @@ function App() {
               close={session.close}
               temporary={temporary || session.temporary}
               play={(c, move) => play(c, false, false, false, move)}
-              logged={isSent(marks, session.shown.current) || marks.sent.includes(session.shown.current)}
+              correct={session.correct}
               send={session.send}
             />
           </Suspense>
@@ -1363,7 +1390,7 @@ function App() {
                       spot={spotOf(c)}
                       away={walk ? legLabel(walk, c, metric) : awayLabel(here, c, metric)}
                       note={(page === 'Saved' && noted[c.id]) || ''}
-                      date={page === 'Saved' ? sentOn(incoming ?? marks, c.id) : ''}
+                      date={page === 'Saved' ? view.day || sentOn(incoming ?? marks, c.id) : ''}
                       actions={actions}
                     />
                     {walk?.home && walk.legs.has(c.id) && !walk.legs.has(results[i + 1]?.id) && (
@@ -1491,7 +1518,7 @@ function App() {
               saved={saved.includes(now.id)}
               toggle={() => toggle(now)}
               marks={marks}
-              toggleSent={(owner, mergeDay) => mark(now, owner, mergeDay)}
+              toggleSent={(owner, mergeDay, day) => mark(now, owner, mergeDay, day)}
               writeDate={(owner, day) =>
                 session.edit(owner, (current) =>
                   sendId(current, now.id) === owner ? writeDate(current, owner, day) : current,

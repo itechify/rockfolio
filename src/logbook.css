@@ -234,10 +234,6 @@
 .sends .ungraded {
   min-height: 44px;
 }
-button.note.sent-on {
-  cursor: pointer;
-  min-height: 44px;
-}
 
 @media (max-width: 780px), (pointer: coarse) {
   .sends .bars button {

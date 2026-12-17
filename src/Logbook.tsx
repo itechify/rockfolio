@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, CircleCheck, Share2, X } from 'lucide-react'
 import { channel, climbs, type Climb } from './catalog'
-import { sentOn, today, type Marks } from './marks'
+import { sendDays, sendId, sentOn, today, type Marks } from './marks'
 import { logbook, type calendar } from './sendStats'
 import { dateLabel } from './ui'
 import { elapsed, type Session } from './session'
@@ -113,14 +113,15 @@ export function Logbook({
   const opened = useRef('')
   useLayoutEffect(() => {
     if (viewing) {
-      if (day && sentOn(marks, viewing) === day) opened.current = viewing
+      if (day && sendDays(marks, sendId(marks, viewing) ?? '').includes(day)) opened.current = viewing
       else if (opened.current !== viewing) opened.current = ''
       return
     }
     if (!opened.current) return
+    const owner = sendId(marks, opened.current)
     const moved = sentOn(marks, opened.current)
     opened.current = ''
-    if (!day || moved === day) return
+    if (!day || moved === day || sendDays(marks, owner ?? '').includes(day)) return
     control.current?.focus()
     say(moved ? 'Moved to ' + dateLabel(moved) : 'Removed from ' + dateLabel(day))
   }, [day, viewing, marks])
@@ -132,7 +133,7 @@ export function Logbook({
     setBusy(true)
     try {
       const { shareSeason } = await import('./seasonCard')
-      await shareSeason(sent, marks.dates, calendar.days[0].day, now)
+      await shareSeason(book.ascents, calendar.days[0].day, now)
     } catch {
       say('Couldn’t make your season card. Try again.')
     } finally {

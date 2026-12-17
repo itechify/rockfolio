@@ -1,5 +1,5 @@
-import { problemOf, type Climb } from './catalog.ts'
-import { today, type Marks } from './marks.ts'
+import { anglesOf, problemOf, type Climb } from './catalog.ts'
+import { recordSend, removeRecordedSend, sendDays, today, type Marks } from './marks.ts'
 import type { Band } from './view.ts'
 import { progress } from './sendStats.ts'
 
@@ -130,24 +130,25 @@ export function syncSend(session: Session, video: string, before: Marks, after: 
   const entries = { ...session.entries }
   const start = today(new Date(session.started))
   if (sent) {
-    // Unbookmarking a video can move its send to another saved angle.
-    const owner = after.sent.includes(sent.owner)
-      ? sent.owner
-      : after.sent.find(
-          (key) =>
-            problemOf(key) === problemOf(id) &&
-            !before.sent.includes(key) &&
-            after.dates[key] === sent.day,
-        )
+    if (sendDays(after, sent.owner).includes(sent.day)) return session
+    // A changed date or a move to another bookmarked angle is a replacement.
+    // Never fall back to a different ascent that was already there.
+    const owner = (anglesOf(id) ?? [id]).find((key) => {
+      const day = after.dates[key]
+      return (
+        day &&
+        after.sent.includes(key) &&
+        !sendDays(before, key).includes(day) &&
+        (key === sent.owner || day === sent.day)
+      )
+    })
     const day = owner && after.dates[owner]
-    if (owner === sent.owner && day === sent.day) return session
     if (owner && day && day >= start) entries[id] = { ...entry, sent: { ...sent, owner, day } }
     else if (sent.implicit && !entry.skipped) delete entries[id]
     else entries[id] = { attempts: sent.implicit ? 0 : entry.attempts, skipped: entry.skipped }
   } else {
-    const day = after.dates[video]
-    if (!credit || before.sent.includes(video) || !after.sent.includes(video) || !day || day < start)
-      return session
+    const day = sendDays(after, video).find((day) => !sendDays(before, video).includes(day))
+    if (!credit || !day || day < start) return session
     // The successful try is implicit only when no attempts were tapped.
     entries[id] = {
       ...entry,
@@ -156,6 +157,50 @@ export function syncSend(session: Session, video: string, before: Marks, after: 
     }
   }
   return { ...session, entries }
+}
+
+/** Keep the original association on disk so Undo can restore the exact outing.
+ * A missing mark removes only its implicit try. A bookmark may have moved the
+ * ascent to another angle, but a repeat on a different day cannot replace it. */
+export function finishedSession(session: Session, marks: Marks): Session {
+  const entries = { ...session.entries }
+  for (const id of session.ids) {
+    const entry = entries[id]
+    const sent = entry?.sent
+    if (!sent || sent === true || sendDays(marks, sent.owner).includes(sent.day)) continue
+    const owner = anglesOf(id)?.find((key) => sendDays(marks, key).includes(sent.day))
+    entries[id] = owner
+      ? { ...entry, sent: { ...sent, owner } }
+      : { ...entry, attempts: sent.implicit ? 0 : entry.attempts, sent: undefined }
+  }
+  return { ...session, entries }
+}
+
+/** An explicit correction can associate a previously attempted climb with this outing.
+ * Leave legacy booleans alone in the logbook, since they identify no particular ascent. */
+export function correctSession(session: Session, marks: Marks, id: string) {
+  const entry = finishedSession(session, marks).entries[id]
+  if (session.ended === undefined || !entry) return
+  const sent = entry.sent
+  if (sent && sent !== true)
+    return { session, owner: sent.owner, marks: removeRecordedSend(marks, sent.owner, sent.day) }
+  const original = session.entries[id].sent
+  const day = original && original !== true ? original.day : today(new Date(session.started))
+  const owner = original && original !== true ? original.owner : id
+  const updated = sent
+    ? { ...entry, sent: undefined }
+    : {
+        ...entry,
+        attempts: Math.max(1, entry.attempts),
+        sent: { owner, day, implicit: !entry.attempts },
+      }
+  const ids = session.pin?.ids.filter((key) => key !== id)
+  const pin = session.pin && ids?.length ? { ...session.pin, ids } : undefined
+  return {
+    owner,
+    session: { ...session, pin, entries: { ...session.entries, [id]: updated } },
+    marks: sent ? marks : recordSend(marks, owner, day),
+  }
 }
 
 export function sessionStats(session: Session, items: Climb[]) {

@@ -478,3 +478,25 @@ dialog.session {
     min-height: 44px;
   }
 }
+.session-edit {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.session-edit + p {
+  margin-bottom: 12px;
+}
+.session-result small {
+  display: block;
+  font-weight: 500;
+  color: var(--muted);
+}
+.session-logged {
+  margin-top: 8px;
+}
+.session-logged + .session-actions {
+  margin-top: 8px;
+}
+.session-actions button.session-repeat:nth-of-type(2) {
+  font-size: 15px;
+}
