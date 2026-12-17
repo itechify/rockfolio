@@ -86,14 +86,17 @@ export async function groupSessions(browser, base, shots) {
       await click('Pocket topo')
       await topo.locator('.topo-stop').first().waitFor()
       assert.deepEqual(await topo.locator('.topo-stop b').allTextContents(), [
-        'Climb 3',
-        'Climb 4',
-        'Climb 5',
+        'Stop 1',
+        'Stop 2',
+        'Stop 3',
+        'Stop 4',
       ])
-      for (const i of [0, 1])
-        assert.match(await topo.locator('.topo-stop').nth(i).innerText(), /Stop 3 · Camp 4 Boulders/)
       assert.match(
-        await topo.locator('.topo-stop').nth(2).innerText(),
+        await topo.locator('.topo-stop[aria-current]').innerText(),
+        /Stop 3 · Camp 4 Boulders/,
+      )
+      assert.match(
+        await topo.locator('.topo-stop').nth(3).innerText(),
         /Stop 4[\s\S]*Drive to Valley Trailhead Parking/,
       )
 

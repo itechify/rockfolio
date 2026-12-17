@@ -981,6 +981,7 @@ function App() {
                     items: areaItems,
                     type,
                     bands: view.circuit,
+                    meet: view.meet,
                     plan: group,
                     marks,
                     keep,
@@ -990,7 +991,7 @@ function App() {
                     hover,
                     setHover,
                     build: (circuit) => {
-                      update({ circuit })
+                      update({ circuit, meet: undefined })
                       listOnly(false)
                       setHover('')
                     },

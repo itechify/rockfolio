@@ -4,10 +4,16 @@ import { isSent, type Marks } from './marks.ts'
 import { sessionClimbs, type Session } from './session.ts'
 
 /** Keep the order fixed when a better location arrives. Stop at the end of the walk. */
-export function nextStops(items: Climb[], current: string, find: Finder, stops?: Session['stops']) {
+export function nextStops(
+  items: Climb[],
+  current: string,
+  find: Finder,
+  stops?: Session['stops'],
+  limit = 3,
+) {
   const start = items.findIndex((c) => c.id === current)
   if (start < 0) return []
-  return items.slice(start, start + 3).map((c, i, list) => {
+  return items.slice(start, start + limit).map((c, i, list) => {
     const prev = list[i - 1]
     const index = stops?.findIndex((s) => s.ids.includes(c.id)) ?? -1
     const stop = stops?.[index]

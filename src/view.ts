@@ -29,6 +29,7 @@ export type Scope =
 export type Band = [string, string]
 export type View = {
   circuit?: Band[]
+  meet?: number
   page: Page
   shortlist?: string[]
   reply?: string
@@ -278,6 +279,7 @@ const keys = [
   'shortlist',
   'reply',
   'circuit',
+  'meet',
   'q',
   'grade',
   'bucket',
@@ -309,8 +311,10 @@ export function writeView(view: View, query: string) {
   const set = (key: string, value: string) => value && params.set(key, value)
   const { scope } = view
   if (view.page === 'Areas' || view.page === 'Saved') set('page', view.page.toLowerCase())
-  if (scope?.kind === 'area' && view.page === 'Explore' && view.circuit)
+  if (scope?.kind === 'area' && view.page === 'Explore' && view.circuit) {
     set('circuit', view.circuit.map((b) => b.join('~')).join(',') || 'setup')
+    if (view.meet && view.circuit.length) set('meet', String(view.meet))
+  }
   if (view.shortlist) set('shortlist', view.shortlist.map(slug).join('.'))
   if (view.shortlist && view.reply) set('reply', view.reply)
   set('q', view.q.trim())
@@ -414,7 +418,13 @@ export function readView(query: string, hash: string, list: Climb[]): View {
       order.indexOf(b[0]) <= order.indexOf(b[1]) &&
       (b.every(isBoulderGrade) || b.every((g) => g.startsWith('5.')))
     if (bands.length >= 2 && bands.length <= 4 && bands.every(valid))
-      return { ...blank, scope, type, circuit: bands }
+      return {
+        ...blank,
+        scope,
+        type,
+        circuit: bands,
+        ...(/^[1-4]$/.test(get('meet')) && { meet: Number(get('meet')) }),
+      }
   }
   const shortlist: string[] = []
   if (get('shortlist') && !shared.length && (page === 'Areas' || page === 'Explore')) {

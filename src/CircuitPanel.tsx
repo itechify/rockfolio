@@ -26,6 +26,7 @@ import './circuit.css'
 type Props = Pick<ReturnType<typeof useMarks>, 'marks' | 'keep'> & {
   type: string
   items: Climb[]
+  meet?: number
   bands: Band[]
   plan: ReturnType<typeof circuit> | null
   session: ReturnType<typeof useSession>
@@ -154,6 +155,7 @@ function Setup({
 
 export default function CircuitPanel({
   items: areaItems,
+  meet,
   type,
   bands,
   plan,
@@ -171,7 +173,41 @@ export default function CircuitPanel({
   const confirm = useRef<HTMLDialogElement>(null)
   const active = session.active
   const sameArea = active?.area === area
-  const matches = active && plan && samePlan(active, plan.climbs)
+  const matches =
+    active?.stops &&
+    plan &&
+    samePlan(active, plan.climbs) &&
+    (!active.group || (type === active.group.type && String(bands) === String(active.group.bands)))
+  const [choice, choose] = useState<number>()
+  const band =
+    choice !== undefined && choice < bands.length
+      ? choice
+      : ((matches ? active.group?.band : undefined) ?? -1)
+  const personal =
+    band >= 0 && plan ? plan.climbs.filter((c) => matchesBand(c, bands[band], grades)) : undefined
+  const meeting = meet && plan?.stops[meet - 1]
+  function start(finish?: number) {
+    if (!plan) return
+    const group = {
+      type,
+      bands,
+      ...(personal && { band, mine: personal.map((c) => c.id) }),
+    }
+    session.start(plan.climbs, {
+      stops: plan.itinerary,
+      finish,
+      group,
+      meet: meeting ? meet : undefined,
+    })
+  }
+  // A meeting link resumes this walk once. Back and reload keep the visitor's
+  // subsequent position, and another outing always needs confirmation.
+  const opened = useRef(false)
+  useEffect(() => {
+    if (!meeting || opened.current) return
+    opened.current = true
+    if (matches && !session.shown && !location.hash) start()
+  }, [meeting])
   useLayoutEffect(() => {
     confirm.current?.close()
   }, [active?.started, plan?.climbs.map((c) => c.id).join('.')])
@@ -184,7 +220,9 @@ export default function CircuitPanel({
     top.current?.focus({ preventScroll: true })
     top.current?.closest('.circuit-scroll')?.scrollTo(0, 0)
   }, [setup])
-  const pending = plan?.climbs.filter((c) => !marks.saved.includes(c.id) && !isSent(marks, c.id)) ?? []
+  const pending = (personal ?? plan?.climbs ?? []).filter(
+    (c) => !marks.saved.includes(c.id) && !isSent(marks, c.id),
+  )
   function save() {
     keep((current) =>
       pending.reduce(
@@ -228,6 +266,7 @@ export default function CircuitPanel({
           <Setup
             {...{ items, bands, names, rename }}
             build={(next) => {
+              choose(undefined)
               build(next)
               edit(false)
             }}
@@ -249,6 +288,32 @@ export default function CircuitPanel({
                     <Footprints size={15} />
                     {walk.onFoot ? distanceLabel(walk.onFoot, metric) : 'Walk unknown'}
                   </span>
+                </div>
+              )}
+              {plan.stops.length > 0 && (
+                <label className="my-grades">
+                  My grades
+                  <select value={band} onChange={(e) => choose(Number(e.target.value))}>
+                    <option value={-1}>All climbs</option>
+                    {bands.map((b, i) => (
+                      <option key={i} value={i}>
+                        {label(b)} · {name(i)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {meeting && (
+                <div className="meet-invite">
+                  <img
+                    src={meeting.anchor.small}
+                    style={{ objectPosition: meeting.anchor.crop }}
+                    alt=""
+                  />
+                  <div>
+                    <strong>Meet at stop {meet}</strong>
+                    {meeting.name}
+                  </div>
                 </div>
               )}
               {bands.map((b, i) => {
@@ -293,40 +358,58 @@ export default function CircuitPanel({
                     >
                       {leg?.drive && <Drive leg={leg} />}
                       <span className="stop-number">{index + 1}</span>
-                      <h2>{title}</h2>
-                      <div className="stop-detail">
-                        {from && <span>{from.replace('the last', 'last stop')}</span>}
-                        {coverage === bands.length && (
-                          <strong>
-                            <Users size={14} />
-                            Everyone climbs
-                          </strong>
-                        )}
-                      </div>
-                      {options.map((list, i) => (
-                        <div key={i} className="stop-choices">
-                          <h3>
-                            {name(i)} <span>{label(bands[i])}</span>
-                          </h3>
-                          {!list.length && <small>No climbs in range at this stop</small>}
-                          {list.map((c) => (
-                            <button
-                              key={c.id}
-                              className="stop-option"
-                              data-climb={c.id}
-                              onClick={() => play(c)}
-                            >
-                              <img src={c.small} style={{ objectPosition: c.crop }} alt="" />
-                              <span>
-                                {c.name}
-                                {mixed && <small>{c.type}</small>}
-                                {c.gradeFrom && <small>Grade from {c.gradeFrom}</small>}
-                              </span>
-                              <b>{c.grade}</b>
-                            </button>
-                          ))}
+                      <div className="stop-heading">
+                        <img
+                          src={anchor.small}
+                          style={{ objectPosition: anchor.crop }}
+                          alt={'Meeting photo for stop ' + (index + 1)}
+                        />
+                        <div>
+                          <h2>{title}</h2>
+                          <div className="stop-detail">
+                            {from && <span>{from.replace('the last', 'last stop')}</span>}
+                            {band < 0 && coverage === bands.length && (
+                              <strong>
+                                <Users size={14} />
+                                Everyone climbs
+                              </strong>
+                            )}
+                          </div>
                         </div>
-                      ))}
+                      </div>
+                      {options.map(
+                        (list, i) =>
+                          (band < 0 || band === i) && (
+                            <div key={i} className="stop-choices">
+                              <h3>
+                                {name(i)} <span>{label(bands[i])}</span>
+                              </h3>
+                              {!list.length && (
+                                <small>
+                                  {band < 0
+                                    ? 'No climbs in range at this stop'
+                                    : 'Meet only · No climbs in your range'}
+                                </small>
+                              )}
+                              {list.map((c) => (
+                                <button
+                                  key={c.id}
+                                  className="stop-option"
+                                  data-climb={c.id}
+                                  onClick={() => play(c)}
+                                >
+                                  <img src={c.small} style={{ objectPosition: c.crop }} alt="" />
+                                  <span>
+                                    {c.name}
+                                    {mixed && <small>{c.type}</small>}
+                                    {c.gradeFrom && <small>Grade from {c.gradeFrom}</small>}
+                                  </span>
+                                  <b>{c.grade}</b>
+                                </button>
+                              ))}
+                            </div>
+                          ),
+                      )}
                     </li>
                   )
                 })}
@@ -344,15 +427,21 @@ export default function CircuitPanel({
       </div>
       {!setup && plan && plan.climbs.length > 0 && (
         <div className="circuit-actions">
-          {!matches && (
+          {(!matches || meeting || band !== (active?.group?.band ?? -1)) && (
             <button
               className="primary circuit-primary"
-              onClick={() =>
-                active ? confirm.current?.showModal() : session.start(plan.climbs, plan.itinerary)
-              }
+              onClick={() => (active && !matches ? confirm.current?.showModal() : start())}
             >
               <Timer size={17} />
-              {!active ? 'Start session' : sameArea ? 'Switch circuit' : 'Switch to ' + area}
+              {meeting
+                ? 'Meet at stop ' + meet
+                : matches
+                  ? 'Use my grades'
+                  : !active
+                    ? 'Start session'
+                    : sameArea
+                      ? 'Switch circuit'
+                      : 'Switch to ' + area}
             </button>
           )}
           {active && !matches && (
@@ -363,11 +452,7 @@ export default function CircuitPanel({
               <p>Climbs you tried will stay in your logbook.</p>
               <form method="dialog">
                 <button className="secondary">Go back</button>
-                <button
-                  type="button"
-                  className="primary"
-                  onClick={() => session.start(plan.climbs, plan.itinerary, active.started)}
-                >
+                <button type="button" className="primary" onClick={() => start(active.started)}>
                   Finish &amp; start
                 </button>
               </form>
@@ -377,19 +462,21 @@ export default function CircuitPanel({
             <Share2 size={16} />
             Share plan
           </button>
-          <button disabled={!pending.length} onClick={save}>
-            {pending.length ? (
-              <>
-                <Bookmark size={16} />
-                Save all to do
-              </>
-            ) : (
-              <>
-                <Check size={16} />
-                Saved
-              </>
-            )}
-          </button>
+          {personal?.length !== 0 && (
+            <button disabled={!pending.length} onClick={save}>
+              {pending.length ? (
+                <>
+                  <Bookmark size={16} />
+                  {personal ? 'Save mine' : 'Save all to do'}
+                </>
+              ) : (
+                <>
+                  <Check size={16} />
+                  Saved
+                </>
+              )}
+            </button>
+          )}
         </div>
       )}
     </section>

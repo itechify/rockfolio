@@ -24,7 +24,8 @@ import { type useHere, useOnline } from './here'
 import { type Marks, type useMarks } from './marks'
 import { lastAttempts, movesFor, projects, saveProjects } from './sessionStops'
 import { celebrate } from './motion'
-import { elapsed, sessionStats, type Action, type Session } from './session'
+import { MeetingStops } from './MeetingStops'
+import { elapsed, myStops, sessionStats, type Action, type Session } from './session'
 import { Grade, GradeCredit, OfflinePoster, Rating } from './ui'
 import { Prepare } from './Offline'
 import './session.css'
@@ -367,7 +368,17 @@ export default function SessionScreen({
     el.scrollTop = 0
   }, [day.current, active])
 
-  const items = day.ids.map((id) => byId.get(id)!)
+  const all = day.ids.map((id) => byId.get(id)!)
+  const items = day.group?.mine ? day.group.mine.map((id) => byId.get(id)!) : all
+  const stops = myStops(day)
+  const at = stops?.find((s) => s.ids.includes(day.current) || s.target === day.current)
+  const meetOnly = at && !at.ids.length
+  const rows = stops
+    ? stops.flatMap((stop) =>
+        (stop.ids.length ? stop.ids : [stop.anchor]).map((id) => ({ item: byId.get(id)!, stop })),
+      )
+    : items.map((item) => ({ item, stop: undefined }))
+  const choose = (id: string) => dispatch({ type: 'choose', id })
   const c = byId.get(day.current)!
   const entry = day.entries[day.current]
   const sent = entry?.sent
@@ -398,23 +409,30 @@ export default function SessionScreen({
           </div>
           <div className="session-layout">
             <div className="session-body">
+              {stops && at && <MeetingStops {...{ day, stops, at, byId, choose }} />}
               <div className="session-cover">
-                <button
-                  className="session-photo"
-                  aria-label={online ? 'Play beta' : 'View climb details'}
-                  onClick={() => play(c)}
-                >
-                  <OfflinePoster key={String(online)} climb={c} alt="" />
-                  <span>
-                    {online ? (
-                      <>
-                        <Play size={16} fill="currentColor" /> Play beta
-                      </>
-                    ) : (
-                      'Climb details'
-                    )}
-                  </span>
-                </button>
+                {meetOnly ? (
+                  <div className="session-photo">
+                    <OfflinePoster climb={c} alt={'Meeting photo for stop ' + at.number} />
+                  </div>
+                ) : (
+                  <button
+                    className="session-photo"
+                    aria-label={online ? 'Play beta' : 'View climb details'}
+                    onClick={() => play(c)}
+                  >
+                    <OfflinePoster key={String(online)} climb={c} alt="" />
+                    <span>
+                      {online ? (
+                        <>
+                          <Play size={16} fill="currentColor" /> Play beta
+                        </>
+                      ) : (
+                        'Climb details'
+                      )}
+                    </span>
+                  </button>
+                )}
                 <button className="session-map" aria-haspopup="dialog" onClick={() => showTopo(true)}>
                   <MapIcon size={17} />
                   Pocket topo
@@ -423,9 +441,9 @@ export default function SessionScreen({
               {topo && (
                 <Suspense fallback={<p role="status">Opening topo…</p>}>
                   <PocketTopo
-                    items={items}
+                    items={all}
                     current={c.id}
-                    itinerary={day.stops}
+                    itinerary={stops}
                     position={position}
                     close={() => showTopo(false)}
                     choose={(id) => {
@@ -439,53 +457,73 @@ export default function SessionScreen({
                 <MapPin size={16} />
                 {[c.crag || c.sector, c.area].filter(Boolean).join(' · ')}
               </div>
-              <h2 aria-live="polite">{c.name}</h2>
-              <div className="meta">
-                {c.grade ? (
-                  <>
-                    <Grade grade={c.grade} from={c.gradeFrom} />
-                    <GradeCredit from={c.gradeFrom} />
-                  </>
-                ) : (
-                  c.type
-                )}
-                <Rating value={c.rating} />
-                <span aria-live="polite">{attemptLabel(entry?.attempts ?? 0)}</span>
-              </div>
-              <Moves key={c.id} {...{ c, marks, finished, play, online }} />
-              <div className="session-actions">
-                <button disabled={!!sent} onClick={() => dispatch({ type: 'attempt' })}>
-                  <Plus size={22} />
-                  Attempt
-                </button>
-                <button
-                  disabled={!sent && logged}
-                  onClick={(e) => {
-                    send(c)
-                    if (!sent) celebrate(e.currentTarget)
-                  }}
-                >
-                  {sent ? <Undo2 size={20} /> : !logged && <CircleCheck size={22} />}
-                  {sent ? 'Undo send' : logged ? 'Already logged' : 'Sent'}
-                </button>
-                <button disabled={!!sent} onClick={() => dispatch({ type: 'skip' })}>
-                  <SkipForward size={17} />
-                  Skip
-                </button>
-                <button disabled={items.length === 1} onClick={() => dispatch({ type: 'next' })}>
-                  Next
-                  <ArrowRight size={19} />
-                </button>
-              </div>
+              {meetOnly ? (
+                <>
+                  <h2 aria-live="polite">Meet only</h2>
+                  <div className="meet-only">
+                    No climbs in your range here. Meet your group or walk on.
+                    {rows.length > 1 && (
+                      <button className="primary" onClick={() => dispatch({ type: 'next' })}>
+                        Next stop <ArrowRight size={18} />
+                      </button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h2 aria-live="polite">{c.name}</h2>
+                  <div className="meta">
+                    {c.grade ? (
+                      <>
+                        <Grade grade={c.grade} from={c.gradeFrom} />
+                        <GradeCredit from={c.gradeFrom} />
+                      </>
+                    ) : (
+                      c.type
+                    )}
+                    <Rating value={c.rating} />
+                    <span aria-live="polite">{attemptLabel(entry?.attempts ?? 0)}</span>
+                  </div>
+                  <Moves key={c.id} {...{ c, marks, finished, play, online }} />
+                  <div className="session-actions">
+                    <button disabled={!!sent} onClick={() => dispatch({ type: 'attempt' })}>
+                      <Plus size={22} />
+                      Attempt
+                    </button>
+                    <button
+                      disabled={!sent && logged}
+                      onClick={(e) => {
+                        send(c)
+                        if (!sent) celebrate(e.currentTarget)
+                      }}
+                    >
+                      {sent ? <Undo2 size={20} /> : !logged && <CircleCheck size={22} />}
+                      {sent ? 'Undo send' : logged ? 'Already logged' : 'Sent'}
+                    </button>
+                    <button disabled={!!sent} onClick={() => dispatch({ type: 'skip' })}>
+                      <SkipForward size={17} />
+                      Skip
+                    </button>
+                    <button disabled={rows.length === 1} onClick={() => dispatch({ type: 'next' })}>
+                      Next
+                      <ArrowRight size={19} />
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
             <section className="session-list" aria-label="Session climbs">
               <div>
                 <Footprints size={18} />
-                Climb {day.ids.indexOf(c.id) + 1} of {items.length}
+                {at
+                  ? day.group?.band === undefined
+                    ? 'Group circuit'
+                    : day.group.bands[day.group.band].join('–')
+                  : 'Climb ' + (day.ids.indexOf(c.id) + 1) + ' of ' + items.length}
                 <span>{count} sent</span>
               </div>
               <div>
-                {items.map((item, i) => {
+                {rows.map(({ item, stop }, i) => {
                   const result = day.entries[item.id]
                   const here = c === item
                   return (
@@ -495,15 +533,20 @@ export default function SessionScreen({
                       aria-current={here ? 'step' : undefined}
                       onClick={() => dispatch({ type: 'choose', id: item.id })}
                     >
-                      <small>{i + 1}</small>
+                      {!stop && <small>{i + 1}</small>}
                       <img
                         loading="lazy"
                         src={item.small}
                         alt=""
                         style={{ objectPosition: item.crop }}
                       />
-                      <strong>{item.name}</strong>
-                      {result?.sent ? (
+                      <strong>
+                        {stop && <small>Stop {stop.number}</small>}
+                        {stop && !stop.ids.length ? stop.name : item.name}
+                      </strong>
+                      {stop && !stop.ids.length ? (
+                        <span>Meet only</span>
+                      ) : result?.sent ? (
                         <span className="sent-tag">
                           <Check size={15} />
                           Sent
@@ -523,7 +566,7 @@ export default function SessionScreen({
                   )
                 })}
               </div>
-              <Prepare items={items} />
+              <Prepare items={all} />
             </section>
           </div>
         </>

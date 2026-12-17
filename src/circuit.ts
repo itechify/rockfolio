@@ -120,6 +120,7 @@ export function circuit(items: Climb[], bands: Band[], scale: string[], find?: F
     const leg = walk.legs.get(anchor.id)
     return {
       name,
+      anchor: anchor.id,
       ids: selected[i].map((c) => c.id),
       drive: leg?.drive && {
         back: leg.back?.meters,

@@ -7,6 +7,8 @@ import { remember } from './address'
 import {
   syncSend,
   samePlan,
+  joinGroup,
+  type Group,
   sessionClimbs,
   startSession,
   restoreSession,
@@ -75,16 +77,30 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep']) {
     remember('push', location.href, { ...history.state, session: item.started })
     select(item.started)
   }
-  function start(items: Climb[], stops?: Session['stops'], finish?: number) {
+  function start(
+    items: Climb[],
+    circuit?: { stops: NonNullable<Session['stops']>; finish?: number; group: Group; meet?: number },
+  ) {
     const latest = temporary ? shelf : read()
-    if (latest.active && latest.active.started !== finish) {
+    if (latest.active && latest.active.started !== circuit?.finish) {
       setShelf(latest)
-      if (samePlan(latest.active, items)) open(latest.active)
+      if (samePlan(latest.active, items)) {
+        if (circuit && latest.active.started === active?.started) {
+          const day = joinGroup(
+            { ...latest.active, stops: latest.active.group ? latest.active.stops : circuit.stops },
+            circuit.group,
+            circuit.meet,
+          )
+          save({ ...latest, active: day })
+          open(day)
+        } else open(latest.active)
+      }
       return
     }
     const time = Date.now()
     const previous = latest.active && reduceSession(latest.active, { type: 'end', time })
-    const day = startSession(items, time, stops)
+    const initial = startSession(items, time, circuit?.stops)
+    const day = circuit ? joinGroup(initial, circuit.group, circuit.meet) : initial
     save({
       finished: previous?.ids.length ? [previous, ...latest.finished] : latest.finished,
       active: day,
@@ -146,7 +162,7 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep']) {
   const walk = useMemo(() => {
     if (!active) return []
     const byId = new Map(climbs.map((c) => [c.id, c]))
-    return active.ids.map((id) => byId.get(id)!)
+    return (active.group?.mine ?? active.ids).map((id) => byId.get(id)!)
   }, [active])
   const shown = active?.started === selected ? active : finished.find((day) => day.started === selected)
   return {
@@ -167,7 +183,10 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep']) {
 }
 
 export function SessionPill({ active, resume }: { active: Session; resume: () => void }) {
-  const progress = active.ids.indexOf(active.current) + 1 + '/' + active.ids.length
+  const ids = active.group?.mine ?? active.ids
+  const progress = ids.includes(active.current)
+    ? ids.indexOf(active.current) + 1 + '/' + ids.length
+    : 'Stop ' + ((active.stops?.findIndex((s) => s.ids.includes(active.current)) ?? 0) + 1)
   return (
     <button
       className="primary session-pill"

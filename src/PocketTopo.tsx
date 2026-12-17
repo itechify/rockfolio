@@ -12,7 +12,7 @@ import type { Climb, Point } from './catalog'
 import { arrange, distanceLabel, distance } from './geo'
 import { groundOf, placeSign, placeScale } from './ground'
 import { metric, type useHere } from './here'
-import type { Session } from './session'
+import type { myStops } from './session'
 import { nextStops } from './sessionStops'
 import { mapStyle } from './style'
 import { trailFinder } from './trails'
@@ -25,10 +25,11 @@ type Stops = ReturnType<typeof nextStops>
 
 function MapSheet({
   stops,
+  selected,
   here,
   accuracy,
   choose,
-}: Position & { stops: Stops; choose: (id: string) => void }) {
+}: Position & { stops: Stops; selected: string; choose: (id: string) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<GLMap>()
   const [error, fail] = useState(false)
@@ -178,7 +179,7 @@ function MapSheet({
           aria-label={'Go to stop ' + label + ', ' + c.name}
           onClick={() => choose(c.id)}
           className="topo-pin"
-          data-current={c === stops[0].c}
+          data-current={c.id === selected}
           data-vague={vague}
           key={label}
           style={{ left, top }}
@@ -202,7 +203,7 @@ export default function PocketTopo({
   position: ReturnType<typeof useHere>
   items: Climb[]
   current: string
-  itinerary?: Session['stops']
+  itinerary?: ReturnType<typeof myStops>
   close: () => void
   choose: (id: string) => void
 }) {
@@ -210,10 +211,23 @@ export default function PocketTopo({
   const { here, accuracy, problem, locating, locate } = position
   const area = items[0].area
   const trails = useTrails([area])
-  const stops = useMemo(
-    () => nextStops(items, current, trailFinder(trails), itinerary),
-    [items, current, trails, itinerary],
-  )
+  const selected =
+    itinerary?.find((s) => s.ids.includes(current) || s.target === current)?.anchor ?? current
+  function jump(anchor: string) {
+    choose(itinerary?.find((s) => s.anchor === anchor)?.target ?? anchor)
+  }
+  const stops = useMemo(() => {
+    const find = trailFinder(trails)
+    if (!itinerary) return nextStops(items, current, find)
+    const anchors = itinerary.map((stop) => items.find((c) => c.id === stop.anchor)!)
+    return nextStops(
+      anchors,
+      anchors[0].id,
+      find,
+      itinerary.map((s) => ({ ...s, ids: [s.anchor] })),
+      anchors.length,
+    )
+  }, [items, current, trails, itinerary])
   const known = stops.flatMap(({ c }) => (c.point ? [c.point] : []))
   const far = here && known.every((p) => distance(here, p) >= 2000)
   useLayoutEffect(() => {
@@ -246,7 +260,7 @@ export default function PocketTopo({
       </div>
       {known.length > 0 && (
         <>
-          <MapSheet {...{ stops, here, accuracy, choose }} />
+          <MapSheet {...{ stops, selected, here, accuracy }} choose={jump} />
           <div className="topo-key">
             <span>
               {stops.some((s) => s.trail) ? (
@@ -283,22 +297,18 @@ export default function PocketTopo({
       {stops.map(({ c, number, stop, name, drive, meters }, i) => (
         <button
           className="topo-stop"
-          aria-current={i === 0 ? 'step' : undefined}
+          aria-current={c.id === selected ? 'step' : undefined}
           key={c.id}
-          onClick={() => choose(c.id)}
+          onClick={() => jump(c.id)}
         >
           <b>
-            <span className="sr">Climb </span>
+            <span className="sr">{stop ? 'Stop ' : 'Climb '}</span>
             {number}
           </b>
           <OfflinePoster climb={c} alt="" />
           <span>
-            <strong>{c.name}</strong>
-            {stop && (
-              <small>
-                Stop {stop} · {name}
-              </small>
-            )}
+            <strong>{stop ? 'Stop ' + stop + ' · ' + name : c.name}</strong>
+            {itinerary && !itinerary[i].ids.length && <small>Meet only</small>}
             {drive ? (
               <small className="topo-drive">
                 {drive.back !== undefined && (
@@ -318,7 +328,15 @@ export default function PocketTopo({
             ) : (
               (!stop || i > 0 || !c.precise || !c.point) && (
                 <small>
-                  {i === 0 ? 'Now' : i === 1 ? 'Next' : 'Then'} ·{' '}
+                  {itinerary
+                    ? selected === c.id
+                      ? 'Now · '
+                      : ''
+                    : i === 0
+                      ? 'Now · '
+                      : i === 1
+                        ? 'Next · '
+                        : 'Then · '}
                   {!c.point
                     ? 'Location unknown'
                     : !c.precise

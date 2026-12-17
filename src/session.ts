@@ -1,5 +1,6 @@
 import { problemOf, type Climb } from './catalog.ts'
 import { today, type Marks } from './marks.ts'
+import type { Band } from './view.ts'
 import { progress } from './sendStats.ts'
 
 // Old sessions stored just true. They have no proof of ownership of a logbook send.
@@ -7,11 +8,19 @@ type Ascent = { owner: string; day: string; implicit: boolean }
 type Entry = { attempts: number; sent?: true | Ascent; skipped?: boolean }
 /** One numbered stop can have several climbs. Distances are on foot, in meters. */
 export type CircuitStop = {
+  anchor?: string
   name: string
   ids: string[]
   drive?: { back?: number; parking: string | null; approach?: number }
 }
+export type Group = {
+  type: string
+  bands: Band[]
+  band?: number
+  mine?: string[]
+}
 export type Session = {
+  group?: Group
   stops?: CircuitStop[]
   started: number
   ended?: number
@@ -50,25 +59,50 @@ export function startSession(items: Climb[], started: number, stops?: CircuitSto
   return { started, stops, area: items[0].area, ids, current: ids[0], entries: {} }
 }
 
+// Keep the whole walk for offline preparation and the logbook. Only the local
+// queue is filtered. An empty stop still has a photo and a place in the walk.
+export function myStops(day: Session) {
+  const mine = day.group?.mine && new Set(day.group.mine)
+  return day.stops?.map((stop, i) => {
+    const ids = mine ? stop.ids.filter((id) => mine.has(id)) : stop.ids
+    const anchor = stop.anchor ?? stop.ids[0]
+    return { ...stop, number: i + 1, anchor, ids, target: ids[0] ?? anchor }
+  })
+}
+
+export function joinGroup(day: Session, group: Group, meet?: number) {
+  const next = { ...day, group }
+  const stops = myStops(next)!
+  const stop =
+    (meet && stops[meet - 1]) || stops.find((s) => day.stops![s.number - 1].ids.includes(day.current))!
+  next.current = !meet && stop.ids.includes(day.current) ? day.current : stop.target
+  return next
+}
+
 export function reduceSession(session: Session, action: Action): Session {
   if (session.ended !== undefined) return session
   const { ids, current, entries } = session
-  if (action.type === 'choose')
-    return ids.includes(action.id) ? { ...session, current: action.id } : session
   if (action.type === 'end') {
     // Only keep the climbs actually tried in the logbook.
     const tried = ids.filter((id) => entries[id]?.attempts)
     return {
       ...session,
       stops: undefined,
+      group: undefined,
       ended: Math.max(session.started, action.time),
       ids: tried,
       entries: Object.fromEntries(tried.map((id) => [id, entries[id]])),
     }
   }
+  const path = session.group?.mine
+    ? myStops(session)!.flatMap((s) => (s.ids.length ? s.ids : [s.anchor]))
+    : ids
+  if (action.type === 'choose')
+    return path.includes(action.id) ? { ...session, current: action.id } : session
   const entry = entries[current] ?? { attempts: 0 }
-  const next = ids[(ids.indexOf(current) + 1) % ids.length]
+  const next = path[(path.indexOf(current) + 1) % path.length]
   if (action.type === 'next') return { ...session, current: next }
+  if (session.group?.mine && !session.group.mine.includes(current)) return session
   if (entry.sent && !(action.type === 'clearLegacy' && entry.sent === true)) return session
   const updated =
     action.type === 'skip'
@@ -88,7 +122,8 @@ export function reduceSession(session: Session, action: Action): Session {
 export function syncSend(session: Session, video: string, before: Marks, after: Marks, credit: boolean) {
   if (session.ended !== undefined || before === after) return session
   const id = session.ids.find((stop) => problemOf(stop) === problemOf(video))
-  if (!id) return session
+  if (!id || (session.group?.mine && !session.group.mine.includes(id) && !session.entries[id]?.sent))
+    return session
   const entry = session.entries[id] ?? { attempts: 0 }
   const { sent } = entry
   if (sent === true) return session
@@ -152,6 +187,7 @@ function restoreStops(value: Session['stops'], ids: string[]) {
       typeof stop?.name !== 'string' ||
       !Array.isArray(stop.ids) ||
       !stop.ids.length ||
+      (stop.anchor !== undefined && !stop.ids.includes(stop.anchor)) ||
       stop.ids.some((id: string) => id !== ids[index++])
     )
       return
@@ -166,6 +202,29 @@ function restoreStops(value: Session['stops'], ids: string[]) {
       return
   }
   return index === ids.length ? value : undefined
+}
+
+function restoreGroup(group: Session['group'], ids: string[]) {
+  if (
+    !group ||
+    typeof group.type !== 'string' ||
+    !Array.isArray(group.bands) ||
+    group.bands.length < 2 ||
+    group.bands.length > 4 ||
+    !group.bands.every(
+      (b) => Array.isArray(b) && b.length === 2 && b.every((g) => typeof g === 'string'),
+    )
+  )
+    return
+  const { band, mine } = group
+  if (band === undefined) return { type: group.type, bands: group.bands }
+  if (
+    Number.isInteger(band) &&
+    group.bands[band] &&
+    Array.isArray(mine) &&
+    mine.every((id) => ids.includes(id))
+  )
+    return group
 }
 
 /** Ignore missing catalog entries and malformed saves without blocking the atlas. */
@@ -216,12 +275,16 @@ export function restoreSession(value: unknown, known: Set<string>): Session | un
       !entries[id].skipped,
   )
   const pin = name && pinned.length ? { name, ids: pinned } : undefined
-  return {
+  const itinerary = restoreStops(s.stops, ids)
+  const group = itinerary && restoreGroup(s.group, ids)
+  const restored = {
     ...s,
     ids,
-    stops: restoreStops(s.stops, ids),
+    stops: itinerary,
+    group,
     entries,
     pin,
     current: first.get(problemOf(s.current)) ?? ids[0] ?? '',
   }
+  return group ? joinGroup(restored, group) : restored
 }

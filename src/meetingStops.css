@@ -1,0 +1,116 @@
+.meeting-route,
+.meeting-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.meeting-route {
+  margin: 0 9px 4px 0;
+  position: relative;
+}
+.meeting-route::before {
+  content: '';
+  position: absolute;
+  width: 100%;
+  border-bottom: 2px dotted var(--muted);
+}
+.meeting-route button {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  padding: 3px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.meeting-route img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  background: #eff0ec;
+}
+.meeting-route b {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: -9px;
+  bottom: -1px;
+  width: 26px;
+  height: 26px;
+  border: 2px solid white;
+  border-radius: 50%;
+  color: white;
+  background: var(--ink);
+  font-size: 13px;
+}
+.meeting-route [aria-current] {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.meeting-route [aria-current] b {
+  background: #c73b14;
+}
+.meeting-caption {
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+.meeting-caption strong {
+  font: 800 17px/1.28 var(--head);
+  letter-spacing: -0.025em;
+}
+.meeting-caption .secondary {
+  flex: none;
+}
+.meeting-caption svg {
+  color: #c73b14;
+}
+.meet-only {
+  font-size: 15px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.meet-only button {
+  margin-top: 16px;
+  width: 100%;
+}
+.session-list strong small {
+  display: block;
+  font:
+    650 13px/1.25 'DM Sans Variable',
+    sans-serif;
+  text-align: left;
+  margin-bottom: 2px;
+}
+@media (max-width: 780px) {
+  .meeting-route button {
+    width: 50px;
+    height: 50px;
+  }
+}
+.meeting-enlarge {
+  min-height: 44px;
+  gap: 8px;
+  text-align: left;
+}
+.meeting-enlarge svg {
+  color: var(--muted);
+  flex: none;
+}
+.meeting-photo {
+  margin: auto;
+  max-width: min(520px, 94vw);
+  scroll-padding: 0;
+}
+.meeting-photo img {
+  display: block;
+  width: 100%;
+  max-height: 72dvh;
+  object-fit: contain;
+  background: var(--ink);
+}
+.session-cover div.session-photo {
+  aspect-ratio: 4/3;
+}
+.session-cover div.session-photo img {
+  object-fit: contain;
+}

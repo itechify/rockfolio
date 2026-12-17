@@ -1,3 +1,4 @@
+import { offlineMeetings } from './meeting.mjs'
 // Checks on the built site: link previews and browsing without a connection.
 import assert from 'node:assert/strict'
 import { createServer, get } from 'node:http'
@@ -691,6 +692,7 @@ try {
     args: ['--enable-unsafe-swiftshader'],
   })
   await accessibility(browser, base)
+  await offlineMeetings(browser, base)
   await coldSearch(browser, base)
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } })
   await localOnly(context)

@@ -284,3 +284,46 @@ dialog.switch-session {
   justify-content: end;
   gap: 12px;
 }
+.my-grades,
+.stop-heading,
+.meet-invite {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.my-grades {
+  margin: 16px 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.my-grades select {
+  min-width: 0;
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  padding: 0 8px;
+  border-radius: 9px;
+  color: var(--ink);
+  background: #f6f7f4;
+  font: inherit;
+  font-size: 16px;
+}
+.meet-invite {
+  margin-bottom: 16px;
+}
+.meet-invite strong {
+  display: block;
+  color: #c73b14;
+}
+.stop-heading img,
+.meet-invite img {
+  flex: none;
+  width: 68px;
+  height: 68px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #eff0ec;
+}
+.stop-heading {
+  align-items: start;
+}
