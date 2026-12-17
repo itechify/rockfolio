@@ -228,6 +228,7 @@ export function Tour({
           touch.current = undefined
         }}
       >
+        <h1 className="sr">Area tour</h1>
         <div className="tour-progress" aria-hidden="true">
           {stops.map((s, i) => (
             <span key={s.area} className={i <= index ? 'passed' : ''} />

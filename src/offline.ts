@@ -59,29 +59,30 @@ export function keepFirstView() {
   )
 }
 
-/** A photograph that can't load leaves its plain background, and comes back with the signal. */
+/** Retry mounted photographs when the signal returns, without retaining rows that left the index. */
 export function watchPhotos() {
-  const lost = new Set<HTMLImageElement>()
   const failed = (e: Event) => {
-    if (!(e.target instanceof HTMLImageElement) || lost.has(e.target)) return
+    if (!(e.target instanceof HTMLImageElement)) return
     // Flipbook stills are discarded on failure and retried on the next hover.
     if (e.target.closest('.frames')) return
     e.target.style.visibility = 'hidden'
-    lost.add(e.target)
+    e.target.dataset.missing = ''
   }
   // Neither event bubbles, but both can be caught on the way down.
   document.addEventListener('error', failed, true)
   document.addEventListener(
     'load',
     (e) => {
-      if (e.target instanceof HTMLImageElement && lost.delete(e.target)) e.target.style.visibility = ''
+      if (e.target instanceof HTMLImageElement && e.target.hasAttribute('data-missing')) {
+        delete e.target.dataset.missing
+        e.target.style.visibility = ''
+      }
     },
     true,
   )
   window.addEventListener('online', () => {
-    for (const photo of lost)
-      if (photo.isConnected) photo.src = photo.src
-      else lost.delete(photo)
+    for (const photo of document.querySelectorAll<HTMLImageElement>('img[data-missing][src]'))
+      photo.src = photo.src
   })
 }
 

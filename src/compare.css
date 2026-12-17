@@ -76,7 +76,7 @@ article.over .split img {
   border-radius: 50%;
   overflow: hidden;
 }
-.dual .pin-photos img {
+.dual .pin-photos :is(img, .missing-photo) {
   width: calc(var(--size) / 2 - 1px);
   border-radius: 0;
 }

@@ -54,6 +54,19 @@
 .guide-photos img:nth-child(2):last-child {
   grid-row: span 2;
 }
+/* Give the available frames the whole tile. One icon suffices if none loaded. */
+.guide-photos:has(.missing-photo) {
+  grid-template-columns: none;
+  grid-auto-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+.guide-photos:has(.missing-photo) img {
+  grid-row: auto;
+}
+.guide-photos:has(img:not([hidden])) .missing-photo,
+.guide-photos .missing-photo ~ .missing-photo {
+  display: none;
+}
 .guide-info {
   flex: 1;
   min-width: 0;

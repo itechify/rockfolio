@@ -2,6 +2,7 @@ import { memo, type RefObject } from 'react'
 import { CircleCheck, Columns2, MapPin, Play } from 'lucide-react'
 import { duration, locationName, otherBeta, type Climb } from './catalog'
 import { CruxHint } from './Cruxes'
+import { Photo } from './Photo'
 import { Flipbook } from './Flipbook'
 import { climbLink, compareLink, follow } from './share'
 import { dateLabel, Grade, GradeCredit, Rating, SaveButton, SentButton } from './ui'
@@ -24,26 +25,48 @@ function firstPaint(row: HTMLElement | null) {
 
 // Native lazy loading fetches over a dozen photographs on a small screen. Keep a few
 // rows ahead of the scroll instead, leaving bandwidth for the map.
-let nearby: IntersectionObserver
+const observers = new WeakMap<Element, { observer: IntersectionObserver; images: number }>()
 function watchPhoto(img: HTMLImageElement | null) {
   if (!img) return
-  nearby ??= new IntersectionObserver(
-    (entries) => {
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting || !(target instanceof HTMLImageElement)) continue
-        nearby.unobserve(target)
-        target.src = target.dataset.photo!
-      }
-    },
-    { root: img.closest('.results'), rootMargin: '300px 0px' },
-  )
-  nearby.observe(img)
-  return () => nearby.unobserve(img)
+  const root = img.closest('.results')!
+  let group = observers.get(root)
+  if (!group) {
+    const observer = new IntersectionObserver(
+      (entries, observer) => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting || !(target instanceof HTMLImageElement)) continue
+          observer.unobserve(target)
+          target.src = target.dataset.photo!
+        }
+      },
+      { root, rootMargin: '300px 0px' },
+    )
+    group = { observer, images: 0 }
+    observers.set(root, group)
+  }
+  group.images++
+  group.observer.observe(img)
+  return () => {
+    group.observer.unobserve(img)
+    if (--group.images === 0) {
+      group.observer.disconnect()
+      observers.delete(root)
+    }
+  }
 }
-function photo(src: string, priority: boolean) {
-  return priority || !window.IntersectionObserver
-    ? { src, fetchPriority: 'high' as const }
-    : { 'data-photo': src, ref: watchPhoto }
+function photo(c: Pick<Climb, 'crop' | 'small'>, priority: boolean) {
+  const eager = priority || !window.IntersectionObserver
+  // A failed priority image is hidden. When sorting defers it, observe a fresh, visible target.
+  return (
+    <Photo
+      key={eager ? 'priority' : 'deferred'}
+      decoding="async"
+      style={{ objectPosition: c.crop }}
+      {...(eager
+        ? { src: c.small, fetchPriority: 'high' as const }
+        : { 'data-photo': c.small, ref: watchPhoto })}
+    />
+  )
 }
 
 /** Memoized, since typing or moving between rows would otherwise draw every result again. */
@@ -107,23 +130,9 @@ export const Row = memo(function Row({
         onClick={follow(() => actions.current.play(c))}
       >
         <span className={'thumbnail' + (paired ? ' split' : '')}>
-          <Flipbook videoId={c.videoId}>
-            <img
-              decoding="async"
-              {...photo(c.small, priority)}
-              style={{ objectPosition: c.crop }}
-              alt=""
-            />
-          </Flipbook>
+          <Flipbook videoId={c.videoId}>{photo(c, priority)}</Flipbook>
           {paired && other ? (
-            <Flipbook videoId={other.climb.videoId}>
-              <img
-                decoding="async"
-                {...photo(other.climb.small, priority)}
-                style={{ objectPosition: other.climb.crop }}
-                alt=""
-              />
-            </Flipbook>
+            <Flipbook videoId={other.climb.videoId}>{photo(other.climb, priority)}</Flipbook>
           ) : (
             <span className="duration" aria-hidden="true">
               <Play size={10} fill="white" />

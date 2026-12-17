@@ -1,6 +1,7 @@
 import { memo, useLayoutEffect, useMemo, useRef } from 'react'
 import { ArrowRight } from 'lucide-react'
 import type { Map as GLMap } from 'maplibre-gl'
+import { Photo } from './Photo'
 import { otherBeta, type Climb } from './catalog'
 import { arrange, clusters, type Cluster } from './geo'
 import { edgeArrow } from './mapGeometry'
@@ -183,11 +184,11 @@ function Pin({
         >
           {second ? (
             <span className="pin-photos">
-              <img src={item.small} alt="" style={{ objectPosition: item.crop }} />
-              <img src={second.small} alt="" style={{ objectPosition: second.crop }} />
+              <Photo src={item.small} style={{ objectPosition: item.crop }} />
+              <Photo src={second.small} style={{ objectPosition: second.crop }} />
             </span>
           ) : (
-            <img src={item.small} alt="" style={{ objectPosition: item.crop }} />
+            <Photo src={item.small} style={{ objectPosition: item.crop }} />
           )}
           <span className="pin-label">
             {!number && target === hovered ? (active?.name ?? group.label) : group.label}

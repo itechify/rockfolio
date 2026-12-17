@@ -439,6 +439,25 @@ kbd {
   object-position: 50% 47%;
   transition: transform 0.32s ease-out;
 }
+main:not(:has(.missing-photo)) .photo-hint {
+  display: none;
+}
+.photo-hint {
+  padding: 4px var(--pad);
+  color: var(--muted);
+  font-size: 13px;
+}
+.missing-photo {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background: #eff0ec;
+  width: 100%;
+  height: 100%;
+}
+.thumbnail:not(.split) .missing-photo {
+  padding-bottom: 14px;
+}
 .thumbnail > .duration {
   position: absolute;
   bottom: 6px;
@@ -629,8 +648,10 @@ article.over .thumbnail img {
     background 0.15s;
   --size: 60px;
 }
-.pin img {
+.pin img:not([hidden]) {
   display: block;
+}
+.pin :is(img, .missing-photo) {
   width: var(--size);
   height: var(--size);
   border-radius: 50%;
@@ -1155,10 +1176,10 @@ iframe {
     margin-top: 6px;
   }
   /* Leave room for the guide and its actions while the sheet shares the screen with the map. */
-  main:not(.full-list) aside:has(.area-guide, .dock .session-pill, .shortlist-tray) {
+  main:not(.full-list, :has(.tour)) aside:has(.area-guide, .dock .session-pill, .shortlist-tray) {
     min-height: min(60%, 480px);
   }
-  main:not(.full-list) aside:has(.area-guide):has(.dock .session-pill, .shortlist-tray) {
+  main:not(.full-list, :has(.tour)) aside:has(.area-guide):has(.dock .session-pill, .shortlist-tray) {
     /* Fit the action labels on a 740px phone. Reserve 226px for the compact map tools. */
     min-height: min(max(61%, 456px), 500px, 100% - 226px);
   }

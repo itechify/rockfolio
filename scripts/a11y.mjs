@@ -132,6 +132,37 @@ export async function accessibility(browser, base) {
     )
     await page.getByText('Review incoming cruxes').click()
     await scan('Import preview', '.incoming-cruxes h2')
+    if (phone) {
+      // Check the card independently of slow 3D terrain rendering on software WebGL.
+      await page.route('https://s3.amazonaws.com/elevation-tiles-prod/**', (route) => route.abort())
+      for (const viewport of [
+        { width: 360, height: 740 },
+        { width: 390, height: 844 },
+      ]) {
+        await page.setViewportSize(viewport)
+        await page.goto(base + '?channel=jaredsartini&area=Tramway')
+        if (viewport.width === 390) await button('Shortlist Tramway').tap()
+        await button('Tour').tap()
+        await button('Pause tour').tap()
+        await page.waitForFunction(() => {
+          const canvas = document.querySelector('.maplibregl-canvas')
+          return canvas.clientHeight === document.querySelector('.map').clientHeight
+        })
+        const sheet = await page.locator('aside').boundingBox()
+        assert.equal(sheet.height, 44)
+        assert.equal((await page.locator('.grip').boundingBox()).height, sheet.height)
+        const map = await page.locator('.map').boundingBox()
+        const heading = await page.locator('.tour-heading').boundingBox()
+        assert.ok(heading.y >= map.y && heading.y + heading.height <= sheet.y)
+        const h1 = page.getByRole('heading', { level: 1 })
+        assert.equal(await h1.innerText(), 'Area tour')
+        await page.getByRole('heading', { level: 2, name: 'Tramway' }).waitFor()
+        await scan('Tramway tour at ' + viewport.width, '.tour')
+        await button('Exit tour').tap()
+        await page.locator('.summary h1').waitFor()
+        assert.match(await h1.innerText(), /climbs/)
+      }
+    }
     await page.close()
     console.log('Accessibility checked at', width, 'px')
   }
