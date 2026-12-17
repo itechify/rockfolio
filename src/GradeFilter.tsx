@@ -31,6 +31,11 @@ export function GradeFilter({
       ),
     [items],
   )
+  // The field above redraws this on every keystroke, menu open or not.
+  const matching = useMemo(
+    () => items.filter((c) => (bucket ? c.filters[0] === grade : matchesGrade(c, grade))).length,
+    [items, grade, bucket],
+  )
   const count = (g: string) => counts.get(g) ?? 0
   const bars = grades.filter(isBoulderGrade)
   const others = grades.filter((g) => !isBoulderGrade(g) && (count(g) || g === grade))
@@ -57,11 +62,7 @@ export function GradeFilter({
           {bucket && 'First grade · '}
           {gradeText(gradeLabel(grade)) || 'Any grade'}
         </strong>
-        <span>
-          {plural(
-            items.filter((c) => (bucket ? c.filters[0] === grade : matchesGrade(c, grade))).length,
-          )}
-        </span>
+        <span>{plural(matching)}</span>
         {grade && (
           <button
             onClick={(e) => {
