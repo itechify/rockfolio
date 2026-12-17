@@ -147,16 +147,6 @@ dialog.quick {
     padding: 12px;
   }
 }
-@media (hover: none) {
-  .quick .primary:enabled:hover {
-    background: var(--ink);
-  }
-  .quick a:hover,
-  .quick .tertiary:enabled:hover {
-    color: var(--ink);
-    background: none;
-  }
-}
 .quick-place select {
   font: var(--action);
   color: var(--ink);

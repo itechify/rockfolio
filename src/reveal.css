@@ -30,12 +30,3 @@ dialog.reveal {
 .reveal footer button {
   flex: 1;
 }
-@media (hover: none) {
-  .reveal .primary:enabled:hover {
-    background: var(--ink);
-  }
-  .reveal .secondary:enabled:hover {
-    color: var(--ink);
-    background: var(--field);
-  }
-}

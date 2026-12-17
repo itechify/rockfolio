@@ -128,7 +128,7 @@ main:has(.tour) .show-list {
   content: ' · ';
 }
 .tour-heading a {
-  background: #f6f7f4;
+  background: var(--field);
   border-radius: 9px;
   font-size: 14px;
   font-weight: 650;
@@ -171,8 +171,10 @@ main:has(.tour) .show-list {
   object-fit: cover;
   transition: transform 0.3s;
 }
-.tour-picks a:hover img {
-  transform: scale(1.06);
+@media (hover: hover) {
+  .tour-picks a:hover img {
+    transform: scale(1.06);
+  }
 }
 .tour-picks div > svg {
   position: absolute;
@@ -216,8 +218,10 @@ main:has(.tour) .show-list {
   height: 44px;
   min-width: 52px;
 }
-.tour-controls button:not(:disabled):hover {
-  color: var(--accent);
+@media (hover: hover) {
+  .tour-controls button:not(:disabled):hover {
+    color: var(--accent);
+  }
 }
 .tour-controls .tour-play {
   background: white;

@@ -4,11 +4,13 @@
   bottom: 14px;
   width: 34px;
   height: 36px;
-  color: #656b62;
+  color: var(--muted);
   border-radius: 8px;
 }
-.compare-row:hover {
-  background: #fff2e9;
+@media (hover: hover) {
+  .compare-row:hover {
+    background: #fff2e9;
+  }
 }
 .study-tools {
   display: flex;
@@ -103,8 +105,10 @@ article.over .split img {
   width: 44px;
   border-radius: 9px;
 }
-.most-filmed button:hover {
-  background: #f6f7f4;
+@media (hover: hover) {
+  .most-filmed button:hover {
+    background: var(--field);
+  }
 }
 .film-picks {
   overflow-x: auto;
@@ -175,9 +179,11 @@ article.over .split img {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.film-picks a:hover {
-  color: white;
-  outline: 3px solid var(--accent);
+@media (hover: hover) {
+  .film-picks a:hover {
+    color: white;
+    outline: 3px solid var(--accent);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .film-picks {
@@ -237,10 +243,12 @@ article.over .split img {
   margin-left: auto;
   padding-inline: 13px;
 }
-.comparison button:not(:disabled):hover,
-.comparison a:hover {
-  color: white;
-  background-color: rgb(255 255 255 / 18%);
+@media (hover: hover) {
+  .comparison button:not(:disabled):hover,
+  .comparison a:hover {
+    color: white;
+    background-color: rgb(255 255 255 / 18%);
+  }
 }
 .partners {
   display: flex;
@@ -258,12 +266,14 @@ article.over .split img {
   font-weight: 650;
 }
 .partners button[aria-pressed='true'] {
-  background: #f6f7f4;
+  background: var(--field);
   color: var(--ink);
 }
-.comparison .partners button[aria-pressed='true']:hover {
-  background: white;
-  color: var(--ink);
+@media (hover: hover) {
+  .comparison .partners button[aria-pressed='true']:hover {
+    background: white;
+    color: var(--ink);
+  }
 }
 .partners img {
   width: 26px;
@@ -376,14 +386,16 @@ article.over .split img {
 }
 .transport .start-pair {
   /* The darker vermilion keeps white text above 4.5:1 at this size. */
-  background: #c73b14;
+  background: var(--active);
   color: white;
   min-width: 131px;
   font-weight: 800;
 }
-.comparison .start-pair:not(:disabled):hover {
-  background: white;
-  color: var(--ink);
+@media (hover: hover) {
+  .comparison .start-pair:not(:disabled):hover {
+    background: white;
+    color: var(--ink);
+  }
 }
 .rate {
   display: flex;
@@ -437,11 +449,18 @@ article.over .split img {
   padding: 8px;
 }
 
-.transport button[aria-pressed='true'],
-.comparison .transport button[aria-pressed='true']:hover {
+.transport button[aria-pressed='true'] {
   background: white;
   color: var(--ink);
   box-shadow: inset 0 -3px var(--accent);
+}
+
+@media (hover: hover) {
+  .comparison .transport button[aria-pressed='true']:hover {
+    background: white;
+    color: var(--ink);
+    box-shadow: inset 0 -3px var(--accent);
+  }
 }
 .pair-keys {
   display: flex;

@@ -21,11 +21,6 @@
 .guide-plan > summary::-webkit-details-marker {
   display: none;
 }
-.guide-access {
-  font-size: 13px;
-  margin: 8px 0;
-  line-height: 1.35;
-}
 .guide-plan[open] > summary svg,
 .guide-toggle[aria-expanded='true'] .guide-label svg {
   transform: rotate(180deg);
@@ -41,7 +36,7 @@
   height: 74px;
   border-radius: 10px;
   overflow: hidden;
-  background: #eff0ec;
+  background: var(--grade);
 }
 .guide-photos img {
   width: 100%;
@@ -81,8 +76,10 @@
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
-.guide-toggle:hover strong {
-  color: #c73b14;
+@media (hover: hover) {
+  .guide-toggle:hover strong {
+    color: var(--active);
+  }
 }
 .guide-rock,
 .guide-marks {
@@ -111,7 +108,7 @@
   gap: 12px;
 }
 .guide-marks .todo {
-  color: #c73b14;
+  color: var(--active);
 }
 .guide-chart {
   padding-bottom: 10px;
@@ -135,7 +132,7 @@
   font-size: 13px;
 }
 .guide-chart button[aria-pressed='true'] {
-  color: #c73b14;
+  color: var(--active);
   font-weight: 750;
 }
 .guide-scales button[aria-pressed='true'],
@@ -190,7 +187,7 @@
 .grade-plot i span {
   width: 100%;
   min-height: 4px;
-  background: color-mix(in srgb, var(--ink) 50%, #a7c99a);
+  background: color-mix(in srgb, var(--ink) 50%, var(--wood));
 }
 .grade-plot i:has(.partial) {
   min-height: 7px;
@@ -199,8 +196,13 @@
   border-top: 1px solid white;
   max-height: calc(100% - 2px);
 }
-.grade-plot button:is(:hover, :focus-visible) {
-  background: #eff0ec;
+.grade-plot button:focus-visible {
+  background: var(--grade);
+}
+@media (hover: hover) {
+  .grade-plot button:hover {
+    background: var(--grade);
+  }
 }
 .grade-plot button[aria-pressed='true'] i {
   background: var(--accent);
@@ -247,11 +249,11 @@
 .season-strip > span {
   padding: 4px 0;
   border-radius: 6px;
-  background: #f6f7f4;
+  background: var(--field);
 }
 .season-strip .mild {
   color: var(--ink);
-  background: #f3efdf;
+  background: var(--land);
   font-weight: 800;
 }
 .season-strip [aria-current] {
@@ -285,9 +287,6 @@
   .area-guide .guide-toggle {
     padding: 4px 0 6px;
   }
-  .guide-access {
-    margin: 3px 0;
-  }
   .guide-chart {
     padding-bottom: 6px;
   }
@@ -298,7 +297,7 @@
     display: inline-flex;
     font-size: 13px;
     font-weight: 650;
-    color: #c73b14;
+    color: var(--active);
     min-height: 32px;
   }
   .summary:has(.show-climbs) {
@@ -379,10 +378,4 @@
 }
 .guide-crag .guide-marks {
   margin: 0 0 0 auto;
-}
-@media (hover: none) {
-  .guide-crag.secondary:enabled:hover {
-    background: var(--field);
-    color: var(--ink);
-  }
 }

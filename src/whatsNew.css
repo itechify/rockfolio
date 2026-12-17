@@ -32,7 +32,7 @@ dialog.whats-new {
 .updates-pager button {
   width: 44px;
   height: 44px;
-  background: #f6f7f4;
+  background: var(--field);
   border-radius: 50%;
 }
 .updates-title button {
@@ -50,7 +50,7 @@ dialog.whats-new {
   height: 60px;
   border-radius: 10px;
   overflow: hidden;
-  background: #eff0ec;
+  background: var(--grade);
 }
 .update-art img {
   display: block;
@@ -66,7 +66,7 @@ dialog.whats-new {
   place-items: center;
   width: 26px;
   height: 26px;
-  color: #c73b14;
+  color: var(--active);
   background: white;
   border-radius: 50%;
 }
@@ -91,8 +91,10 @@ dialog.whats-new {
   background: var(--field);
   border-radius: 9px;
 }
-.update-card button:enabled:hover {
-  background: #eff0ec;
+@media (hover: hover) {
+  .update-card button:enabled:hover {
+    background: var(--grade);
+  }
 }
 .updates-pager {
   display: none;
@@ -165,9 +167,11 @@ dialog.whats-new {
     color: white;
     background: var(--ink);
   }
-  .update-card button:enabled:hover {
-    background: var(--active);
-    color: white;
+  @media (hover: hover) {
+    .update-card button:enabled:hover {
+      background: var(--active);
+      color: white;
+    }
   }
   .updates-pager {
     display: flex;
@@ -224,9 +228,7 @@ dialog.whats-new {
   max-width: min(240px, 90vw);
   text-wrap: balance;
   text-align: center;
-  font:
-    650 14px/1.25 'DM Sans Variable',
-    sans-serif;
+  font: var(--action);
   box-shadow: var(--shadow);
   pointer-events: none;
 }

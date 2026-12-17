@@ -47,7 +47,7 @@ dialog.trip {
   height: 108px;
   overflow: hidden;
   border-radius: 12px;
-  background: #eff0ec;
+  background: var(--grade);
   gap: 4px;
 }
 .trip-photos img {
@@ -102,10 +102,10 @@ dialog.trip {
   border-radius: 6px;
   overflow: hidden;
   appearance: none;
-  background: #eff0ec;
+  background: var(--grade);
 }
 .trip progress::-webkit-progress-bar {
-  background: #eff0ec;
+  background: var(--grade);
 }
 .trip progress::-webkit-progress-value {
   background: var(--accent);
@@ -134,12 +134,14 @@ dialog.trip {
   min-height: 48px;
   border-radius: 9px;
 }
-.trip-bottom button:enabled:hover {
-  background: #c73b14;
-  color: white;
+@media (hover: hover) {
+  .trip-bottom button:enabled:hover {
+    background: var(--active);
+    color: white;
+  }
 }
 .trip-bottom p:is([role='alert'], [role='status']) {
-  color: #c73b14;
+  color: var(--active);
   font-weight: 650;
 }
 @media (max-width: 500px) {
@@ -163,7 +165,9 @@ dialog.trip {
   color: var(--ink);
   background: var(--field);
 }
-.trip-bottom .keep-separate:enabled:hover {
-  background: #eff0ec;
-  color: var(--active);
+@media (hover: hover) {
+  .trip-bottom .keep-separate:enabled:hover {
+    background: var(--grade);
+    color: var(--active);
+  }
 }

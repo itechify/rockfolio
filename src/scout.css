@@ -55,9 +55,3 @@
   margin-top: 4px;
   color: var(--muted);
 }
-@media (hover: none) {
-  .scout-tools > .secondary:enabled:hover {
-    color: var(--ink);
-    background: var(--field);
-  }
-}

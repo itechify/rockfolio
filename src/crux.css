@@ -47,10 +47,10 @@
 }
 .study .mark-crux svg,
 .crux-chip button:first-child svg {
-  color: #c73b14;
+  color: var(--active);
 }
 .study .crux-stop {
-  color: #c73b14;
+  color: var(--active);
   background: white;
   min-height: 44px;
   scroll-margin-top: 8px;
@@ -68,7 +68,7 @@
   align-items: center;
 }
 .crux-chip {
-  background: #f6f7f4;
+  background: var(--field);
   border-radius: 9px;
 }
 .crux button {
@@ -94,7 +94,7 @@
   display: none;
 }
 .crux-chip button[aria-expanded='true'] {
-  color: #c73b14;
+  color: var(--active);
 }
 .crux-editor {
   padding: 8px 0;

@@ -107,6 +107,6 @@
   flex: 1;
 }
 .trip-storage .review-trip {
-  color: #c73b14;
+  color: var(--active);
   padding: 0 6px;
 }

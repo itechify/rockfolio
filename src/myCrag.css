@@ -185,16 +185,3 @@ dialog.my-crag[open] {
     color: var(--active);
   }
 }
-@media (hover: none) {
-  .my-crag button:where(:not([aria-pressed])):enabled:hover {
-    color: var(--ink);
-    background: none;
-  }
-  .my-crag .primary:enabled:hover {
-    color: white;
-    background: var(--ink);
-  }
-  .crag-foot [aria-pressed='false']:enabled:hover {
-    color: var(--ink);
-  }
-}

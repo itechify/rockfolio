@@ -107,12 +107,15 @@ export function ImportActions({
   marks,
   keep,
   setToast,
+  plan = false,
 }: {
   incoming: Marks
   results: Climb[]
   marks: Marks
   keep: (change: (marks: Marks) => Marks) => void
   setToast: (message: Message) => void
+  /** A day plan has its own Start, which stays the one filled button. */
+  plan?: boolean
 }) {
   function save(brought: Marks) {
     const keyboard = document.activeElement?.matches(':focus-visible')
@@ -165,7 +168,7 @@ export function ImportActions({
           Save {count} {count === 1 ? 'match' : 'matches'}
         </button>
       )}
-      <button className="primary" onClick={() => save(all.brought)}>
+      <button className={plan ? 'secondary' : 'primary'} onClick={() => save(all.brought)}>
         <Import size={16} />
         {all.details ? 'Import all ' + total + ' · ' + all.details : 'Save all ' + total}
       </button>

@@ -12,7 +12,7 @@ dialog.pocket-topo {
   position: relative;
   height: clamp(250px, 40dvh, 380px);
   overflow: hidden;
-  background: #f3efdf;
+  background: var(--land);
 }
 .topo-map > div:first-child,
 .topo-map .way {
@@ -26,12 +26,12 @@ dialog.pocket-topo {
 .topo-accuracy {
   fill: var(--accent);
   fill-opacity: 0.15;
-  stroke: #c73b14;
+  stroke: var(--active);
   stroke-width: 2;
   stroke-dasharray: 6 4;
 }
 .topo-accuracy {
-  fill: #a9d7e6;
+  fill: var(--water);
   fill-opacity: 0.55;
   stroke: #1d74c9;
   stroke-width: 1;
@@ -47,8 +47,10 @@ dialog.pocket-topo {
   padding: 3px;
   box-shadow: var(--shadow);
 }
-.topo-pin:hover {
-  outline: 3px solid white;
+@media (hover: hover) {
+  .topo-pin:hover {
+    outline: 3px solid white;
+  }
 }
 .topo-pin :is(img, .missing-photo) {
   width: 100%;
@@ -80,7 +82,7 @@ dialog.pocket-topo {
 .topo-pin[data-current='true'],
 .topo-pin[data-current='true'] b,
 .topo-stop[aria-current] b {
-  background: #c73b14;
+  background: var(--active);
 }
 .topo-key,
 .topo-key span,
@@ -117,7 +119,7 @@ dialog.pocket-topo {
   outline-offset: -3px;
 }
 .topo-stop[aria-current] {
-  background: #f6f7f4;
+  background: var(--field);
 }
 .topo-stop :is(img, .missing-photo) {
   width: 68px;

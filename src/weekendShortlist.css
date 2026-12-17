@@ -121,7 +121,7 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
   height: clamp(88px, 13dvh, 140px);
   object-fit: cover;
   border-radius: 10px;
-  background: #eff0ec;
+  background: var(--grade);
 }
 .short-photo button {
   position: absolute;
@@ -169,12 +169,12 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
   padding: 0 10px;
   font-size: 13px;
   white-space: nowrap;
-  background: #f6f7f4;
+  background: var(--field);
   gap: 5px;
 }
 .short-name button[aria-pressed='true'] {
   background: color-mix(in srgb, var(--accent) 9%, white);
-  color: #c73b14;
+  color: var(--active);
 }
 .short-cell {
   display: flex;
@@ -200,7 +200,7 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
 }
 .short-cell.leading > div,
 .short-cell.leading .short-day strong {
-  color: #c73b14;
+  color: var(--active);
 }
 .short-day {
   display: flex;
@@ -222,12 +222,12 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
 }
 .short-day .wet {
   color: var(--ink);
-  background: #a9d7e6;
+  background: var(--water);
   border-radius: 6px;
   padding: 2px 6px;
 }
 .short-cell .damp {
-  color: #c73b14;
+  color: var(--active);
 }
 .short-climbs > div {
   display: flex;
@@ -258,15 +258,17 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
   color: var(--ink);
   font-weight: 650;
 }
-.short-cell .short-climb:hover {
-  color: #c73b14;
+@media (hover: hover) {
+  .short-cell .short-climb:hover {
+    color: var(--active);
+  }
 }
 .short-climb img {
   border-radius: 6px;
   width: 48px;
   height: 36px;
   object-fit: cover;
-  background: #eff0ec;
+  background: var(--grade);
 }
 .short-climb .grade {
   margin-left: auto;
@@ -438,7 +440,7 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
   flex-wrap: wrap;
 }
 .short-save button {
-  background: #f6f7f4;
+  background: var(--field);
   border-radius: 9px;
   min-height: 44px;
   padding: 6px 12px;

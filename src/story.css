@@ -124,8 +124,8 @@ dialog.send-story[open] {
 .story-day svg {
   flex: none;
   position: relative;
-  color: color-mix(in srgb, var(--ink) 55%, #a7c99a);
-  fill: #a7c99a;
+  color: color-mix(in srgb, var(--ink) 55%, var(--wood));
+  fill: var(--wood);
   background: white;
   border-radius: 50%;
 }

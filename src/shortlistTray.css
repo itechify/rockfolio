@@ -62,7 +62,7 @@ button.shortlist-toggle[aria-pressed='true'] {
   height: 36px;
   border-radius: 50%;
   object-fit: cover;
-  background: #eff0ec;
+  background: var(--grade);
 }
 .shortlist-tray .shortlist-remove svg {
   position: absolute;
@@ -81,10 +81,12 @@ button.shortlist-toggle[aria-pressed='true'] {
   background: var(--field);
   color: var(--ink);
 }
-.dock .session-pill + .shortlist-tray .shortlist-open:enabled:hover,
-.circuit + .dock .session-pill:enabled:hover {
-  background: #eff0ec;
-  color: var(--active);
+@media (hover: hover) {
+  .dock .session-pill + .shortlist-tray .shortlist-open:enabled:hover,
+  .circuit + .dock .session-pill:enabled:hover {
+    background: var(--grade);
+    color: var(--active);
+  }
 }
 .dock:has(.session-pill + .shortlist-tray .shortlist-count) :is(.resume-verb, .comparison-label) {
   display: none;

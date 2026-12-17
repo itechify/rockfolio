@@ -96,7 +96,7 @@
   color: var(--ink);
 }
 .logbook p b {
-  background: #eff0ec;
+  background: var(--grade);
   color: var(--ink);
   border-radius: 6px;
   white-space: nowrap;
@@ -112,7 +112,7 @@
 }
 .send-calendar label {
   position: relative;
-  color: #c73b14;
+  color: var(--active);
   min-height: 44px;
   gap: 2px;
   white-space: nowrap;
@@ -134,16 +134,16 @@
   margin-top: 3px;
 }
 .calendar-grid > * {
-  background: #eff0ec;
+  background: var(--grade);
   border: solid white;
   border-width: 0 1px 1px 0;
   min-width: 0;
 }
 .calendar-grid [data-level] {
-  background: color-mix(in srgb, var(--ink) 45%, #a7c99a);
+  background: color-mix(in srgb, var(--ink) 45%, var(--wood));
 }
 .calendar-grid [data-level='2'] {
-  background: color-mix(in srgb, var(--ink) 70%, #a7c99a);
+  background: color-mix(in srgb, var(--ink) 70%, var(--wood));
 }
 .calendar-grid [data-level='3'] {
   background: var(--ink);
@@ -180,14 +180,18 @@
 .sends .bars button i {
   height: 16px;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--ink) 50%, #a7c99a);
+  background: color-mix(in srgb, var(--ink) 50%, var(--wood));
 }
-.sends .bars button:enabled:hover i,
 .sends .bars button[aria-pressed='true'] i {
   background: var(--ink);
 }
+@media (hover: hover) {
+  .sends .bars button:enabled:hover i {
+    background: var(--ink);
+  }
+}
 .sends .bars button[aria-pressed='true'] {
-  background: #eff0ec;
+  background: var(--grade);
 }
 .sends small {
   display: flex;

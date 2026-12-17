@@ -116,8 +116,10 @@
   border-radius: 50%;
   border: 1px solid var(--line);
 }
-.strip-heading button:enabled:hover {
-  background: #f6f7f4;
+@media (hover: hover) {
+  .strip-heading button:enabled:hover {
+    background: var(--field);
+  }
 }
 .filmstrip ol {
   display: flex;
@@ -214,8 +216,10 @@
   padding: 0;
   gap: 12px;
 }
-.reel .neighbors a:hover {
-  background: none;
+@media (hover: hover) {
+  .reel .neighbors a:hover {
+    background: none;
+  }
 }
 .reel .neighbors .still {
   flex: none;

@@ -1395,7 +1395,10 @@ function App() {
               {tracked && <Storage />}
               {tools && incoming && (dayPlan || results.length > 0) && (
                 <div className="list-tools">
-                  <tools.ImportActions {...{ incoming, results, marks, keep, setToast }} />
+                  <tools.ImportActions
+                    {...{ incoming, results, marks, keep, setToast }}
+                    plan={!!dayPlan}
+                  />
                   <button
                     onClick={() => {
                       setReturnPlan(dayPlan ?? undefined)

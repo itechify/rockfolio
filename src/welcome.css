@@ -46,11 +46,6 @@ dialog.welcome {
   font-size: 13px;
   font-weight: 400;
 }
-@media (hover: none) {
-  .welcome-start:enabled:hover {
-    background: var(--ink);
-  }
-}
 .welcome p {
   margin-top: 8px;
 }
@@ -82,7 +77,7 @@ dialog.welcome {
 .welcome-photos {
   display: flex;
   gap: 2px;
-  background: #f6f7f4;
+  background: var(--field);
 }
 .welcome-photos img {
   width: 0;
@@ -108,7 +103,7 @@ dialog.welcome {
 }
 .welcome-profile svg {
   margin-left: auto;
-  color: #c73b14;
+  color: var(--active);
 }
 .welcome-places {
   display: block;
@@ -124,7 +119,7 @@ dialog.welcome {
 .welcome-tips svg {
   width: 17px;
   height: 17px;
-  color: #c73b14;
+  color: var(--active);
 }
 .welcome-tips .welcome-phone {
   display: none;

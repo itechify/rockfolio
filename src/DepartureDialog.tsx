@@ -231,7 +231,7 @@ export function Departure({
                   {check?.plan.files.length}
                 </button>
               ) : (
-                <button className="primary" disabled={!online || !check?.catalog} onClick={start}>
+                <button className="secondary" disabled={!online || !check?.catalog} onClick={start}>
                   <ArrowDownToLine size={16} /> Finish download
                   {offline.bytes ? ' · ~' + sizeLabel(offline.bytes) : ''}
                 </button>

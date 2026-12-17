@@ -28,7 +28,7 @@ dialog.session {
   border-radius: 9px;
   font-size: 14px;
   padding: 0 12px;
-  background: #f6f7f4;
+  background: var(--field);
 }
 .session-bar span[role='timer'] {
   font-size: 21px;
@@ -36,7 +36,7 @@ dialog.session {
 }
 .session-bar span svg,
 .session-list > div:first-child svg {
-  color: #c73b14;
+  color: var(--active);
 }
 .session-layout {
   display: grid;
@@ -116,7 +116,7 @@ dialog.session {
   font-size: 15px;
   font-weight: 700;
   border-radius: 10px;
-  background: #f6f7f4;
+  background: var(--field);
 }
 .session-actions button:nth-of-type(-n + 2) {
   min-height: 62px;
@@ -125,18 +125,18 @@ dialog.session {
   color: white;
 }
 .session-actions button:nth-of-type(2) {
-  background: #c73b14;
+  background: var(--active);
 }
 .session-actions button:nth-of-type(2):disabled {
   font-size: 15px;
   opacity: 1;
   color: var(--muted);
-  background: #f6f7f4;
+  background: var(--field);
 }
 @media (hover: hover) {
   .session-actions button:enabled:hover {
     color: white;
-    background: #c73b14;
+    background: var(--active);
   }
   .session-actions button:nth-of-type(2):enabled:hover {
     background: var(--ink);
@@ -175,7 +175,7 @@ dialog.session {
 }
 .session-list [aria-current] {
   box-shadow: inset 4px 0 var(--accent);
-  background: #f6f7f4;
+  background: var(--field);
 }
 .session-list small {
   color: var(--muted);
@@ -196,15 +196,15 @@ dialog.session {
 .session-list button span:not(.missing-photo) {
   font-size: 12px;
   font-weight: 650;
-  background: #eff0ec;
+  background: var(--grade);
   border-radius: 6px;
   padding: 4px 7px;
 }
 .session-list [aria-current] span:not(.sent-tag) {
-  color: #c73b14;
+  color: var(--active);
 }
 .session-list .sent-tag {
-  background: #f6f7f4;
+  background: var(--field);
 }
 .session:has(.session-summary) {
   scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
@@ -214,7 +214,7 @@ dialog.session {
   gap: 4px;
   margin-top: 18px;
   aspect-ratio: 2.5;
-  background: #eff0ec;
+  background: var(--grade);
 }
 .session-frames:has(:only-child) {
   aspect-ratio: 16/9;
@@ -249,7 +249,7 @@ dialog.session {
 .session-best {
   flex-wrap: wrap;
   padding: 16px;
-  background: #f6f7f4;
+  background: var(--field);
   border-radius: 12px;
   margin-bottom: 14px;
 }
@@ -351,7 +351,7 @@ dialog.session {
 }
 .session-map svg,
 .session-pin svg {
-  color: #c73b14;
+  color: var(--active);
 }
 .session-moves {
   margin-top: 16px;
@@ -380,14 +380,14 @@ dialog.session {
 .session-moves button,
 .session-moves div {
   width: 100%;
-  background: #f6f7f4;
+  background: var(--field);
   padding: 10px 12px;
   min-height: 46px;
   border-radius: 9px;
   font-size: 14px;
   text-align: left;
   font-weight: 650;
-  color: #c73b14;
+  color: var(--active);
   outline-offset: -3px;
 }
 .session-moves :is(button, div) + :is(button, div) {
@@ -407,7 +407,7 @@ dialog.session {
 }
 .session-projects {
   margin: 16px 0;
-  background: #f6f7f4;
+  background: var(--field);
   border-radius: 12px;
   padding: 16px;
 }
@@ -436,7 +436,7 @@ dialog.session {
   font-size: 13px;
 }
 .session-projects input[type='checkbox'] {
-  accent-color: #c73b14;
+  accent-color: var(--active);
   width: 18px;
   height: 18px;
   flex: none;
@@ -474,7 +474,7 @@ dialog.session {
 .session-projects .session-pin button {
   flex: none;
   background: none;
-  color: #c73b14;
+  color: var(--active);
   margin-left: auto;
 }
 @media (max-width: 360px) {

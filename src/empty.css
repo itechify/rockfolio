@@ -26,7 +26,7 @@
 .rescue .elsewhere {
   margin: 0;
   min-height: 44px;
-  color: #c73b14;
+  color: var(--active);
 }
 .rescue .elsewhere svg:last-child {
   margin-left: auto;
@@ -46,7 +46,7 @@
 }
 @media (hover: hover) {
   .rescue .elsewhere:hover {
-    color: #c73b14;
+    color: var(--active);
   }
 }
 .rescue-heading,
@@ -73,10 +73,12 @@
   color: var(--ink);
 }
 .rescue-grades strong {
-  color: #c73b14;
+  color: var(--active);
 }
-.rescue-grades button:hover {
-  background: #eff0ec;
+@media (hover: hover) {
+  .rescue-grades button:hover {
+    background: var(--grade);
+  }
 }
 .rescue .grade-sources {
   display: block;
@@ -104,7 +106,7 @@
   height: 78px;
   object-fit: cover;
   border-radius: 10px;
-  background: #eff0ec;
+  background: var(--grade);
 }
 .rescue-climb + .rescue-climb {
   border-top: 1px solid var(--line);
@@ -121,10 +123,12 @@
   align-items: center;
   gap: 4px;
   font-weight: 650;
-  color: #c73b14;
+  color: var(--active);
 }
-.rescue-climb:hover strong {
-  color: #c73b14;
+@media (hover: hover) {
+  .rescue-climb:hover strong {
+    color: var(--active);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .rescue > * {
@@ -142,9 +146,6 @@
   }
   main:not(.full-list) .area-guide:has(.rescue) [aria-expanded='false'] .guide-rock {
     display: none;
-  }
-  main:not(.full-list) .area-guide:has(.rescue) .guide-access {
-    margin: 4px 0;
   }
   main:not(.full-list) .area-guide .empty:has(.rescue) {
     padding-top: 4px;
