@@ -1,5 +1,5 @@
 // How the app and the address bar keep in step.
-import { channel, channels, climbs, isUnnamed, portfolios, rememberChannel } from './catalog'
+import { channel, channels, climbs, isUnnamed, catalogInfo, rememberChannel } from './catalog'
 import { fold, folded, readView, writeView, type View } from './view'
 
 export function linked() {
@@ -23,7 +23,7 @@ let leaving = ''
 export function rightChannel() {
   const [, id] = location.hash.split('/')
   if (!id || climbs.some((c) => c.id === id)) return true
-  const owner = channels.find((profile) => portfolios[profile.key].some((c) => c.id === id))
+  const owner = channels.find((profile) => catalogInfo[profile.key].ids.includes(id))
   if (!owner) return true
   // One new address is announced twice, and asking again would start the page over.
   if (leaving !== id) location.replace('?channel=' + owner.key + location.hash)

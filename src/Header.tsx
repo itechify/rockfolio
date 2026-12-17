@@ -12,7 +12,7 @@ import {
   Shuffle,
 } from 'lucide-react'
 import { address } from './address'
-import { channel, channels, climbs, portfolios, type Channel } from './catalog'
+import { channel, channels, climbs, catalogInfo, type Channel } from './catalog'
 import { bothGrades, number, otherUnits, switchGrades, switchUnits } from './here'
 import { follow } from './share'
 import { Dropdown } from './ui'
@@ -104,7 +104,7 @@ export function Header({
         <div className="channels">
           <h3>Switch Rockfolio</h3>
           {channels.map((profile) => {
-            const entries = portfolios[profile.key]
+            const entries = catalogInfo[profile.key]
             return (
               <a
                 key={profile.key}
@@ -115,8 +115,7 @@ export function Header({
                 <span>
                   <b>{profile.name}</b>
                   <small>
-                    {number(entries.length)} entries ·{' '}
-                    {new Set(entries.filter((c) => c.point).map((c) => c.area)).size} mapped areas
+                    {number(entries.ids.length)} entries · {entries.mapped} mapped areas
                   </small>
                 </span>
                 {profile === channel && <Check size={17} />}

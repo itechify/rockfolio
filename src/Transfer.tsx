@@ -2,7 +2,7 @@
 // when this browser will not keep them.
 import { useRef, useState } from 'react'
 import { ClipboardPaste, FileUp, Import, Link2, MonitorSmartphone, Share2, X } from 'lucide-react'
-import { channel, channels, climbs, portfolios } from './catalog'
+import { channel, channels, climbs, loadAll, portfolios } from './catalog'
 import { gains, isSent, joinMarks, shelfOf, takeBack, type Marks } from './marks'
 import { sharesNatively } from './share'
 import type { Message } from './Toast'
@@ -46,7 +46,7 @@ export async function bringTicks(file: File, keep: (change: (marks: Marks) => Ma
   let reader: typeof import('./ticks')
   let text: string
   try {
-    ;[reader, text] = await Promise.all([import('./ticks'), file.text()])
+    ;[reader, text] = await Promise.all([import('./ticks'), file.text(), loadAll()])
   } catch {
     return { toast: { text: 'That file couldn’t be opened. Try again.' } }
   }

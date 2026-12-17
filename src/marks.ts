@@ -1,6 +1,6 @@
 // A visitor's saved and sent climbs and their notes, kept on this device for each channel.
 import { useEffect, useRef, useState } from 'react'
-import { channel, portfolios, type Channel } from './catalog.ts'
+import { channel, catalogInfo, type Channel } from './catalog.ts'
 
 export type Notes = Record<string, string>
 /** The day each climb was sent, such as 2026-12-16. Climbs marked before dates were kept have none. */
@@ -127,7 +127,7 @@ const pick = (texts: Record<string, string>, wanted: (id: string) => boolean) =>
 function shelf(of: Channel) {
   const key = 'rockfolio:' + of.handle
   const keys = { saved: key, sent: key + ':sent', notes: key + ':notes', dates: key + ':dates' }
-  const known = new Set(portfolios[of.key].map((c) => c.id))
+  const known = new Set(catalogInfo[of.key].ids)
   function read(key: string): string[] {
     const ids = stored(key)
     return Array.isArray(ids) ? ids.filter((id) => known.has(id)) : []

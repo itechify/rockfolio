@@ -30,6 +30,7 @@ import {
   channel,
   channels,
   portfolios,
+  catalogInfo,
   otherBeta,
   rated,
   groupBy,
@@ -96,6 +97,7 @@ import {
   rightChannel,
 } from './address'
 import { Compare } from './Compare'
+import { useCatalogs } from './useCatalogs'
 import { Empty, OnChannel, SavedThere, type Elsewhere } from './Empty'
 import { Filters, grades } from './Filters'
 import { Header } from './Header'
@@ -109,9 +111,29 @@ import './app.css'
 import './compare.css'
 import './motion.css'
 
-const MapView = lazy(() =>
-  import('./MapView').then((module) => ({ default: module.MapView })).catch(() => ({ default: NoMap })),
-)
+const MapView = lazy(async () => {
+  // Give the foreground download a head start over installing the complete offline shell.
+  // Still install it if the map stalls or fails.
+  let started = false
+  const install = () => {
+    if (started) return
+    started = true
+    if (import.meta.env.PROD && 'serviceWorker' in navigator)
+      navigator.serviceWorker.register('./sw.js').catch(() => {
+        /* The site works without offline support. */
+      })
+  }
+  const timer = window.setTimeout(install, 8000)
+  try {
+    const { MapView } = await import('./MapView')
+    return { default: MapView }
+  } catch {
+    return { default: NoMap }
+  } finally {
+    clearTimeout(timer)
+    install()
+  }
+})
 /** The list, search and videos work without the map, so a lost download leaves them alone. */
 const NoMap = () => (
   <section className="map" aria-label="Climbing map">
@@ -346,12 +368,6 @@ function App() {
     return () => clearTimeout(timer)
   }, [now])
   useEffect(() => {
-    if (!waiting && import.meta.env.PROD && 'serviceWorker' in navigator)
-      navigator.serviceWorker.register('./sw.js').catch(() => {
-        /* The site works without offline support. */
-      })
-  }, [waiting])
-  useEffect(() => {
     if (problem) say(problem)
     dismiss()
   }, [problem])
@@ -561,30 +577,37 @@ function App() {
   actions.current = { play, toggle, toggleSent: mark, hover: setHover }
   /** The same search on another channel, in the same area if that channel has been there. */
   const abroad = (profile: Channel): View => {
-    const theirs = portfolios[profile.key]
+    const theirs = catalogInfo[profile.key]
     return {
       ...blank,
       ...{ q: typed, grade, type },
       // Some channels don't rate climbs.
-      rating: rating !== null && theirs.some((c) => c.rating === rating) ? rating : -1,
+      rating: rating !== null && theirs.ratings.includes(rating) ? rating : -1,
       page: page === 'Areas' ? 'Areas' : 'Explore',
-      scope: scope?.kind === 'area' && theirs.some((c) => c.area === scope.label) ? scope : null,
+      scope: scope?.kind === 'area' && Object.hasOwn(theirs.areas, scope.label) ? scope : null,
     }
   }
   const across = (profile: Channel, to: Partial<View> = {}) =>
     '?channel=' + profile.key + writeView({ ...abroad(profile), q: '', ...to }, '').replace('?', '&')
+  const checkOthers =
+    page !== 'Saved' && !paired && (!results.length || (!isAreas && scope?.kind === 'area'))
+  const totalsOnly =
+    scope?.kind === 'area' && results.length > 0 && !isFiltered({ ...filter, scope: null })
+  const status = useCatalogs(checkOthers && !waiting && !totalsOnly)
   const elsewhere = useMemo<Elsewhere>(
     () =>
-      page === 'Saved' || paired
+      !checkOthers || waiting || status
         ? []
         : channels.flatMap((profile) => {
             const to = abroad(profile)
             if (profile === channel || (results.length > 0 && !to.scope)) return []
             if (to.rating !== rating) return []
-            const count = filterClimbs(portfolios[profile.key], to).length
+            const count = totalsOnly
+              ? catalogInfo[profile.key].areas[scope.label]
+              : filterClimbs(portfolios[profile.key], to).length
             return count ? [{ profile, count, href: across(profile, { q: typed }) }] : []
           }),
-    [results, filterKey],
+    [results, filterKey, status, waiting],
   )
   const wider = useMemo(
     () =>
@@ -869,6 +892,7 @@ function App() {
                     {!tracked && waypoints(inArea, slug(inArea))}
                   </div>
                 )}
+                {count > 0 && status && <p role="status">{status}</p>}
                 {count > 0 &&
                   elsewhere.map(({ profile, count, href }) => (
                     <OnChannel
@@ -932,6 +956,7 @@ function App() {
                   correction,
                   wider,
                   elsewhere,
+                  status,
                   navigate,
                   say,
                   bring,
@@ -979,6 +1004,7 @@ function App() {
                     )}
                     {walk?.legs.get(c.id)?.drive && <Drive leg={walk.legs.get(c.id)!} />}
                     <Row
+                      priority={i < 3}
                       c={c}
                       saved={saved.includes(c.id)}
                       sent={isSent(marks, c.id)}

@@ -161,6 +161,19 @@ try {
   // A climb's own page opens the app in place, in one load, and Back leaves it.
   const guest = portfolios.jaredsartini.find((c) => c.id.includes('~2'))
   await tab.goto(base)
+  // The shell caches all channels in the background. The page itself needs just one,
+  // even to draw every split thumbnail on Compare.
+  await tab.locator('.row').first().waitFor()
+  await tab.locator('nav a').filter({ hasText: 'Compare' }).click()
+  await tab.locator('.row .split').first().waitFor()
+  const scripts = await tab.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name))
+  for (const { key } of channels)
+    assert.equal(
+      scripts.some((url) => url.includes('/assets/' + key + '-')),
+      key === channels[0].key,
+      key,
+    )
+  await tab.goBack()
   const loads = []
   const missing = []
   tab.on('request', (r) => {
