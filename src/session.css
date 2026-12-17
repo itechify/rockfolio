@@ -201,6 +201,7 @@ dialog.session {
   background: #f6f7f4;
 }
 .session:has(.session-summary) {
+  scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
   width: min(540px, 94vw);
 }
 .session-frames {

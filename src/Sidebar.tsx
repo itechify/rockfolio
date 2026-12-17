@@ -47,7 +47,7 @@ export function Sidebar({
       </button>
       {planner ? (
         <Suspense fallback={<p>Opening group circuit…</p>}>
-          <Circuit key={planner.items[0].area} {...planner} />
+          <Circuit key={planner.items[0].area + planner.type} {...planner} />
         </Suspense>
       ) : (
         children

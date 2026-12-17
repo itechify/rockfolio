@@ -153,8 +153,15 @@ export function ShortlistTray({
       <section className="shortlist-tray" aria-label="Weekend shortlist">
         {compact ? (
           back ? (
-            <button className="secondary shortlist-count" onClick={() => history.back()}>
-              <ArrowLeft size={16} /> Back to comparison
+            <button
+              className="secondary shortlist-count"
+              aria-label="Back to comparison"
+              onClick={() => history.back()}
+            >
+              <ArrowLeft size={16} />{' '}
+              <span>
+                Back<span className="comparison-label"> to comparison</span>
+              </span>
             </button>
           ) : (
             <button

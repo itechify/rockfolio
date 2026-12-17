@@ -172,3 +172,46 @@ test('ignore malformed bands, mixed scales, missing areas and circuits on other 
   for (const invalid of ['', 'area=unknown', 'area=Joshua+Tree&page=saved'])
     assert.equal(read(invalid + '&circuit=V1~V2,V3~V4'), undefined)
 })
+
+test('route setup and shared plans keep the discipline even for a YDS-graded boulder', () => {
+  const catalog = portfolios.boulderinggems
+  const scope = { kind: 'area', label: 'Yosemite Valley' }
+  const local = catalog.filter((c) => c.area === scope.label)
+  const bands = [
+    ['5.9', '5.11c'],
+    ['5.9', '5.11c'],
+  ]
+  for (const setup of [[], bands]) {
+    const view = { ...blank, scope, type: 'Route', circuit: setup }
+    assert.deepEqual(readView(writeView(view, ''), '', catalog), view)
+  }
+  const routes = circuit(local, bands, gradeOrder(catalog), undefined, 'Route')
+  assert.deepEqual(routes.climbs.map((c) => c.name).sort(), ['Butterballs', 'The Nose'])
+  assert.ok(routes.climbs.every((c) => c.type === 'Route'))
+  const mixed = circuit(local, bands, gradeOrder(catalog))
+  assert.ok(mixed.climbs.some((c) => c.name === 'Circuit Breaker' && c.type === 'Boulder'))
+})
+
+test('the circuit preserves its parking transfers and groups selected climbs once per stop', () => {
+  const catalog = portfolios.boulderinggems
+  const plan = circuit(
+    catalog.filter((c) => c.area === 'Yosemite Valley'),
+    [group[0], ['V4', 'V6']],
+    gradeOrder(catalog),
+  )
+  assert.deepEqual(
+    plan.itinerary.flatMap((s) => s.ids),
+    plan.climbs.map((c) => c.id),
+  )
+  assert.deepEqual(
+    plan.itinerary.map((s) => s.ids.length),
+    [1, 1, 2, 1],
+  )
+  assert.equal(plan.itinerary.filter((s) => s.drive).length, plan.walk.drives)
+  const leg = plan.walk.legs.get(plan.stops[1].anchor.id)
+  assert.deepEqual(plan.itinerary[1].drive, {
+    parking: leg.drive.lot.name,
+    back: leg.back.meters,
+    approach: leg.meters,
+  })
+})

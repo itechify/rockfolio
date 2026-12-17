@@ -1,6 +1,6 @@
 import type { Climb } from './catalog.ts'
 import { distance, planWalk, type Finder } from './geo.ts'
-import { sessionClimbs } from './session.ts'
+import { sessionClimbs, type CircuitStop } from './session.ts'
 import { gradeOrder, isBoulderGrade, type Band } from './view.ts'
 
 export function scales(items: Climb[]) {
@@ -80,10 +80,14 @@ export function rankedStops(items: Climb[], bands: Band[], scale: string[]) {
     )
 }
 
-/** A short day with at most three pad moves. Reserve a stop for anyone who
+export function forDiscipline(items: Climb[], type: string) {
+  return type ? items.filter((c) => c.type === type) : items
+}
+
+/** A short day with at most three moves. Reserve a stop for anyone who
  * would otherwise miss out, then fill the remaining places in score order. */
-export function circuit(items: Climb[], bands: Band[], scale: string[], find?: Finder) {
-  const ranked = rankedStops(items, bands, scale)
+export function circuit(items: Climb[], bands: Band[], scale: string[], find?: Finder, type = '') {
+  const ranked = rankedStops(forDiscipline(items, type), bands, scale)
   const chosen = new Set<(typeof ranked)[number]>()
   for (const stop of ranked)
     if (
@@ -111,11 +115,25 @@ export function circuit(items: Climb[], bands: Band[], scale: string[], find?: F
   const byAnchor = new Map([...chosen].map((stop) => [stop.anchor, stop]))
   const walk = planWalk([...byAnchor.keys()], null, find)
   const stops = walk.list.map((c) => byAnchor.get(c)!)
+  const selected = stops.map((s) => [...new Set(s.options.flat())])
+  const itinerary: CircuitStop[] = stops.map(({ anchor, name }, i) => {
+    const leg = walk.legs.get(anchor.id)
+    return {
+      name,
+      ids: selected[i].map((c) => c.id),
+      drive: leg?.drive && {
+        back: leg.back?.meters,
+        parking: leg.drive.lot?.name ?? null,
+        approach: leg.meters,
+      },
+    }
+  })
   return {
+    itinerary,
     walk,
     stops,
     names: stops.map((s) => s.name),
-    climbs: [...new Set(stops.flatMap((s) => s.options.flat()))],
+    climbs: selected.flat(),
     moves: Math.max(0, stops.length - 1),
   }
 }

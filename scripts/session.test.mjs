@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { portfolios } from '../src/catalog.ts'
-import { lastAttempts, movesFor, nextStops, projects, saveProjects } from '../src/sessionStops.ts'
+import {
+  lastAttempts,
+  movesFor,
+  nextStops,
+  projects,
+  remainingProjects,
+  saveProjects,
+} from '../src/sessionStops.ts'
 import {
   noMarks,
   removeRecordedSend,
@@ -14,6 +21,7 @@ import {
   syncSend,
   elapsed,
   startSession,
+  samePlan,
   reduceSession,
   restoreSession,
   sessionStats,
@@ -215,4 +223,67 @@ test('move card cues overlap the current chapter and are ordered by timestamp', 
   ]
   const marks = { ...noMarks, cruxes: { film: moves } }
   assert.deepEqual(movesFor({ videoId: 'film', start: 10, length: 5 }, marks), [moves[3], moves[0]])
+})
+
+test('resume requires all the same climbs in the same order', () => {
+  assert.ok(samePlan(start, list))
+  assert.ok(!samePlan(start, list.toReversed()))
+  assert.ok(!samePlan(start, list.slice(0, 2)))
+  assert.ok(!samePlan(start, [...list, { id: 'd' }]))
+})
+
+test('a restored circuit breaks the trail at a drive even when a trail exists', () => {
+  const items = list.map((c, i) => ({ ...c, precise: true, point: [i, 2] }))
+  const drive = { parking: 'Four Mile Trail Parking Lot', back: 80, approach: 200 }
+  const itinerary = [
+    { name: 'West', ids: ['a'] },
+    { name: 'East', ids: ['b', 'c'], drive },
+  ]
+  const saved = JSON.parse(JSON.stringify(startSession(items, 1000, itinerary)))
+  const known = new Set(start.ids)
+  const day = restoreSession(saved, known)
+  assert.deepEqual(day.stops, itinerary)
+  const steps = nextStops(
+    items,
+    'a',
+    (from, to) => {
+      assert.deepEqual(from, items[1].point)
+      return { meters: 20, onTrail: 10, path: [from, [1.5, 2], to] }
+    },
+    day.stops,
+  )
+  assert.deepEqual(
+    steps.map((s) => s.stop),
+    [1, 2, 2],
+  )
+  assert.deepEqual(
+    steps.map((s) => s.number),
+    [1, 2, 3],
+  )
+  assert.equal(steps[2].name, 'East')
+  assert.deepEqual(steps[1].drive, drive)
+  assert.equal(steps[1].trail, undefined)
+  assert.equal(steps[1].meters, undefined)
+  assert.equal(steps[2].drive, undefined)
+  assert.equal(steps[2].meters, 20)
+  assert.deepEqual(steps[2].trail, [[1.5, 2]])
+  assert.equal(nextStops(items, 'b', () => ({ meters: 20 }), day.stops)[0].drive, undefined)
+  for (const stops of [
+    null,
+    {},
+    [null],
+    itinerary.toReversed(),
+    [{ name: 'West', ids: ['a', 'b', 'c'], drive: { parking: [] } }],
+  ])
+    assert.equal(restoreSession({ ...saved, stops }, known).stops, undefined)
+})
+
+test('only unfinished projects start again, in pin order, including sends on other angles', () => {
+  const [a, b] = portfolios.adistefano91.filter((c) => c.name === 'La Marie Rose')
+  const pin = ['b', a.id, 'a']
+  const sent = toggleSent(noMarks, b.id)
+  assert.deepEqual(remainingProjects(pin, sent), ['b', 'a'])
+  assert.deepEqual(remainingProjects(pin, toggleSent(toggleSent(sent, 'a'), 'b')), [])
+  assert.deepEqual(remainingProjects(pin, toggleSent(sent, b.id)), pin)
+  assert.deepEqual(pin, ['b', a.id, 'a'])
 })

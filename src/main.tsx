@@ -358,8 +358,8 @@ function App() {
     [planning, ordered, here, finder],
   )
   const group = useMemo(
-    () => (view.circuit?.length ? circuit(listed, view.circuit, grades, finder) : null),
-    [view.circuit, listed, finder],
+    () => (view.circuit?.length ? circuit(listed, view.circuit, grades, finder, type) : null),
+    [view.circuit, listed, finder, type],
   )
   const results = group?.climbs ?? walk?.list ?? ordered
   // Marking the open climb can take it off the list. Stepping goes on from where it was.
@@ -953,6 +953,7 @@ function App() {
               view.circuit && areaItems.length
                 ? {
                     items: areaItems,
+                    type,
                     bands: view.circuit,
                     plan: group,
                     marks,
@@ -1068,7 +1069,7 @@ function App() {
               }}
             >
               {paired && !filtered && !waiting && <MostFilmed results={results} play={play} />}
-              {tracked && <PinnedProjects {...session} />}
+              {tracked && <PinnedProjects marks={marks} {...session} />}
               {tracked && (saved.length > 0 || view.day || session.finished.length > 0) && (
                 <Logbook
                   {...{ marks, say }}
@@ -1161,7 +1162,7 @@ function App() {
                   items={areaItems}
                   recovery={empty}
                   planGroup={() => {
-                    show({ ...blank, scope, circuit: [] }, 'push')
+                    show({ ...blank, scope, type, circuit: [] }, 'push')
                     listOnly(true)
                     setHover('')
                   }}

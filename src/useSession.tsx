@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { Timer, ChevronRight } from 'lucide-react'
 import { channel, climbs, groupBy, type Climb } from './catalog'
 import { isSent, removeRecordedSend, toggleSent, type useMarks, type Marks } from './marks'
+import { remainingProjects } from './sessionStops'
 import { remember } from './address'
 import {
   syncSend,
+  samePlan,
   sessionClimbs,
   startSession,
   restoreSession,
@@ -73,14 +75,20 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep']) {
     remember('push', location.href, { ...history.state, session: item.started })
     select(item.started)
   }
-  function start(items: Climb[]) {
+  function start(items: Climb[], stops?: Session['stops'], finish?: number) {
     const latest = temporary ? shelf : read()
-    if (latest.active) {
+    if (latest.active && latest.active.started !== finish) {
       setShelf(latest)
-      return open(latest.active)
+      if (samePlan(latest.active, items)) open(latest.active)
+      return
     }
-    const day = startSession(items, Date.now())
-    save({ ...latest, active: day })
+    const time = Date.now()
+    const previous = latest.active && reduceSession(latest.active, { type: 'end', time })
+    const day = startSession(items, time, stops)
+    save({
+      finished: previous?.ids.length ? [previous, ...latest.finished] : latest.finished,
+      active: day,
+    })
     open(day)
   }
   function pin(item: Session, pin?: Session['pin']) {
@@ -159,10 +167,19 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep']) {
 }
 
 export function SessionPill({ active, resume }: { active: Session; resume: () => void }) {
+  const progress = active.ids.indexOf(active.current) + 1 + '/' + active.ids.length
   return (
-    <button className="primary session-pill" onClick={resume}>
+    <button
+      className="primary session-pill"
+      aria-label={'Resume ' + active.area + ' · ' + progress}
+      onClick={resume}
+    >
       <Timer size={18} />
-      <span>Resume {active.area}</span> · {active.ids.indexOf(active.current) + 1}/{active.ids.length}
+      <span>
+        <span className="resume-verb">Resume </span>
+        {active.area}
+      </span>{' '}
+      · {progress}
       <ChevronRight size={16} />
     </button>
   )
@@ -205,20 +222,28 @@ export function StartSession({
 }
 
 /** A pin belongs to one outing. Keep its selection and order separate from ordinary bookmarks. */
-export function PinnedProjects({ finished, active, start, open }: ReturnType<typeof useSession>) {
+export function PinnedProjects({
+  finished,
+  active,
+  start,
+  open,
+  marks,
+}: ReturnType<typeof useSession> & { marks: Marks }) {
   return finished.map((day) => {
     const pin = day.pin
     if (!pin) return null
+    const remaining = remainingProjects(pin.ids, marks)
     return (
       <div className="session-start session-pinned" key={day.started}>
         <button onClick={() => open(day)}>
           <strong>{pin.name}</strong>
           <span>
-            {day.area} · {pin.ids.length} {pin.ids.length === 1 ? 'project' : 'projects'}
+            {day.area} ·{' '}
+            {remaining.length ? remaining.length + ' of ' + pin.ids.length + ' to do' : 'Complete'}
           </span>
         </button>
-        {!active && (
-          <button onClick={() => start(pin.ids.map((id) => climbs.find((c) => c.id === id)!))}>
+        {!active && remaining.length > 0 && (
+          <button onClick={() => start(remaining.map((id) => climbs.find((c) => c.id === id)!))}>
             <Timer size={16} />
             Start list
           </button>

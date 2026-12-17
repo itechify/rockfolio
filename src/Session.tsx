@@ -123,13 +123,26 @@ type ProjectProps = Pick<Props, 'day' | 'marks' | 'keep' | 'pin'> & { items: Cli
 function Projects({ day, items: choices, keep, pin }: ProjectProps) {
   const [picked, select] = useState(() => day.pin?.ids ?? choices.map((c) => c.id))
   const [naming, nameList] = useState(false)
+  const returnFocus = useRef(false)
+  const edit = useRef<HTMLButtonElement>(null)
+  function finishNaming() {
+    returnFocus.current = true
+    nameList(false)
+  }
+  useLayoutEffect(() => {
+    if (returnFocus.current && !naming) {
+      returnFocus.current = false
+      edit.current?.focus()
+    }
+  }, [naming])
   const [name, rename] = useState(day.pin?.name ?? day.area + ' projects')
   const [saved, setSaved] = useState(false)
   const selected = choices.filter((c) => picked.includes(c.id))
+  const complete = day.pin?.ids.filter((id) => !choices.some((c) => c.id === id)) ?? []
   if (!choices.length && !day.pin) return null
   return (
-    <section className="session-projects">
-      <h3>Keep these projects</h3>
+    <section className="session-projects" onFocus={(e) => e.target.scrollIntoView({ block: 'nearest' })}>
+      <h3>{day.pin && !choices.length ? 'Completed projects' : 'Keep these projects'}</h3>
       {day.pin && (
         <div className="session-pin" role="status">
           <Pin size={17} />
@@ -137,6 +150,15 @@ function Projects({ day, items: choices, keep, pin }: ProjectProps) {
           <button onClick={() => pin(day)}>Unpin</button>
         </div>
       )}
+      {complete.map((id) => (
+        <div className="session-result" key={id}>
+          <span>{byId.get(id)?.name}</span>
+          <span>{attemptLabel(day.entries[id].attempts)}</span>
+          <span className="sent-tag">
+            <Check size={15} /> Sent later
+          </span>
+        </div>
+      ))}
       {choices.map((c) => (
         <label key={c.id}>
           <input
@@ -156,8 +178,11 @@ function Projects({ day, items: choices, keep, pin }: ProjectProps) {
           <form
             onSubmit={(e) => {
               e.preventDefault()
-              pin(day, { name: name.trim(), ids: selected.map((c) => c.id) })
-              nameList(false)
+              pin(day, {
+                name: name.trim(),
+                ids: day.ids.filter((id) => complete.includes(id) || picked.includes(id)),
+              })
+              finishNaming()
             }}
           >
             <input
@@ -168,7 +193,7 @@ function Projects({ day, items: choices, keep, pin }: ProjectProps) {
               onChange={(e) => rename(e.target.value)}
               onFocus={(e) => e.target.select()}
             />
-            <button type="button" onClick={() => nameList(false)}>
+            <button type="button" onClick={finishNaming}>
               Cancel
             </button>
             <button disabled={!name.trim() || !selected.length}>Pin in Saved</button>
@@ -186,7 +211,7 @@ function Projects({ day, items: choices, keep, pin }: ProjectProps) {
               {saved ? <Check size={16} /> : <Bookmark size={16} />}
               {saved ? 'Saved for later' : selected.length === 1 ? 'Save as to-do' : 'Save as to-dos'}
             </button>
-            <button disabled={!selected.length} onClick={() => nameList(true)}>
+            <button ref={edit} disabled={!selected.length} onClick={() => nameList(true)}>
               <Pin size={16} />
               {day.pin ? 'Edit list' : 'Pin as list'}
             </button>
@@ -267,7 +292,7 @@ function Summary({ day, items, close, ...projectProps }: ProjectProps & { close:
         ))}
         <Projects {...projectProps} day={day} items={choices} />
         {tried
-          .filter((c) => !choices.includes(c))
+          .filter((c) => !choices.includes(c) && !day.pin?.ids.includes(c.id))
           .map((c) => (
             <div className="session-result" key={c.id}>
               <span>{c.name}</span>
@@ -400,6 +425,7 @@ export default function SessionScreen({
                   <PocketTopo
                     items={items}
                     current={c.id}
+                    itinerary={day.stops}
                     position={position}
                     close={() => showTopo(false)}
                     choose={(id) => {
