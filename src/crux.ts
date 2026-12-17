@@ -1,0 +1,85 @@
+export type Range = { start: number; end: number }
+export type Crux = Range & { id: string; cue: string }
+/** Absolute video times, shared by all chapters of the same upload. */
+export type Cruxes = Record<string, Crux[]>
+export const cueLimit = 80
+
+export function capture(at: number, seconds: number): Range {
+  const end = Math.min(seconds, Math.max(0.5, Math.round(at * 2) / 2))
+  return { start: Math.max(0, end - 4), end }
+}
+
+export function nudge({ start, end }: Range, edge: keyof Range, by: number, seconds: number): Range {
+  return edge === 'start'
+    ? { start: Math.max(0, Math.min(end - 0.5, start + by)), end }
+    : { start, end: Math.min(seconds, Math.max(start + 0.5, end + by)) }
+}
+
+function valid({ start, end }: Range, seconds: number) {
+  return (
+    typeof start === 'number' &&
+    typeof end === 'number' &&
+    Number.isSafeInteger(start * 2) &&
+    Number.isSafeInteger(end * 2) &&
+    start >= 0 &&
+    end > start &&
+    end <= seconds
+  )
+}
+
+export function cruxHash(id: string, { start, end }: Range) {
+  return '#climb/' + id + '/crux/' + start + '/' + end
+}
+export function parseCrux(hash: string, id: string, seconds: number): Range | undefined {
+  const match = /^#climb\/([\w~-]+)\/crux\/(\d+(?:\.5)?)\/(\d+(?:\.5)?)$/.exec(hash)
+  if (!match || match[1] !== id) return
+  const range = { start: Number(match[2]), end: Number(match[3]) }
+  if (valid(range, seconds)) return range
+}
+
+/** Missing on older shelves. Ignore damaged entries without losing the rest. */
+export function readCruxes(value: unknown, duration: (video: string) => number): Cruxes {
+  const result: Cruxes = {}
+  if (!value || typeof value !== 'object') return result
+  for (const [video, items] of Object.entries(value)) {
+    if (!Array.isArray(items)) continue
+    const seconds = duration(video)
+    const seen = new Set<string>()
+    const list: Crux[] = []
+    for (const item of items) {
+      if (
+        !item ||
+        !valid(item, seconds) ||
+        typeof item.cue !== 'string' ||
+        typeof item.id !== 'string' ||
+        !item.id ||
+        seen.has(item.id)
+      )
+        continue
+      seen.add(item.id)
+      list.push({ id: item.id, start: item.start, end: item.end, cue: item.cue.slice(0, cueLimit) })
+    }
+    if (list.length && video !== '__proto__') result[video] = list
+  }
+  return result
+}
+
+export function transferred(text: string, videos: Map<string, number>) {
+  try {
+    return readCruxes(JSON.parse(text), (video) => videos.get(video) ?? 0)
+  } catch {
+    return {}
+  }
+}
+
+/** Importing a backup twice keeps local edits and adds each new mark once. */
+export function joinCruxes(own: Cruxes = {}, brought: Cruxes = {}) {
+  const result = { ...own }
+  for (const [video, list] of Object.entries(brought)) {
+    const here = own[video] ?? []
+    const ids = new Set(here.map((c) => c.id))
+    result[video] = [...here, ...list.filter((c) => !ids.has(c.id))]
+  }
+  return result
+}
+export const cruxCount = (n: number) => n + (n === 1 ? ' crux' : ' cruxes')

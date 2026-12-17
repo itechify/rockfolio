@@ -66,6 +66,8 @@ import {
   useMarks,
   writeDate,
   writeNote,
+  writeCrux,
+  VideoCruxes,
 } from './marks'
 import { keepFirstView, keepPhotos, useKept, watchPhotos } from './offline'
 import { KeepArea } from './Offline'
@@ -185,7 +187,7 @@ function App() {
   const [home, recenter] = useState(0)
   const [view, setView] = useState(currentView)
   const { page, q, grade, rating, type, sort, scope, list: shared, show: part } = view
-  const { done, dates, notes } = view
+  const { done, dates, notes, cruxes } = view
   const [hover, setHover] = useState('')
   const { marks, keep, temporary } = useMarks()
   const { saved } = marks
@@ -267,7 +269,7 @@ function App() {
   }
   const update = (patch: Partial<View>) => show({ ...(coming.current ?? view), ...patch })
   const reset = () => {
-    show({ ...blank, page, sort, list: shared, done, dates, notes, show: part })
+    show({ ...blank, page, sort, list: shared, done, dates, notes, cruxes, show: part })
     toResults()
   }
   function navigate(to: Page, patch: Partial<View> = {}, mode: 'push' | 'replace' = 'push') {
@@ -299,6 +301,7 @@ function App() {
   )
   const tracked = page === 'Saved' && !shared
   const datable = tracked && listed.some((c) => sentOn(marks, c.id))
+  const mostCruxes = tracked && sort === 'Most cruxes'
   const logged = sort === 'Last sent' && datable
   /** What has been sent needs no plan. */
   const walkable = page === 'Saved' ? part !== 'sent' : !!scope && !isAreas
@@ -312,6 +315,10 @@ function App() {
   }
   const ordered = useMemo(() => {
     if (nearest) return nearestOrder(listed, here)
+    if (mostCruxes) {
+      const count = (c: Climb) => marks.cruxes?.[c.videoId]?.length ?? 0
+      return [...listed].sort((a, b) => count(b) - count(a) || a.rank - b.rank)
+    }
     if (logged)
       return [...listed].sort(
         (a, b) => sentOn(marks, b.id).localeCompare(sentOn(marks, a.id)) || a.rank - b.rank,
@@ -626,7 +633,7 @@ function App() {
   /** Saves stay in one browser, so this link carries all of them, which were sent and when, and any notes. */
   async function shareMarks() {
     const sent = marks.sent.filter((id) => saved.includes(id))
-    const texts = { dates: marks.dates, notes: marks.notes }
+    const texts = { dates: marks.dates, notes: marks.notes, cruxes: marks.cruxes }
     const own: View = { ...blank, page: 'Saved', list: saved, done: sent, ...texts }
     const link = pageLink(fold(writeView(own, '')).replace('?', '&'))
     if (!(await share(link, 'My climbs on Rockfolio'))) prompt('Copy this link', link)
@@ -686,13 +693,15 @@ function App() {
   const listOrder = sort in sorts && (sort !== walking || onFoot) ? sort : blank.sort
   const order = nearest
     ? 'Nearest'
-    : logged
-      ? 'Last sent'
-      : isAreas
-        ? driest || seasonal || busiest
-          ? sort
-          : 'Most climbs'
-        : listOrder
+    : mostCruxes
+      ? sort
+      : logged
+        ? 'Last sent'
+        : isAreas
+          ? driest || seasonal || busiest
+            ? sort
+            : 'Most climbs'
+          : listOrder
   const inArea = scope?.kind === 'area' && !isAreas ? scope.label : ''
   const week = forecasts?.[inArea]
   /** The day ahead in the open area: what is left to do, from one boulder to the next. */
@@ -749,8 +758,8 @@ function App() {
     </button>
   )
   const incoming = useMemo(
-    () => (shared ? dedupeSends({ saved: shared, sent: done, notes, dates }) : null),
-    [shared, done, notes, dates],
+    () => (shared ? dedupeSends({ saved: shared, sent: done, notes, dates, cruxes }) : null),
+    [shared, done, notes, dates, cruxes],
   )
   function random() {
     const others = results.filter((c) => c !== now)
@@ -792,7 +801,7 @@ function App() {
   const startDay = (items: Climb[]) => session.start(planWalk(items, here).list)
   const name = isAreas ? 'area' : paired ? 'pair' : 'climb'
   return (
-    <>
+    <VideoCruxes value={marks.cruxes}>
       <Header
         {...{ page, navigate, along, across, random }}
         saved={saved.length}
@@ -904,6 +913,7 @@ function App() {
                         (name) => (name !== walking || walkable) && (name !== 'Highest rated' || rated),
                       )),
                   ...(datable ? ['Last sent'] : []),
+                  ...(tracked ? ['Most cruxes'] : []),
                   'Nearest',
                 ]}
                 selected={order}
@@ -1273,6 +1283,8 @@ function App() {
             date={isSent(marks, now.id) ? sentOn(marks, now.id) : (marks.dates[now.id] ?? '')}
             hiddenSend={!isSent(marks, now.id) && marks.sent.includes(now.id)}
             writeDate={(day) => keep((marks) => writeDate(marks, now.id, day))}
+            cruxes={marks.cruxes?.[now.videoId] ?? []}
+            writeCrux={(item, remove) => keep((marks) => writeCrux(marks, now, item, remove))}
             note={marks.notes[now.id] ?? ''}
             write={(text) => keep((marks) => writeNote(marks, now.id, text))}
             locate={() => locate(now)}
@@ -1287,7 +1299,7 @@ function App() {
           />
         ))}
       <Toast {...{ toast, setToast, toResults }} />
-    </>
+    </VideoCruxes>
   )
 }
 

@@ -148,3 +148,16 @@ test('undoing an import that reveals a hidden duplicate restores the visible sen
   assert.equal(joined.sent.length, 1)
   assert.deepEqual(takeBack(joined, before, joined), before)
 })
+
+test('undoing an import takes back the cruxes it brought and keeps newer ones', () => {
+  const crux = (id) => ({ id, start: 1, end: 5, cue: id })
+  const empty = { saved: [], sent: [], notes: {}, dates: {} }
+  const before = { ...empty, cruxes: { v1: [crux('mine')] } }
+  const after = {
+    ...empty,
+    saved: ['a'],
+    cruxes: { v1: [crux('mine'), crux('theirs')], v2: [crux('only')] },
+  }
+  const now = { ...after, cruxes: { ...after.cruxes, v3: [crux('later')] } }
+  assert.deepEqual(takeBack(now, before, after).cruxes, { v1: [crux('mine')], v3: [crux('later')] })
+})

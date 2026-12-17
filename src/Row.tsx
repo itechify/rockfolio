@@ -1,6 +1,7 @@
 import { memo, type RefObject } from 'react'
 import { CircleCheck, Columns2, MapPin, Play } from 'lucide-react'
 import { duration, locationName, otherBeta, type Climb } from './catalog'
+import { CruxHint } from './Cruxes'
 import { Flipbook } from './Flipbook'
 import { climbLink, compareLink, follow } from './share'
 import { dateLabel, Grade, GradeCredit, Rating, SaveButton, SentButton } from './ui'
@@ -140,7 +141,7 @@ export const Row = memo(function Row({
             ) : (
               <span className="discipline">{c.type}</span>
             )}{' '}
-            <Rating value={c.rating} />{' '}
+            <Rating value={c.rating} /> <CruxHint video={c.videoId} />
             {sent && (!tracking || date) && (
               <span className="sent-tag">
                 <CircleCheck size={15} />

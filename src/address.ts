@@ -1,5 +1,14 @@
 // How the app and the address bar keep in step.
-import { channel, channels, climbs, isUnnamed, catalogInfo, rememberChannel } from './catalog.ts'
+import {
+  channel,
+  channels,
+  climbs,
+  isUnnamed,
+  catalogInfo,
+  rememberChannel,
+  type Climb,
+} from './catalog.ts'
+import { parseCrux } from './crux.ts'
 import { fold, folded, readView, writeView, type View } from './view.ts'
 
 export function linked() {
@@ -7,6 +16,8 @@ export function linked() {
   if (mode !== '#climb' && mode !== '#compare') return
   return climbs.find((c) => c.id === id)
 }
+/** A range lives in the app fragment, so cached and published pages use the same link. */
+export const linkedCrux = (c: Climb) => parseCrux(location.hash, c.id, c.seconds)
 /** Says which channel an address is about, where it would open the one used last. */
 function named(search: string) {
   const plain = search.length < 2 || !isUnnamed(search)

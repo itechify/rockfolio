@@ -1,6 +1,7 @@
 // What the index shows. A view lives in the query string so it can be shared, reloaded and
 // stepped through with the browser's Back button.
 import { groupBy, normalize, slug, type Climb } from './catalog.ts'
+import { transferred, type Cruxes } from './crux.ts'
 import { europeanTest } from './grades.ts'
 import { clusters, mapRegion, unplaced, type Box } from './geo.ts'
 import {
@@ -46,6 +47,7 @@ export type View = {
   done: string[]
   dates: Dates
   notes: Notes
+  cruxes?: Cruxes
 }
 
 /** For one place or a saved list. Elsewhere the list keeps its featured order. */
@@ -65,6 +67,7 @@ export const sorts: Record<string, (a: Climb, b: Climb) => number> = {
 /** Orders by the visitor's own marks, the date or the weather, and the page that each belongs to. */
 export const ownOrders: Record<string, Page> = {
   'Last sent': 'Saved',
+  'Most cruxes': 'Saved',
   'Most to do': 'Areas',
   'In season': 'Areas',
   'Driest weekend': 'Areas',
@@ -272,10 +275,11 @@ const keys = [
   'list',
   'done',
   'dates',
+  'cruxes',
 ]
 const note = 'note.'
 /** Parts of a view that `fold` moved behind the #. */
-export const folded = /^#(list=|day=|dates=|note\.)/
+export const folded = /^#(list=|day=|dates=|cruxes=|note\.)/
 /** Write a view into the current query, leaving the channel and unrelated parameters alone. */
 export function writeView(view: View, query: string) {
   const params = new URLSearchParams(query)
@@ -308,6 +312,11 @@ export function writeView(view: View, query: string) {
     set('list', view.list.join('.'))
     set('done', view.done.join('.'))
     for (const id of view.list) set(note + id, view.notes[id] ?? '')
+    if (view.cruxes) {
+      const videos = new Set(view.list.map((id) => id.split('~')[0]))
+      const entries = Object.entries(view.cruxes).filter(([id]) => videos.has(id))
+      if (entries.length) set('cruxes', JSON.stringify(Object.fromEntries(entries)))
+    }
     // In the same order as the sent climbs.
     if (view.done.some((id) => view.dates[id]))
       set('dates', view.done.map((id) => (view.dates[id] ?? '').replaceAll('-', '')).join('.'))
@@ -328,7 +337,7 @@ export function fold(query: string) {
     return taken
   }
   const notes = take((key) => key.startsWith(note))
-  const dates = take((key) => key === 'dates' || key === 'day')
+  const dates = take((key) => key === 'dates' || key === 'day' || key === 'cruxes')
   const long = params.toString().length >= 6000
   const lists = long ? take((key) => key === 'list' || key === 'done') : []
   // Versions from before there were dates only know the other two by the start of this.
@@ -397,6 +406,12 @@ export function readView(query: string, hash: string, list: Climb[]): View {
     list: shared.length ? shared : null,
     done: listed('done').filter((id) => shared.includes(id)),
     dates: Object.fromEntries(dated.filter(([id, day]) => shared.includes(id) && isDate(day))),
+    ...(get('cruxes') && {
+      cruxes: transferred(
+        get('cruxes'),
+        new Map(list.filter((c) => shared.includes(c.id)).map((c) => [c.videoId, c.seconds])),
+      ),
+    }),
     notes: Object.fromEntries(shared.map((id) => [id, get(note + id)]).filter(([, text]) => text)),
   }
 }

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { CruxHint } from './Cruxes'
 import { Flipbook } from './Flipbook'
 import { Play } from 'lucide-react'
 import { areaInfo } from './catalog'
@@ -103,6 +104,7 @@ function Card({ pin, paired, width, height, select }: Props) {
             </>
           )}
         </p>
+        {single && <CruxHint video={first.videoId} />}
         {classics > 0 && (
           <small>🌟 {single ? 'Classic' : classics + (classics === 1 ? ' Classic' : ' Classics')}</small>
         )}
