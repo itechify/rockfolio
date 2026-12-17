@@ -339,7 +339,7 @@
   padding: 8px 0 12px;
 }
 .guide-actions:has(.session-start) {
-  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
 }
 .guide-actions .session-start button {
   width: 100%;
@@ -365,24 +365,13 @@
   }
 }
 
-.guide-quick.tertiary {
-  float: right;
-  padding: 0 4px;
-  margin-left: 8px;
-}
-.guide-quick + .guide-plan > summary {
-  min-height: 44px;
-  justify-content: flex-start;
-  border: 0;
-}
-.guide-quick + .guide-plan:not([open]) {
+.guide-choices {
+  display: flex;
+  justify-content: space-evenly;
   border-bottom: 1px solid var(--line);
 }
-@media (hover: none) {
-  .guide-quick.tertiary:enabled:hover {
-    color: var(--ink);
-    background: none;
-  }
+.guide-actions [aria-expanded='true'] svg {
+  transform: rotate(180deg);
 }
 .guide-crag {
   width: 100%;

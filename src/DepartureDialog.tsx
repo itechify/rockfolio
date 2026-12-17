@@ -25,11 +25,10 @@ import {
 import { channel } from './catalog'
 import { groupLink, linkStatus, shareGroup } from './groupLink'
 import { refreshForecast, useForecast } from './forecast'
-import { today } from './marks'
+import { dateLabel, nextDate, useOutingDate } from './outingDate'
 import { canKeep } from './offline'
-import { sizeLabel } from './Offline'
+import { Prepare, sizeLabel } from './Offline'
 import { land } from './season'
-import { sessionClimbs } from './session'
 import { sharesNatively } from './share'
 import { trailFinder } from './trails'
 import { useTrails } from './useTrails'
@@ -53,13 +52,6 @@ function Row({ item, children }: { item: Item; children?: ReactNode }) {
   )
 }
 
-const dateLabel = (date: string) =>
-  new Date(date + 'T12:00Z').toLocaleDateString('en-US', {
-    timeZone: 'UTC',
-    month: 'short',
-    day: 'numeric',
-    weekday: 'short',
-  })
 const temporary = new Map<string, boolean>()
 function acknowledged(key: string) {
   try {
@@ -70,42 +62,40 @@ function acknowledged(key: string) {
 }
 
 export function Departure({
-  items,
+  items: list,
+  entire,
+  quick,
   group,
   stops,
   meet = 1,
   date: planned,
-  open,
   close,
-  summarize,
 }: Outing & {
-  open: boolean
   close: () => void
-  summarize: (summary: string) => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  const area = items[0].area
-  const list = useMemo(() => sessionClimbs(items), [items])
+  const area = list[0].area
   const { reading, forecasts, fell, partial, pending } = useForecast(true)
   const { check, online, start, control, message, saver } = useTrip(list, reading?.time)
   const trails = useTrails([area])
   const stop = stops?.[meet - 1]
   const parking = useMemo(() => {
     const anchors = stops?.map((s) => list.find((c) => c.id === (s.anchor ?? s.ids[0]))!)
-    return parkingCheck(anchors ?? list, trailFinder(trails), meet > 1 ? anchors?.[meet - 1] : undefined)
-  }, [list, stops, meet, trails])
-  const [selected, select] = useState(planned)
+    return parkingCheck(
+      anchors ?? list,
+      trailFinder(trails),
+      meet > 1 ? anchors?.[meet - 1] : undefined,
+      quick,
+    )
+  }, [list, stops, meet, trails, quick])
+  const { first, date, select } = useOutingDate(area, list, group, quick?.date ?? planned)
   const [now, tick] = useState(Date.now)
-  const offset = reading?.places[area]?.offset
-  const first =
-    offset === undefined
-      ? today(new Date(now))
-      : new Date(now + offset * 1000).toISOString().slice(0, 10)
-  const date = selected && selected >= first ? selected : first
-  const key = 'rockfolio:access:' + area + ':' + date
   const [, redraw] = useState(0)
+  const checkAccess = (confirmed: boolean) =>
+    accessCheck(area, confirmed, date, quick?.arrive, parking.point)
+  const key = 'rockfolio:access:' + area + ':' + date + ':' + checkAccess(false).action
   const confirmed = acknowledged(key)
-  const access = accessCheck(area, confirmed)
+  const access = checkAccess(confirmed)
   const offline = downloadCheck(check)
   const weather = weatherCheck(
     area,
@@ -130,11 +120,10 @@ export function Departure({
   const [failed, fail] = useState(false)
   const [copied, copy] = useState('')
   useLayoutEffect(() => {
-    if (!open) return
     const dialog = ref.current!
     dialog.showModal()
     return () => dialog.close()
-  }, [open])
+  }, [])
   useEffect(() => {
     const timer = window.setInterval(() => tick(Date.now()), 60000)
     const update = () => redraw((n) => n + 1)
@@ -144,10 +133,6 @@ export function Departure({
       window.removeEventListener('storage', update)
     }
   }, [])
-  useEffect(() => {
-    if (!open) summarize(summary)
-  }, [open, summary, summarize])
-  if (!open) return null
   function confirm() {
     try {
       if (confirmed) localStorage.removeItem(key)
@@ -171,7 +156,7 @@ export function Departure({
     }
   }
   async function send() {
-    if (!(await shareGroup(url, meeting, meeting, date))) prompt('Copy this link', url)
+    if (!(await shareGroup(url, meeting, date, meeting))) prompt('Copy this link', url)
     redraw((n) => n + 1)
   }
   async function copyText() {
@@ -207,9 +192,7 @@ export function Departure({
       <div className="departure-place">
         <b>{place}</b>
         <select aria-label="Outing date" value={date} onChange={(e) => select(e.target.value)}>
-          {Array.from({ length: 8 }, (_, i) =>
-            new Date(Date.parse(first) + i * 86400000).toISOString().slice(0, 10),
-          ).map((d) => (
+          {Array.from({ length: 8 }, (_, i) => nextDate(first, i)).map((d) => (
             <option key={d} value={d}>
               {dateLabel(d)}
             </option>
@@ -263,6 +246,16 @@ export function Departure({
               )}
             </>
           )}
+          <div className="departure-actions">
+            <Prepare items={list} label="Download details" disabled={!!control} />
+            {entire && entire.length > list.length && (
+              <Prepare
+                items={entire}
+                label={'Entire ' + area + ' · ' + entire.length}
+                disabled={!!control}
+              />
+            )}
+          </div>
         </Row>
         <Row item={parking}>
           {parking.link && (
@@ -287,7 +280,7 @@ export function Departure({
           <Row item={partners}>
             <button className="secondary" onClick={send}>
               <Share2 size={16} />
-              {sharesNatively() ? 'Share plan link' : 'Copy plan link'}
+              {sharesNatively() ? 'Share plan link' : 'Copy plan link'} · {dateLabel(date)}
             </button>
           </Row>
         )}

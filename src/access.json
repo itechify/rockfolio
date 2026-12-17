@@ -6,12 +6,14 @@
   "Tahquitz": {
     "manager": "John Wayne National Forest, formerly San Bernardino",
     "page": "https://www.fs.usda.gov/r05/johnwayne/recreation/humber-park-trailhead-parking",
+    "requirement": { "document": "Pass", "point": "Humber Park" },
     "need": "Parking at Humber Park needs an Adventure Pass or a national parks pass."
   },
   "Cedar Creek Falls": {
     "restricted": true,
     "manager": "Cleveland National Forest",
     "page": "https://www.recreation.gov/permits/234735",
+    "requirement": { "document": "Permit" },
     "need": "Visiting needs a permit. Climbing on the cliffs near the falls is not allowed."
   },
   "Mission Gorge": {
@@ -84,22 +86,26 @@
   "Sequoia National Park": {
     "manager": "Sequoia National Park",
     "page": "https://www.nps.gov/seki/planyourvisit/fees.htm",
+    "requirement": { "document": "Pass" },
     "need": "Entering the park needs a pass."
   },
   "Tuolumne": {
     "restricted": true,
     "manager": "Yosemite National Park",
     "page": "https://www.nps.gov/yose/planyourvisit/tioga.htm",
+    "requirement": { "document": "Pass" },
     "need": "Entering the park needs a pass. Tioga Road is closed in winter and spring."
   },
   "Yosemite Valley": {
     "manager": "Yosemite National Park",
     "page": "https://www.nps.gov/yose/planyourvisit/climbing.htm",
+    "requirement": { "document": "Pass" },
     "need": "Entering the park needs a pass."
   },
   "Zion National Park": {
     "manager": "Zion National Park",
     "page": "https://www.nps.gov/zion/planyourvisit/fees.htm",
+    "requirement": { "document": "Pass" },
     "need": "Entering the park needs a pass, even to drive through."
   },
   "Pioneer Park": {
@@ -133,6 +139,7 @@
   "Joshua Tree": {
     "manager": "Joshua Tree National Park",
     "page": "https://www.nps.gov/jotr/planyourvisit/climbing.htm",
+    "requirement": { "document": "Pass" },
     "need": "Entering the park needs a pass."
   },
   "Black Mountain": {
@@ -142,11 +149,13 @@
   "Tramway": {
     "manager": "Mount San Jacinto State Park",
     "page": "https://www.parks.ca.gov/?page_id=636",
+    "requirement": { "document": "Permit" },
     "need": "Entering the wilderness needs a permit."
   },
   "Humber Park": {
     "manager": "John Wayne National Forest, formerly San Bernardino",
     "page": "https://www.fs.usda.gov/r05/johnwayne/recreation/humber-park-trailhead-parking",
+    "requirement": { "document": "Pass", "point": "Humber Park" },
     "need": "Parking at Humber Park needs an Adventure Pass or a national parks pass."
   },
   "Culp Valley": {
@@ -165,6 +174,13 @@
   "Red Rock": {
     "manager": "Red Rock Canyon, Bureau of Land Management",
     "page": "https://www.blm.gov/programs/national-conservation-lands/nevada/red-rock-canyon-national-conservation-area/planning-your-visit",
+    "requirement": {
+      "document": "Reservation",
+      "months": [10, 11, 12, 1, 2, 3, 4, 5],
+      "from": "08:00",
+      "until": "17:00",
+      "point": "Scenic Drive"
+    },
     "need": "From October to May the Scenic Drive needs a timed reservation, 8 a.m. to 5 p.m."
   },
   "Squamish": {
@@ -237,6 +253,7 @@
   "Suicide Rock": {
     "manager": "John Wayne National Forest, formerly San Bernardino",
     "page": "https://www.fs.usda.gov/r05/johnwayne/recreation/san-jacinto-wilderness",
+    "requirement": { "document": "Permit" },
     "need": "The wilderness needs a free day-use permit."
   },
   "Simpson Park": {
@@ -307,17 +324,20 @@
   "Saline Valley": {
     "manager": "Death Valley National Park",
     "page": "https://www.nps.gov/deva/index.htm",
+    "requirement": { "document": "Pass" },
     "need": "Entering the park needs a pass."
   },
   "Smith Rock": {
     "restricted": true,
     "manager": "Smith Rock State Park",
     "page": "https://stateparks.oregon.gov/park_51.php",
+    "requirement": { "document": "Permit" },
     "need": "Parking needs a day-use permit. Some routes close Jan 15 to Aug 1 for nesting raptors."
   },
   "Meadow Camp": {
     "manager": "Deschutes National Forest",
     "page": "https://www.fs.usda.gov/r06/deschutes/recreation/meadow-day-use-area",
+    "requirement": { "document": "Pass" },
     "need": "Parking needs a $5 day pass or a recreation pass."
   },
   "Leavenworth": {
@@ -327,11 +347,13 @@
   "Vantage": {
     "manager": "Washington Department of Fish and Wildlife",
     "page": "https://wdfw.wa.gov/places-to-go/wildlife-areas/quincy-lakes-wildlife-area-unit",
+    "requirement": { "document": "Pass" },
     "need": "Parking needs a Discover Pass."
   },
   "Gold Bar": {
     "manager": "Washington Department of Natural Resources",
     "page": "https://dnr.wa.gov/forest-and-trust-lands/reiter-foothills-and-walker-valley",
+    "requirement": { "document": "Pass" },
     "need": "Parking needs a Discover Pass."
   },
   "Little Cottonwood Canyon": {
@@ -355,6 +377,7 @@
   },
   "Horsetooth Reservoir": {
     "manager": "Larimer County Natural Resources",
+    "requirement": { "document": "Permit" },
     "need": "Parking needs a county entrance permit."
   },
   "Evergreen": {
@@ -410,6 +433,7 @@
     "restricted": true,
     "manager": "National Park Service",
     "page": "https://www.nps.gov/deto/planyourvisit/climbing.htm",
+    "requirement": { "document": "Pass" },
     "need": "Entry needs a pass; register free to climb. Climbers are asked to stay off in June."
   },
   "Virgin Gorda": {

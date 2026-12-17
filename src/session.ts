@@ -1,5 +1,6 @@
 import { anglesOf, problemOf, type Climb } from './catalog.ts'
 import { recordSend, removeRecordedSend, sendDays, today, isDate, type Marks } from './marks.ts'
+import type { QuickPlan } from './sessionWindow.ts'
 import type { Band } from './view.ts'
 import { progress } from './sendStats.ts'
 
@@ -20,6 +21,7 @@ export type Group = {
   mine?: string[]
 }
 export type Session = {
+  quick?: QuickPlan
   group?: Group
   stops?: CircuitStop[]
   started: number
@@ -89,6 +91,7 @@ export function reduceSession(session: Session, action: Action): Session {
       ...session,
       stops: undefined,
       group: undefined,
+      quick: undefined,
       ended: Math.max(session.started, action.time),
       ids: tried,
       entries: Object.fromEntries(tried.map((id) => [id, entries[id]])),

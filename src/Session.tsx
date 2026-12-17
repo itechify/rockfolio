@@ -35,8 +35,8 @@ import type { useSession } from './useSession'
 import { MeetingStops } from './MeetingStops'
 import { elapsed, myStops, sessionStats, type Action, type Session } from './session'
 import { dateLabel, Grade, GradeCredit, OfflinePoster, Rating } from './ui'
+import { returnTimes } from './sessionWindow'
 import { DepartureButton } from './DepartureButton'
-import { Prepare } from './Offline'
 import './session.css'
 
 const byId = new Map(climbs.map((c) => [c.id, c]))
@@ -543,9 +543,11 @@ export default function SessionScreen({
           </div>
           <div className="session-layout">
             <div className="session-body">
+              {day.quick && <p className="session-date">{returnTimes(day.quick)}</p>}
               <DepartureButton
                 key={day.started + ':' + day.current}
-                started={day.started}
+                live
+                quick={day.quick}
                 items={all}
                 group={day.group}
                 stops={day.stops}
@@ -766,7 +768,6 @@ export default function SessionScreen({
                   )
                 })}
               </div>
-              <Prepare items={all} />
             </section>
           </div>
         </>

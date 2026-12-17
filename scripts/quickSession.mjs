@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { localOnly } from './local.mjs'
 import { service, weather } from './weather.mjs'
 
-export async function checkQuickSession(browser, base) {
+export async function checkQuickSession(browser, base, shots) {
   for (const [width, height] of [
     [1366, 900],
     [390, 844],
@@ -21,8 +21,7 @@ export async function checkQuickSession(browser, base) {
     const press = (locator) => (width < 780 ? locator.tap() : locator.click())
     const dialog = page.getByRole('dialog', { name: 'Quick session' })
     const open = async () => {
-      const guide = page.locator('.guide-toggle')
-      if ((await guide.getAttribute('aria-expanded')) === 'false') await press(guide)
+      await press(page.getByRole('button', { name: 'Plan', exact: true }))
       await press(page.getByRole('button', { name: 'Quick session' }))
       await dialog.waitFor()
       assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth))
@@ -81,8 +80,43 @@ export async function checkQuickSession(browser, base) {
     assert.ok(names.length >= 2 && names.length <= 3)
     await press(plan)
     const session = page.getByRole('dialog', { name: 'Climbing session' })
+    const begin = dialog.getByRole('button', { name: 'Start now' })
+    await begin.waitFor()
+    assert.equal(await session.count(), 0)
+    await page.reload()
+    await open()
+    await begin.waitFor()
+    if (shots) await page.screenshot({ path: shots + '/draft-' + width + '.png' })
+    await press(dialog.locator('.departure-button'))
+    const checklist = page.locator('dialog.departure')
+    await checklist.getByText('Check access', { exact: true }).waitFor()
+    assert.doesNotMatch(await checklist.innerText(), /Reservation not confirmed/)
+    if (shots) await page.screenshot({ path: shots + '/advisory-' + width + '.png' })
+    await press(checklist.getByRole('button', { name: 'Done' }))
+    await page.clock.setFixedTime(Date.parse('2026-06-19T00:00Z'))
+    await press(begin)
     await session.locator('.session-list strong').first().waitFor()
     assert.deepEqual(await session.locator('.session-list strong').allTextContents(), names)
+    await session.getByText(/Head back by .*At car 7:00 PM/).waitFor()
+    if (shots) await page.screenshot({ path: shots + '/live-' + width + '.png' })
+    await press(session.getByRole('button', { name: 'Attempt', exact: true }))
+    await page.clock.setFixedTime(Date.parse('2026-06-19T00:30Z'))
+    await press(session.getByRole('button', { name: 'End session' }))
+    await page.locator('.session-summary').waitFor()
+    const finished = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('rockfolio:@BetaByJ:sessions')).finished[0],
+    )
+    assert.equal(finished.ended - finished.started, 1800000)
+    await press(page.locator('.session-summary').getByRole('button', { name: 'Done' }))
+    await page.locator('dialog.session').waitFor({ state: 'detached' })
+    await page.clock.setFixedTime(Date.parse('2026-06-19T05:00Z'))
+    await page.goto(base + '?channel=betabyj&area=Red+Rock')
+    await open()
+    await dialog.getByText(/window has passed/).waitFor()
+    assert.ok(await plan.isHidden())
+    if (shots) await page.screenshot({ path: shots + '/late-' + width + '.png' })
+    await press(dialog.getByRole('button', { name: /Plan for Fri, Jun 19/ }))
+    await plan.waitFor()
     await page.close()
   }
 }

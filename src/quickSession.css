@@ -157,3 +157,25 @@ dialog.quick {
     background: none;
   }
 }
+.quick-place select {
+  font: var(--action);
+  color: var(--ink);
+  background: var(--field);
+  border: 0;
+  border-radius: 9px;
+  min-height: 44px;
+  padding-inline: 6px;
+}
+.quick-list + .departure-button,
+.quick-list + [role='status'] {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.quick .tertiary {
+  min-height: 44px;
+}
+.quick-budget .secondary {
+  margin-top: 8px;
+  background: white;
+}

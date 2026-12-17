@@ -25,6 +25,7 @@ export async function photoIndex(browser, base) {
       }
     }
     await check()
+    await page.getByRole('button', { name: 'Plan', exact: true }).click()
     await page.getByRole('button', { name: 'Plan for a group' }).click()
     await page.getByRole('button', { name: 'Tramway', exact: true }).click()
     await check()

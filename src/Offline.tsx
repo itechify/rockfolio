@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowDownToLine, HardDrive, Trash2 } from 'lucide-react'
 import { climbs, type Climb } from './catalog'
+import { useOnline } from './here'
 import { useTrips, type Trip } from './offline'
 import './offline.css'
 
@@ -9,22 +10,58 @@ export const sizeLabel = (bytes: number) =>
 const date = (time: number) =>
   new Date(time).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
-export function TripBadge({ area }: { area: string }) {
-  const trip = useTrips().find((t) => t.ready && t.names.includes(area))
-  if (!trip) return null
-  const inArea = climbs.filter((c) => c.area === area)
-  const count = inArea.filter((c) => trip.ids.includes(c.id)).length
+/** Never reuse an inventory for a different selection, even during a slow cache read. */
+export function TripBadge({ items, compact }: { items: Climb[]; compact?: boolean }) {
+  const trips = useTrips()
+  const online = useOnline()
+  const key = items
+    .map((c) => c.id)
+    .sort()
+    .join(',')
+  const [result, setResult] = useState<{ key: string; trips: Trip[]; online: boolean; label: string }>()
+  const area = items[0].area
+  const stored = trips.some((t) => t.names.includes(area))
+  const count = items.length + (items.length === 1 ? ' climb' : ' climbs')
+  useEffect(() => {
+    if (!stored) return
+    let current = true
+    async function verify() {
+      let label = 'Check offline files'
+      try {
+        const { inspect } = await import('./downloadTrip')
+        const check = await inspect(items)
+        const other = trips.some((t) => t.ready && t.names.includes(area) && t.key !== check.key)
+        label =
+          check.status === 'pinned'
+            ? 'Ready offline'
+            : !check.started && other
+              ? 'Other trip saved'
+              : 'Offline incomplete'
+      } catch {
+        // A missing chunk or inaccessible cache cannot establish readiness.
+      }
+      if (current) setResult({ key, trips, online, label })
+    }
+    void verify()
+    return () => {
+      current = false
+    }
+  }, [key, trips, online, stored])
+  const status = !stored
+    ? 'Not saved offline'
+    : result?.key === key && result.trips === trips && result.online === online
+      ? result.label
+      : 'Checking offline…'
   return (
-    <span className="on-device">
-      <ArrowDownToLine size={14} />
-      {trip.legacy
-        ? 'Offline'
-        : trip.expired
-          ? 'Offline · Refresh forecast'
-          : 'Ready offline · ' +
-            (count === inArea.length ? area : count + (count === 1 ? ' climb' : ' climbs')) +
-            ' · ' +
-            date(trip.time)}
+    <span className={stored ? 'on-device' : undefined}>
+      {status} ·{' '}
+      {compact && status === 'Offline incomplete'
+        ? 'Repair'
+        : compact && status === 'Not saved offline'
+          ? 'Download'
+          : status === 'Other trip saved'
+            ? 'Check ' + count
+            : count}
     </span>
   )
 }
@@ -32,13 +69,15 @@ export function TripBadge({ area }: { area: string }) {
 export function Prepare({
   items,
   allAreas,
-  preview,
+  label: custom,
+  disabled,
   trip,
   compact,
 }: {
   items: Climb[]
   allAreas?: Climb[]
-  preview?: boolean
+  label?: string
+  disabled?: boolean
   trip?: Trip
   compact?: boolean
 }) {
@@ -55,17 +94,17 @@ export function Prepare({
       fail(true)
     }
   }
-  useEffect(() => {
-    if (preview) void check()
-  }, [preview])
   if (!items.length) return null
-  const label = failed ? 'Retry offline check' : 'Get ready offline'
+  const label = failed ? 'Retry offline check' : (custom ?? 'Get ready offline')
   const action = trip?.ready && !trip.expired ? 'Review' : 'Resume'
   return (
     <>
       <button
-        className={trip ? 'review-trip' : compact ? 'tertiary prepare' : 'secondary prepare'}
+        className={
+          trip ? 'review-trip' : custom ? 'prepare' : compact ? 'tertiary prepare' : 'secondary prepare'
+        }
         title={compact ? label : undefined}
+        disabled={disabled}
         onClick={check}
         aria-label={
           trip ? action + ' ' + trip.names.join(', ') + ' offline trip' : compact ? label : undefined

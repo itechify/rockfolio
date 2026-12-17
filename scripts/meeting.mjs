@@ -130,10 +130,11 @@ export async function offlineMeetings(browser, base, shots) {
     for (const { page, context, start, click } of [a, b]) {
       await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated')
       await start()
-      await click('Get ready offline')
+      await click(/^Trip checks/)
+      await click('Download details')
       await click(/^Download for offline/)
       await page.getByRole('dialog', { name: 'Ready offline' }).waitFor()
-      await click('Done')
+      await page.locator('dialog.trip').getByRole('button', { name: 'Done' }).tap()
       await context.route(/^https:/, (route) => route.abort())
       await context.setOffline(true)
       await page.evaluate(() => caches.delete('rockfolio-photos'))
@@ -142,7 +143,7 @@ export async function offlineMeetings(browser, base, shots) {
     }
     await a.click('Skip')
     await a.jump(3)
-    await a.click('Meet here')
+    await a.click(/^Meet here/)
     await a.page.waitForFunction(() => window.copied)
     const [text, url] = await a.page.evaluate(() => window.copied.split('\n'))
     assert.equal(text, 'Meet at stop 3 · X4 Boulder')

@@ -423,6 +423,7 @@ try {
     })
     const base = app.resolvedUrls.local[0]
     await page.goto(base + '?channel=jaredsartini&area=Joshua+Tree')
+    await page.getByRole('button', { name: 'Plan', exact: true }).click()
     const launch = page.getByRole('button', { name: 'Plan for a group' })
     assert.ok(await launch.evaluate((b) => b.parentElement.scrollWidth === b.parentElement.clientWidth))
     await launch.click()
@@ -747,9 +748,9 @@ try {
     await friend.getByRole('link', { name: 'Open Joshua Tree guide' }).click()
     await friend.getByRole('region', { name: 'Joshua Tree guide' }).waitFor()
     assert.equal(new URL(friend.url()).searchParams.get('grade'), 'V3-V6')
-    await button('Get ready offline').click()
-    await friend.locator('dialog.trip').waitFor()
-    await button('Close offline checklist').click()
+    await button('Before you leave').click()
+    await friend.locator('dialog.departure').waitFor()
+    await button('Close departure check').click()
     await button('Back to comparison').click()
     await vote.waitFor()
     assert.equal(await vote.getAttribute('aria-pressed'), 'true')
@@ -814,6 +815,7 @@ try {
       )
       await page.locator('.grip').tap()
       await page.locator('.show-map').tap()
+      await page.getByRole('button', { name: 'Plan', exact: true }).tap()
       await page.getByRole('button', { name: 'Plan for a group' }).tap()
       await page.locator('.circuit').waitFor()
     }
@@ -1124,7 +1126,11 @@ try {
 
     const dialog = page.getByRole('dialog', { name: 'Ready for the trip?' })
     async function check(place, scope = 'main') {
-      await page.locator(scope).getByRole('button', { name: 'Get ready offline' }).click()
+      const checks = page.locator(scope + ' .departure-button')
+      if (scope === 'dialog.session' || !page.url().includes('page=saved')) {
+        await checks.click()
+        await page.getByRole('button', { name: 'Download details' }).click()
+      } else await page.locator(scope).getByRole('button', { name: 'Get ready offline' }).click()
       await dialog.locator('.trip-place', { hasText: place }).waitFor()
       assert.equal(await dialog.getByRole('progressbar').count(), 5)
       assert.match(await dialog.innerText(), /Missing · [1-9]/)
@@ -1133,6 +1139,7 @@ try {
       assert.ok(await dialog.evaluate((el) => el.scrollWidth === el.clientWidth))
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'detached' })
+      if (await page.locator('dialog.departure').count()) await page.keyboard.press('Escape')
     }
     await page.goto(base + '?area=Joshua+Tree')
     await check('Joshua Tree')

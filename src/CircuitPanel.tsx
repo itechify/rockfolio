@@ -21,6 +21,7 @@ import { isSent, toggleSaved, type useMarks } from './marks'
 import { samePlan } from './session'
 import type { useSession } from './useSession'
 import { DepartureButton } from './DepartureButton'
+import { dateLabel, useOutingDate } from './outingDate'
 import { groupLink, shareGroup } from './groupLink'
 import { sharesNatively } from './share'
 import './circuit.css'
@@ -171,6 +172,7 @@ export default function CircuitPanel({
   build,
 }: Props) {
   const area = areaItems[0].area
+  const { date } = useOutingDate(area, areaItems, { type, bands })
   const items = forDiscipline(areaItems, type)
   const confirm = useRef<HTMLDialogElement>(null)
   const active = session.active
@@ -236,7 +238,7 @@ export default function CircuitPanel({
   }
   async function send() {
     const url = groupLink(area, { type, bands }, meeting ? meet : undefined)
-    if (!(await shareGroup(url, area + ' group circuit'))) prompt('Copy this link', url)
+    if (!(await shareGroup(url, area + ' group circuit', date))) prompt('Copy this link', url)
     else if (!sharesNatively()) say('Group circuit link copied')
   }
   const walk = plan?.walk
@@ -469,7 +471,9 @@ export default function CircuitPanel({
           )}
           <button onClick={send}>
             <Share2 size={16} />
-            Share plan
+            <span>
+              Share plan<small style={{ display: 'block' }}>{dateLabel(date)}</small>
+            </span>
           </button>
           {personal?.length !== 0 && (
             <button disabled={!pending.length} onClick={save}>

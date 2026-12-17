@@ -62,7 +62,7 @@ test('the permit leads the summary, and checking it keeps the full closure note'
   const result = checklist('Smith Rock', [permit, offline, group])
   assert.equal(result.summary, '1 of 3 ready · Permit not confirmed')
   assert.match(result.text, /\[ \] Offline · Partially saved/)
-  assert.match(result.text, /\[x\] Group\nStop 2\nPlan link copied/)
+  assert.match(result.text, /\[x\] Plan link\nStop 2\nPlan link copied/)
   assert.doesNotMatch(result.text, /secret/)
   assert.equal(
     checklist('Smith Rock', [checked, offline, group]).summary,
@@ -98,4 +98,44 @@ test('use the selected day, retain old forecasts and flag missing data and wet s
   assert.equal(old.issue, 'Refresh forecast')
   assert.match(old.detail, /Clear.*55°/)
   assert.match(old.detail, /2 h ago/)
+})
+
+test('conditional access is an advisory unless the date, entry time and access point all match', () => {
+  const advisory = (date, time, point) => accessCheck('Red Rock', false, date, time, point)
+  for (const item of [
+    advisory('2026-06-18', '10:00', 'Scenic Drive'),
+    advisory('2026-12-18', '17:00', 'Scenic Drive'),
+    advisory('2026-12-18', '07:59', 'Scenic Drive'),
+    advisory('2026-12-18', '10:00', 'Unknown parking'),
+    advisory('2026-12-18'),
+    accessCheck('Cottonwood Lakes', false),
+  ]) {
+    assert.equal(item.action, 'I checked')
+    assert.equal(item.issue, 'Check access')
+    const { text } = checklist('Outing', [item])
+    assert.match(text, /Access · Check access/)
+    assert.ok(text.includes(item.detail))
+    assert.doesNotMatch(text, /not confirmed/)
+  }
+  assert.equal(advisory('2026-12-18', '08:00', 'Scenic Drive').issue, 'Reservation not confirmed')
+})
+
+test('copy history belongs to one meeting and date, outing dates span grade choices and stop changes', async () => {
+  const { meetingKey } = await import('../src/groupLink.ts')
+  const { outingKey } = await import('../src/outingDate.ts')
+  const url = 'https://example.org/?channel=jaredsartini&area=Horse+Flats'
+  const saturday = meetingKey(url, '2026-12-19')
+  assert.equal(meetingKey(url + '&meet=1', '2026-12-19'), saturday)
+  assert.notEqual(meetingKey(url, '2026-12-18'), saturday)
+  assert.notEqual(meetingKey(url + '&meet=3', '2026-12-19'), saturday)
+  const group = {
+    type: '',
+    bands: [
+      ['V1', 'V3'],
+      ['V4', 'V6'],
+    ],
+  }
+  assert.equal(outingKey('Horse Flats', [], group), outingKey('Horse Flats', [], { ...group, band: 1 }))
+  assert.equal(outingKey('Tramway', tramway), outingKey('Tramway', tramway.toReversed()))
+  assert.notEqual(outingKey('Tramway', tramway.slice(0, 5)), outingKey('Tramway', tramway.slice(-5)))
 })

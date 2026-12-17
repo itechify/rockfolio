@@ -1,39 +1,28 @@
 import { useEffect, useState } from 'react'
 import { ChevronRight, ClipboardCheck } from 'lucide-react'
-import { channel, type Climb } from './catalog'
+import type { Climb } from './catalog'
+import { TripBadge } from './Offline'
 import type { Group, CircuitStop } from './session'
+import type { QuickPlan } from './sessionWindow'
 import './departureButton.css'
 
 export type Outing = {
   items: Climb[]
+  entire?: Climb[]
   group?: Group
   stops?: CircuitStop[]
   meet?: number
   date?: string
+  quick?: QuickPlan
 }
 
-const promptKey = 'rockfolio:departure:' + channel.key
-let seen: number | undefined
-function firstLook(started?: number) {
-  if (!started || !navigator.onLine || seen === started) return false
-  try {
-    return localStorage.getItem(promptKey) !== String(started)
-  } catch {
-    return true
-  }
-}
-
-/** Show the count inline once at the start. Only a tap opens the dialog. */
 export function DepartureButton({
-  started,
-  hint,
+  preview,
+  live,
   ...outing
-}: Outing & { started?: number; hint?: string }) {
-  const [summary, summarize] = useState('Checking this outing…')
-  const [preview, setPreview] = useState(() => firstLook(started))
+}: Outing & { preview?: boolean; live?: boolean }) {
   const [sheet, setSheet] = useState<{ ui: typeof import('./DepartureDialog'); plan: Outing }>()
   const [failed, fail] = useState(false)
-  const [open, show] = useState(false)
   async function load() {
     try {
       const ui = await import('./DepartureDialog')
@@ -44,46 +33,22 @@ export function DepartureButton({
     }
   }
   useEffect(() => {
-    if (!preview) return
-    seen = started
-    try {
-      localStorage.setItem(promptKey, String(started))
-    } catch {
-      /* This tab only. */
-    }
-    void load()
+    if (preview) void load()
   }, [preview])
   if (!outing.items.length) return null
-  const detail = preview ? summary : hint
   return (
     <>
-      <button
-        className="departure-button"
-        aria-haspopup="dialog"
-        onClick={() => {
-          if (!sheet) void load()
-          show(true)
-        }}
-      >
+      <button className="departure-button" aria-haspopup="dialog" onClick={load}>
         <ClipboardCheck size={18} />
         <span>
-          {failed ? 'Retry departure check' : 'Before you leave'}
-          {detail && <small>{detail}</small>}
+          {failed ? 'Retry departure check' : live ? 'Trip checks' : 'Before you leave'}
+          <small>
+            <TripBadge key={sheet ? 'open' : 'closed'} items={outing.items} compact={live} />
+          </small>
         </span>
         <ChevronRight size={16} />
       </button>
-      {sheet && (
-        <sheet.ui.Departure
-          {...sheet.plan}
-          open={open}
-          summarize={summarize}
-          close={() => {
-            show(false)
-            setPreview(false)
-            setSheet(undefined)
-          }}
-        />
-      )}
+      {sheet && <sheet.ui.Departure {...sheet.plan} close={() => setSheet(undefined)} />}
     </>
   )
 }

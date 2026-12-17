@@ -16,10 +16,9 @@ import { areas, regions, sandstone, type Climb } from './catalog'
 import { sentRows, type Marks } from './marks'
 import { extendGrade, matchesGrade } from './view'
 import { featuredPhotos, gradeBuckets } from './area'
-import { land, years } from './season'
+import { years } from './season'
 import { heightLabel } from './heights'
 import { soaked } from './forecast'
-import { Prepare, TripBadge } from './Offline'
 import { DryAlternative } from './DryAlternative'
 import { ShortlistToggle } from './ShortlistTray'
 import type { QuickOptions } from './QuickSession'
@@ -172,6 +171,7 @@ export function AreaGuide({
   fell: number
 }) {
   const [open, setOpen] = useState(initialOpen)
+  const [planning, setPlanning] = useState(false)
   const [planner, setPlanner] = useState<typeof import('./QuickSession')>()
   const [failed, setFailed] = useState(false)
   async function plan() {
@@ -186,7 +186,7 @@ export function AreaGuide({
   const photos = useMemo(() => featuredPhotos(items), [items])
   if (!items.length) return children
   const [{ area, region }] = items
-  const need = land[area]?.need
+
   const rock = areas[area]?.rock
   const elevation = years[area]?.elevation
   const sent = sentRows(items, chart.marks).length
@@ -258,29 +258,28 @@ export function AreaGuide({
       {recovery}
       <div className="trip-launch guide-actions">
         {session}
-        <Prepare items={items} preview={previewTrip} compact />
         <ShortlistToggle area={area} />
-        <button
-          className="tertiary plan-group"
-          aria-label="Plan for a group"
-          title="Plan for a group"
-          onClick={planGroup}
-        >
-          <Users size={18} />
-          Group
+        <button className="tertiary" aria-expanded={planning} onClick={() => setPlanning(!planning)}>
+          <ChevronDown size={18} /> Plan
         </button>
       </div>
-      <TripBadge area={area} />
-      <DepartureButton items={outing.length ? outing : items} hint={need} />
+      {planning && (
+        <div className="guide-choices">
+          {areas[area]?.center && quick.items.length > 0 && (
+            <button className="tertiary" onClick={plan} aria-haspopup="dialog">
+              <Sunset size={18} />
+              {failed ? 'Retry planner' : 'Quick session'}
+            </button>
+          )}
+          <button className="tertiary" aria-label="Plan for a group" onClick={planGroup}>
+            <Users size={18} /> Group
+          </button>
+        </div>
+      )}
+      {planner && <planner.QuickSession {...quick} area={area} close={() => setPlanner(undefined)} />}
+      <DepartureButton items={outing} entire={items} preview={previewTrip} />
       <div id="guide-details" hidden={!open}>
         {chart.anyGrade.length > 0 && <GradeChart {...chart} />}
-        {areas[area]?.center && quick.items.length > 0 && (
-          <button className="guide-quick tertiary" onClick={plan} aria-haspopup="dialog">
-            <Sunset size={18} />
-            {failed ? 'Retry planner' : 'Quick session'}
-          </button>
-        )}
-        {planner && <planner.QuickSession {...quick} area={area} close={() => setPlanner(undefined)} />}
         <details className="guide-plan">
           <summary>
             Trip planning &amp; more <ChevronDown size={16} />
