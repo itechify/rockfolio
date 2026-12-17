@@ -5,6 +5,27 @@ import { american, european } from './grades'
 import { celebrate } from './motion'
 import { bothGrades } from './here'
 
+/** A saved photo, falling back to the smaller copy seen in the index. */
+export function OfflinePoster({
+  climb,
+  alt,
+}: {
+  climb: Pick<Climb, 'videoId' | 'small' | 'crop'>
+  alt: string
+}) {
+  return (
+    <img
+      key={climb.videoId}
+      src={'./thumbs/' + climb.videoId + '.webp'}
+      alt={alt}
+      style={{ objectPosition: climb.crop }}
+      onError={(e) => {
+        if (!e.currentTarget.src.includes('/small/')) e.currentTarget.src = climb.small
+      }}
+    />
+  )
+}
+
 /** The V grade that the filter lists a Fontainebleau one under, or a European one on request. */
 const inOtherWords = (grade: string) => american(grade) || (bothGrades && european(grade)) || ''
 export function GradeSources({ items }: { items: Climb[] }) {

@@ -10,16 +10,18 @@ let api: Promise<void> | undefined
 export function loadPlayers() {
   if (window.YT?.Player) return Promise.resolve()
   if (!api) {
-    api = new Promise<void>((resolve, reject) => {
+    const attempt = new Promise<void>((resolve, reject) => {
       const tag = document.createElement('script')
       window.onYouTubeIframeAPIReady = () => resolve()
       tag.onerror = () => {
-        api = undefined
+        // An interrupted request may fail after a retry has already started.
+        if (api === attempt) api = undefined
         reject(new Error('Player script unavailable'))
       }
       tag.src = 'https://www.youtube.com/iframe_api'
       document.head.append(tag)
     })
+    api = attempt
   }
   return api
 }

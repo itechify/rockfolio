@@ -188,6 +188,9 @@ article.over .split img {
   color-scheme: dark;
   scrollbar-color: var(--muted) transparent;
 }
+.comparison [hidden] {
+  display: none;
+}
 .comparison .screening {
   --inset: 24px;
   padding: 0 var(--inset);
@@ -281,7 +284,7 @@ article.over .split img {
 .credit a {
   min-height: 44px;
 }
-.credit img {
+.credit a img {
   width: 26px;
   height: 26px;
   background: white;
@@ -321,15 +324,35 @@ article.over .split img {
   margin-left: auto;
   padding: 0 12px;
 }
-.angle iframe {
+.angle :is(iframe, .pair-poster) {
   display: block;
   background-size: cover;
   background-position: center;
   height: clamp(230px, calc(94dvh - 410px), 650px);
   border-radius: 10px;
 }
-.horizontal iframe {
+.horizontal :is(iframe, .pair-poster) {
   height: clamp(210px, min(26vw, 94dvh - 410px), 306px);
+}
+.pair-poster {
+  position: relative;
+  width: 100%;
+  background: var(--control);
+  overflow: hidden;
+}
+.pair-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pair-poster strong {
+  position: absolute;
+  inset: auto 12px 12px;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--ink);
 }
 .transport {
   justify-content: center;
@@ -456,7 +479,7 @@ article.over .split img {
   .rate select {
     width: 100%;
   }
-  .angle iframe {
+  .angle :is(iframe, .pair-poster) {
     height: clamp(220px, 94dvh - 470px, 530px);
   }
 }
@@ -542,7 +565,7 @@ article.over .split img {
   .credit a {
     gap: 5px;
   }
-  .credit img {
+  .credit a img {
     width: 22px;
     height: 22px;
   }
@@ -603,8 +626,8 @@ article.over .split img {
   .partners img {
     display: none;
   }
-  .angle iframe,
-  .horizontal iframe {
+  .angle :is(iframe, .pair-poster),
+  .horizontal :is(iframe, .pair-poster) {
     height: clamp(200px, calc((97dvh - 414px) / 2), 355px);
   }
   .alignment {

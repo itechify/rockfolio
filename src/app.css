@@ -837,6 +837,8 @@ dialog::backdrop {
   z-index: 1;
 }
 .player {
+  position: relative;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   background: #0c0c0b;
   display: grid;
   place-items: center;
@@ -1798,9 +1800,8 @@ iframe {
 }
 
 .offline {
-  position: relative;
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
 }
 .offline img {
   display: block;
