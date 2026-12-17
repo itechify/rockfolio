@@ -491,7 +491,7 @@ test('undoing an import leaves what was marked since', () => {
   assert.deepEqual(takeBack(after, before, after), before)
   const since = writeNote(toggleSent(after, d, '2024-06-01'), c, 'Low, then left')
   assert.deepEqual(takeBack(since, before, after), {
-    saved: [a, d],
+    saved: [a, c, d],
     sent: [d],
     notes: { [a]: 'Mine', [c]: 'Low, then left' },
     dates: { [d]: '2024-06-01' },

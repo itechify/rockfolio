@@ -1,10 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowUpRight,
   CalendarCheck,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CircleCheck,
   CircleParking,
   CirclePlay,
   Columns2,
@@ -19,6 +21,7 @@ import {
 } from 'lucide-react'
 import {
   allBeta,
+  anglesOf,
   channel,
   chaptersOf,
   climbs,
@@ -33,7 +36,7 @@ import { Autoplay } from './Autoplay'
 import { awayLabel, distanceLabel, nearby, parkingNear } from './geo'
 import { heightLabel, heightOf, warmth } from './heights'
 import { metric, useOnline } from './here'
-import { isDate, today } from './marks'
+import { isDate, sendId, today, type Marks } from './marks'
 import { connect, controlled } from './players'
 import { climbLink, directions, follow, share, sharesNatively, youtube } from './share'
 import { CruxTimeline, type CruxProps } from './Cruxes'
@@ -55,10 +58,8 @@ export function Watch({
   c,
   saved,
   toggle,
-  sent,
-  hiddenSend,
+  marks,
   toggleSent,
-  date,
   writeDate,
   cruxes,
   writeCrux,
@@ -76,15 +77,8 @@ export function Watch({
   watch,
   here,
   ready,
-}: SaveProps &
+}: SendProps &
   CruxProps & {
-    c: Climb
-    sent: boolean
-    hiddenSend: boolean
-    toggleSent: () => void
-    /** The day it was sent, if known. */
-    date: string
-    writeDate: (day: string) => void
     note: string
     write: (text: string) => void
     close: () => void
@@ -303,9 +297,7 @@ export function Watch({
                 </span>
               </p>
             )}
-            <div className="actions">
-              <SaveButton c={c} saved={saved} toggle={toggle} large />
-              <SentButton c={c} sent={sent} toggle={toggleSent} large />
+            <SendControls key={'sends-' + c.id} {...{ c, marks, saved, toggle, toggleSent, writeDate }}>
               <button
                 className="copy"
                 onClick={copy}
@@ -320,39 +312,9 @@ export function Watch({
                   <Link2 size={17} />
                 )}
               </button>
-            </div>
+            </SendControls>
             {manual && (
               <input aria-label="Climb link" readOnly value={link} onFocus={(e) => e.target.select()} />
-            )}
-            {hiddenSend && (
-              <button className="note sent-on" onClick={toggle}>
-                <CalendarCheck size={16} />
-                Send{date && ' from ' + dateLabel(date)} hidden from logbook · Undo
-              </button>
-            )}
-            {sent && (
-              <label className="note sent-on">
-                <CalendarCheck size={16} />
-                {/* Safari fills an empty field with today's date. */}
-                {date ? 'Sent on' : 'Add the date'}
-                <input
-                  className={date ? '' : 'blank'}
-                  aria-label="Sent on"
-                  key={c.id}
-                  type="date"
-                  max={today()}
-                  // Left to the browser, so that a date can be typed one part at a time.
-                  defaultValue={date}
-                  onChange={({ target: { value, validity } }) => {
-                    // A date with one part missing reads as empty, but is no wish to clear it.
-                    if (value ? isDate(value) : !validity.badInput) writeDate(value)
-                  }}
-                  onBlur={({ target }) => {
-                    if (target.validity.badInput || (target.value && !isDate(target.value)))
-                      target.value = date
-                  }}
-                />
-              </label>
             )}
             <label className="note">
               <Pencil size={16} />
@@ -505,5 +467,127 @@ export function Watch({
         </div>
       </div>
     </dialog>
+  )
+}
+
+type SendProps = SaveProps & {
+  c: Climb
+  marks: Marks
+  toggleSent: (owner?: string) => (() => void) | undefined
+  writeDate: (owner: string, day: string) => void
+}
+
+function sendLabel(day: string) {
+  return day
+    ? new Date(day + 'T12:00').toLocaleDateString([], { dateStyle: 'medium' }) + ' send'
+    : 'undated send'
+}
+
+// In a short details panel the action buttons may already sit at the bottom.
+function revealSendAction(element: HTMLElement | null) {
+  element?.scrollIntoView({ block: 'nearest' })
+}
+
+function SendControls({
+  c,
+  marks,
+  saved,
+  toggle,
+  toggleSent,
+  writeDate,
+  children,
+}: SendProps & { children: ReactNode }) {
+  const owner = sendId(marks, c.id)
+  const date = marks.dates[owner ?? c.id] ?? ''
+  const hiddenSend = !owner && marks.sent.includes(c.id)
+  const sends = (anglesOf(c.id) ?? [c.id]).filter((id) => sendId(marks, id) === id)
+  const [open, expand] = useState(false)
+  const [removed, setRemoved] = useState<{ label: string; undo: () => void }>()
+  const trigger = useRef<HTMLButtonElement>(null)
+  function change(id?: string) {
+    const undo = toggleSent(id)
+    setRemoved(id && undo ? { label: sendLabel(marks.dates[id]), undo } : undefined)
+    expand(false)
+    trigger.current?.focus({ preventScroll: true })
+  }
+  return (
+    <>
+      <div className="actions">
+        <SaveButton c={c} saved={saved} toggle={toggle} large />
+        {/* Keep asking which send after a removal, even when just one remains. */}
+        {owner && (sends.length > 1 || removed) ? (
+          <button
+            className="sent marked"
+            ref={trigger}
+            aria-expanded={open}
+            onClick={() => expand(!open)}
+          >
+            <CircleCheck size={19} />
+            {sends.length === 1 ? '1 send' : sends.length + ' sends'}
+            <ChevronDown size={16} />
+          </button>
+        ) : (
+          <SentButton c={c} sent={!!owner} toggle={() => change(owner)} large />
+        )}
+        {children}
+      </div>
+      {open && (
+        <div className="send-choices" ref={revealSendAction}>
+          {sends.map((id) => (
+            <button key={id} onClick={() => change(id)}>
+              Remove {sendLabel(marks.dates[id])}
+            </button>
+          ))}
+        </div>
+      )}
+      <div role="status" className="send-undo">
+        {removed && (
+          <>
+            Removed your {removed.label}
+            <button
+              ref={revealSendAction}
+              onClick={() => {
+                removed.undo()
+                trigger.current?.focus({ preventScroll: true })
+                setRemoved(undefined)
+                expand(false)
+              }}
+            >
+              Undo
+            </button>
+          </>
+        )}
+      </div>
+      {hiddenSend && (
+        <button className="note sent-on" onClick={toggle}>
+          <CalendarCheck size={16} />
+          Send{date && ' from ' + dateLabel(date)} hidden from logbook · Undo
+        </button>
+      )}
+      {owner && (
+        <label className="note sent-on">
+          <CalendarCheck size={16} />
+          {/* Safari fills an empty field with today's date. */}
+          {date ? 'Sent on' : 'Add the date'}
+          <input
+            className={date ? '' : 'blank'}
+            aria-label="Sent on"
+            key={owner}
+            type="date"
+            max={today()}
+            // Left to the browser, so that a date can be typed one part at a time.
+            defaultValue={date}
+            onChange={({ target: { value, validity } }) => {
+              // A date with one part missing reads as empty, but is no wish to clear it.
+              if (value ? isDate(value) : !validity.badInput) writeDate(owner, value)
+            }}
+            onBlur={({ target }) => {
+              if (target.validity.badInput || (target.value && !isDate(target.value)))
+                target.value = date
+            }}
+          />
+        </label>
+      )}
+    </>
   )
 }

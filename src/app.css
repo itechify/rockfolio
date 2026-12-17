@@ -2789,3 +2789,61 @@ body:has(.page) {
     transform: scaleX(0);
   }
 }
+
+.incoming-cruxes {
+  width: 100%;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.incoming-cruxes summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 650;
+}
+.incoming-cruxes section {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.incoming-cruxes h2 {
+  font: 800 17px/1.28 var(--head);
+  letter-spacing: -0.025em;
+}
+.incoming-cruxes p {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+.incoming-cruxes b {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.send-choices,
+.send-undo:not(:empty) {
+  width: 100%;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.send-choices button {
+  width: 100%;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+}
+.send-undo:not(:empty) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 12px;
+  background: var(--ink);
+  color: white;
+  border-radius: 9px;
+}
+.send-undo button {
+  padding: 0 12px;
+  min-height: 44px;
+  text-decoration: underline;
+  font-weight: 750;
+}
+.send-undo button:hover {
+  color: white;
+}

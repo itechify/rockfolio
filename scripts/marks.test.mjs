@@ -8,12 +8,16 @@ import {
   isSent,
   joinMarks,
   noMarks,
+  removeSend,
+  sendId,
   sentOn,
   takeBack,
   toggleSaved,
   toggleSent,
   undoSent,
   writeDate,
+  writeCrux,
+  writeNote,
 } from '../src/marks.ts'
 import { logbook } from '../src/sendStats.ts'
 import { startSession, restoreSession, sessionStats } from '../src/session.ts'
@@ -160,4 +164,61 @@ test('undoing an import takes back the cruxes it brought and keeps newer ones', 
   }
   const now = { ...after, cruxes: { ...after.cruxes, v3: [crux('later')] } }
   assert.deepEqual(takeBack(now, before, after).cruxes, { v1: [crux('mine')], v3: [crux('later')] })
+})
+
+test('a removal targets a specific ascent and date, even if another angle takes over', () => {
+  const repeats = { ...legacy, dates: { [a]: day, [b]: later } }
+  const owner = sendId(repeats, b)
+  const left = removeSend(repeats, owner, later)
+  assert.deepEqual(left.sent, [a])
+  assert.equal(sendId(left, b), a)
+  assert.equal(sentOn(left, b), day)
+  assert.equal(removeSend(left, owner, later), left)
+  assert.equal(removeSend(repeats, owner, day), repeats)
+  assert.deepEqual(undoSent(left, repeats, owner), repeats)
+  assert.deepEqual(removeSend(repeats, a, day).sent, [b])
+})
+
+test('undo keeps bookmarks for later sends, notes and corrections to imported dates', () => {
+  const after = joinMarks(noMarks, { ...noMarks, saved: [a, b] })
+  for (const change of [toggleSent(after, b, day), writeNote(after, b, 'personal beta')]) {
+    assert.deepEqual(takeBack(change, noMarks, after), { ...change, saved: [b] })
+  }
+  const imported = toggleSent(after, a, day)
+  for (const date of [later, '']) {
+    const edited = writeDate(imported, a, date)
+    assert.deepEqual(takeBack(edited, noMarks, imported), { ...edited, saved: [a] })
+  }
+})
+
+test('undo keeps a bookmark for an edited or new crux and removes untouched imports', () => {
+  const [c] = rose
+  const item = { id: 'heel', start: 1, end: 5, cue: 'Right heel' }
+  const after = writeCrux(writeCrux(noMarks, c, item), c, { ...item, id: 'untouched' })
+  for (const edit of [{ cue: 'Match feet first' }, { start: 1.5 }, { end: 6 }, { id: 'new' }]) {
+    const changed = { ...item, ...edit }
+    const now = writeCrux(after, c, changed)
+    assert.deepEqual(takeBack(now, noMarks, after), writeCrux(noMarks, c, changed))
+  }
+  const deleted = writeCrux(after, c, item, true)
+  assert.deepEqual(takeBack(deleted, noMarks, after), { ...noMarks, cruxes: {} })
+})
+
+test('one upload needs only one bookmarked chapter to retain a later cue', () => {
+  const [first, second] = portfolios.jaredsartini.filter((c) => c.videoId === 'rFzC2cHpHGo' && c.chapter)
+  const before = { ...noMarks, saved: [first.id] }
+  const after = joinMarks(before, { ...noMarks, saved: [second.id] })
+  const item = { id: 'heel', start: 1, end: 5, cue: 'Right heel' }
+  const now = writeCrux(after, second, item)
+  assert.deepEqual(takeBack(now, before, after), writeCrux(before, first, item))
+})
+
+test('a filtered crux preview describes exactly the intervals that will be imported', () => {
+  const [first, second] = portfolios.betabyj
+  const item = { id: 'heel', start: 1.5, end: 5, cue: 'Right heel' }
+  const incoming = writeCrux(writeCrux(noMarks, first, item), second, { ...item, cue: 'Left heel' })
+  const { videos, brought, details } = importPreview(incoming, [first.id])
+  assert.equal(details, '1 crux')
+  assert.deepEqual(videos, [{ video: first.videoId, names: [first.name], intervals: [item] }])
+  assert.deepEqual(brought.cruxes, { [first.videoId]: [item] })
 })
