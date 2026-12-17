@@ -21,6 +21,7 @@ function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
   const vGrades = buckets.filter((b) => b.grade.startsWith('V'))
   const ydsGrades = buckets.filter((b) => b.grade.startsWith('5.'))
   const ungraded = buckets.find((b) => b.grade === 'Ungraded')
+  const [focused, setFocused] = useState('')
   const [showYds, setYds] = useState(grade.startsWith('5.'))
   // Follow a new selection made in the Grade menu as well as taps on the chart.
   useEffect(() => {
@@ -79,14 +80,21 @@ function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
                 aria-pressed={!!grade && matchesGrade({ filters: [g] }, grade)}
                 aria-label={description}
                 title={description}
+                onFocus={() => setFocused(g + ' · ' + sent + ' of ' + count + ' sent')}
+                onBlur={() => setFocused('')}
                 onClick={() => choose(extendGrade(grade, g))}
               >
                 <small>
                   {sent === count && <Check size={12} />}
                   {count}
                 </small>
-                <i style={{ height: Math.max(4, Math.round((36 * count) / tallest)) }}>
-                  {sent > 0 && <span style={{ height: (sent / count) * 100 + '%' }} />}
+                <i style={{ height: `calc(var(--bar-height, 36px) * ${count / tallest})` }}>
+                  {sent > 0 && (
+                    <span
+                      className={sent < count ? 'partial' : undefined}
+                      style={{ height: (sent / count) * 100 + '%' }}
+                    />
+                  )}
                 </i>
                 <span>{g === 'V-Easy' ? 'Easy' : g}</span>
               </button>
@@ -94,10 +102,8 @@ function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
           })}
         </div>
       )}
-      {grade && (
-        <p>
-          All grades shown · {grade} · {sent} of {selected.length} sent
-        </p>
+      {(focused || grade) && (
+        <p>{focused || `All grades shown · ${grade} · ${sent} of ${selected.length} sent`}</p>
       )}
       {!!sources.length && <p>Grades from {credit.join(', ').replace(/, ([^,]+)$/, ' and $1')}</p>}
     </section>
@@ -118,12 +124,14 @@ function initialOpen() {
 export function AreaGuide({
   items,
   todo,
+  recovery,
   children,
   fell,
   ...chart
 }: ChartProps & {
   items: Climb[]
   todo: number
+  recovery: ReactNode
   children: ReactNode
   fell: number
 }) {
@@ -197,6 +205,7 @@ export function AreaGuide({
         </span>
       </button>
       {need && <p className="guide-access">{need}</p>}
+      {recovery}
       <div id="guide-details" hidden={!open}>
         {chart.anyGrade.length > 0 && <GradeChart {...chart} />}
         <details className="guide-plan">

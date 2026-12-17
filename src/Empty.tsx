@@ -1,5 +1,6 @@
 import { Bookmark, ChevronRight, CircleCheck, ListFilter } from 'lucide-react'
 import { channel, channels, type Channel } from './catalog'
+import { CatalogStatus, type Catalogs } from './CatalogStatus'
 import { ImportMenu, type Bring } from './Transfer'
 import { number } from './here'
 import { savedFrom } from './marks'
@@ -72,7 +73,7 @@ export function Empty({
   /** How many climbs match outside the open place. */
   wider: number
   elsewhere: Elsewhere
-  status: string
+  status: Catalogs
 } & Bring) {
   const { page, show: part, list: shared } = view
   const tracked = page === 'Saved' && !shared
@@ -118,24 +119,35 @@ export function Empty({
         </>
       ) : (
         <>
-          <ListFilter />
-          <h2>No matching climbs</h2>
-          {correction ? (
-            <p>
-              Did you mean{' '}
-              <button
-                onClick={() => {
-                  update({ q: correction })
-                  toResults()
-                }}
-              >
-                {correction}
-              </button>
-              ?
-            </p>
-          ) : (
-            <p>Try a different area, name or grade.</p>
+          {!status?.loading && <ListFilter />}
+          {(!status?.loading || elsewhere.length > 0) && (
+            <h2>
+              {elsewhere.length || status?.missing.length
+                ? 'No matches on ' + channel.name
+                : 'No matching climbs'}
+            </h2>
           )}
+          {elsewhere.map(({ profile, count, href }) => (
+            <OnChannel key={profile.key} {...{ profile, href }} text={number(count)} preposition="on" />
+          ))}
+          <CatalogStatus status={status} />
+          {!status?.loading &&
+            (correction ? (
+              <p>
+                Did you mean{' '}
+                <button
+                  onClick={() => {
+                    update({ q: correction })
+                    toResults()
+                  }}
+                >
+                  {correction}
+                </button>
+                ?
+              </p>
+            ) : (
+              !elsewhere.length && !status?.missing.length && <p>Try a different area, name or grade.</p>
+            ))}
           {wider > 0 && (
             <button
               onClick={() => {
@@ -146,10 +158,6 @@ export function Empty({
               Search everywhere
             </button>
           )}
-          {status && <p role="status">{status}</p>}
-          {elsewhere.map(({ profile, count, href }) => (
-            <OnChannel key={profile.key} {...{ profile, href }} text={number(count)} preposition="on" />
-          ))}
           <button onClick={reset}>Clear filters</button>
         </>
       )}

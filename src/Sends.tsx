@@ -2,7 +2,7 @@ import { Check, CircleCheck } from 'lucide-react'
 import { progress, sendCharts } from './sendStats'
 import { groupBy, type Climb } from './catalog'
 import { sentOn, type Marks } from './marks'
-import { extendGrade, gradeLabel, matchesGrade } from './view'
+import { gradeLabel } from './view'
 
 /** What the visitor has sent, as a green bar for each grade. Choosing one lists its climbs. */
 export function Sends({
@@ -10,6 +10,7 @@ export function Sends({
   items,
   marks,
   grade,
+  bucket,
   choose,
 }: {
   grades: string[]
@@ -17,7 +18,8 @@ export function Sends({
   items: Climb[]
   marks: Marks
   grade: string
-  choose: (grade: string) => void
+  bucket?: boolean
+  choose: (grade: string, bucket: boolean) => void
 }) {
   if (!items.length) return null
   const { charts, split, sources } = sendCharts(items, grades)
@@ -45,14 +47,14 @@ export function Sends({
           </h3>
           <div className="bars">
             {rows.map(({ grade: g, count, fraction }) => {
-              const selected = !!grade && matchesGrade({ filters: [g] }, grade)
+              const selected = grade === g && (bucket || !split)
               return (
                 <button
                   key={g}
                   disabled={!count}
                   aria-pressed={selected}
                   aria-label={gradeLabel(g) + ', ' + count + ' sent'}
-                  onClick={() => choose(extendGrade(grade, g))}
+                  onClick={() => choose(selected ? '' : g, !selected && split)}
                 >
                   <span>{g === 'V-Easy' ? 'Easy' : g}</span>
                   <i style={{ width: fraction * 100 + '%' }} />
@@ -70,7 +72,7 @@ export function Sends({
         <button
           className="ungraded"
           aria-pressed={grade === 'Ungraded'}
-          onClick={() => choose(extendGrade(grade, 'Ungraded'))}
+          onClick={() => choose(grade === 'Ungraded' ? '' : 'Ungraded', false)}
         >
           {grade === 'Ungraded' && <Check size={13} />}Ungraded · {ungraded} sent
         </button>

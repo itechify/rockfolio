@@ -155,9 +155,6 @@ dialog.palette {
   justify-items: end;
   gap: 3px;
 }
-.jump-grade small {
-  font-size: 11px;
-}
 .jump-empty {
   text-align: center;
   padding: 40px 0;
@@ -237,4 +234,7 @@ dialog.palette {
     max-width: 98px;
     text-align: right;
   }
+}
+.jump-text .jump-collection {
+  white-space: normal;
 }

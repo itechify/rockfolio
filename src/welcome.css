@@ -38,6 +38,7 @@ dialog.welcome {
   width: 42px;
 }
 .welcome-heading button {
+  min-height: 44px;
   font-size: 14px;
   font-weight: 650;
   background: #f6f7f4;

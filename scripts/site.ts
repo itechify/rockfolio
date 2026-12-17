@@ -81,7 +81,7 @@ function appPage(template: string, card: Card) {
     ['<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <base href="${up}" />`],
     [/<title>.*?<\/title>/, `<title>${html(title)} · Rockfolio</title>`],
     ['</head>', `  ${start}\n  </head>`],
-    ['<div id="root"></div>', `<div id="root"><div class="page">${body}</div></div>`],
+    [/<div id="root">.*?<\/div>\s*<\/div>/s, `<div id="root"><div class="page">${body}</div></div>`],
   ]
   return parts.reduce((page, [from, to]) => {
     const next = page.replace(from, () => to)

@@ -34,6 +34,14 @@ export function Grade({ grade, from }: { grade: string; from?: string }) {
     </span>
   )
 }
+/** Grade already names the source for screen readers. */
+export function GradeCredit({ from }: { from?: string }) {
+  return from ? (
+    <span className="grade-credit" aria-hidden="true">
+      {from}
+    </span>
+  ) : null
+}
 /** The same as plain text. */
 export const gradeText = (grade: string) => [grade, inOtherWords(grade)].filter(Boolean).join(' · ')
 export function Rating({ value }: { value: number | null }) {

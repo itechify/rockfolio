@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { channel, portfolios } from '../src/catalog.ts'
-import { highlights, lookup } from '../src/quickSearch.ts'
+import { channel, channels, portfolios } from '../src/catalog.ts'
+import { entryKey, highlights, lookup } from '../src/quickSearch.ts'
 import { searchTest } from '../src/view.ts'
 
 test('quick search ranks exact names before prefixes and keeps each channel with its video', () => {
@@ -57,4 +57,25 @@ test('area destinations include each channel, with exact local matches first', (
       place.count,
       portfolios[place.channel.key].filter((c) => c.area === 'Joshua Tree').length,
     )
+})
+
+test('partial results grow with each channel, with dedicated clips before compilations', () => {
+  const alex = lookup('La Marie Rose').other[0].channel
+  assert.deepEqual(lookup('La Marie Rose', [channel]).other, [])
+  const matches = lookup('La Marie Rose', [channel, alex]).other
+  assert.deepEqual(
+    matches.map((e) => e.climb.chapter),
+    [false, true],
+  )
+  assert.equal(matches[1].climb.timed, false)
+  assert.equal(matches[1].climb.title, 'bleau 25')
+})
+
+test('a selected climb stays available even when later arrivals fill the result limit', () => {
+  const top = lookup('').other.map(entryKey)
+  const partial = channels.slice(1).flatMap((profile) => lookup('', [channel, profile]).other)
+  const selected = partial.map(entryKey).find((key) => !top.includes(key))
+  assert.ok(selected)
+  assert.deepEqual(lookup('', channels, selected).other.map(entryKey), [...top, selected])
+  assert.deepEqual(lookup('').other.map(entryKey), top)
 })

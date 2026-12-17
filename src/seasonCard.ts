@@ -5,7 +5,7 @@ import { download } from './share'
 
 const ink = '#21231f'
 const paper = '#ffffff'
-const wood = '#a7c99a'
+const sentBar = 'color-mix(in srgb, #21231f 50%, #a7c99a)'
 const land = '#f3efdf'
 const head = '"Manrope Variable", sans-serif'
 const body = '"DM Sans Variable", sans-serif'
@@ -161,7 +161,7 @@ async function render(items: Climb[], period: string) {
       text(grade, x, y + size * 0.35, size, ink, 'left', 98)
       text(count, x + width, y + size * 0.35, size, ink, 'right')
       const w = Math.max(6, (width - 168) * fraction)
-      ctx.fillStyle = wood
+      ctx.fillStyle = sentBar
       box(x + 104 + (width - 168 - w) / 2, y - step * 0.32, w, step * 0.64, 6)
     })
     left += stride * columns

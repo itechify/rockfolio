@@ -5,7 +5,7 @@ import { distanceLabel, type nearby } from './geo'
 import { metric } from './here'
 import { upNext } from './queue'
 import { climbLink, follow } from './share'
-import { Grade } from './ui'
+import { Grade, GradeCredit } from './ui'
 import './theater.css'
 
 function Photo({ climb }: { climb: Climb }) {
@@ -100,6 +100,7 @@ function Filmstrip({
             >
               <Photo climb={climb} />
               <b>{climb.name}</b>
+              <GradeCredit from={climb.gradeFrom} />
               <span>{distances.get(climb) ?? climb.area}</span>
             </a>
           </li>
@@ -128,19 +129,20 @@ export function Theater({
   watch: (climb: Climb) => void
   step: (by: number) => void
 }) {
+  const queue = total > 1 ? upNext(c, results, next) : []
+  const queued = new Set(queue.map((item) => item.videoId))
+  const alternatives = neighbors.filter(({ climb }) => !queued.has(climb.videoId)).slice(0, 3)
   const reel = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     reel.current!.scrollTop = 0
   }, [c])
   return (
     <div className="reel" ref={reel}>
-      {total > 1 && (
-        <Filmstrip queue={upNext(c, results, next)} {...{ position, total, step, neighbors }} />
-      )}
-      {neighbors.length > 0 && (
+      {total > 1 && <Filmstrip queue={queue} {...{ position, total, step, neighbors }} />}
+      {alternatives.length > 0 && (
         <section className="neighbors" aria-label="Nearby climbs">
           <h2>Nearby climbs</h2>
-          {neighbors.map(({ climb, meters }) => (
+          {alternatives.map(({ climb, meters }) => (
             <a
               key={climb.id}
               href={climbLink(climb)}
@@ -150,9 +152,10 @@ export function Theater({
               <Photo climb={climb} />
               <span>
                 <b>{climb.name}</b>
+                <GradeCredit from={climb.gradeFrom} />
                 <small>
                   <MapPin size={14} /> {distanceLabel(meters, metric)}
-                  {neighbors.length === 1 &&
+                  {alternatives.length === 1 &&
                     (climb.crag || climb.sector) &&
                     ' · ' + (climb.crag || climb.sector)}
                 </small>

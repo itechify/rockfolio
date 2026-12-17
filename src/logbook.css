@@ -162,7 +162,7 @@
 .sends .bars button i {
   height: 16px;
   border-radius: 6px;
-  background: #a7c99a;
+  background: color-mix(in srgb, var(--ink) 50%, #a7c99a);
 }
 .sends .bars button:enabled:hover i,
 .sends .bars button[aria-pressed='true'] i {
@@ -237,4 +237,10 @@
 button.note.sent-on {
   cursor: pointer;
   min-height: 44px;
+}
+
+@media (max-width: 780px), (pointer: coarse) {
+  .sends .bars button {
+    min-height: 44px;
+  }
 }

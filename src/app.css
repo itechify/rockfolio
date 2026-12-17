@@ -2602,3 +2602,78 @@ body:has(.page) {
   margin-top: 1px;
   color: var(--muted);
 }
+
+.startup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  height: 100dvh;
+  overflow: auto;
+  padding: 24px;
+  text-align: center;
+}
+.startup strong {
+  font: 800 28px/1.17 var(--head);
+  letter-spacing: -0.03em;
+  margin: 8px 0;
+}
+.startup p {
+  max-width: 320px;
+  color: var(--muted);
+  margin: 8px 0;
+}
+.startup button,
+.startup a {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 650;
+  color: #c73b14;
+}
+.startup button {
+  background: var(--ink);
+  color: white;
+  border-radius: 9px;
+  padding: 10px 24px;
+  margin: 8px 0 16px;
+}
+.startup button:hover {
+  background: #c73b14;
+  color: white;
+}
+.catalog-status {
+  flex-shrink: 0;
+  text-align: center;
+  padding: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.catalog-status button,
+.empty .catalog-status button {
+  margin: 0;
+  min-height: 44px;
+  color: #c73b14;
+  font-weight: 650;
+}
+.grade-credit {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+}
+.details .collection {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 8px;
+}
+@media (max-width: 780px), (pointer: coarse) {
+  .parts button,
+  .list-tools button,
+  .details > a,
+  .chapters a {
+    min-height: 44px;
+  }
+  .details a:not(.author) {
+    margin-block: 2px;
+  }
+}

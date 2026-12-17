@@ -25,14 +25,39 @@ function partnersOf(home: Channel) {
 export function catalogs(): Plugin {
   const source = fileURLToPath(new URL('../src/uploads.ts', import.meta.url))
   const prefix = 'virtual:catalog/'
+  let building = false
   return {
     name: 'rockfolio-catalogs',
+    configResolved(config) {
+      building = config.command === 'build'
+    },
     enforce: 'pre',
     resolveId(id) {
       if (id.startsWith(prefix)) return '\0' + id
     },
     load(id) {
       if (id === source) {
+        // A failed module URL can stay failed for the life of a tab. A new fragment
+        // gives retries a fresh module identity but still hits the offline shell.
+        if (building) {
+          const urls = channels.map(({ key }) => {
+            const ref = this.emitFile({
+              type: 'chunk',
+              id: prefix + key + '.js',
+              name: key,
+              preserveSignature: 'strict',
+            })
+            return JSON.stringify(key) + ': import.meta.ROLLUP_FILE_URL_' + ref
+          })
+          return `export const directory = ${JSON.stringify(catalogInfo)}
+          const urls = {${urls.join(',')}}
+          const attempts = {}
+          export function load(key) {
+            const attempt = attempts[key] || 0
+            attempts[key] = attempt + 1
+            return import(/* @vite-ignore */ urls[key] + (attempt ? '#' + attempt : ''))
+          }`
+        }
         const imports = channels.map(
           ({ key }) => JSON.stringify(key) + ': () => import("virtual:catalog/' + key + '.js")',
         )

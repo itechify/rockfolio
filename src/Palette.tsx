@@ -11,10 +11,19 @@ import {
   Shuffle,
   X,
 } from 'lucide-react'
-import { channel, channels, locationName, normalize, type Channel, type Climb } from './catalog'
+import {
+  channel,
+  channels,
+  duration,
+  locationName,
+  normalize,
+  type Channel,
+  type Climb,
+} from './catalog'
 import { useCatalogs } from './useCatalogs'
-import { lookup, highlights, type Entry } from './quickSearch'
-import { Grade } from './ui'
+import { CatalogStatus } from './CatalogStatus'
+import { entryKey, lookup, highlights, type Entry } from './quickSearch'
+import { Grade, GradeCredit } from './ui'
 import { pages, type Page } from './view'
 import './palette.css'
 
@@ -46,11 +55,11 @@ export function Palette({
   const dialog = useRef<HTMLDialogElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const [text, setText] = useState('')
-  const [index, select] = useState(0)
+  const [selected, select] = useState('')
   const status = useCatalogs()
   const { local, other, places, words, areaFirst, actionFirst } = useMemo(
-    () => lookup(text, !status),
-    [text, status],
+    () => lookup(text, status?.ready, selected),
+    [text, status, selected],
   )
   useLayoutEffect(() => {
     const el = dialog.current!
@@ -66,7 +75,7 @@ export function Palette({
   }, [])
 
   const climb = ({ climb: c, channel: profile }: Entry): Choice => ({
-    label: c.id,
+    label: entryKey({ climb: c, channel: profile }),
     run: () =>
       profile === channel ? play(c) : location.assign('?channel=' + profile.key + '#climb/' + c.id),
     content: (
@@ -82,12 +91,18 @@ export function Palette({
               </>
             )}
             {marked(locationName(c), words)}
+            {!c.chapter && ' · ' + duration(c.length)}
           </small>
+          {c.chapter && (
+            <small className="jump-collection">
+              In {c.title} · {c.timed ? 'starts at ' + duration(c.start) : 'start unknown'}
+            </small>
+          )}
         </span>
         {c.grade && (
           <span className="jump-grade">
             <Grade grade={c.grade} from={c.gradeFrom} />
-            {c.gradeFrom && <small>{c.gradeFrom}</small>}
+            <GradeCredit from={c.gradeFrom} />
           </span>
         )}
       </>
@@ -109,7 +124,7 @@ export function Palette({
   ]
     .filter(({ label }) => words.every((word) => normalize(label).includes(word)))
     .map(({ label, run, icon }) => ({
-      label,
+      label: 'action/' + label,
       run,
       content: (
         <>
@@ -119,7 +134,7 @@ export function Palette({
       ),
     }))
   const areaChoices = places.map(({ label, count, detail, channel: profile }) => ({
-    label: profile.key + '/' + label,
+    label: 'area/' + profile.key + '/' + label,
     run: () =>
       profile === channel
         ? navigate('Explore', label)
@@ -151,7 +166,15 @@ export function Palette({
     .filter((group) => group.items.length)
     .sort((a, b) => Number(b.first ?? false) - Number(a.first ?? false))
   const choices: Choice[] = groups.flatMap((group) => group.items)
+  const index = Math.max(
+    0,
+    choices.findIndex((item) => item.label === selected),
+  )
   const current = choices[index]
+  useLayoutEffect(() => {
+    if (!selected || !index) list.current!.scrollTop = 0
+    else document.getElementById('jump-' + index)?.scrollIntoView({ block: 'nearest' })
+  }, [index, selected, status])
   const choose = (item: Choice) => {
     close()
     item.run()
@@ -170,10 +193,9 @@ export function Palette({
         if (e.key === '/') e.stopPropagation()
         if (e.key === 'Tab') {
           e.preventDefault()
-          const input = dialog.current!.querySelector('input')!
-          const exit = dialog.current!.querySelector('button')!
-          if (e.target === input) exit.focus()
-          else input.focus()
+          const controls = [...dialog.current!.querySelectorAll<HTMLElement>('input, button')]
+          const i = controls.indexOf(e.target as HTMLElement)
+          controls[(i + (e.shiftKey ? -1 : 1) + controls.length) % controls.length].focus()
         }
       }}
     >
@@ -193,8 +215,7 @@ export function Palette({
           value={text}
           onChange={(e) => {
             setText(e.target.value)
-            select(0)
-            list.current!.scrollTop = 0
+            select('')
           }}
           onKeyDown={(e) => {
             if (e.nativeEvent.isComposing || !choices.length) return
@@ -204,9 +225,7 @@ export function Palette({
             } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
               e.preventDefault()
               const next = (index + (e.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length
-              select(next)
-              if (!next) list.current!.scrollTop = 0
-              else document.getElementById('jump-' + next)?.scrollIntoView({ block: 'nearest' })
+              select(choices[next].label)
             }
           }}
         />
@@ -227,7 +246,7 @@ export function Palette({
                   aria-selected={i === index}
                   key={item.label}
                   id={'jump-' + i}
-                  onMouseMove={() => select(i)}
+                  onMouseMove={() => select(item.label)}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => choose(item)}
                 >
@@ -239,12 +258,8 @@ export function Palette({
           </div>
         ))}
       </div>
-      {status && (
-        <div role="status" className="jump-empty">
-          {status}
-        </div>
-      )}
-      {!status && !choices.length && (
+      <CatalogStatus status={status} />
+      {!status?.loading && !status?.missing.length && !choices.length && (
         <div className="jump-empty" role="status">
           <strong>No matches across channels</strong>
           <p>Try a climb name, area or grade.</p>

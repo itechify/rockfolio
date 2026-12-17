@@ -139,3 +139,25 @@ test('selecting a day lists that day alone, keeps dates private and cannot filte
   assert.deepEqual(filterClimbs(climbs, restored, marks), [a])
   assert.deepEqual(filterClimbs(climbs, { ...restored, list: saved }, marks), [a, b])
 })
+
+test('the record keeps the same original grade in photo order and catalog order', () => {
+  const white = climb('white', '5.12b')
+  const saturn = climb('saturn', '5.12+')
+  for (const order of [
+    [white, saturn],
+    [saturn, white],
+  ])
+    assert.equal(progress(order).records[0].climb, saturn)
+  const tied = [climb('b', 'V5'), climb('a', 'V5')]
+  assert.deepEqual(progress(tied), progress(tied.toReversed()))
+})
+
+test('chart buckets survive reload while a regular grade still includes split grades', () => {
+  const items = [climb('a', 'V4/5'), climb('b', 'V5')]
+  const view = { ...blank, page: 'Saved', show: 'sent', grade: 'V5', bucket: true }
+  const marks = { saved: ['a', 'b'], sent: ['a', 'b'], notes: {} }
+  const restored = readView(writeView(view, ''), '', items)
+  assert.deepEqual(filterClimbs(items, restored, marks), [items[1]])
+  assert.deepEqual(filterClimbs(items, { ...restored, bucket: false }, marks), items)
+  assert.deepEqual(filterClimbs(items, restored, marks, 'grade'), items)
+})

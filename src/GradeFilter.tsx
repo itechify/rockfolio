@@ -11,11 +11,13 @@ export function GradeFilter({
   grades,
   items,
   grade,
+  bucket,
   choose,
 }: {
   grades: string[]
   items: Climb[]
   grade: string
+  bucket?: boolean
   choose: (grade: string) => void
 }) {
   const counts = new Map(
@@ -28,7 +30,8 @@ export function GradeFilter({
   const bars = grades.filter(isBoulderGrade)
   const others = grades.filter((g) => !isBoulderGrade(g) && (count(g) || g === grade))
   const tallest = Math.max(1, ...bars.map(count))
-  const covered = (g: string) => !!grade && matchesGrade({ filters: [g] } as Climb, grade)
+  const current = bucket ? '' : grade
+  const covered = (g: string) => !!current && matchesGrade({ filters: [g] }, current)
   return (
     <Dropdown
       stay
@@ -43,8 +46,15 @@ export function GradeFilter({
       }
     >
       <div className="grade-head">
-        <strong>{gradeText(gradeLabel(grade)) || 'Any grade'}</strong>
-        <span>{plural(items.filter((c) => matchesGrade(c, grade)).length)}</span>
+        <strong>
+          {bucket && 'First grade · '}
+          {gradeText(gradeLabel(grade)) || 'Any grade'}
+        </strong>
+        <span>
+          {plural(
+            items.filter((c) => (bucket ? c.filters[0] === grade : matchesGrade(c, grade))).length,
+          )}
+        </span>
         {grade && (
           <button
             onClick={(e) => {
@@ -66,7 +76,7 @@ export function GradeFilter({
             aria-pressed={covered(g)}
             aria-label={[g, bothGrades && european(g), plural(count(g))].filter(Boolean).join(', ')}
             title={plural(count(g))}
-            onClick={() => choose(extendGrade(grade, g))}
+            onClick={() => choose(extendGrade(current, g))}
           >
             <i style={{ height: Math.round((count(g) / tallest) * 70) }} />
             <span>{g === 'V-Easy' ? 'Easy' : g}</span>
@@ -78,7 +88,7 @@ export function GradeFilter({
       {others.length > 0 && (
         <div className="chips" role="group" aria-label="Other grades">
           {others.map((g) => (
-            <button key={g} aria-pressed={g === grade} onClick={() => choose(extendGrade(grade, g))}>
+            <button key={g} aria-pressed={g === current} onClick={() => choose(extendGrade(current, g))}>
               {g}{' '}
               <small>
                 {count(g)}
