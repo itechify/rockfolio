@@ -105,7 +105,8 @@ export const blank: View = {
   notes: {},
 }
 
-const boulderGrade = (g: string) => (g === 'V-Easy' ? -1 : /^V\d+$/.test(g) ? Number(g.slice(1)) : null)
+export const boulderGrade = (g: string) =>
+  g === 'V-Easy' ? -1 : /^V\d+$/.test(g) ? Number(g.slice(1)) : null
 export const isBoulderGrade = (g: string) => boulderGrade(g) !== null
 /** Both ends of "V3-V5". A single grade is a range of one. */
 export function gradeRange(grade: string): [number, number] | null {
@@ -115,12 +116,21 @@ export function gradeRange(grade: string): [number, number] | null {
   return [Math.min(...ends), Math.max(...ends)]
 }
 export const gradeLabel = (grade: string) => grade.replace(/(?<=V-Easy|V\d+)-(?=V\d)/, '–')
+// Filtering asks about every climb, and the catalog has few distinct grades. Read each once.
+const ranges = new Map<string, [number, number] | null>()
+const values = new Map<string, number | null>()
+function cached<T>(map: Map<string, T>, key: string, read: (key: string) => T) {
+  if (map.has(key)) return map.get(key)!
+  const value = read(key)
+  map.set(key, value)
+  return value
+}
 export function matchesGrade(c: Pick<Climb, 'filters'>, grade: string) {
   if (!grade) return true
-  const range = gradeRange(grade)
+  const range = cached(ranges, grade, gradeRange)
   if (!range) return c.filters.includes(grade)
   return c.filters.some((g) => {
-    const value = boulderGrade(g)
+    const value = cached(values, g, boulderGrade)
     return value !== null && value >= range[0] && value <= range[1]
   })
 }
@@ -571,6 +581,7 @@ export function readView(query: string, hash: string, list: Climb[], savedQuery 
   }
 }
 
+const numeric = new Intl.Collator('en', { numeric: true })
 export const gradeOrder = (list: Climb[]) =>
   groupBy(
     list.flatMap((c) => c.filters),
@@ -581,8 +592,6 @@ export const gradeOrder = (list: Climb[]) =>
       const kind = (v: string) =>
         isBoulderGrade(v) ? 0 : v.startsWith('V-') ? 1 : v === 'Ungraded' ? 3 : 2
       return (
-        kind(a) - kind(b) ||
-        (boulderGrade(a) ?? 0) - (boulderGrade(b) ?? 0) ||
-        a.localeCompare(b, 'en', { numeric: true })
+        kind(a) - kind(b) || (boulderGrade(a) ?? 0) - (boulderGrade(b) ?? 0) || numeric.compare(a, b)
       )
     })

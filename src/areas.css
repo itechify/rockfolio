@@ -161,6 +161,15 @@
   visibility: visible;
 }
 
+/* As with rows, cards out of sight skip layout, which otherwise holds up turning to Areas.
+   Nothing in a card draws outside it, including the grade sources it holds. */
+.area-choice .area {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 151px;
+}
+.area-choice:nth-of-type(-n + 3) .area {
+  content-visibility: visible;
+}
 .area-choice:has(.dry-alternative) .area {
   padding-bottom: 6px;
   border: 0;
