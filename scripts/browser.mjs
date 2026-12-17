@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { channels, climbs as catalog, portfolios, otherBeta } from '../src/catalog.ts'
-import { blank, filterClimbs, sorts } from '../src/view.ts'
+import { blank, filterClimbs, matchesGrade, sorts } from '../src/view.ts'
 import { localOnly } from './local.mjs'
 import { service, weather } from './weather.mjs'
 
@@ -291,6 +291,31 @@ try {
     assert.equal(await loc('.week li').count(), 7)
     const trees = climbs.filter((c) => c.area === 'Joshua Tree')
     await expectCount(trees.length)
+    const guide = loc('.guide-toggle')
+    assert.equal(await guide.getAttribute('aria-expanded'), String(width > 780))
+    if (width < 780) await guide.click()
+    assert.equal(await loc('.season-strip > span').count(), 12)
+    assert.equal(await loc('.season-strip [aria-current]').count(), 1)
+    assert.match(await loc('.manager').innerText(), /Joshua Tree National Park/)
+    const areaBar = (grade) =>
+      loc('.grade-plot').getByRole('button', { name: new RegExp('^' + grade + ',') })
+    const expectGrade = async (grade) => {
+      const filtered = trees.filter((c) => matchesGrade(c, grade))
+      await expectCount(filtered.length)
+      assert.equal(new URL(page.url()).searchParams.get('grade'), grade)
+      assert.deepEqual(
+        await loc('article[data-id]').evaluateAll((rows) => rows.map((row) => row.dataset.id).sort()),
+        filtered.map((c) => c.id).sort(),
+      )
+    }
+    await areaBar('V3').click()
+    await expectGrade('V3')
+    await areaBar('V5').press('Enter')
+    await expectGrade('V3-V5')
+    assert.equal(await areaBar('V4').getAttribute('aria-pressed'), 'true')
+    await areaBar('V3').click()
+    await areaBar('V3').click()
+    await expectCount(trees.length)
     // Inside one area, rows name the boulder and can follow a walk between them.
     await loc('.sort .toggle').click()
     await btn('Walking order').click()
@@ -492,6 +517,9 @@ try {
       [bishop.map((c) => c.id), [bishop[0].id]],
     )
     await page.goto(app.resolvedUrls.local[0] + '?channel=jaredsartini&area=Bishop')
+    await loc('.guide-marks').waitFor()
+    assert.deepEqual(await loc('.guide-marks > span').allTextContents(), ['1 sent', '4 to do'])
+    assert.match(await loc('.grade-plot .climbed').first().getAttribute('aria-label'), /1 sent/)
     await loc('.elsewhere').filter({ hasText: '4 saved climbs to do here' }).click()
     await expectCount(4)
     assert.equal(await loc('.summary h1').innerText(), '4 climbs to do')
@@ -548,6 +576,16 @@ try {
     assert.equal((await loc('.row .grade').innerText()).replace(/\s+/g, ' '), '6c V5')
     await page.goto(app.resolvedUrls.local[0] + '?channel=adistefano91&area=Fontainebleau&grade=V5')
     await loc('.row').filter({ hasText: 'Duroxmanie' }).waitFor()
+    assert.equal(await guide.getAttribute('aria-expanded'), 'true')
+    assert.equal(await areaBar('V5').getAttribute('aria-pressed'), 'true')
+    await page.goto(app.resolvedUrls.local[0] + '?channel=boulderinggems&area=Joshua+Tree')
+    await btn('Routes (YDS)').click()
+    await areaBar('5.11a').click()
+    const routes = portfolios.boulderinggems.filter(
+      (c) => c.area === 'Joshua Tree' && matchesGrade(c, '5.11a'),
+    )
+    await expectCount(routes.length)
+    assert.match(await loc('.guide-chart p').innerText(), /OpenBeta/)
     // Jump outside the current list, then follow another channel's version of the same climb.
     await page.goto(app.resolvedUrls.local[0] + '?channel=betabyj')
     const jump = page.getByRole('combobox', { name: 'Search all channels' })

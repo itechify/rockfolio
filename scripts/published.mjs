@@ -46,6 +46,7 @@ async function trip(base) {
   tab.on('pageerror', (e) => caught.push(e.message))
   try {
     await tab.goto(site + '?channel=jaredsartini&area=Joshua Tree')
+    await tab.locator('.guide-toggle').click()
     await tab.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
     await tab.reload()
     const stored = () =>

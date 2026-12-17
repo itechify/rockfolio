@@ -2,14 +2,16 @@ import { ArrowUpRight, CalendarDays, Landmark, Sunset } from 'lucide-react'
 import { areas } from './catalog'
 import { heightLabel } from './heights'
 import { celsius } from './here'
-import { bestTime, land, months, pleasant, seasonName, years } from './season'
+import { bestTime, land, months, seasonMonths, seasonName, years } from './season'
 import { sunTimes } from './sun'
 
 const degrees = (f: number) => (celsius ? Math.round(((f - 32) * 5) / 9) : f) + '°'
 
 /** What to know about an area before a trip: its season, and whose land it is. */
-export function About({ area }: { area: string }) {
+export function About({ area, guide }: { area: string; guide?: boolean }) {
   const year = years[area]
+  const good = year && seasonMonths(year)
+  const current = new Date().getMonth()
   const season = year && bestTime(seasonName(year))
   const { manager, page, need } = land[area] ?? {}
   if (!year && !manager) return null
@@ -29,18 +31,38 @@ export function About({ area }: { area: string }) {
           <summary>
             <CalendarDays size={16} />
             <span>{season || 'Typical year'}</span>
-            <small>
-              {[areas[area].rock, year.elevation > 0 && heightLabel(year.elevation)]
-                .filter(Boolean)
-                .join(' · ')}
-            </small>
+            {!guide && (
+              <small>
+                {[areas[area].rock, year.elevation > 0 && heightLabel(year.elevation)]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </small>
+            )}
+            {guide && (
+              <span className="season-strip">
+                {months.map((month, i) => (
+                  <span
+                    key={month}
+                    className={good[i] ? 'mild' : ''}
+                    aria-current={current === i ? 'date' : undefined}
+                    title={month}
+                  >
+                    <span aria-hidden="true">{month[0]}</span>
+                    <span className="sr">
+                      {month}
+                      {good[i] ? ', in season' : ''}.{' '}
+                    </span>
+                  </span>
+                ))}
+              </span>
+            )}
           </summary>
           <ol>
             {months.map((month, i) => (
               <li
                 key={month}
-                className={pleasant(year, i) ? 'good' : ''}
-                aria-current={new Date().getMonth() === i ? 'date' : undefined}
+                className={good[i] ? 'good' : ''}
+                aria-current={current === i ? 'date' : undefined}
               >
                 <abbr title={month} aria-hidden="true">
                   {month[0]}
@@ -48,7 +70,7 @@ export function About({ area }: { area: string }) {
                 <span className="sr">{month}:</span>
                 <strong>{degrees(year.high[i])}</strong>
                 <small>
-                  {year.wet[i]}%<span className="sr"> wet days{pleasant(year, i) && ', in season'}</span>
+                  {year.wet[i]}%<span className="sr"> wet days{good[i] && ', in season'}</span>
                 </small>
               </li>
             ))}

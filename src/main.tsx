@@ -70,6 +70,7 @@ import {
 import { keepPhotos, useKept, watchPhotos } from './offline'
 import { KeepArea } from './Offline'
 import { About } from './About'
+import { AreaGuide } from './AreaGuide'
 import { AreaCard } from './AreaCard'
 import { heightLabel, sharedHeight, warmth } from './heights'
 import { inSeason } from './season'
@@ -602,7 +603,11 @@ function App() {
     ...{ ...blank, page: 'Saved', show: 'todo', sort: walking },
     scope: inArea ? { kind: 'area', label: inArea } : null,
   }
-  const planned = page === 'Explore' && inArea ? todoIn(scopeItems(plan.scope!, climbs)) : 0
+  const areaItems = useMemo(
+    () => (page === 'Explore' && inArea ? scopeItems(plan.scope!, climbs) : []),
+    [page, inArea],
+  )
+  const planned = todoIn(areaItems)
   // The open area, and those on this device, which have to make do without the map's own roads.
   const grounds = Object.keys(kept).filter((area) => kept[area] === 1)
   const around = scope?.kind === 'spot' ? scope.area : inArea
@@ -824,22 +829,41 @@ function App() {
               </div>
             )}
             {tracked && saved.length > 0 && <Reminder send={shareMarks} />}
-            {inArea && (count > 0 || inArea in kept) && (
-              <div className="list-tools">
-                <KeepArea area={inArea} say={say} />
-                {!tracked && waypoints(inArea, slug(inArea))}
-              </div>
-            )}
-            {week?.[0] && (
-              <Week
-                area={inArea}
-                days={week}
+            {inArea && (
+              <AreaGuide
+                key={inArea}
+                items={areaItems}
+                {...{ anyGrade, grade, marks }}
+                todo={planned}
+                choose={(grade) => update({ grade })}
                 fell={fell[inArea]}
-                sandstone={sandstone(inArea)}
-                since={since}
-              />
+              >
+                {week?.[0] && (
+                  <Week
+                    area={inArea}
+                    days={week}
+                    fell={fell[inArea]}
+                    sandstone={sandstone(inArea)}
+                    since={since}
+                  />
+                )}
+                {count > 0 && <About area={inArea} guide={areaItems.length > 0} />}
+                {(count > 0 || inArea in kept) && (
+                  <div className="list-tools">
+                    <KeepArea area={inArea} say={say} />
+                    {!tracked && waypoints(inArea, slug(inArea))}
+                  </div>
+                )}
+                {count > 0 &&
+                  elsewhere.map(({ profile, count, href }) => (
+                    <OnChannel
+                      key={profile.key}
+                      {...{ profile, href }}
+                      text={number(count) + ' more ' + (count === 1 ? 'climb' : 'climbs') + ' here'}
+                    />
+                  ))}
+              </AreaGuide>
             )}
-            {inArea && count > 0 && <About key={inArea} area={inArea} />}
             {news.count > 0 && page === 'Explore' && !filtered && (
               <button
                 className="elsewhere"
@@ -883,15 +907,6 @@ function App() {
               </a>
             )}
             {walk && <WalkNote walk={walk} />}
-            {count > 0 &&
-              !isAreas &&
-              elsewhere.map(({ profile, count, href }) => (
-                <OnChannel
-                  key={profile.key}
-                  {...{ profile, href }}
-                  text={number(count) + ' more ' + (count === 1 ? 'climb' : 'climbs') + ' here'}
-                />
-              ))}
             {!count && (
               <Empty
                 {...{
