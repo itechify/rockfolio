@@ -2,7 +2,7 @@ import { memo, type RefObject } from 'react'
 import { CircleCheck, Columns2, MapPin, Play } from 'lucide-react'
 import { duration, locationName, otherBeta, type Climb } from './catalog'
 import { climbLink, compareLink, follow } from './share'
-import { dateLabel, Grade, Rating, SaveButton, SentButton } from './ui'
+import { dateLabel, Grade, GradeCredit, Rating, SaveButton, SentButton } from './ui'
 
 export type RowActions = {
   play: (c: Climb, replace?: boolean, pair?: boolean) => void
@@ -114,7 +114,10 @@ export const Row = memo(function Row({
           </span>{' '}
           <span className="meta">
             {c.grade ? (
-              <Grade grade={c.grade} from={c.gradeFrom} />
+              <>
+                <Grade grade={c.grade} from={c.gradeFrom} />
+                <GradeCredit from={c.gradeFrom} />
+              </>
             ) : (
               <span className="discipline">{c.type}</span>
             )}{' '}

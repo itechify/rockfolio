@@ -1,0 +1,63 @@
+export const channels = [
+  {
+    key: 'betabyj',
+    name: 'Beta by J',
+    handle: '@BetaByJ',
+    url: 'https://www.youtube.com/@BetaByJ',
+    avatar: './avatar.jpg',
+  },
+  {
+    key: 'jaredsartini',
+    name: 'Jared Sartini',
+    handle: '@jaredsartini',
+    url: 'https://www.youtube.com/@jaredsartini',
+    avatar: './jared.jpg',
+  },
+  {
+    key: 'boulderinggems',
+    name: 'BoulderingGems',
+    handle: '@BoulderingGems',
+    url: 'https://www.youtube.com/@BoulderingGems',
+    avatar: './gems.jpg',
+  },
+  {
+    key: 'adistefano91',
+    name: 'Alex Di Stefano',
+    handle: '@Adistefano91',
+    url: 'https://www.youtube.com/@Adistefano91',
+    avatar: './alex.jpg',
+  },
+]
+export type Channel = (typeof channels)[number]
+export const isUnnamed = (search: string) =>
+  [...new URLSearchParams(search).keys()].every((key) => ['page', 'show', 'sort'].includes(key))
+/**
+ * The channel an address is about. The app's own address and the saved climbs on this device name
+ * none, so they open the last one used. Any other address without a name is about the first.
+ */
+export function channelFor(search: string, hash: string, last: string | null) {
+  const key =
+    new URLSearchParams(search).get('channel')?.toLowerCase() ??
+    (!hash && isUnnamed(search) ? last : null)
+  return channels.find((c) => c.key === key) ?? channels[0]
+}
+const lastKey = 'rockfolio:channel'
+function lastChannel() {
+  // Back to an address without a name opens what was there.
+  if (history.state?.channel) return history.state.channel
+  try {
+    return localStorage.getItem(lastKey)
+  } catch {
+    return null
+  }
+}
+export const channel = globalThis.document
+  ? channelFor(location.search, location.hash, lastChannel())
+  : channels[0]
+export function rememberChannel() {
+  try {
+    localStorage.setItem(lastKey, channel.key)
+  } catch {
+    /* The app's own address goes on opening the first channel. */
+  }
+}

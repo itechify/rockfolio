@@ -29,10 +29,16 @@
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <title>Rockfolio · Beta by J</title>
+    <title>Rockfolio · Climbing atlas</title>
   </head>
   <body style="margin: 0">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <div id="root">
+      <div class="startup" role="status">
+        <img src="./icon.svg" width="64" alt="" />
+        <strong>Rockfolio</strong>
+        <p>Loading climbs…</p>
+      </div>
+    </div>
+    <script type="module" src="/src/start.ts"></script>
   </body>
 </html>

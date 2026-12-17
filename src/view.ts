@@ -19,6 +19,8 @@ export type View = {
   page: Page
   q: string
   grade: string
+  /** A sends chart counts a split climb only at its first grade. */
+  bucket?: boolean
   /** -1 includes every rating. null is unrated. */
   rating: number | null
   type: string
@@ -222,6 +224,7 @@ export function filterClimbs(list: Climb[], view: View, marks: Marks = noMarks, 
   const only = view.page === 'Saved' ? new Set(view.list ?? marks.saved) : null
   const part = view.page === 'Saved' && !view.list ? view.show : 'all'
   const test = searchTest(view.q)
+  const bucket = only && !view.list && view.bucket && view.grade
   const notes = view.page !== 'Saved' ? {} : view.list ? view.notes : marks.notes
   const matches = (c: Climb) =>
     test(notes[c.id] ? { ...c, search: c.search + ' ' + normalize(notes[c.id]) } : c)
@@ -230,7 +233,7 @@ export function filterClimbs(list: Climb[], view: View, marks: Marks = noMarks, 
       (!only || only.has(c.id)) &&
       (part === 'all' || isSent(marks, c.id) === (part === 'sent')) &&
       (part !== 'sent' || !view.day || marks.dates[c.id] === view.day) &&
-      (skip === 'grade' || matchesGrade(c, view.grade)) &&
+      (skip === 'grade' || (bucket ? c.filters[0] === bucket : matchesGrade(c, view.grade))) &&
       (skip === 'rating' || view.rating === -1 || c.rating === view.rating) &&
       (skip === 'type' || !view.type || c.type === view.type) &&
       matches(c),
@@ -242,6 +245,7 @@ const keys = [
   'page',
   'q',
   'grade',
+  'bucket',
   'rating',
   'type',
   'sort',
@@ -270,6 +274,7 @@ export function writeView(view: View, query: string) {
   if (view.page === 'Areas' || view.page === 'Saved') set('page', view.page.toLowerCase())
   set('q', view.q.trim())
   set('grade', view.grade)
+  if (view.bucket && view.grade && view.page === 'Saved' && !view.list) set('bucket', '1')
   if (view.rating !== -1) set('rating', view.rating === null ? 'unrated' : String(view.rating))
   set('type', view.type)
   if (view.sort !== blank.sort) set('sort', view.sort)
@@ -358,6 +363,12 @@ export function readView(query: string, hash: string, list: Climb[]): View {
     page: shared.length ? 'Saved' : page,
     q: get('q'),
     grade: gradeRange(grade) || list.some((c) => c.filters.includes(grade)) ? grade : '',
+    ...(page === 'Saved' &&
+    !shared.length &&
+    get('bucket') === '1' &&
+    list.some((c) => c.filters[0] === grade)
+      ? { bucket: true }
+      : {}),
     // A filter without a control would be hard to undo.
     rating: list.some((c) => c.rating !== null) ? stars : -1,
     type: list.some((c) => c.type === get('type')) ? get('type') : '',

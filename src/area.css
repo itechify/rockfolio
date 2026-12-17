@@ -165,6 +165,7 @@
 .grade-plot i {
   width: 100%;
   max-width: 38px;
+  min-height: 4px;
   border-radius: 6px 6px 0 0;
   background: var(--muted);
   display: flex;
@@ -173,8 +174,15 @@
 }
 .grade-plot i span {
   width: 100%;
-  min-height: 1px;
-  background: #a7c99a;
+  min-height: 4px;
+  background: color-mix(in srgb, var(--ink) 50%, #a7c99a);
+}
+.grade-plot i:has(.partial) {
+  min-height: 7px;
+}
+.grade-plot i .partial {
+  border-top: 1px solid white;
+  max-height: calc(100% - 2px);
 }
 .grade-plot button:is(:hover, :focus-visible) {
   background: #eff0ec;
@@ -252,6 +260,12 @@
   }
 }
 
+.show-climbs {
+  display: none;
+}
+.area-guide .empty {
+  padding: 12px 0;
+}
 @media (min-width: 781px) and (max-height: 800px) {
   .area-guide .guide-toggle {
     padding: 4px 0 6px;
@@ -267,5 +281,40 @@
   }
   .guide-plan > summary {
     min-height: 36px;
+  }
+  .summary:has(~ .results .guide-toggle[aria-expanded='true']) .show-climbs {
+    display: inline-flex;
+    font-size: 13px;
+    font-weight: 650;
+    color: #c73b14;
+    min-height: 32px;
+  }
+  .summary:has(.show-climbs) {
+    padding-top: 8px;
+    flex-wrap: wrap;
+    column-gap: 8px;
+  }
+  .route-plot.grade-plot {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    row-gap: 4px;
+  }
+  .route-plot.grade-plot button {
+    width: 100%;
+    min-height: 44px;
+    gap: 1px;
+  }
+  .route-plot {
+    --bar-height: 16px;
+  }
+  .filters:has(~ .summary .show-climbs) {
+    padding-block: 12px;
+  }
+}
+@media (max-width: 780px), (pointer: coarse) {
+  .area-guide .elsewhere,
+  .guide-plan > summary,
+  .area-guide .about .light,
+  .guide-scales button {
+    min-height: 44px;
   }
 }

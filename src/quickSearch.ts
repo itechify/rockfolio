@@ -26,7 +26,9 @@ function index(profiles: Channel[]) {
     .sort((a, b) => a.climb.rank - b.climb.rank)
 }
 const home = index([channel])
-let rest: typeof home | undefined
+let rest: typeof home = []
+let indexed: Channel[] | undefined
+export const entryKey = (entry: Entry) => 'climb/' + entry.channel.key + '/' + entry.climb.id
 
 /** From the directory built with the site, so other channels' areas show before their climbs load. */
 const places = channels
@@ -53,19 +55,29 @@ function rank(name: string, query: string) {
   return 3
 }
 
-export function lookup(text: string, ready = true) {
+export function lookup(text: string, ready = channels, selected = '') {
   const query = normalize(text)
   const words = query ? query.split(/\s+/) : []
   const test = searchTest(query)
   const byName = (a: { name: string }, b: { name: string }) => rank(a.name, query) - rank(b.name, query)
-  if (ready) rest ??= index(channels.filter((p) => p !== channel))
-  const find = (entries: typeof home, limit: number): Entry[] =>
-    entries
+  if (indexed !== ready) {
+    indexed = ready
+    rest = index(ready.filter((p) => p !== channel))
+  }
+  const find = (entries: typeof home, limit: number): Entry[] => {
+    const matches = entries
       .filter(({ climb }) => test(climb))
-      .sort(byName)
-      .slice(0, limit)
+      .sort((a, b) => byName(a, b) || (query ? Number(a.climb.chapter) - Number(b.climb.chapter) : 0))
+    const shown = matches.slice(0, limit)
+    // A later catalog can push the highlighted climb below the cutoff.
+    if (selected && !shown.some((item) => entryKey(item) === selected)) {
+      const keep = matches.find((item) => entryKey(item) === selected)
+      if (keep) shown.push(keep)
+    }
+    return shown
+  }
   const local = find(home, query ? 4 : 3)
-  const other = ready && rest ? find(rest, 5) : []
+  const other = find(rest, 5)
   const matchedAreas = places
     .filter((place) => words.every((word) => place.search.includes(word)))
     .sort(byName)

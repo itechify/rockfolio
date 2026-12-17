@@ -36,6 +36,9 @@ try {
     const focused = (item) => item.evaluate((el) => el === document.activeElement)
     await page.goto(base)
     await dialog.waitFor()
+    assert.ok(
+      await dialog.getByRole('button', { name: 'Just explore' }).evaluate((el) => el.offsetHeight >= 44),
+    )
     assert.equal(await dialog.getByRole('link').count(), channels.length)
     assert.ok(await page.locator('.row').first().isVisible())
     await page.keyboard.press('Shift+Tab')
@@ -442,6 +445,7 @@ try {
         '.swipe-bar button',
         '.actions .save',
         '.actions .copy',
+        '.details a[target=_blank]:not(.author)',
         '.next button',
         '.next .autoplay',
       ])
@@ -718,6 +722,7 @@ try {
     await expectCount(2)
     await page.getByRole('button', { name: /^Sent 2/ }).click()
     await expectCount(2)
+    if (width < 500) await targets(['.parts button', '.list-tools button', '.sends .bars button'])
     // Move one of today's two sends to yesterday and open that day alone.
     assert.match(await loc('.send-calendar').innerText(), /2 sends on 1 day/)
     const [today, yesterday] = await page.evaluate(() => {
@@ -942,6 +947,7 @@ try {
     const crack = loc('.row').filter({ hasText: 'Crack O Pop' }).first()
     await crack.locator('.grade svg').waitFor()
     assert.match(await crack.ariaSnapshot(), /Grade from /)
+    assert.ok(await crack.locator('.grade-credit').innerText())
     await crack.click()
     // The photo grows into the player first.
     await loc('dialog .other-beta').first().waitFor()

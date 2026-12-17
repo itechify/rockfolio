@@ -50,6 +50,9 @@ export async function bringTicks(file: File, keep: (change: (marks: Marks) => Ma
   } catch {
     return { toast: { text: 'That file couldn’t be opened. Try again.' } }
   }
+  // An import must account for every channel before writing to any shelf.
+  if (channels.some(({ key }) => !portfolios[key]))
+    return { toast: { text: 'Some channels couldn’t load. Try importing again.' } }
   const ticks = reader.readExport(text)
   if (!ticks?.length) return { toast: wrong }
   const undo: (() => void)[] = []

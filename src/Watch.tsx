@@ -140,7 +140,7 @@ export function Watch({
     else setManual(true)
   }
   const others = allBeta(c)
-  const neighbors = nearby(c, climbs)
+  const neighbors = nearby(c, climbs, swiping ? 3 : Infinity)
   const parking = parkingNear(c)
   const away = awayLabel(here, c, metric)
   const chapters = chaptersOf(c)
@@ -237,13 +237,17 @@ export function Watch({
               {channel.name}
             </a>
             <h1 aria-live="polite">{c.name}</h1>
+            {!c.timed && (
+              <p className="collection">
+                In {c.title} · start unknown. Playback starts at the beginning.
+              </p>
+            )}
             <div className="meta">
               {c.grade && <Grade grade={c.grade} from={c.gradeFrom} />}
               <Rating value={c.rating} />
               <span className="discipline">
-                {[c.type, c.first && 'First ascent', c.gradeFrom && 'Grade from ' + c.gradeFrom]
-                  .filter(Boolean)
-                  .join(' · ')}
+                {[c.type, c.first && 'First ascent'].filter(Boolean).join(' · ')}
+                {c.gradeFrom && <span aria-hidden="true"> · Grade from {c.gradeFrom}</span>}
               </span>
             </div>
             {others.length > 0 && c.timed && (
@@ -428,6 +432,7 @@ export function Watch({
                       onClick={follow(() => climb !== c && watch(climb))}
                     >
                       {climb.timed && <time>{duration(climb.start)}</time>}
+                      {!climb.timed && climb === c && <small>Selected</small>}
                       <b>{climb.name}</b>
                       {climb.grade && (
                         <small>

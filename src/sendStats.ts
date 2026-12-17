@@ -23,6 +23,8 @@ export function calendar(today: string, dates: string[]) {
   return { days, offset, active: counts.size, total: [...counts.values()].reduce((a, b) => a + b, 0) }
 }
 
+const shade = (grade: string) => (grade.endsWith('+') ? 1 : grade.endsWith('-') ? -1 : 0)
+
 /** Keep YDS boulders separate from both routes and V-graded boulders. */
 export function progress(sent: Climb[]) {
   const areas = new Set<string>()
@@ -36,7 +38,16 @@ export function progress(sent: Climb[]) {
     if (c.difficulty === null) continue
     const label =
       c.type === 'Route' ? 'route' : c.filters[0].startsWith('5.') ? 'YDS boulder' : 'boulder'
-    if (c.difficulty > (best.get(label)?.difficulty ?? -Infinity)) best.set(label, c)
+    const previous = best.get(label)
+    // At equal difficulty prefer a plus over a plain grade, then a minus.
+    // Break remaining ties by catalog ID, independent of date and photo order.
+    if (
+      !previous ||
+      c.difficulty > previous.difficulty! ||
+      (c.difficulty === previous.difficulty &&
+        (shade(c.grade) - shade(previous.grade) || previous.id.localeCompare(c.id)) > 0)
+    )
+      best.set(label, c)
   }
   const records = ['boulder', 'YDS boulder', 'route'].flatMap((label) => {
     const climb = best.get(label)

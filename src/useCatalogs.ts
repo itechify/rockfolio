@@ -1,25 +1,11 @@
-import { useEffect, useState } from 'react'
-import { channels, loadAll, portfolios } from './catalog'
+import { useEffect, useSyncExternalStore } from 'react'
+import { catalogState, loadAll, subscribeCatalogs } from './catalog'
 
-/** An incomplete search must not be mistaken for no matches. */
+/** Both search surfaces see each channel as soon as it arrives, including after a retry. */
 export function useCatalogs(needed = true) {
-  const [state, setState] = useState(() =>
-    channels.every((p) => portfolios[p.key]) ? 'ready' : 'loading',
-  )
+  const state = useSyncExternalStore(subscribeCatalogs, catalogState)
   useEffect(() => {
-    if (!needed || state === 'ready') return
-    let active = true
-    setState('loading')
-    loadAll().then(
-      () => active && setState('ready'),
-      () => active && setState('failed'),
-    )
-    return () => {
-      active = false
-    }
+    if (needed && catalogState().loading) void loadAll()
   }, [needed])
-  if (!needed || state === 'ready') return ''
-  return state === 'failed'
-    ? 'Other channels unavailable. Reload to try again.'
-    : 'Checking other channels…'
+  return needed ? state : null
 }

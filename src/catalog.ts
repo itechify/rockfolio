@@ -3,72 +3,11 @@ import { parseAlexTitle } from './alex.ts'
 import { parseGemsTitle } from './gems.ts'
 import { american } from './grades.ts'
 import { parseJaredTitle } from './jared.ts'
+import { channel, channels, type Channel } from './channels.ts'
+export { channel, channels, type Channel, isUnnamed, channelFor, rememberChannel } from './channels.ts'
 
 export type Point = [number, number]
 type Area = { region: string; center: Point | null; group?: string; rock?: string }
-export const channels = [
-  {
-    key: 'betabyj',
-    name: 'Beta by J',
-    handle: '@BetaByJ',
-    url: 'https://www.youtube.com/@BetaByJ',
-    avatar: './avatar.jpg',
-  },
-  {
-    key: 'jaredsartini',
-    name: 'Jared Sartini',
-    handle: '@jaredsartini',
-    url: 'https://www.youtube.com/@jaredsartini',
-    avatar: './jared.jpg',
-  },
-  {
-    key: 'boulderinggems',
-    name: 'BoulderingGems',
-    handle: '@BoulderingGems',
-    url: 'https://www.youtube.com/@BoulderingGems',
-    avatar: './gems.jpg',
-  },
-  {
-    key: 'adistefano91',
-    name: 'Alex Di Stefano',
-    handle: '@Adistefano91',
-    url: 'https://www.youtube.com/@Adistefano91',
-    avatar: './alex.jpg',
-  },
-]
-export type Channel = (typeof channels)[number]
-export const isUnnamed = (search: string) =>
-  [...new URLSearchParams(search).keys()].every((key) => ['page', 'show', 'sort'].includes(key))
-/**
- * The channel an address is about. The app's own address and the saved climbs on this device name
- * none, so they open the last one used. Any other address without a name is about the first.
- */
-export function channelFor(search: string, hash: string, last: string | null) {
-  const key =
-    new URLSearchParams(search).get('channel')?.toLowerCase() ??
-    (!hash && isUnnamed(search) ? last : null)
-  return channels.find((c) => c.key === key) ?? channels[0]
-}
-const lastKey = 'rockfolio:channel'
-function lastChannel() {
-  // Back to an address without a name opens what was there.
-  if (history.state?.channel) return history.state.channel
-  try {
-    return localStorage.getItem(lastKey)
-  } catch {
-    return null
-  }
-}
-export const channel = globalThis.document
-  ? channelFor(location.search, location.hash, lastChannel())
-  : channels[0]
-export function rememberChannel() {
-  try {
-    localStorage.setItem(lastKey, channel.key)
-  } catch {
-    /* The app's own address goes on opening the first channel. */
-  }
-}
 export const areas: Record<string, Area> = {
   Idyllwild: { region: 'CA', center: [-116.7225, 33.7441], group: 'Idyllwild', rock: 'Granite' },
   'Jupiter Boulders': {
@@ -666,9 +605,28 @@ const parse: Record<string, (videos: Video[]) => Climb[]> = {
 export const portfolios: Record<string, Climb[]> = {}
 const pending = new Map<string, Promise<void>>()
 const found = new Map<string, Beta[]>()
+const failed = new Set<Channel>()
+const listeners = new Set<() => void>()
+function snapshot() {
+  const ready = channels.filter(({ key }) => portfolios[key])
+  return { ready, missing: [...failed], loading: ready.length + failed.size < channels.length }
+}
+let state = snapshot()
+export const catalogState = () => state
+export function subscribeCatalogs(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+function publish() {
+  state = snapshot()
+  listeners.forEach((listener) => listener())
+}
 function read(profile: Channel) {
   const { key } = profile
-  if (!pending.has(key))
+  if (!pending.has(key)) {
+    if (failed.delete(profile)) publish()
     pending.set(
       key,
       load(key)
@@ -687,14 +645,17 @@ function read(profile: Channel) {
         })
         .catch((error) => {
           pending.delete(key)
+          failed.add(profile)
           throw error
-        }),
+        })
+        .finally(publish),
     )
+  }
   return pending.get(key)!
 }
-export const loadAll = () => Promise.all(channels.map(read))
+export const loadAll = () => Promise.allSettled(channels.map(read))
 if (directory) await read(channel)
-else await loadAll()
+else await Promise.all(channels.map(read))
 export const catalogInfo: Directory =
   directory ??
   Object.fromEntries(

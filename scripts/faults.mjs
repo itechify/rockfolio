@@ -74,6 +74,17 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     args: ['--enable-unsafe-swiftshader'],
   })
+  await check('a lost channel download offers a way back', {}, async ({ page, btn }) => {
+    const chunk = /virtual:catalog\/jaredsartini\.js/
+    await page.route(chunk, (route) => route.abort())
+    await page.goto(base + '?channel=jaredsartini&area=Joshua+Tree')
+    await page.getByRole('alert').filter({ hasText: 'Jared Sartini' }).waitFor()
+    assert.equal(await page.locator('.startup a').count(), 3)
+    assert.match(await page.title(), /Jared Sartini/)
+    await page.unroute(chunk)
+    await btn('Try again').click()
+    await page.locator('.guide-toggle').filter({ hasText: 'Joshua Tree' }).waitFor()
+  })
   await check('the list outlives a lost map download', {}, async ({ page, btn }) => {
     await page.route(/\/src\/MapView\.tsx/, (route) => route.abort())
     await page.goto(base)
@@ -304,6 +315,7 @@ try {
     await page.goto(base)
     await store(page, ids)
     await page.goto(base + '?page=saved&show=todo')
+    await page.locator('.row strong').nth(4).waitFor()
     const names = await page.locator('.row strong').allInnerTexts()
     await page.locator('.row').nth(2).click()
     await btn('Mark sent').click()
@@ -631,6 +643,8 @@ try {
   })
   await check('the app opens on the channel used last', {}, async ({ page }) => {
     await page.goto(base)
+    // Only a successful catalog load records the visit. Navigation can finish before it arrives.
+    await page.locator('.row').first().waitFor()
     await store(page, [climbs[0].id])
     await page.goto(base + '?channel=jaredsartini')
     await page.locator('.row').first().waitFor()
@@ -645,6 +659,7 @@ try {
     await rowOf(page, climbs[0]).waitFor()
     // An address that could be anyone's says whose it is.
     await page.goto(base + '?channel=betabyj')
+    await page.locator('.row').first().waitFor()
     await page.goto(base)
     await page.locator('nav a', { hasText: 'Saved' }).click()
     assert.match(page.url(), /channel=betabyj&page=saved/)
@@ -858,6 +873,54 @@ try {
     assert.match(await page.locator('.sends').innerText(), /All grades · 3 sent/)
     await btn('Share').click()
     await btn(/^Share 2 climbs/).waitFor()
+  })
+  await check('a send bar shows exactly its own climbs', phone, async ({ page, btn }) => {
+    const ids = ['Up Dog', 'Thunder Egg'].map((name) => climbs.find((c) => c.name === name).id)
+    await page.goto(base)
+    await store(page, ids)
+    await page.evaluate(
+      (ids) => localStorage.setItem('rockfolio:@BetaByJ:sent', JSON.stringify(ids)),
+      ids,
+    )
+    await page.goto(base + '?page=saved&show=sent')
+    await btn('V5, 1 sent').click()
+    await page.locator('.summary h1', { hasText: '1 climb sent' }).waitFor()
+    await btn('Sent 1').waitFor()
+    assert.equal(await page.locator('.row strong').innerText(), 'Thunder Egg')
+    await page.reload()
+    await btn('Sent 1').waitFor()
+    await btn('V4, 1 sent').click()
+    await page.locator('.row strong', { hasText: 'Up Dog' }).waitFor()
+    assert.equal(await page.locator('.row').count(), 1)
+  })
+  await check(
+    'the short desktop guide leads straight to climbs and recovery',
+    { viewport: { width: 1024, height: 768 } },
+    async ({ page, btn }) => {
+      await page.goto(base + '?channel=boulderinggems&area=Joshua+Tree')
+      await btn('YDS grades').click()
+      await page.locator('.route-plot button').first().click()
+      await btn('Show climbs').click()
+      assert.ok(
+        await page
+          .locator('.row')
+          .first()
+          .evaluate(
+            (el) => el === document.activeElement && el.getBoundingClientRect().bottom <= innerHeight,
+          ),
+      )
+      await page.goto(base + '?channel=boulderinggems&area=Joshua+Tree&type=Route&grade=V7')
+      const recovery = page.locator('.empty')
+      await recovery.waitFor()
+      assert.ok((await recovery.boundingBox()).y < (await page.locator('.guide-chart').boundingBox()).y)
+    },
+  )
+  await check('nearby skips every queued video', {}, async ({ page }) => {
+    await page.goto(base)
+    await page.locator('.row').filter({ hasText: 'Roof Romp' }).first().click()
+    await page.locator('.filmstrip a').first().waitFor()
+    const links = await page.locator('.reel a').evaluateAll((links) => links.map((a) => a.href))
+    assert.equal(links.length, new Set(links).size)
   })
   await check('a damaged map address opens the whole catalog', {}, async ({ page }) => {
     await page.goto(base + '?map=37.2,-118.5,37.5,-118.1')

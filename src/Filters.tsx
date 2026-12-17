@@ -63,9 +63,9 @@ export function Filters({
               ? 'Search this part of the map'
               : scope && scope.kind !== 'climb'
                 ? 'Search ' + scope.label
-                : 'Search climbs or areas'
+                : 'Search ' + channel.name
           }
-          aria-label="Search climbs or areas"
+          aria-label={'Search climbs or areas on ' + channel.name}
           value={q}
           ref={input}
           onChange={(e) => {
@@ -100,7 +100,8 @@ export function Filters({
           grades={grades}
           items={anyGrade}
           grade={grade}
-          choose={(next) => update({ grade: next })}
+          bucket={view.bucket}
+          choose={(next) => update({ grade: next, bucket: false })}
         />
         {rated && (
           <Dropdown

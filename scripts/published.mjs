@@ -135,6 +135,108 @@ async function trip(base) {
   }
 }
 
+/** Production chunks can be slow or fail independently. Keep the worker out of these requests. */
+async function coldSearch(browser, base) {
+  const context = await browser.newContext({
+    serviceWorkers: 'block',
+    viewport: { width: 1024, height: 768 },
+  })
+  await localOnly(context)
+  await context.route(service, weather())
+  const tab = await context.newPage()
+  const errors = []
+  tab.on('pageerror', (e) => errors.push(e.message))
+  tab.setDefaultTimeout(8000)
+  const chunk = (key) => new RegExp('/assets/' + key + '-.*\\.js')
+  const search = tab.getByRole('combobox')
+  const active = tab.getByRole('option', { selected: true })
+  const ready = () => tab.locator('.row').first().waitFor()
+  try {
+    const jared = chunk('jaredsartini')
+    await tab.route(jared, (r) => r.abort())
+    await tab.goto(base + '?channel=jaredsartini')
+    await tab.getByRole('alert').filter({ hasText: 'Jared Sartini' }).waitFor()
+    assert.doesNotMatch(await tab.title(), /Beta by J/)
+    await tab.unroute(jared)
+    await tab.getByRole('button', { name: 'Try again' }).click()
+    await ready()
+    assert.match(await tab.title(), /Jared Sartini/)
+
+    for (const early of [true, false]) {
+      const other = /\/assets\/(jaredsartini|adistefano91|boulderinggems)-/
+      const gate = Promise.withResolvers()
+      await tab.route(other, async (r) => {
+        await gate.promise
+        await r.continue()
+      })
+      await tab.goto(base + '?channel=betabyj')
+      await ready()
+      await tab.keyboard.press('Control+k')
+      for (let i = 0; i < 5; i++) await search.press('ArrowUp')
+      assert.equal(await active.innerText(), 'Go to Saved')
+      if (!early) {
+        gate.resolve()
+        await tab.locator('.palette .catalog-status').waitFor({ state: 'detached' })
+        assert.equal(await active.innerText(), 'Go to Saved')
+        assert.equal(await search.getAttribute('aria-activedescendant'), await active.getAttribute('id'))
+        assert.ok(
+          await active.evaluate(
+            (el) =>
+              el.getBoundingClientRect().bottom <=
+              document.querySelector('#jump-results').getBoundingClientRect().bottom + 1,
+          ),
+        )
+      }
+      await search.press('Enter')
+      await tab.waitForURL(/page=saved/)
+      gate.resolve()
+      await tab.unrouteAll({ behavior: 'wait' })
+    }
+    for (const failed of channels.slice(1)) {
+      const alex = failed.key !== 'adistefano91'
+      const query = alex ? 'La Marie Rose' : 'El Diablo'
+      const source = alex ? 'Alex Di Stefano' : 'Jared Sartini'
+      const gate = Promise.withResolvers()
+      const target = chunk(failed.key)
+      const delayed = chunk(alex ? 'adistefano91' : 'jaredsartini')
+      await tab.route(target, (r) => r.abort())
+      await tab.route(delayed, async (r) => {
+        await gate.promise
+        await r.continue()
+      })
+      await tab.goto(base + '?channel=betabyj&q=' + encodeURIComponent(query))
+      const empty = tab.locator('.empty')
+      await empty.getByText(/Checking other channels/).waitFor()
+      assert.doesNotMatch(await empty.innerText(), /No matching climbs|Try a different/)
+      gate.resolve()
+      await empty.getByText('No matches on Beta by J').waitFor()
+      await empty.locator('.elsewhere', { hasText: source }).waitFor()
+      await empty.locator('.catalog-status', { hasText: failed.name }).waitFor()
+      await tab.keyboard.press('Control+k')
+      await search.fill(query)
+      await active.filter({ hasText: source }).waitFor()
+      if (alex) {
+        assert.match(await active.innerText(), /0:56/)
+        await tab.getByText('In bleau 25 · start unknown').waitFor()
+      }
+      await tab.unroute(target)
+      await tab.unroute(delayed)
+      await tab.locator('.palette .catalog-status button').click()
+      await tab.locator('.catalog-status').first().waitFor({ state: 'detached' })
+      assert.match(await active.innerText(), new RegExp(source))
+      if (alex) {
+        await search.press('ArrowDown')
+        await search.press('Enter')
+        await tab.locator('.details .collection', { hasText: 'start unknown' }).waitFor()
+        await tab.locator('.chapters [aria-current]', { hasText: 'Selected' }).waitFor()
+      }
+    }
+    assert.deepEqual(errors, [])
+  } finally {
+    await context.close()
+  }
+}
+
 const outDir = mkdtempSync(join(tmpdir(), 'rockfolio-'))
 let server, browser
 try {
@@ -154,6 +256,7 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     args: ['--enable-unsafe-swiftshader'],
   })
+  await coldSearch(browser, base)
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } })
   await localOnly(context)
   await context.route(service, weather())

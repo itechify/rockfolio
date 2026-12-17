@@ -97,6 +97,7 @@ import {
   rightChannel,
 } from './address'
 import { Compare, MostFilmed } from './Compare'
+import { CatalogStatus } from './CatalogStatus'
 import { useCatalogs } from './useCatalogs'
 import { Empty, OnChannel, SavedThere, type Elsewhere } from './Empty'
 import { Filters, grades } from './Filters'
@@ -105,9 +106,6 @@ import { Toast, type Message } from './Toast'
 import { bringTicks, ImportMenu, Reminder, ShareMenu } from './Transfer'
 import { animateChart, morph, turnPage } from './motion'
 import { Watch } from './Watch'
-import '@fontsource-variable/dm-sans'
-import '@fontsource-variable/manrope'
-import './app.css'
 import './compare.css'
 import './motion.css'
 
@@ -614,12 +612,12 @@ function App() {
   const status = useCatalogs(checkOthers && !waiting && !totalsOnly)
   const elsewhere = useMemo<Elsewhere>(
     () =>
-      !checkOthers || waiting || status
+      !checkOthers || waiting
         ? []
         : channels.flatMap((profile) => {
             const to = abroad(profile)
             if (profile === channel || (results.length > 0 && !to.scope)) return []
-            if (to.rating !== rating) return []
+            if (to.rating !== rating || (!totalsOnly && !status?.ready.includes(profile))) return []
             const count = totalsOnly
               ? catalogInfo[profile.key].areas[scope.label]
               : filterClimbs(portfolios[profile.key], to).length
@@ -701,6 +699,24 @@ function App() {
   const parts = tracked ? filterClimbs(climbs, { ...filter, show: 'all' }, marks) : []
   const sentCount = saved.filter((id) => isSent(marks, id)).length
   const count = isAreas ? byArea.length : results.length
+  const empty = !count && (
+    <Empty
+      {...{
+        view,
+        update,
+        reset,
+        toResults,
+        correction,
+        wider,
+        elsewhere,
+        status,
+        navigate,
+        say,
+        bring,
+      }}
+      none={!saved.length}
+    />
+  )
   const name = isAreas ? 'area' : paired ? 'pair' : 'climb'
   return (
     <>
@@ -747,14 +763,32 @@ function App() {
           />
           <div className="summary">
             <h1 ref={heard} tabIndex={-1} aria-live="polite" aria-atomic="true">
-              {number(count)}
-              {areaItems.length > count && ' of ' + number(areaItems.length)}{' '}
-              {shared ? 'shared ' : tracked && part === 'all' ? 'saved ' : ''}
-              {name}
-              {count === 1 && areaItems.length <= 1 ? '' : 's'}
-              {tracked && (part === 'todo' ? ' to do' : part === 'sent' ? ' sent' : '')}
-              {correction && <span className="sr">. Did you mean {correction}?</span>}
+              {!count && status?.loading ? (
+                channel.name
+              ) : (
+                <>
+                  {number(count)}
+                  {areaItems.length > count && ' of ' + number(areaItems.length)}{' '}
+                  {shared ? 'shared ' : tracked && part === 'all' ? 'saved ' : ''}
+                  {name}
+                  {count === 1 && areaItems.length <= 1 ? '' : 's'}
+                  {tracked && (part === 'todo' ? ' to do' : part === 'sent' ? ' sent' : '')}
+                  {correction && <span className="sr">. Did you mean {correction}?</span>}
+                </>
+              )}
             </h1>
+            {areaItems.length > 0 && count > 0 && (
+              <button
+                className="show-climbs"
+                onClick={() => {
+                  const row = list.current?.querySelector<HTMLAnchorElement>('.row')
+                  row?.focus({ preventScroll: true })
+                  row?.scrollIntoView({ block: 'start' })
+                }}
+              >
+                Show climbs
+              </button>
+            )}
             <Dropdown
               kind="sort"
               name={'Sort: ' + (locating ? 'Locating…' : order)}
@@ -823,7 +857,13 @@ function App() {
               />
             )}
             {tracked && (filtered || view.day) && (sentCount > 0 || part !== 'all') && (
-              <div className="parts-label">{view.day ? 'All saved climbs' : 'Matching climbs'}</div>
+              <div className="parts-label">
+                {view.day
+                  ? 'All saved climbs'
+                  : view.bucket
+                    ? 'First grade · ' + grade
+                    : 'Matching climbs'}
+              </div>
             )}
             {tracked && (sentCount > 0 || part !== 'all') && (
               <div className="parts" role="group" aria-label="Saved climbs to show">
@@ -895,6 +935,7 @@ function App() {
               <AreaGuide
                 key={inArea}
                 items={areaItems}
+                recovery={empty}
                 {...{ anyGrade, grade, marks }}
                 todo={planned}
                 choose={(grade) => update({ grade })}
@@ -916,7 +957,7 @@ function App() {
                     {!tracked && waypoints(inArea, slug(inArea))}
                   </div>
                 )}
-                {count > 0 && status && <p role="status">{status}</p>}
+                {count > 0 && <CatalogStatus status={status} />}
                 {count > 0 &&
                   elsewhere.map(({ profile, count, href }) => (
                     <OnChannel
@@ -949,7 +990,8 @@ function App() {
               <Sends
                 {...{ grades, marks, grade }}
                 items={anyGrade}
-                choose={(grade) => update({ grade })}
+                bucket={view.bucket}
+                choose={(grade, bucket) => update({ grade, bucket })}
               />
             )}
             {planned > 0 && (
@@ -970,24 +1012,7 @@ function App() {
               </a>
             )}
             {walk && <WalkNote walk={walk} />}
-            {!count && (
-              <Empty
-                {...{
-                  view,
-                  update,
-                  reset,
-                  toResults,
-                  correction,
-                  wider,
-                  elsewhere,
-                  status,
-                  navigate,
-                  say,
-                  bring,
-                }}
-                none={!saved.length}
-              />
-            )}
+            {!areaItems.length && empty}
             {isAreas ? (
               <AreaList
                 {...{ byArea, month, region, weather, todoIn, marks, kept, here }}
