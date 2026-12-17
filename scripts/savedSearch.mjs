@@ -38,6 +38,12 @@ export async function savedSearch(browser, base, capture = async () => {}) {
       assert.ok(await search.evaluate((el) => el === document.activeElement))
       assert.equal(await saved.innerText(), 'Saved')
       assert.equal(new URL(page.url()).searchParams.get('q'), 'jugs')
+      // Installing precaches the whole shell, which can take a while on a busy machine.
+      // Let the worker take this page before leaving it: one that activates while the
+      // next page is loading can miss that page, which then stays uncontrolled until a reload.
+      await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated', null, {
+        timeout: 90000,
+      })
       if (width === 360) {
         await privateMoves(page, base, capture)
         assert.doesNotMatch(JSON.stringify(requests), /Move(\+|%20)right|toe(\+|%20)in/i)
@@ -54,10 +60,7 @@ export async function savedSearch(browser, base, capture = async () => {}) {
       await page.waitForURL(jared + '&q=Angel+Dyno')
       await saved.click()
       await page.locator('nav a[aria-current]', { hasText: 'Saved' }).waitFor()
-      // Installing precaches the whole shell, which can take a while on a busy machine.
-      await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated', null, {
-        timeout: 90000,
-      })
+      await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated')
       await search.fill('marigold')
       const matching = async () => {
         await page.locator('.summary h1', { hasText: '1 saved climb' }).waitFor()

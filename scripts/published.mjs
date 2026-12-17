@@ -5,8 +5,7 @@ import { offlineMeetings } from './meeting.mjs'
 // Checks on the built site: link previews and browsing without a connection.
 import assert from 'node:assert/strict'
 import { createServer, get } from 'node:http'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { chromium } from 'playwright'
@@ -649,6 +648,9 @@ async function coldSearch(browser, base) {
   })
   await localOnly(context)
   await context.route(service, weather())
+  // Check the tour's catalog independently of slow 3D terrain rendering on software WebGL,
+  // which can hold up the page's frames, and with them each click, for seconds.
+  await context.route('https://s3.amazonaws.com/elevation-tiles-prod/**', (route) => route.abort())
   const tab = await context.newPage()
   const errors = []
   tab.on('pageerror', (e) => errors.push(e.message))
@@ -761,7 +763,11 @@ async function coldSearch(browser, base) {
   }
 }
 
-const outDir = mkdtempSync(join(tmpdir(), 'rockfolio-'))
+// The build is a few hundred megabytes. Keep it beside the project rather than in a
+// memory-backed /tmp, whose quota is shared with every other run on the machine.
+const scratch = join(import.meta.dirname, '../node_modules/.cache')
+mkdirSync(scratch, { recursive: true })
+const outDir = mkdtempSync(join(scratch, 'published-'))
 const checks = suite('Published build')
 const page = (id) => readFileSync(join(outDir, 'climb', id, 'index.html'), 'utf8')
 let server, browser

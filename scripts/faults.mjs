@@ -689,7 +689,13 @@ try {
     await title.filter({ hasText: c.name }).waitFor()
     await page.locator('.location').click()
     await page.locator('dialog').waitFor({ state: 'detached' })
-    assert.equal(await page.locator('.row').count(), climbs.filter((o) => o.area === 'Tramway').length)
+    // The rest of the rows are drawn after the first screenful.
+    const tramway = climbs.filter((o) => o.area === 'Tramway').length
+    await page
+      .locator('.row')
+      .nth(tramway - 1)
+      .waitFor()
+    assert.equal(await page.locator('.row').count(), tramway)
     assert.match(await page.locator('.highlight .pin-label').innerText(), /White Flight/)
     await page.goBack()
     await title.filter({ hasText: c.name }).waitFor()
