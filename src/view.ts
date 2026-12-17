@@ -26,6 +26,8 @@ export type View = {
   scope: Scope | null
   /** Part of the saved list. */
   show: (typeof shows)[number]
+  /** A selected day in the visitor’s own send calendar. */
+  day: string
   /** Climbs in a list someone shared. */
   list: string[] | null
   /** Which of those were sent and when, and notes. Only a link to your own other device has these. */
@@ -64,6 +66,7 @@ export const blank: View = {
   sort: 'Featured',
   scope: null,
   show: 'all',
+  day: '',
   list: null,
   done: [],
   dates: {},
@@ -226,6 +229,7 @@ export function filterClimbs(list: Climb[], view: View, marks: Marks = noMarks, 
     (c) =>
       (!only || only.has(c.id)) &&
       (part === 'all' || isSent(marks, c.id) === (part === 'sent')) &&
+      (part !== 'sent' || !view.day || marks.dates[c.id] === view.day) &&
       (skip === 'grade' || matchesGrade(c, view.grade)) &&
       (skip === 'rating' || view.rating === -1 || c.rating === view.rating) &&
       (skip === 'type' || !view.type || c.type === view.type) &&
@@ -248,13 +252,14 @@ const keys = [
   'map',
   'pin',
   'show',
+  'day',
   'list',
   'done',
   'dates',
 ]
 const note = 'note.'
 /** Parts of a view that `fold` moved behind the #. */
-export const folded = /^#(list=|dates=|note\.)/
+export const folded = /^#(list=|day=|dates=|note\.)/
 /** Write a view into the current query, leaving the channel and unrelated parameters alone. */
 export function writeView(view: View, query: string) {
   const params = new URLSearchParams(query)
@@ -280,6 +285,7 @@ export function writeView(view: View, query: string) {
   }
   if (scope && 'box' in scope) set('map', scope.box.map((n) => Number(n.toFixed(5))).join(','))
   if (view.page === 'Saved' && view.show !== 'all') set('show', view.show)
+  if (view.page === 'Saved' && !view.list && view.show === 'sent') set('day', view.day)
   if (view.list) {
     set('list', view.list.join('.'))
     set('done', view.done.join('.'))
@@ -304,7 +310,7 @@ export function fold(query: string) {
     return taken
   }
   const notes = take((key) => key.startsWith(note))
-  const dates = take((key) => key === 'dates')
+  const dates = take((key) => key === 'dates' || key === 'day')
   const long = params.toString().length >= 6000
   const lists = long ? take((key) => key === 'list' || key === 'done') : []
   // Versions from before there were dates only know the other two by the start of this.
@@ -357,6 +363,10 @@ export function readView(query: string, hash: string, list: Climb[]): View {
     type: list.some((c) => c.type === get('type')) ? get('type') : '',
     sort: sort ?? blank.sort,
     scope,
+    day:
+      page === 'Saved' && !shared.length && get('show') === 'sent' && isDate(get('day'))
+        ? get('day')
+        : '',
     show: shows.find((s) => s === get('show')) ?? 'all',
     list: shared.length ? shared : null,
     done: listed('done').filter((id) => shared.includes(id)),

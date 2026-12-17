@@ -81,7 +81,10 @@ export function Empty({
         <>
           <Bookmark />
           <h2>Save your next climb</h2>
-          <p>Use the bookmark beside a climb to keep it here on this device.</p>
+          <p>
+            Bookmark climbs to keep them here. Mark your first send to start a calendar and share your
+            season.
+          </p>
           <SavedThere />
           <button onClick={() => navigate('Explore')}>Explore climbs</button>
           <ImportMenu {...{ say, bring }} />
@@ -90,7 +93,11 @@ export function Empty({
         <>
           <CircleCheck />
           <h2>
-            {part === 'sent' ? 'Nothing sent' + here + ' yet' : 'Every saved climb' + here + ' is sent'}
+            {part === 'sent'
+              ? view.day
+                ? 'No sends on this day'
+                : 'Nothing sent' + here + ' yet'
+              : 'Every saved climb' + here + ' is sent'}
           </h2>
           <p>
             {part === 'sent'
@@ -99,7 +106,7 @@ export function Empty({
           </p>
           <button
             onClick={() => {
-              update({ show: 'all' })
+              update({ show: 'all', day: '' })
               toResults()
             }}
           >

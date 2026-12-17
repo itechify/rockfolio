@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import sharp from 'sharp'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { channels, climbs as catalog, portfolios, otherBeta } from '../src/catalog.ts'
@@ -383,6 +384,38 @@ try {
     await expectCount(2)
     await page.getByRole('button', { name: /^Sent 2/ }).click()
     await expectCount(2)
+    // Move one of today's two sends to yesterday and open that day alone.
+    assert.match(await loc('.send-calendar').innerText(), /2 sends on 1 day/)
+    const [today, yesterday] = await page.evaluate(() => {
+      const now = new Date()
+      const today = now.toLocaleDateString('en-CA')
+      now.setDate(now.getDate() - 1)
+      return [today, now.toLocaleDateString('en-CA')]
+    })
+    await loc('article[data-id="' + climbs[0].id + '"] .row').click()
+    await page.getByLabel('Sent on').fill(yesterday)
+    await btn('Close video').click()
+    assert.deepEqual(await loc('.logbook dd').allInnerTexts(), [
+      '2',
+      today.slice(0, 4) === yesterday.slice(0, 4) ? '2' : '1',
+      '0',
+      String(new Set(climbs.slice(0, 2).map((c) => c.area)).size),
+    ])
+    assert.equal(await loc('.logbook p b').innerText(), climbs.slice(0, 2).sort(sorts.Hardest)[0].grade)
+    assert.match(await loc('.send-calendar').innerText(), /2 sends on 2 days/)
+    await loc('.calendar-grid button').first().click()
+    await expectCount(1)
+    assert.equal(await loc('article').getAttribute('data-id'), climbs[0].id)
+    assert.equal(new URL(page.url()).hash, '#day=' + yesterday)
+    await page.reload()
+    await loc('.send-day').click()
+    await expectCount(2)
+    const picture = page.waitForEvent('download')
+    await btn('Share my season').click()
+    const png = await picture
+    assert.equal(png.suggestedFilename(), 'rockfolio-betabyj-season.png')
+    const { format, width: cardWidth, height: cardHeight } = await sharp(await png.path()).metadata()
+    assert.deepEqual([format, cardWidth, cardHeight], ['png', 1080, 1350])
     // Areas count what is saved and not yet sent.
     const plan = climbs.filter((c) => c.area === 'Bear Ridge')[0]
     await page.evaluate(

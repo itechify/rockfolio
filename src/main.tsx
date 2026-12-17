@@ -81,6 +81,7 @@ import { spreadsheet } from './sheet'
 import { dateLabel, Dropdown, Options } from './ui'
 import { Row, type RowActions } from './Row'
 import { Sends } from './Sends'
+import { Logbook } from './Logbook'
 import { Drive, Home, WalkNote } from './WalkNote'
 import {
   address,
@@ -763,6 +764,14 @@ function App() {
                 draw(limit + more)
             }}
           >
+            {tracked && (saved.length > 0 || view.day) && (
+              <Logbook
+                {...{ marks, say }}
+                day={view.day}
+                compact={part === 'todo' || filtered}
+                select={(day) => show({ ...blank, page: 'Saved', show: 'sent', sort, day })}
+              />
+            )}
             {tracked && (sentCount > 0 || part !== 'all') && (
               <div className="parts" role="group" aria-label="Saved climbs to show">
                 {(
@@ -776,7 +785,7 @@ function App() {
                     key={key}
                     aria-pressed={part === key}
                     onClick={() => {
-                      update({ show: key })
+                      update({ show: key, day: '' })
                       if (key === 'sent' && part !== key) animateChart()
                     }}
                   >
@@ -882,7 +891,7 @@ function App() {
                 <ChevronRight size={16} />
               </button>
             )}
-            {tracked && part === 'sent' && (
+            {tracked && part === 'sent' && !view.day && (
               <Sends
                 {...{ grades, marks, grade }}
                 items={anyGrade}

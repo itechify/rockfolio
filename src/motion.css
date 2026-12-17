@@ -103,7 +103,7 @@
     animation: send-burst var(--travel) var(--ease-out) both;
   }
   .chart-in .bars i {
-    transform-origin: bottom;
+    transform-origin: center;
     animation: bar-in var(--travel) var(--ease-out);
   }
 }
@@ -158,6 +158,6 @@
 }
 @keyframes bar-in {
   from {
-    scale: 1 0;
+    scale: 0 1;
   }
 }
