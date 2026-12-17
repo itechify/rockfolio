@@ -212,6 +212,9 @@ export function Empty({
                     )
                 }
               })}
+              <div className="rescue-reset">
+                <button onClick={reset}>Clear filters</button>
+              </div>
             </div>
           ) : (
             !status?.loading && (

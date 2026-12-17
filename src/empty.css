@@ -139,3 +139,9 @@
     padding-top: 4px;
   }
 }
+
+/* Always a way back to the whole list, after the suggestions. */
+.rescue-reset {
+  display: flex;
+  justify-content: flex-start;
+}
