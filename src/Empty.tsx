@@ -1,4 +1,4 @@
-import { ArrowRight, Bookmark, ChevronRight, CircleCheck, ListFilter, MapPin } from 'lucide-react'
+import { ArrowRight, Bookmark, ChevronRight, ListFilter, MapPin } from 'lucide-react'
 import { channel, channels, type Channel, type Climb } from './catalog'
 import { CatalogStatus, type Catalogs } from './CatalogStatus'
 import type { ReactNode } from 'react'
@@ -6,7 +6,7 @@ import { number } from './here'
 import { Grade, GradeCredit, GradeSources } from './ui'
 import { ranked, type Rescue } from './rescue'
 import { savedFrom } from './marks'
-import { isFiltered, type Page, type View } from './view'
+import type { Page, View } from './view'
 import './empty.css'
 
 /** A line that leads to another channel. */
@@ -74,8 +74,7 @@ export function Empty({
   status: Catalogs
   imports: ReactNode
 }) {
-  const { page, show: part, list: shared } = view
-  const tracked = page === 'Saved' && !shared
+  const { page, list: shared } = view
   const here = view.scope ? ' here' : ''
   const kinds = ranked(suggestions, view, elsewhere.length)
   const { correction, grades, relax, nearby } = suggestions
@@ -90,40 +89,10 @@ export function Empty({
         <>
           <Bookmark />
           <h2>Save your next climb</h2>
-          <p>
-            Save climbs to keep them here. Mark your first send to start a calendar and share your
-            season.
-          </p>
+          <p>Save climbs to keep them here.</p>
           <SavedThere />
           <button onClick={() => navigate('Explore')}>Explore climbs</button>
           {imports}
-        </>
-      ) : tracked && part !== 'all' && !isFiltered({ ...view, scope: null }) ? (
-        <>
-          <CircleCheck />
-          <h2>
-            {part === 'sent'
-              ? view.day
-                ? 'No sends on this day'
-                : 'Nothing sent' + here + ' yet'
-              : 'Every saved climb' + here + ' is sent'}
-          </h2>
-          <p>
-            {part === 'sent'
-              ? view.day
-                ? 'Clear the day to see sends from other dates.'
-                : 'Choose the check beside a saved climb once you’ve done it.'
-              : 'Save another climb to plan what’s next.'}
-          </p>
-          <button
-            onClick={() => {
-              update({ show: 'all', day: '' })
-              toResults()
-            }}
-          >
-            Show all saved climbs{here}
-          </button>
-          {part === 'sent' && imports}
         </>
       ) : (
         <>
@@ -144,7 +113,7 @@ export function Empty({
                         <h2>Closest grades{here}</h2>
                         <div className="rescue-grades">
                           {grades.map(({ grade, items }) => (
-                            <button key={grade} onClick={() => apply({ grade, bucket: false })}>
+                            <button key={grade} onClick={() => apply({ grade })}>
                               <strong>{grade}</strong> · {countLabel(items.length)}
                             </button>
                           ))}
@@ -224,8 +193,8 @@ export function Empty({
                   {status?.missing.length ? 'No matches on ' + channel.name : 'No matching climbs'}
                 </h2>
                 <p>
-                  {tracked && view.q
-                    ? 'Try a climb name, note, correction or timed cue.'
+                  {page === 'Saved' && !shared && view.q
+                    ? 'Try a climb name, note or timed cue.'
                     : 'Try a different area, name or grade.'}
                 </p>
               </>

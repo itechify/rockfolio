@@ -1,40 +1,37 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { portfolios, problemKey, problemOf } from '../src/catalog.ts'
+import { channels, portfolios, problemKey, problemOf } from '../src/catalog.ts'
 import {
-  dedupeSends,
+  forgetRetired,
   gains,
   importPreview,
-  isSent,
   joinMarks,
   noMarks,
-  removeSend,
-  sendId,
-  siblingSend,
-  sentOn,
+  shelfOf,
   takeBack,
   toggleSaved,
-  toggleSent,
-  undoSent,
-  writeDate,
   writeCrux,
   writeNote,
 } from '../src/marks.ts'
-import { logbook } from '../src/sendStats.ts'
-import { startSession, restoreSession, sessionStats } from '../src/session.ts'
-import { blank, filterClimbs } from '../src/view.ts'
+import { blank, filterClimbs, readView, writeView } from '../src/view.ts'
 
 const rose = portfolios.adistefano91.filter((c) => c.name === 'La Marie Rose')
 const [a, b] = rose.map((c) => c.id)
-const day = '2026-07-05'
-const later = '2026-07-06'
-const legacy = {
-  saved: [a, b],
-  sent: [a, b],
-  dates: { [a]: day, [b]: day },
-  notes: { [a]: 'High foot', [b]: 'Chalk up' },
+
+/** Enough of the Storage interface for these tests, in key order. */
+function storage(entries = {}) {
+  const items = new Map(Object.entries(entries))
+  return {
+    items,
+    get length() {
+      return items.size
+    },
+    key: (i) => [...items.keys()][i] ?? null,
+    getItem: (key) => items.get(key) ?? null,
+    setItem: (key, value) => items.set(key, String(value)),
+    removeItem: (key) => items.delete(key),
+  }
 }
-const sent = { ...blank, page: 'Saved', show: 'sent' }
 
 test('guide identities ignore slugs and camera angle labels but preserve variants and channels', () => {
   assert.equal(rose.length, 2)
@@ -62,101 +59,43 @@ test('guide identities ignore slugs and camera angle labels but preserve variant
   assert.notEqual(problemKey({ ...c, id: a, guide: '' }), problemKey({ ...c, id: b, guide: '' }))
 })
 
-test('both angles share one editable send while bookmarks stay independent', () => {
-  const marks = toggleSent(noMarks, a, day)
-  assert.equal(isSent(marks, b), true)
-  assert.equal(sentOn(marks, b), day)
-  const edited = writeDate(marks, b, later)
-  assert.deepEqual(edited.saved, [a])
-  assert.deepEqual(edited.dates, { [a]: later })
-  assert.deepEqual(toggleSent(edited, b), { ...noMarks, saved: [a] })
-  const other = toggleSaved(toggleSaved(edited, b), a)
-  assert.deepEqual(other.saved, [b])
-  assert.equal(sentOn(other, b), later)
-  assert.equal(sentOn(other, a), later)
+test('angles keep their own bookmarks, and a note saves its climb', () => {
+  const saved = toggleSaved(noMarks, a)
+  assert.deepEqual(saved.saved, [a])
+  assert.deepEqual(toggleSaved(saved, b).saved, [a, b])
+  assert.deepEqual(toggleSaved(saved, a), noMarks)
+  const noted = writeNote(noMarks, b, 'Chalk up')
+  assert.deepEqual(noted, { saved: [b], notes: { [b]: 'Chalk up' } })
+  assert.deepEqual(writeNote(noted, b, ' ').notes, {})
+  assert.deepEqual(filterClimbs(rose, { ...blank, page: 'Saved', q: 'chalk' }, noted), [rose[1]])
 })
 
-test('same-day migration retains bookmarks and both searchable notes, counting one ascent', () => {
-  const migrated = dedupeSends(legacy)
-  assert.deepEqual(migrated, { ...legacy, sent: [a], dates: { [a]: day } })
-  assert.deepEqual(dedupeSends(migrated), migrated)
-  assert.equal(sentOn(migrated, b), day)
-  const book = logbook(rose, legacy, later)
-  assert.deepEqual([book.boulders, book.sent.length, book.calendar.total, book.todo], [1, 1, 1, 0])
-  assert.deepEqual(filterClimbs(rose, sent, migrated), [rose[0]])
-  assert.deepEqual(filterClimbs(rose, { ...sent, day, q: 'chalk up' }, migrated), [rose[1]])
-  assert.deepEqual(filterClimbs(rose, { ...sent, show: 'todo' }, migrated), [])
-})
-
-test('different dates remain repeat sends on one boulder, independently selectable', () => {
-  const repeats = { ...legacy, dates: { [a]: day, [b]: later } }
-  assert.deepEqual(dedupeSends(repeats), repeats)
-  assert.deepEqual(undoSent(toggleSent(repeats, b), repeats, b), repeats)
-  const book = logbook(rose, repeats, later)
-  assert.deepEqual([book.boulders, book.sent.length, book.calendar.active, book.thisYear], [1, 2, 2, 2])
-  assert.deepEqual(filterClimbs(rose, { ...sent, day: later }, repeats), [rose[1]])
-  assert.deepEqual(filterClimbs(rose, { ...sent, day }, repeats), [rose[0]])
-  assert.deepEqual(dedupeSends({ ...legacy, dates: { [b]: later } }).sent, [a, b])
-})
-
-test('link counts and undo include only the selected videos, dates and notes', () => {
-  const incoming = {
-    saved: ['x', 'y'],
-    sent: ['x', 'y'],
-    dates: { x: day, y: later },
-    notes: { y: 'Good landing' },
-  }
-  assert.equal(importPreview(incoming).details, '2 sends · 1 note')
+test('link counts and undo include only the selected videos and notes', () => {
+  const incoming = { saved: ['x', 'y'], notes: { y: 'Good landing' } }
+  assert.equal(importPreview(incoming).details, '1 note')
   assert.equal(importPreview({ ...noMarks, saved: ['x'] }).details, '')
   const { brought, details } = importPreview(incoming, ['y'])
-  assert.equal(details, '1 send · 1 note')
-  assert.deepEqual(brought, { saved: ['y'], sent: ['y'], dates: { y: later }, notes: incoming.notes })
+  assert.equal(details, '1 note')
+  assert.deepEqual(brought, { saved: ['y'], notes: incoming.notes })
   const before = { ...noMarks, saved: ['y'], notes: { y: 'Mine' } }
   const after = joinMarks(before, brought)
-  assert.equal(gains(before, after), '1 marked sent, 1 note')
+  assert.equal(after.notes.y, 'Mine\nGood landing')
+  assert.equal(gains(before, after), '1 note')
   assert.deepEqual(takeBack(after, before, after), before)
+  const fresh = joinMarks(noMarks, importPreview(incoming).brought)
+  assert.equal(gains(noMarks, fresh), '2 saved, 1 note')
+  assert.deepEqual(takeBack(fresh, noMarks, fresh), noMarks)
 })
 
-test('a filtered angle brings the shared date, and importing the rest adds no extra send', () => {
-  const all = importPreview(legacy)
-  assert.equal(all.details, '1 send · 2 notes')
-  const one = importPreview(all.brought, [b]).brought
-  assert.deepEqual(one, { saved: [b], sent: [b], dates: { [b]: day }, notes: { [b]: 'Chalk up' } })
-  const after = joinMarks(one, all.brought)
-  assert.equal(gains(one, after), '1 saved, 1 note')
-  assert.deepEqual(takeBack(after, one, after), one)
-  assert.equal(gains(one, joinMarks(one, toggleSent(noMarks, a, later))), '1 saved, 1 marked sent')
-})
-
-test('sessions stop once per problem and restore old attempts without doubling sends', () => {
-  const start = startSession(rose, 1000)
-  assert.deepEqual(start.ids, [a])
-  const restored = restoreSession(
-    {
-      ...start,
-      ids: [a, b],
-      current: b,
-      entries: { [a]: { attempts: 2, sent: true }, [b]: { attempts: 1, sent: true } },
-    },
-    new Set([a, b]),
-  )
-  assert.deepEqual(restored.ids, [a])
-  assert.equal(restored.current, a)
-  const summary = sessionStats(restored, rose)
-  assert.equal(summary.attempts, 3)
-  assert.equal(summary.sent.length, 1)
-})
-
-test('undoing an import that reveals a hidden duplicate restores the visible send', () => {
-  const before = { ...legacy, saved: [b] }
-  const joined = joinMarks(before, { ...noMarks, saved: [a] })
-  assert.equal(joined.sent.length, 1)
-  assert.deepEqual(takeBack(joined, before, joined), before)
+test('undo keeps the bookmark of a climb noted since the import', () => {
+  const after = joinMarks(noMarks, { ...noMarks, saved: [a, b] })
+  const noted = writeNote(after, b, 'personal beta')
+  assert.deepEqual(takeBack(noted, noMarks, after), { ...noted, saved: [b] })
 })
 
 test('undoing an import takes back the cruxes it brought and keeps newer ones', () => {
   const crux = (id) => ({ id, start: 1, end: 5, cue: id })
-  const empty = { saved: [], sent: [], notes: {}, dates: {} }
+  const empty = { saved: [], notes: {} }
   const before = { ...empty, cruxes: { v1: [crux('mine')] } }
   const after = {
     ...empty,
@@ -165,31 +104,6 @@ test('undoing an import takes back the cruxes it brought and keeps newer ones', 
   }
   const now = { ...after, cruxes: { ...after.cruxes, v3: [crux('later')] } }
   assert.deepEqual(takeBack(now, before, after).cruxes, { v1: [crux('mine')], v3: [crux('later')] })
-})
-
-test('a removal targets a specific ascent and date, even if another angle takes over', () => {
-  const repeats = { ...legacy, dates: { [a]: day, [b]: later } }
-  const owner = sendId(repeats, b)
-  const left = removeSend(repeats, owner, later)
-  assert.deepEqual(left.sent, [a])
-  assert.equal(sendId(left, b), a)
-  assert.equal(sentOn(left, b), day)
-  assert.equal(removeSend(left, owner, later), left)
-  assert.equal(removeSend(repeats, owner, day), repeats)
-  assert.deepEqual(undoSent(left, repeats, owner), repeats)
-  assert.deepEqual(removeSend(repeats, a, day).sent, [b])
-})
-
-test('undo keeps bookmarks for later sends, notes and corrections to imported dates', () => {
-  const after = joinMarks(noMarks, { ...noMarks, saved: [a, b] })
-  for (const change of [toggleSent(after, b, day), writeNote(after, b, 'personal beta')]) {
-    assert.deepEqual(takeBack(change, noMarks, after), { ...change, saved: [b] })
-  }
-  const imported = toggleSent(after, a, day)
-  for (const date of [later, '']) {
-    const edited = writeDate(imported, a, date)
-    assert.deepEqual(takeBack(edited, noMarks, imported), { ...edited, saved: [a] })
-  }
 })
 
 test('undo keeps a bookmark for an edited or new crux and removes untouched imports', () => {
@@ -224,24 +138,107 @@ test('a filtered crux preview describes exactly the intervals that will be impor
   assert.deepEqual(brought.cruxes, { [first.videoId]: [item] })
 })
 
-test('editing a repeat never merges dates without an explicit removal and Undo restores the owner', () => {
-  const repeats = { ...legacy, dates: { [a]: day, [b]: later } }
-  for (const [owner, other] of [
-    [a, b],
-    [b, a],
-  ]) {
-    const target = repeats.dates[other]
-    assert.equal(siblingSend(repeats, owner, target), other)
-    assert.equal(writeDate(repeats, owner, target), repeats)
-    const merged = removeSend(repeats, owner, repeats.dates[owner])
-    assert.deepEqual(merged.sent, [other])
-    assert.deepEqual(merged.dates, { [other]: target })
-    const restored = undoSent(merged, repeats, owner)
-    assert.deepEqual(restored.dates, repeats.dates)
-    assert.deepEqual(new Set(restored.sent), new Set(repeats.sent))
-    assert.deepEqual(restored.notes, repeats.notes)
+test('older versions’ sessions, sends and attempt notes are deleted, and saves stay', () => {
+  const kept = {
+    'rockfolio:@BetaByJ': '["a"]',
+    'rockfolio:@BetaByJ:notes': '{"a":"Heel"}',
+    'rockfolio:@BetaByJ:cruxes': '{}',
+    'rockfolio:@BetaByJ:seen': '{}',
+    'rockfolio:@BetaByJ:shortlist': '[]',
+    'rockfolio:outing:betabyj:Bishop:[]': '2026-12-19',
+    'rockfolio:quick-sessions-are-not-a-key': '1',
+    'someone-else:sent': '1',
   }
-  const undated = writeDate(repeats, b, '')
-  assert.equal(writeDate(undated, a, ''), undated)
-  assert.equal(siblingSend({ ...repeats, saved: [a] }, a, later), undefined)
+  const retired = {
+    'rockfolio:@BetaByJ:sent': '["a","b"]',
+    'rockfolio:@BetaByJ:dates': '{"a":"2026-12-01"}',
+    'rockfolio:@BetaByJ:repeats': '{}',
+    'rockfolio:@BetaByJ:practice': '{}',
+    'rockfolio:@jaredsartini:sessions': '{"active":null,"finished":[]}',
+    'rockfolio:@jaredsartini:warmups': '3',
+    'rockfolio:@jaredsartini:warmupPair': 'a.b',
+    'rockfolio:quick-session': '["16:00","18:00"]',
+    'rockfolio:quick-session:betabyj:Bishop': '{}',
+  }
+  const store = storage({ ...retired, ...kept })
+  forgetRetired(() => store)
+  assert.deepEqual(Object.fromEntries(store.items), kept)
+  forgetRetired(() => store)
+  assert.deepEqual(Object.fromEntries(store.items), kept)
+  // Disabled storage can throw on access. The app goes on without it.
+  forgetRetired(() => {
+    throw new DOMException('Denied', 'SecurityError')
+  })
+})
+
+test('a climb only marked sent disappears, and one saved and sent stays saved with its note', () => {
+  const profile = channels.find((c) => c.key === 'adistefano91')
+  const [other] = portfolios.adistefano91.filter((c) => c.area !== rose[0].area)
+  const key = 'rockfolio:' + profile.handle
+  const item = { id: 'heel', start: 1, end: 5, cue: 'Right heel' }
+  const store = storage({
+    [key]: JSON.stringify([a]),
+    [key + ':sent']: JSON.stringify([a, other.id]),
+    [key + ':dates']: JSON.stringify({ [a]: '2026-07-05', [other.id]: '2026-07-06' }),
+    [key + ':notes']: JSON.stringify({ [a]: 'High foot' }),
+    [key + ':cruxes']: JSON.stringify({ [rose[0].videoId]: [item] }),
+    [key + ':practice']: JSON.stringify({ [a]: [{ at: 1, day: '2026-07-05', kind: 'star' }] }),
+  })
+  Object.defineProperty(globalThis, 'localStorage', { value: store, configurable: true })
+  try {
+    forgetRetired(() => localStorage)
+    const marks = shelfOf(profile).read()
+    assert.deepEqual(marks, {
+      saved: [a],
+      notes: { [a]: 'High foot' },
+      cruxes: { [rose[0].videoId]: [item] },
+    })
+    shelfOf(profile).write(toggleSaved(marks, b))
+    assert.deepEqual([...store.items.keys()].sort(), [key, key + ':cruxes', key + ':notes'])
+  } finally {
+    delete globalThis.localStorage
+  }
+})
+
+test('a link from an older version imports its saves, notes and cues and ignores the rest', () => {
+  // Cues count against the open channel's videos.
+  const [first, second] = portfolios.betabyj
+  const [a, b] = [first.id, second.id]
+  const item = { id: 'heel', start: 1, end: 5, cue: 'Right heel' }
+  const old = new URLSearchParams({
+    page: 'saved',
+    list: [a, b].join('.'),
+    done: a,
+    dates: '20260705,20260706',
+    show: 'sent',
+    day: '2026-07-05',
+    bucket: '1',
+    sort: 'Last sent',
+    ['note.' + b]: 'Chalk up',
+    cruxes: JSON.stringify({ [first.videoId]: [item] }),
+    practice: JSON.stringify({ [a]: [{ at: 1, day: '2026-07-05', kind: 'star', move: 'heel', text: '' }] }),
+  })
+  const query = '?' + old
+  // Older versions moved private parts behind the #, starting with whichever came first.
+  for (const [search, hash] of [
+    [query, ''],
+    ['?page=saved', '#dates=20260705&practice=%7B%7D&list=' + [a, b].join('.')],
+  ]) {
+    const view = readView(search, hash, portfolios.betabyj)
+    assert.deepEqual(view.list, [a, b])
+    assert.equal(view.page, 'Saved')
+    assert.equal(view.sort, blank.sort)
+    for (const gone of ['done', 'dates', 'repeats', 'practice', 'show', 'day', 'bucket'])
+      assert.equal(gone in view, false, gone)
+  }
+  const view = readView(query, '', portfolios.betabyj)
+  assert.deepEqual(view.notes, { [b]: 'Chalk up' })
+  assert.deepEqual(view.cruxes, { [first.videoId]: [item] })
+  const incoming = { saved: view.list, notes: view.notes, cruxes: view.cruxes }
+  assert.equal(importPreview(incoming).details, '1 note · 1 crux')
+  const after = joinMarks(noMarks, importPreview(incoming).brought)
+  assert.deepEqual(after, incoming)
+  // Writing any view over that address clears the old parts.
+  const rewritten = new URLSearchParams(writeView({ ...blank, page: 'Saved' }, query + '&channel=x'))
+  assert.deepEqual([...rewritten.keys()], ['channel', 'page'])
 })

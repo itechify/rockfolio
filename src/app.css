@@ -1232,16 +1232,12 @@ iframe {
     margin-top: 6px;
   }
   /* Leave room for the guide and its actions while the sheet shares the screen with the map. */
-  main:not(.full-list, :has(.tour)) aside:has(.area-guide, .dock .session-pill, .shortlist-tray) {
+  main:not(.full-list, :has(.tour)) aside:has(.area-guide, .shortlist-tray) {
     min-height: min(60%, 480px);
   }
-  main:not(.full-list, :has(.tour)) aside:has(.area-guide):has(.dock .session-pill, .shortlist-tray) {
+  main:not(.full-list, :has(.tour)) aside:has(.area-guide):has(.shortlist-tray) {
     /* Fit the action labels on a 740px phone. Reserve 226px for the compact map tools. */
     min-height: min(max(61%, 456px), 500px, 100% - 226px);
-  }
-  /* Keep a saved photograph in reach below the session controls. */
-  main:not(.full-list) aside:has(.logbook) {
-    min-height: min(max(61%, 456px), 100% - 226px);
   }
   .full-list aside {
     height: 100%;
@@ -1710,7 +1706,7 @@ iframe {
 }
 .on-device,
 .damp,
-.todo {
+.saved-tag {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1721,7 +1717,7 @@ iframe {
 .damp {
   color: #1c66b0;
 }
-.todo {
+.saved-tag {
   color: #be3b14;
 }
 .chapters {
@@ -2127,66 +2123,6 @@ iframe {
   white-space: nowrap;
 }
 
-.actions .copy {
-  flex: 0 0 42px;
-  padding: 10px 0;
-}
-.sent.marked,
-.sent-tag {
-  color: #2f6b2a;
-}
-.actions .sent.marked {
-  background: #e4efde;
-}
-.sent-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 700;
-}
-article .sent {
-  position: absolute;
-  right: 0;
-  bottom: 14px;
-  width: 34px;
-  height: 37px;
-  color: #838881;
-}
-article .sent.marked {
-  color: #2f6b2a;
-}
-.sent.marked svg {
-  fill: #cfe3c5;
-}
-.parts {
-  display: flex;
-  gap: 3px;
-  margin: 4px 0 2px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--grade);
-}
-.parts button {
-  flex: 1;
-  min-height: 32px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 600;
-  gap: 6px;
-  color: #555b53;
-}
-.parts button[aria-pressed='true'] {
-  background: white;
-  color: var(--ink);
-  font-weight: 750;
-  box-shadow: 0 1px 3px #29281726;
-}
-.parts small {
-  color: var(--muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
 .toast:has(button) {
   padding: 2px 4px 2px 16px;
 }
@@ -2224,18 +2160,15 @@ main:not(.full-list) + [role='status'] .toast {
   .results article {
     contain-intrinsic-size: auto 105px;
   }
-  article :is(.sent, .save, .compare-row) {
+  article :is(.save, .compare-row) {
     width: 44px;
     height: 44px;
-  }
-  article .sent {
-    bottom: 5px;
   }
   main.full-list + [role='status'] .toast {
     bottom: calc(72px + env(safe-area-inset-bottom));
     bottom: calc(anchor(--dock top) + 12px);
   }
-  /* Keep the zoom column clear too. The anchor follows changes to the sheet and session pill. */
+  /* Keep the zoom column clear too. The anchor follows changes to the sheet and its dock. */
   main:not(.full-list) + [role='status'] .toast {
     inset-inline: 12px 68px;
     width: fit-content;
@@ -2244,9 +2177,6 @@ main:not(.full-list) + [role='status'] .toast {
     transform: none;
   }
   @supports not (bottom: anchor(--map-controls top)) {
-    main.full-list:has(.session-pill + .shortlist-tray img) + [role='status'] .toast {
-      bottom: calc(124px + env(safe-area-inset-bottom));
-    }
     main:not(.full-list, .wide) + [role='status'] .toast {
       bottom: calc(
         max(min(456px, 100dvh - var(--header) - 226px), (100dvh - var(--header)) * 0.63) + 72px
@@ -2271,11 +2201,6 @@ main:not(.full-list) + [role='status'] .toast {
   main:not(.wide, .full-list) + [role='status'] .toast {
     right: 120px;
   }
-}
-
-.actions .sent {
-  flex-grow: 1.4;
-  padding-inline: 6px;
 }
 
 .study {
@@ -2387,7 +2312,6 @@ button.elsewhere {
   .toggle.applied,
   [aria-pressed='true'],
   .save.marked,
-  .sent.marked,
   nav a[aria-current] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
@@ -2504,49 +2428,6 @@ body:has(.page) {
   text-align: left;
 }
 
-.sent-on {
-  align-items: center;
-  font-size: 14px;
-  font-weight: 600;
-}
-.sent-on svg {
-  margin-top: 0;
-  color: #2f6b2a;
-}
-.sent-on input {
-  flex: 1;
-  min-width: 0;
-  min-height: 24px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  /* Safari on phones zooms in on anything smaller. */
-  font-size: 16px;
-}
-.sent-on input.blank:not(:focus) {
-  color: var(--muted);
-}
-.sent-on input:focus {
-  outline: 0;
-}
-.logbook-header {
-  position: relative;
-}
-.logbook-header .list-tools {
-  padding: 0;
-  gap: 4px;
-}
-.logbook-header .list-tools .toggle,
-.logbook-header .list-tools > button {
-  padding: 0 8px;
-  gap: 5px;
-  background: none;
-}
-.logbook-header .moves {
-  position: static;
-}
 .moves .popover {
   right: 0;
   width: min(310px, 100%);
@@ -2584,8 +2465,7 @@ body:has(.page) {
   padding: 9px 11px;
 }
 @media (hover: hover) {
-  .moves summary:hover,
-  .logbook-header .list-tools button:enabled:hover {
+  .moves summary:hover {
     background: var(--field);
   }
 }
@@ -2823,7 +2703,6 @@ body:has(.page) {
   margin-top: 8px;
 }
 @media (max-width: 780px), (pointer: coarse) {
-  .parts button,
   .details > a,
   .chapters a {
     min-height: 44px;
@@ -2947,38 +2826,6 @@ body:has(.page) {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.send-choices,
-.send-undo:not(:empty) {
-  width: 100%;
-  margin-bottom: 8px;
-  font-size: 14px;
-}
-.send-choices button {
-  width: 100%;
-  min-height: 44px;
-  border-bottom: 1px solid var(--line);
-}
-.send-undo:not(:empty) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-left: 12px;
-  background: var(--ink);
-  color: white;
-  border-radius: 9px;
-}
-.send-undo button {
-  padding: 0 12px;
-  min-height: 44px;
-  text-decoration: underline;
-  font-weight: 750;
-}
-@media (hover: hover) {
-  .send-undo button:hover {
-    color: white;
-  }
-}
-
 .viewer-title {
   display: flex;
   flex-wrap: wrap;
@@ -2991,15 +2838,6 @@ body:has(.page) {
   flex: 1 1 min-content;
   min-width: 0;
   overflow-wrap: break-word;
-}
-.viewer-title .find-button {
-  flex: none;
-}
-.find-button {
-  -webkit-tap-highlight-color: transparent;
-}
-.find-button svg {
-  color: var(--active);
 }
 
 .crux-hint,

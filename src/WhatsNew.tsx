@@ -7,7 +7,6 @@ import {
   Flag,
   ListPlus,
   Search,
-  Timer,
   X,
 } from 'lucide-react'
 import { catalogInfo, channel, climbs, type Climb } from './catalog'
@@ -21,7 +20,6 @@ const features = {
   shortlist: ['Weekend shortlist', 'Compare grades and weather across areas.'],
   crux: ['Cruxes', 'Save a tricky move and replay it at half speed.'],
   offline: ['Get ready offline', 'Keep maps and photos handy offline.'],
-  session: ['Session mode', 'Track attempts and sends at the crag.'],
   search: ['Smarter search', 'Get a spelling hint when nothing matches.'],
   shortcuts: ['Keyboard shortcuts', 'Browse and save climbs without the mouse.'],
 }
@@ -30,11 +28,10 @@ const climb = climbs.find((c) => c.id === featured[0].id)!
 const photos = {
   crux: [featured[0], Flag],
   shortlist: [featured[1], ListPlus],
-  session: [featured[2], Timer],
 } as const
 
 function Illustration({ id }: { id: Feature }) {
-  if (id === 'crux' || id === 'shortlist' || id === 'session') {
+  if (id === 'crux' || id === 'shortlist') {
     const [photo, Icon] = photos[id]
     return (
       <>
@@ -174,7 +171,6 @@ export function WhatsNew({ entries, close, demo, show, navigate, play, shortcuts
       case 'crux':
         return play(climb)
       case 'offline':
-      case 'session':
         return navigate('Explore', { scope: { kind: 'area', label: climb.area || top[0] } })
       case 'search':
         // A misspelled local area demonstrates the correction without touching saved climbs.

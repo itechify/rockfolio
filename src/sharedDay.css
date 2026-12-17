@@ -40,12 +40,10 @@
 .shared-day .prepare {
   margin-right: -12px;
 }
-.shared-day button:not(.prepare) {
-  width: 100%;
-  margin-top: 4px;
-}
-.shared-day p {
-  margin-top: 8px;
+.shared-day ol {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  line-height: 1.5;
 }
 .shared-day .long-drive {
   border-left: 3px solid var(--accent);
@@ -53,23 +51,7 @@
   margin: 4px 0 8px;
   line-height: 1.4;
 }
-.shared-day summary {
-  cursor: pointer;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 44px;
-  font: var(--action);
-  color: var(--muted);
-}
-.shared-day summary::-webkit-details-marker {
-  display: none;
-}
-.shared-day details[open] summary svg {
-  transform: rotate(180deg);
-}
 @media (hover: hover) {
-  .shared-day summary:hover,
   .plan-heading button:hover {
     color: var(--active);
   }

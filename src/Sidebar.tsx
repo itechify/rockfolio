@@ -6,7 +6,7 @@ const Circuit = lazy(() =>
     default: () => (
       <>
         <h1 className="sr">Group circuit</h1>
-        <button className="primary session-pill" onClick={() => location.reload()}>
+        <button className="primary circuit-reload" onClick={() => location.reload()}>
           Group circuit unavailable · Reload
         </button>
       </>
@@ -19,7 +19,6 @@ export function Sidebar({
   listOnly,
   reveal,
   planner,
-  resume,
   shortlist,
   children,
 }: {
@@ -27,7 +26,6 @@ export function Sidebar({
   listOnly: (value: boolean) => void
   reveal: () => void
   planner?: ComponentProps<typeof Circuit>
-  resume: ReactNode
   shortlist: ReactNode
   children: ReactNode
 }) {
@@ -62,7 +60,6 @@ export function Sidebar({
         children
       )}
       <div className="dock">
-        {resume}
         {!planner && shortlist}
         {fullList && (
           <button className="secondary show-map" onClick={reveal}>

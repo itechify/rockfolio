@@ -1,7 +1,6 @@
-import { channel, problemOf, slug, type Climb } from './catalog.ts'
+import { channel, oneVideoEach, problemOf, slug, type Climb } from './catalog.ts'
 import { matchesBand, scales } from './circuit.ts'
-import { isSent, today, type Marks } from './marks.ts'
-import { sessionClimbs } from './session.ts'
+import { today, type Marks } from './marks.ts'
 import { sorts, type Band } from './view.ts'
 
 export type Choice = { area: string; items: Climb[] }
@@ -139,12 +138,12 @@ export function decodeReply(raw: string, choices: Choice[], grades: string[][]):
 }
 
 export function overlap({ area, problems, band }: Reply, catalog: Climb[], marks: Marks) {
-  const todo = new Set(marks.saved.filter((id) => !isSent(marks, id)).map(problemOf))
-  const shared = problems.filter((c) => todo.has(problemOf(c.id)))
+  const mine = new Set(marks.saved.map(problemOf))
+  const shared = problems.filter((c) => mine.has(problemOf(c.id)))
   const scale = band && scales(catalog).find((s) => s.includes(band[0]))
   const warmups =
     band && scale
-      ? sessionClimbs(
+      ? oneVideoEach(
           catalog
             .filter(
               (c) =>

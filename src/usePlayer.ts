@@ -3,7 +3,6 @@ import { otherBeta, type Climb } from './catalog'
 import { address, hidden, remember, savedQuery } from './address'
 import { playback } from './features'
 import { morph } from './motion'
-import type { useSession } from './useSession'
 import type { View } from './view'
 
 /**
@@ -17,7 +16,6 @@ export function usePlayer({
   setComparing,
   view,
   results,
-  session,
   stepped,
   pairing,
 }: {
@@ -27,7 +25,6 @@ export function usePlayer({
   setComparing: (pair: boolean) => void
   view: View
   results: Climb[]
-  session: ReturnType<typeof useSession>
   /** Takes the climb that the list returns to after stepping. */
   stepped: RefObject<Climb | null>
   /** Other channels filmed the open climb, so stepping goes from one comparison to the next. */
@@ -39,12 +36,7 @@ export function usePlayer({
   if (now && results.includes(now)) place.current = results.indexOf(now)
   // A jump outside the list plays alone. Remember that choice per history entry so
   // Back restores its queue, and removing a save during playback still allows stepping.
-  const onWalk =
-    !!now &&
-    !!session.active &&
-    history.state?.walk === session.active.started &&
-    session.walk.includes(now)
-  const queue = onWalk ? session.walk : now && history.state?.standalone ? [now] : results
+  const queue = now && history.state?.standalone ? [now] : results
   const pairs = useMemo(() => (pairing ? queue.filter(otherBeta) : []), [queue, pairing])
   // Deep links, comparisons and a climb reached by stepping have no originating photo.
   const origin = useRef<{ climb: Climb; photo: HTMLElement | null } | null>(null)
@@ -55,32 +47,26 @@ export function usePlayer({
   function returnToPhoto(update: () => void) {
     morph(origin.current?.climb === now ? origin.current?.photo : null, false, update)
   }
-  function play(c: Climb, replace = false, pair = paired, fromPin = false, move?: string) {
+  function play(c: Climb, replace = false, pair = paired, fromPin = false) {
     const loading = playback.wait()
     if (!replace) arrived.current = 0
     const hash = (pair ? '#compare/' : '#climb/') + c.id
-    if (replace) remember('replace', hash, { ...history.state, move })
+    if (replace) remember('replace', hash, history.state)
     else
       remember('push', hash, {
         video: now ? depth() && depth() + 1 : 1,
         hidden: hidden(),
         savedQuery: savedQuery(view),
         standalone: !results.includes(c),
-        move,
-        walk: session.shown?.started ?? history.state?.walk,
       })
     const open = () => {
       setComparing(pair)
       watch(c)
     }
     if (now || pair) return open()
-    const photo =
-      document.querySelector<HTMLElement>('.session-photo img') ??
-      document.querySelector<HTMLElement>(
-        fromPin
-          ? `.pin[data-id="${c.id}"] > img`
-          : `article[data-id="${c.id}"] .thumbnail:not(.split) img`,
-      )
+    const photo = document.querySelector<HTMLElement>(
+      fromPin ? `.pin[data-id="${c.id}"] > img` : `article[data-id="${c.id}"] .thumbnail:not(.split) img`,
+    )
     const source = { climb: c, photo }
     origin.current = source
     if (!loading || !photo) return morph(photo, true, open)
@@ -98,7 +84,7 @@ export function usePlayer({
   function step(items: Climb[], n: number, pair: boolean) {
     const next = adjacent(items, n)
     if (!next) return
-    if (!onWalk) stepped.current = next
+    stepped.current = next
     play(next, true, pair)
   }
   function close() {
@@ -113,8 +99,6 @@ export function usePlayer({
     close,
     /** Shrinks the open video back into the photo it came from, if any, around this update. */
     returnToPhoto,
-    /** The video belongs to the session's walk, which it steps along. */
-    onWalk,
     /** The videos that stepping goes through from the open one, for the player. */
     queue: (open: Climb) => ({
       results: queue,

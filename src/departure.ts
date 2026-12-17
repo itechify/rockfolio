@@ -3,7 +3,6 @@ import type { Check } from './downloadTrip.ts'
 import { precipitation, rainWindow, sky, type Day } from './forecast.ts'
 import { distanceLabel, planWalk, type Finder } from './geo.ts'
 import { celsius, metric } from './here.ts'
-import type { QuickPlan } from './sessionWindow.ts'
 import { land } from './season.ts'
 import { directions } from './share.ts'
 import { covers, estimate } from './trip.ts'
@@ -16,15 +15,16 @@ export type Item = {
   link?: string
 }
 
-export function accessCheck(area: string, confirmed: boolean, date = '', arrival = '', point = '') {
+/** A requirement only for some hours stays advice, since a plan has no arrival time. */
+export function accessCheck(area: string, confirmed: boolean, date = '', point = '') {
   const access = land[area]
   const need = access?.need
   const rule = access?.requirement
   const applies =
     rule &&
     (!rule.months || rule.months.includes(Number(date.slice(5, 7)))) &&
-    (!rule.from || arrival >= rule.from) &&
-    (!rule.until || (!!arrival && arrival < rule.until)) &&
+    !rule.from &&
+    !rule.until &&
     (!rule.point || point === rule.point)
   return {
     title: 'Access',
@@ -66,26 +66,21 @@ export function downloadCheck(check?: Check) {
 }
 
 /** Use circuit anchors in the same order as the planner, including meet-only stops. */
-export function parkingCheck(
-  items: Climb[],
-  find: Finder,
-  meeting?: Climb,
-  quick?: QuickPlan,
-): Item & { point?: string } {
+export function parkingCheck(items: Climb[], find: Finder, meeting?: Climb): Item & { point?: string } {
   const title = 'Parking & start'
   const walk = planWalk(meeting ? [meeting] : items, null)
-  const first = quick ? items[0] : walk.list[0]
-  const lot = quick?.lot ?? walk.start
+  const first = walk.list[0]
+  const lot = walk.start
   if (!lot || !first?.precise || !first.point) {
     const gym = items.every((c) => c.type === 'Gym')
     return {
       title,
-      detail: gym ? 'Indoor session' : 'No mapped parking. Check the approach locally.',
+      detail: gym ? 'Indoor climbing' : 'No mapped parking. Check the approach locally.',
       issue: gym ? null : 'Find parking',
     }
   }
   const point = lot.park ?? lot.at
-  const way = quick?.approach ?? find(lot.at, first.point, first.area)
+  const way = find(lot.at, first.point, first.area)
   return {
     title,
     point: lot.name,

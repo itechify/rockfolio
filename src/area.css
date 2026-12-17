@@ -84,8 +84,7 @@
     color: var(--active);
   }
 }
-.guide-rock,
-.guide-marks {
+.guide-rock {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -94,8 +93,7 @@
   font-weight: 650;
   font-size: 12px;
 }
-.guide-rock > span,
-.guide-marks > span {
+.guide-rock > span {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -106,12 +104,6 @@
 .guide-rock {
   gap: 12px;
   margin-top: 0;
-}
-.guide-marks {
-  gap: 12px;
-}
-.guide-marks .todo {
-  color: var(--active);
 }
 .guide-chart {
   padding-bottom: 10px;
@@ -183,21 +175,6 @@
   min-height: 4px;
   border-radius: 6px 6px 0 0;
   background: var(--muted);
-  display: flex;
-  align-items: end;
-  overflow: hidden;
-}
-.grade-plot i span {
-  width: 100%;
-  min-height: 4px;
-  background: color-mix(in srgb, var(--ink) 50%, var(--wood));
-}
-.grade-plot i:has(.partial) {
-  min-height: 7px;
-}
-.grade-plot i .partial {
-  border-top: 1px solid white;
-  max-height: calc(100% - 2px);
 }
 .grade-plot button:focus-visible {
   background: var(--grade);
@@ -340,13 +317,6 @@
   gap: 8px;
   padding: 8px 0 12px;
 }
-.guide-actions:has(.session-start) {
-  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
-}
-.guide-actions .session-start button {
-  width: 100%;
-  padding-inline: 4px;
-}
 .guide-actions .tertiary {
   flex-direction: column;
   gap: 4px;
@@ -359,26 +329,8 @@
   height: 18px;
 }
 @media (max-width: 360px) {
-  .guide-actions .session-start svg {
-    display: none;
-  }
   .trip-launch.guide-actions {
     gap: 4px;
   }
 }
 
-.guide-choices {
-  display: flex;
-  justify-content: space-evenly;
-  border-bottom: 1px solid var(--line);
-}
-.guide-actions [aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
-.guide-crag {
-  width: 100%;
-  margin-top: 8px;
-}
-.guide-crag .guide-marks {
-  margin: 0 0 0 auto;
-}

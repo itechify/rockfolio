@@ -54,17 +54,7 @@ import {
 import { metric, number, useHere, useOnline } from './here'
 import { useWelcome } from './useWelcome'
 import { useNews } from './news'
-import {
-  dedupeSends,
-  isSent,
-  sendId,
-  sentRows,
-  sentOn,
-  useMarks,
-  writeDate,
-  writeNote,
-  VideoCruxes,
-} from './marks'
+import { forgetRetired, useMarks, writeNote, VideoCruxes } from './marks'
 import { keepFirstView, keepPhotos, useKept, watchPhotos } from './offline'
 import { Prepare, Storage } from './Offline'
 import { Sidebar } from './Sidebar'
@@ -76,7 +66,6 @@ import { download, follow, gpx, pageLink, share, sharesNatively } from './share'
 import { dateLabel, Dropdown, Options, Settled } from './ui'
 import { shortcut } from './keys'
 import { Row, type RowActions } from './Row'
-import { PinnedProjects, SessionPill, StartSession, useSession } from './useSession'
 import { Drive, Home, WalkNote } from './WalkNote'
 import { address, currentView, identity, linked, nameChannel, pairLink, rightChannel } from './address'
 import { CatalogStatus } from './CatalogStatus'
@@ -85,9 +74,8 @@ import { rescue } from './rescue'
 import { Filters, grades } from './Filters'
 import { Header } from './Header'
 import { Toast, type Message } from './Toast'
-import { animateChart, turnPage } from './motion'
+import { turnPage } from './motion'
 import { chapterCues } from './crux'
-import { SavedWarmup, useWarmupPair } from './Warmup'
 import { places, playback, savedTools } from './features'
 import { useNavigation } from './useNavigation'
 import { useSheets } from './useSheets'
@@ -95,7 +83,7 @@ import { useRows } from './useRows'
 import { useElsewhere } from './useElsewhere'
 import { useMarking } from './useMarking'
 import { usePlayer } from './usePlayer'
-import { MapView, SessionScreen } from './screens'
+import { MapView } from './screens'
 import './compare.css'
 import './motion.css'
 
@@ -124,13 +112,11 @@ function useSame<T>(next: T[]) {
 function App() {
   const { view, show, update, orderOf, cancel, restore, home, recenter, center, centerOn } =
     useNavigation()
-  const { page, q, grade, rating, type, sort, scope, list: shared, show: part } = view
-  const { done, dates, repeats, notes, cruxes, practice } = view
+  const { page, q, grade, rating, type, sort, scope, list: shared } = view
+  const { notes, cruxes } = view
   const [hover, setHover] = useState('')
   const { marks, keep, temporary } = useMarks()
   const { saved } = marks
-  const session = useSession(keep, marks)
-  const warmup = useWarmupPair(saved)
   const news = useNews()
   const [now, watch] = useState(linked)
   const scout = useScout()
@@ -153,7 +139,7 @@ function App() {
   const welcome = useWelcome(say)
   const [mapReady, setMapReady] = useState(false)
   const sheets = useSheets(say)
-  const { help, story, jump, crag, shortcuts, openStory } = sheets
+  const { help, jump, shortcuts } = sheets
   function togglePalette(fromField = false) {
     welcome.close()
     void sheets.togglePalette(fromField && page !== 'Saved' ? q : undefined)
@@ -190,13 +176,8 @@ function App() {
       sort,
       list: shared,
       plan: view.plan,
-      done,
-      dates,
-      repeats,
       notes,
       cruxes,
-      practice,
-      show: part,
     })
     toResults()
   }
@@ -235,11 +216,8 @@ function App() {
   )
   const [returnPlan, setReturnPlan] = useState<string[]>()
   const tracked = page === 'Saved' && !shared
-  const datable = tracked && listed.some((c) => sentOn(marks, c.id))
   const mostCruxes = tracked && sort === 'Most cruxes'
-  const logged = sort === 'Last sent' && datable
-  /** What has been sent needs no plan. */
-  const walkable = page === 'Saved' ? part !== 'sent' : !!scope && !isAreas
+  const walkable = page === 'Saved' || (!!scope && !isAreas)
   const onFoot = walkable && sort === walking
   // Within one area its name says nothing new, so rows name the boulder.
   const oneArea = !!scope && listed.every((c) => c.area === listed[0].area)
@@ -254,14 +232,10 @@ function App() {
       const count = (c: Climb) => chapterCues(c, searchable.cruxes).length
       return [...listed].sort((a, b) => count(b) - count(a) || a.rank - b.rank)
     }
-    if (logged)
-      return [...listed].sort(
-        (a, b) => sentOn(marks, b.id).localeCompare(sentOn(marks, a.id)) || a.rank - b.rank,
-      )
     const by = sorts[sort] ?? sorts[blank.sort]
     return [...listed].sort((a, b) => by(a, b) || a.rank - b.rank)
-  }, [listed, sort, nearest, logged, onSaved, here])
-  const planning = onFoot && !nearest && !logged
+  }, [listed, sort, nearest, onSaved, here])
+  const planning = onFoot && !nearest
   /** The part of a walk that a climb belongs to: its area, or its sector within one area. */
   const stretch = (c?: Climb) => {
     if (!c) return ''
@@ -285,9 +259,9 @@ function App() {
   const driest = sort === 'Driest weekend' && !!forecasts
   const seasonal = sort === 'In season'
   const month = new Date().getMonth()
-  const todo = useMemo(() => new Set(saved.filter((id) => !isSent(marks, id))), [marks])
-  const todoIn = (items: Climb[]) => items.filter((c) => todo.has(c.id)).length
-  const busiest = sort === 'Most to do' && todo.size > 0
+  const savedSet = useMemo(() => new Set(saved), [saved])
+  const savedIn = (items: Climb[]) => items.filter((c) => savedSet.has(c.id)).length
+  const busiest = sort === 'Most saved' && savedSet.size > 0
   const kept = useKept()
   const online = useOnline()
   // Only the area list and shortlist tray need groups. Keep their charts stable on pin hover.
@@ -299,13 +273,13 @@ function App() {
   const byArea = useMemo(() => {
     const groups = grouped.slice()
     if (!nearest) groups.sort((a, b) => b[1].length - a[1].length)
-    if (busiest) groups.sort((a, b) => todoIn(b[1]) - todoIn(a[1]))
+    if (busiest) groups.sort((a, b) => savedIn(b[1]) - savedIn(a[1]))
     if (seasonal) groups.sort((a, b) => Number(inSeason(b[0], month)) - Number(inSeason(a[0], month)))
     if (driest) groups.sort((a, b) => weekendRain(forecasts[a[0]]) - weekendRain(forecasts[b[0]]))
     // Without a signal, the areas that open completely come first.
     if (!online) groups.sort((a, b) => Number(kept[b[0]] === 1) - Number(kept[a[0]] === 1))
     return groups
-  }, [grouped, nearest, busiest, todo, seasonal, month, driest, forecasts, online, kept])
+  }, [grouped, nearest, busiest, savedSet, seasonal, month, driest, forecasts, online, kept])
   const framed = useRef<Climb[] | null>(null)
   const focus = useMemo(() => {
     if (center && listed.includes(center)) return [center]
@@ -326,13 +300,12 @@ function App() {
   const listKey = [filterKey, sort, byDistance].join()
   const rows = useRows(listKey, results, waiting, now, isAreas)
   const { list, stepped, cursor, cursorIndex } = rows
-  const { play, close, returnToPhoto, onWalk, queue, pairs } = usePlayer({
+  const { play, close, returnToPhoto, queue, pairs } = usePlayer({
     now,
     watch,
     setComparing,
     view,
     results,
-    session,
     stepped,
     pairing: partners.length > 0,
   })
@@ -347,7 +320,6 @@ function App() {
     return () => clearTimeout(timer)
   }, [now])
   useEffect(() => {
-    if (session.shown) return
     if (problem) say(problem)
     dismiss()
   }, [problem])
@@ -371,7 +343,6 @@ function App() {
   })
   const keys = useEffectEvent((e: KeyboardEvent) => {
     const target = e.target
-    if (document.querySelector('dialog.session')) return
     if (e.defaultPrevented || e.isComposing || !(target instanceof HTMLElement)) return
     const typing = target.matches('input, select, textarea') || target.isContentEditable
     if (typing || searchPending.current || linked() || document.querySelector('dialog[open]')) return
@@ -413,7 +384,7 @@ function App() {
       window.removeEventListener('hashchange', change)
     }
   }, [])
-  const { toggle, mark } = useMarking({ marks, keep, session, view, now, setToast, toResults })
+  const { toggle } = useMarking({ marks, keep, view, now, setToast, toResults })
   function select(group: Pick<Cluster, 'label' | 'items'>, zoom: number) {
     setHover('')
     if (view.circuit?.length) {
@@ -444,16 +415,14 @@ function App() {
     toResults()
   }
   function locate(c: Climb) {
-    sheets.closeCrag()
     const area: View['scope'] = { kind: 'area', label: c.area }
     // The list returns to this climb, with the rest of its area around it. In a list of saved climbs
     // that is the rest of the list.
     stepped.current = c
     const own = page === 'Saved' && results.includes(c)
-    if (own && scope?.label === c.area && !session.shown) close()
+    if (own && scope?.label === c.area) close()
     else {
       watch(undefined)
-      session.leave()
       navigate(own ? page : 'Explore', { ...(own && view), scope: area })
     }
     expand(false)
@@ -475,17 +444,9 @@ function App() {
     else if (!sharesNatively())
       say('Link to ' + ids.length + (ids.length === 1 ? ' climb' : ' climbs') + ' copied')
   }
-  /** Saves stay in one browser, so this link carries all of them, which were sent and when, and any notes. */
+  /** Saves stay in one browser, so this link carries all of them, with their notes and cues. */
   async function shareMarks() {
-    const sent = marks.sent.filter((id) => saved.includes(id))
-    const texts = {
-      dates: marks.dates,
-      repeats: marks.repeats,
-      notes: marks.notes,
-      cruxes: marks.cruxes,
-      practice: marks.practice,
-    }
-    const own: View = { ...blank, page: 'Saved', list: saved, done: sent, ...texts }
+    const own: View = { ...blank, page: 'Saved', list: saved, notes: marks.notes, cruxes: marks.cruxes }
     const link = pageLink(fold(writeView(own, '')).replace('?', '&'))
     if (!(await share(link, 'My climbs on Rockfolio'))) prompt('Copy this link', link)
     else if (!sharesNatively())
@@ -493,49 +454,34 @@ function App() {
   }
   async function bring(file: File) {
     if (!tools) return
-    const { toast, part } = await tools.bringTicks(file, keep)
+    const { toast, saved } = await tools.bringTicks(file, keep)
     setToast(toast)
-    if (part) navigate('Saved', { show: part })
+    if (saved) navigate('Saved')
   }
   const actions = useRef<RowActions>(null!)
-  actions.current = { play, toggle, toggleSent: mark, hover: setHover, focus: rows.setCursor, openStory }
+  actions.current = { play, toggle, hover: setHover, focus: rows.setCursor }
   const { across, elsewhere, status } = useElsewhere(view, typed, filterKey, results, waiting)
   const listOrder = sort in sorts && (sort !== walking || onFoot) ? sort : blank.sort
   const order = nearest
     ? 'Nearest'
     : mostCruxes
       ? sort
-      : logged
-        ? 'Last sent'
-        : isAreas
-          ? driest || seasonal || busiest
-            ? sort
-            : 'Most climbs'
-          : listOrder
+      : isAreas
+        ? driest || seasonal || busiest
+          ? sort
+          : 'Most climbs'
+        : listOrder
   const week = forecasts?.[inArea]
-  /** The day ahead in the open area: what is left to do, from one boulder to the next. */
+  /** The day ahead in the open area: what is saved there, from one boulder to the next. */
   const plan: View = {
-    ...{ ...blank, page: 'Saved', show: 'todo', sort: walking },
+    ...{ ...blank, page: 'Saved', sort: walking },
     scope: inArea ? { kind: 'area', label: inArea } : null,
   }
   const areaItems = useMemo(
     () => (page === 'Explore' && inArea ? scopeItems(plan.scope!, climbs) : []),
     [page, inArea],
   )
-  const visited = useMemo(() => {
-    if (!areaItems.length) return false
-    const ids = new Set(areaItems.map((c) => c.id))
-    return (
-      saved.some((id) => ids.has(id)) ||
-      session.finished.some((day) => day.ids.some((id) => ids.has(id) && day.entries[id]?.attempts))
-    )
-  }, [areaItems, saved, session.finished])
-  useEffect(() => sheets.closeCrag(), [areaItems, visited])
-  const planned = todoIn(areaItems)
-  const remaining = useMemo(
-    () => (tracked && part !== 'sent' ? results.filter((c) => todo.has(c.id)) : []),
-    [tracked, part, results, todo],
-  )
+  const planned = savedIn(areaItems)
   // The open area, and those on this device, which have to make do without the map's own roads.
   const grounds = Object.keys(kept).filter((area) => kept[area] === 1)
   const around = scope?.kind === 'spot' ? scope.area : inArea
@@ -581,26 +527,13 @@ function App() {
       </button>
     )
   const incoming = useMemo(
-    () =>
-      shared
-        ? dedupeSends({ saved: shared, sent: done, notes, dates, repeats, cruxes, practice })
-        : null,
-    [shared, done, notes, dates, repeats, cruxes, practice],
+    () => (shared ? { saved: shared, notes, ...(cruxes && { cruxes }) } : null),
+    [shared, notes, cruxes],
   )
   function random() {
     const others = results.filter((c) => c !== now)
     play(others[Math.floor(Math.random() * others.length)] ?? results[0])
   }
-  /** The saved climbs that the other filters leave, whichever part is open. */
-  const parts = useMemo(() => {
-    if (!tracked) return null
-    const all = part === 'all' ? listed : filterClimbs(climbs, { ...filter, show: 'all' }, searchable)
-    return [
-      ['all', 'All', all.length],
-      ['todo', 'To do', all.filter((c) => !isSent(marks, c.id)).length],
-      ['sent', 'Sent', sentRows(all, marks).length],
-    ] as const
-  }, [tracked, listed, part, filterKey, searchable])
   const count = isAreas ? byArea.length : results.length
   const empty = suggestions && (
     <Empty
@@ -629,36 +562,17 @@ function App() {
       none={!saved.length}
     />
   )
-  // Start and Resume both disappear when the session opens. Return keyboard
-  // focus to the replacement button when the dialog is minimized (including Back).
-  const previousSession = useRef(session.shown)
-  useEffect(() => {
-    if (
-      previousSession.current &&
-      !session.shown &&
-      session.active &&
-      !now &&
-      document.activeElement === document.body
-    )
-      document.querySelector<HTMLButtonElement>('.session-pill')?.focus({ preventScroll: true })
-    previousSession.current = session.shown
-  }, [session.shown, session.active, now])
   // Native dialogs restore their opener unless it disappeared (e.g. an edited note
-  // no longer matches). Leave focus placed by Logbook or a surviving row alone.
+  // no longer matches). Leave focus placed by a surviving row alone.
   const hadDialog = useRef(false)
-  const dialogOpen = !!(now || jump || help || session.shown)
+  const dialogOpen = !!(now || jump || help)
   useEffect(() => {
     if (hadDialog.current && !dialogOpen && document.activeElement === document.body) toResults()
     hadDialog.current = dialogOpen
   }, [dialogOpen])
-  const resume = session.active && !session.shown && (
-    <SessionPill active={session.active} resume={() => session.open(session.active!)} />
-  )
-  const startDay = (items: Climb[]) => session.start(planWalk(items, here).list)
   // Launching the demo resets the page, circuit and list layout. These blockers persist.
-  const tourBlocked = session.active
-    ? 'Finish your session to take the tour.'
-    : now || jump || welcome.Welcome || catalogInfo[channel.key].mapped < 2
+  const tourBlocked =
+    now || jump || welcome.Welcome || catalogInfo[channel.key].mapped < 2
       ? 'The tour is unavailable here.'
       : undefined
   const name = isAreas ? 'area' : paired ? 'pair' : 'climb'
@@ -668,10 +582,9 @@ function App() {
       : number(count) +
         (areaItems.length > count ? ' of ' + number(areaItems.length) : '') +
         ' ' +
-        (shared ? 'shared ' : tracked && part === 'all' ? 'saved ' : '') +
+        (shared ? 'shared ' : tracked ? 'saved ' : '') +
         name +
-        (count === 1 && areaItems.length <= 1 ? '' : 's') +
-        (tracked ? (part === 'todo' ? ' to do' : part === 'sent' ? ' sent' : '') : '')
+        (count === 1 && areaItems.length <= 1 ? '' : 's')
   const correction = suggestions?.correction ? '. Did you mean ' + suggestions.correction + '?' : ''
   return (
     <VideoCruxes value={shared && !cruxes ? undefined : searchable.cruxes}>
@@ -697,24 +610,6 @@ function App() {
             play={(c) => play(c, false, false)}
           />
         )}
-        {tracked && story && isSent(marks, story.c.id) && (
-          <story.Sheet
-            c={story.c}
-            marks={marks}
-            sessions={session.active ? [session.active, ...session.finished] : session.finished}
-            close={sheets.closeStory}
-          />
-        )}
-        {crag && visited && (
-          <crag.MyCrag
-            items={areaItems}
-            marks={marks}
-            finished={session.finished}
-            play={play}
-            start={session.active ? undefined : startDay}
-            close={sheets.closeCrag}
-          />
-        )}
         {help && <help.Shortcuts close={sheets.closeHelp} />}
         {jump && (
           <jump.Palette
@@ -733,29 +628,8 @@ function App() {
             random={count ? random : undefined}
           />
         )}
-        {wide && resume}
-        {session.shown && (
-          <Suspense fallback={null}>
-            <SessionScreen
-              day={session.shown}
-              dayPlan={!!dayPlan}
-              {...{ marks, keep, position }}
-              finished={session.finished}
-              pin={session.pin}
-              dispatch={session.dispatch}
-              close={session.close}
-              temporary={temporary || session.temporary}
-              play={(c, move) => play(c, false, false, false, move)}
-              correct={session.correct}
-              credits={session.credits}
-              adjust={session.adjust}
-              send={session.send}
-            />
-          </Suspense>
-        )}
         <main className={(wide ? 'wide ' : '') + (fullList ? 'full-list' : '')}>
           <Sidebar
-            resume={!wide && resume}
             shortlist={
               (isAreas || areaItems.length > 0 || view.shortlist) && (
                 <ShortlistTray
@@ -785,7 +659,6 @@ function App() {
                     keep,
                     say,
                     play,
-                    session,
                     hover,
                     setHover,
                     build: (circuit) => {
@@ -856,7 +729,7 @@ function App() {
                     ...(isAreas
                       ? [
                           'Most climbs',
-                          ...(todo.size ? ['Most to do'] : []),
+                          ...(savedSet.size ? ['Most saved'] : []),
                           'In season',
                           ...(forecasts ? ['Driest weekend'] : []),
                         ]
@@ -864,7 +737,6 @@ function App() {
                           (name) =>
                             (name !== walking || walkable) && (name !== 'Highest rated' || rated),
                         )),
-                    ...(datable ? ['Last sent'] : []),
                     ...(tracked ? ['Most cruxes'] : []),
                     'Nearest',
                   ]}
@@ -886,7 +758,7 @@ function App() {
                       toResults()
                     })}
                   >
-                    Saved to do · Walking order ({planned})
+                    Saved · Walking order ({planned})
                   </a>
                 )}
               </Dropdown>
@@ -925,59 +797,16 @@ function App() {
               {player && paired && !filtered && !waiting && (
                 <player.MostFilmed results={results} play={play} />
               )}
-              {tracked && <PinnedProjects marks={marks} {...session} />}
-              {tools && tracked && (saved.length > 0 || view.day || session.finished.length > 0) && (
-                <tools.Logbook
-                  {...{ marks, say, openStory }}
-                  sessions={session.finished}
-                  review={session.open}
-                  day={view.day}
-                  viewing={now?.id}
-                  tools={
-                    results.length > 0 && (
-                      <tools.SavedTools {...{ count, say, bring }} list={shareList} marks={shareMarks}>
-                        {waypoints(channel.name, channel.key)}
-                        {exportSheet()}
-                        {waypoints(channel.name, channel.key, true)}
-                        {results.some((c) => noted[c.id]) && exportSheet(true)}
-                      </tools.SavedTools>
-                    )
-                  }
-                  select={(day) => show({ ...blank, page: 'Saved', show: 'sent', sort, day })}
-                />
-              )}
-              {tracked && (filtered || view.day) && (saved.length > 0 || part !== 'all') && (
-                <div className="parts-label">
-                  {view.day
-                    ? 'All saved climbs'
-                    : view.bucket
-                      ? 'First grade · ' + grade
-                      : 'Matching climbs'}
-                </div>
-              )}
-              {parts && (saved.length > 0 || part !== 'all') && (
-                <div className="parts" role="group" aria-label="Saved climbs to show">
-                  {parts.map(([key, label, n]) => (
-                    <button
-                      key={key}
-                      aria-pressed={part === key}
-                      onClick={() => {
-                        update({ show: key, day: '' })
-                        if (key === 'sent' && part !== key) animateChart()
-                      }}
-                    >
-                      {label} <small>{n}</small>
-                    </button>
-                  ))}
-                </div>
+              {tools && tracked && results.length > 0 && (
+                <tools.SavedTools {...{ count, say, bring }} list={shareList} marks={shareMarks}>
+                  {waypoints(channel.name, channel.key)}
+                  {exportSheet()}
+                  {waypoints(channel.name, channel.key, true)}
+                  {results.some((c) => noted[c.id]) && exportSheet(true)}
+                </tools.SavedTools>
               )}
               {tools && dayPlan && (
-                <tools.SharedDay
-                  key={dayPlan.join('.')}
-                  ids={dayPlan}
-                  results={results}
-                  session={session}
-                />
+                <tools.SharedDay key={dayPlan.join('.')} ids={dayPlan} />
               )}
               {tracked && returnPlan && (
                 <button
@@ -995,16 +824,9 @@ function App() {
                   Back to day plan · {returnPlan.length} {returnPlan.length === 1 ? 'climb' : 'climbs'}
                 </button>
               )}
-              {!session.active && warmup.pair && (
-                <SavedWarmup pair={warmup.pair} items={remaining} start={session.start} />
-              )}
-              {remaining.length > 0 && (
+              {tracked && results.length > 0 && (
                 <div className="trip-launch saved-trip">
-                  {session.active ? (
-                    <Prepare items={remaining} />
-                  ) : (
-                    <StartSession saved items={remaining} start={startDay} />
-                  )}
+                  <Prepare items={results} />
                 </div>
               )}
               {tracked && <Storage />}
@@ -1030,7 +852,6 @@ function App() {
               {guide && inArea && (
                 <guide.AreaGuide
                   key={inArea}
-                  myCrag={visited ? sheets.openCrag : undefined}
                   outing={results}
                   previewTrip={welcome.demo === 'offline'}
                   items={areaItems}
@@ -1040,14 +861,7 @@ function App() {
                     listOnly(true)
                     setHover('')
                   }}
-                  {...{ anyGrade, grade, marks }}
-                  session={!session.active && <StartSession items={results} start={startDay} />}
-                  quick={{
-                    items: results,
-                    start: session.active ? undefined : session.startQuick,
-                    weather,
-                  }}
-                  todo={planned}
+                  {...{ anyGrade, grade }}
                   choose={(grade) => update({ grade })}
                   fell={fell[inArea]}
                 >
@@ -1095,19 +909,11 @@ function App() {
                   <ChevronRight size={16} />
                 </button>
               )}
-              {tools && tracked && part === 'sent' && !view.day && (
-                <tools.Sends
-                  {...{ grades, marks, grade }}
-                  items={anyGrade}
-                  bucket={view.bucket}
-                  choose={(grade, bucket) => update({ grade, bucket })}
-                />
-              )}
               {walk && <WalkNote walk={walk} />}
               {!areaItems.length && empty}
               {isAreas && guide ? (
                 <guide.AreaList
-                  {...{ byArea, month, weather, todoIn, marks, kept, here }}
+                  {...{ byArea, month, weather, savedIn, kept, here }}
                   hover={setHover}
                   open={(area) => {
                     show(
@@ -1140,14 +946,11 @@ function App() {
                       tabIndex={i === rows.tabStop ? 0 : -1}
                       c={c}
                       saved={saved.includes(c.id)}
-                      sent={isSent(incoming ?? marks, c.id)}
-                      tracking={tracked}
                       over={hover === c.id || hover === 'pin-' + c.id}
                       paired={paired}
                       spot={spotOf(c)}
                       away={walk ? legLabel(walk, c, metric) : awayLabel(here, c, metric)}
                       note={(page === 'Saved' && (match?.(c) || noted[c.id])) || ''}
-                      date={page === 'Saved' ? view.day || sentOn(incoming ?? marks, c.id) : ''}
                       actions={actions}
                     />
                     {walk?.home && walk.legs.has(c.id) && !walk.legs.has(results[i + 1]?.id) && (
@@ -1253,20 +1056,9 @@ function App() {
             <player.Watch
               c={now}
               close={close}
-              onWalk={onWalk}
               {...queue(now)}
-              pairWarmup={warmup.pairWith}
-              finished={session.finished}
-              pinned={session.finished.some((day) => day.pin?.ids.includes(now.id))}
               saved={saved.includes(now.id)}
               toggle={() => toggle(now)}
-              marks={marks}
-              toggleSent={(owner, mergeDay, day) => mark(now, owner, mergeDay, day)}
-              writeDate={(owner, day) =>
-                session.edit(owner, (current) =>
-                  sendId(current, now.id) === owner ? writeDate(current, owner, day) : current,
-                )
-              }
               cruxes={marks.cruxes?.[now.videoId] ?? []}
               keep={keep}
               note={marks.notes[now.id] ?? ''}
@@ -1274,7 +1066,7 @@ function App() {
               locate={() => locate(now)}
               here={here}
               watch={(c) => {
-                if (!onWalk) stepped.current = c
+                stepped.current = c
                 play(c, false, false)
               }}
               comparePair={() => play(now, true, true)}
@@ -1292,6 +1084,9 @@ function App() {
 if (import.meta.env.DEV) await Promise.all([playback.preload(), places.preload(), savedTools.preload()])
 if (import.meta.env.PROD) keepFirstView()
 watchPhotos()
+// Sessions, sends and attempt notes are no longer kept. Remove what older versions stored.
+forgetRetired(() => localStorage)
+forgetRetired(() => sessionStorage)
 for (const type of ['pointerdown', 'keydown'])
   addEventListener(
     type,

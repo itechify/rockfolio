@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react'
 import { channel, channels, climbs, loadAll, portfolios, type Climb } from './catalog'
-import { gains, importPreview, isSent, joinMarks, shelfOf, takeBack, type Marks } from './marks'
+import { gains, importPreview, joinMarks, shelfOf, takeBack, type Marks } from './marks'
 import { sharesNatively } from './share'
 import type { Message } from './Toast'
 import { interval } from './Cruxes'
@@ -69,12 +69,9 @@ export async function bringTicks(file: File, keep: (change: (marks: Marks) => Ma
   if (!ticks?.length) return { toast: wrong }
   const undo: (() => void)[] = []
   let here = ''
-  let sent = false
   keep((own) => {
-    const brought = reader.marksFrom(ticks, climbs, own)
-    const next = joinMarks(own, brought)
+    const next = joinMarks(own, reader.marksFrom(ticks, climbs, own))
     here = gains(own, next)
-    sent = brought.sent.some((id) => !isSent(own, id))
     if (here) undo.push(() => keep((now) => takeBack(now, own, next)))
     return next
   })
@@ -97,7 +94,7 @@ export async function bringTicks(file: File, keep: (change: (marks: Marks) => Ma
   const toast: Message = news
     ? { text: news, undo: () => undo.forEach((back) => back()) }
     : { text: 'Nothing in that file is new here.' }
-  return { toast, part: here && (sent ? ('sent' as const) : ('todo' as const)) }
+  return { toast, saved: !!here }
 }
 
 /** A link can carry more than the current search shows. Keep the scopes explicit. */
@@ -114,7 +111,7 @@ export function ImportActions({
   marks: Marks
   keep: (change: (marks: Marks) => Marks) => void
   setToast: (message: Message) => void
-  /** A day plan has its own Start, which stays the one filled button. */
+  /** A day plan's own list stays the focus, so importing it is secondary. */
   plan?: boolean
 }) {
   function save(brought: Marks) {
@@ -280,10 +277,7 @@ export function ImportMenu({
               <MonitorSmartphone size={16} />
               <span>
                 My other device
-                <small>
-                  Private link with all saves, sends, dates, notes, cruxes and corrections. Session
-                  history stays on this device.
-                </small>
+                <small>Private link with all saves, notes and cruxes.</small>
               </span>
             </button>
             <details name="files" onToggle={revealFiles}>
@@ -338,8 +332,7 @@ export function Reminder({ send }: { send: () => void }) {
         <button onClick={send}>{phone ? 'Send yourself' : 'Copy'} a backup link</button>
         {phone
           ? ', or add Rockfolio to your Home Screen and paste the link there.'
-          : ' to be safe.'}{' '}
-        Session history stays on this device.
+          : ' to be safe.'}
       </p>
       <button
         aria-label="Dismiss"

@@ -1,12 +1,9 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowUpRight,
-  CalendarCheck,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CircleCheck,
   CircleParking,
   CirclePlay,
   Link2,
@@ -19,7 +16,6 @@ import {
   X,
 } from 'lucide-react'
 import {
-  anglesOf,
   channel,
   chaptersOf,
   climbs,
@@ -33,33 +29,25 @@ import {
 } from './catalog'
 import { useScout } from './scout'
 import { Photo } from './Photo'
-import { ViewerWarmup } from './Warmup'
 import { ScoutTools } from './ScoutTools'
 import { Autoplay } from './Autoplay'
 import { awayLabel, distanceLabel, nearby, parkingNear } from './geo'
 import { heightLabel, heightOf, warmth } from './heights'
 import { metric, useOnline } from './here'
-import { isDate, sendDays, sendId, siblingSend, today, type Marks, type useMarks } from './marks'
+import type { useMarks } from './marks'
 import { connect, controlled } from './players'
 import { climbLink, directions, follow, share, sharesNatively, youtube } from './share'
 import { CruxTimeline, type CruxProps } from './Cruxes'
-import type { Session } from './session'
 import { useAngles } from './useAngles'
 import { Study } from './Study'
 import { SwipeBar, SwipePhoto, useSwipe } from './Swipe'
 import { Theater } from './Theater'
-import { Grade, gradeText, OfflinePoster, Rating, SaveButton, SentButton, type SaveProps } from './ui'
+import { Grade, gradeText, OfflinePoster, Rating, SaveButton, type SaveProps } from './ui'
 
 export function Watch({
   c,
   saved,
-  pinned,
-  finished,
-  pairWarmup,
   toggle,
-  marks,
-  toggleSent,
-  writeDate,
   cruxes,
   keep,
   note,
@@ -67,7 +55,6 @@ export function Watch({
   close,
   step,
   results,
-  onWalk,
   total,
   position,
   previous,
@@ -78,18 +65,15 @@ export function Watch({
   watch,
   here,
   ready,
-}: SendProps &
+}: SaveProps &
   Pick<CruxProps, 'cruxes'> & {
+    c: Climb
     keep: ReturnType<typeof useMarks>['keep']
     note: string
     write: (text: string) => void
     close: () => void
     step: (by: number) => void
     results: Climb[]
-    onWalk: boolean
-    pinned: boolean
-    finished: Session[]
-    pairWarmup: (first: Climb, project: Climb) => void
     total: number
     position: number
     previous?: Climb
@@ -148,8 +132,6 @@ export function Watch({
     const el = ref.current!
     el.scrollTo(0, 0)
     panel.current!.scrollTo(0, 0)
-    if (onWalk && marks.sent.includes(c.id) && !saved)
-      panel.current!.querySelector('.actions .sent')?.scrollIntoView({ block: 'center' })
     // A swipe can leave focus in the previous climb’s note, or on a control that disappeared.
     if (!el.contains(document.activeElement) || panel.current!.contains(document.activeElement))
       el.querySelector<HTMLElement>('.next > :last-child')?.focus({ preventScroll: true })
@@ -211,12 +193,7 @@ export function Watch({
       >
         {position > 1 && previous && <SwipePhoto c={previous} previous />}
         {total > 1 && next && <SwipePhoto c={next} />}
-        <button
-          className="close"
-          onClick={close}
-          aria-label="Close video"
-          title={onWalk ? 'Return to current climb' : undefined}
-        >
+        <button className="close" onClick={close} aria-label="Close video">
           <X />
         </button>
         <div className="stage">
@@ -318,22 +295,16 @@ export function Watch({
             {!sharedCover && (
               <Study
                 key={'study-' + c.id}
-                finished={finished}
                 angle={angle}
                 compare={others.length && c.timed ? comparePair : undefined}
-                {...{ c, frame, playable, mark, cruxes, writeCrux, setLooping, marks, keep, watch }}
+                {...{ c, frame, playable, mark, cruxes, writeCrux, setLooping, watch }}
               />
             )}
             {!sharedCover && deleteFailed && (
               <p role="alert">Couldn’t delete this cue. Check storage and try again.</p>
             )}
-            <SendControls key={'sends-' + c.id} {...{ c, marks, saved, toggle, toggleSent, writeDate }}>
-              <button
-                className="copy"
-                onClick={copy}
-                aria-label={shared ? 'Link copied' : sharesNatively() ? 'Share' : 'Copy link'}
-                title={shared ? 'Link copied' : sharesNatively() ? 'Share' : 'Copy link'}
-              >
+            <div className="actions">
+              <button className="copy" onClick={copy}>
                 {shared ? (
                   <Check size={17} />
                 ) : sharesNatively() ? (
@@ -341,8 +312,9 @@ export function Watch({
                 ) : (
                   <Link2 size={17} />
                 )}
+                {shared ? 'Link copied' : sharesNatively() ? 'Share' : 'Copy link'}
               </button>
-            </SendControls>
+            </div>
             {manual && (
               <input aria-label="Climb link" readOnly value={link} onFocus={(e) => e.target.select()} />
             )}
@@ -370,9 +342,6 @@ export function Watch({
                     onChange={(e) => write(e.target.value)}
                   />
                 </label>
-                {(saved || pinned) && (
-                  <ViewerWarmup {...{ c, marks, keep, watch, online, pairWarmup }} />
-                )}
                 <a href={youtube(c)} target="_blank" rel="noreferrer">
                   <CirclePlay size={17} />
                   <span>
@@ -507,193 +476,13 @@ export function Watch({
               }}
             />
           )}
-          <button
-            disabled={total < 2}
-            onClick={() => step(1)}
-            aria-label={onWalk ? 'Next on walk' : 'Next climb'}
-          >
-            {onWalk ? 'Next on walk' : 'Next'}
+          <button disabled={total < 2} onClick={() => step(1)} aria-label="Next climb">
+            Next
             <ChevronRight size={17} />
           </button>
         </div>
       </div>
       {dialog}
     </dialog>
-  )
-}
-
-type SendProps = SaveProps & {
-  c: Climb
-  marks: Marks
-  toggleSent: (owner?: string, mergeDay?: string, day?: string) => (() => void) | undefined
-  writeDate: (owner: string, day: string) => void
-}
-
-function sendLabel(day: string) {
-  return day
-    ? new Date(day + 'T12:00').toLocaleDateString([], { dateStyle: 'medium' }) + ' send'
-    : 'undated send'
-}
-
-// In a short details panel the action buttons may already sit at the bottom.
-function revealSendAction(element: HTMLElement | null) {
-  element?.scrollIntoView({ block: 'nearest' })
-}
-
-function SendControls({
-  c,
-  marks,
-  toggle,
-  toggleSent,
-  writeDate,
-  children,
-}: SendProps & { children: ReactNode }) {
-  const owner = sendId(marks, c.id)
-  const date = marks.dates[owner ?? c.id] ?? ''
-  const hiddenSend = !owner && marks.sent.includes(c.id)
-  const sends = (anglesOf(c.id) ?? [c.id]).flatMap((id) =>
-    sendId(marks, id) === id ? sendDays(marks, id).map((day) => ({ id, day })) : [],
-  )
-  const [open, expand] = useState(false)
-  const [removed, setRemoved] = useState<{ label: string; undo: () => void; merged?: boolean }>()
-  const trigger = useRef<HTMLButtonElement>(null)
-  const field = useRef<HTMLInputElement>(null)
-  const typing = useRef(false)
-  const [collision, confirm] = useState<string>()
-  useLayoutEffect(() => {
-    if (field.current) field.current.value = date
-    confirm(undefined)
-  }, [owner, date])
-  function commit(input: HTMLInputElement) {
-    const day = input.value
-    if (!owner || input.validity.badInput || (day && !isDate(day))) {
-      input.value = date
-      return
-    }
-    if (day === date) return
-    if (siblingSend(marks, owner, day)) confirm(day)
-    else writeDate(owner, day)
-  }
-  function change(id?: string, day = date) {
-    const undo = toggleSent(id, undefined, day)
-    setRemoved(id && undo ? { label: sendLabel(day), undo } : undefined)
-    expand(false)
-    trigger.current?.focus({ preventScroll: true })
-  }
-  return (
-    <>
-      <div className="actions">
-        {/* Keep asking which send after a removal, even when just one remains. */}
-        {owner && (sends.length > 1 || removed) ? (
-          <button
-            className="sent marked"
-            ref={trigger}
-            aria-expanded={open}
-            onClick={() => expand(!open)}
-          >
-            <CircleCheck size={19} />
-            {sends.length === 1 ? '1 send' : sends.length + ' sends'}
-            <ChevronDown size={16} />
-          </button>
-        ) : (
-          <SentButton
-            c={c}
-            sent={!!owner}
-            restore={hiddenSend ? date : undefined}
-            toggle={hiddenSend ? toggle : () => change(owner)}
-            large
-          />
-        )}
-        {children}
-      </div>
-      {open && (
-        <div className="send-choices" ref={revealSendAction}>
-          {sends.map(({ id, day }) => (
-            <button key={id + day} onClick={() => change(id, day)}>
-              Remove {sendLabel(day)}
-            </button>
-          ))}
-        </div>
-      )}
-      <div role="status" className="send-undo">
-        {removed && (
-          <>
-            {removed.merged ? 'Merged' : 'Removed'} your {removed.label}
-            <button
-              ref={revealSendAction}
-              onClick={() => {
-                removed.undo()
-                if (removed.merged) field.current?.focus()
-                else trigger.current?.focus({ preventScroll: true })
-                setRemoved(undefined)
-                expand(false)
-              }}
-            >
-              Undo
-            </button>
-          </>
-        )}
-      </div>
-      {owner && (
-        <label className="note sent-on">
-          <CalendarCheck size={16} />
-          {/* Safari fills an empty field with today's date. */}
-          {date ? 'Sent on' : 'Add the date'}
-          <input
-            className={date ? '' : 'blank'}
-            aria-label="Sent on"
-            type="date"
-            max={today()}
-            // Left to the browser, so that a date can be typed one part at a time.
-            defaultValue={date}
-            ref={field}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                commit(e.currentTarget)
-              } else typing.current = !e.altKey && e.key !== ' '
-            }}
-            onPointerDown={() => {
-              typing.current = false
-            }}
-            onChange={(e) => {
-              confirm(undefined)
-              // Native pickers commit on change. A keyboard step fires change too.
-              if (!typing.current) commit(e.currentTarget)
-            }}
-            onBlur={(e) => {
-              typing.current = false
-              if (collision === undefined) commit(e.currentTarget)
-            }}
-          />
-        </label>
-      )}
-      {owner && collision !== undefined && (
-        <div className="send-undo" role="alert" ref={revealSendAction}>
-          Merge with the {sendLabel(collision)}?
-          <button
-            onClick={() => {
-              field.current!.value = date
-              confirm(undefined)
-              field.current?.focus()
-            }}
-          >
-            Cancel
-          </button>
-          <button
-            onClick={() => {
-              // Keep the send already on that day. Undo restores this exact owner.
-              const undo = toggleSent(owner, collision)
-              if (undo) setRemoved({ label: sendLabel(date), undo, merged: true })
-              confirm(undefined)
-              expand(false)
-              field.current?.focus()
-            }}
-          >
-            Merge
-          </button>
-        </div>
-      )}
-    </>
   )
 }

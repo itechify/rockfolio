@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, Share2, X } from 'lucide-react'
-import { channel, climbs, ratingName, type Climb } from './catalog'
+import { channel, climbs, oneVideoEach, ratingName, type Climb } from './catalog'
 import { scales } from './circuit'
 import {
   decodeReply,
@@ -13,7 +13,6 @@ import {
   restoreDraft,
   type Reply,
 } from './replies'
-import { sessionClimbs } from './session'
 import { pageLink, share, sharesNatively } from './share'
 import { fold, gradeLabel, writeView, type Band, type View } from './view'
 import './replies.css'
@@ -120,7 +119,7 @@ export function ReplyForm({
   const [band, setBand] = useState<Band | null>(null)
   const [copied, setCopied] = useState('')
   const sent = useRef(new Map<string, { id: string; revision: number }>())
-  const items = sessionClimbs(columns.find((c) => c.area === area)!.items)
+  const items = oneVideoEach(columns.find((c) => c.area === area)!.items)
   const draft = encodeReply({ area, name, problems, band })
   const filters = [plan.grade, plan.q, plan.type, plan.rating !== -1 && ratingName(plan.rating)].filter(
     Boolean,

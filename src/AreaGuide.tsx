@@ -1,19 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import {
-  Bookmark,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Notebook,
-  Droplets,
-  Mountain,
-  Sunset,
-  Users,
-} from 'lucide-react'
+import { ChevronDown, Droplets, Mountain, Users } from 'lucide-react'
 import { DepartureButton } from './DepartureButton'
 import { Photo } from './Photo'
 import { areas, regions, sandstone, type Climb } from './catalog'
-import { sentRows, type Marks } from './marks'
 import { extendGrade, matchesGrade } from './view'
 import { featuredPhotos, gradeBuckets } from './area'
 import { years } from './season'
@@ -21,18 +10,16 @@ import { heightLabel } from './heights'
 import { soaked } from './forecast'
 import { DryAlternative } from './DryAlternative'
 import { ShortlistToggle } from './ShortlistTray'
-import type { QuickOptions } from './QuickSession'
 import './area.css'
 
 type ChartProps = {
   anyGrade: Climb[]
   grade: string
-  marks: Marks
   choose: (grade: string) => void
 }
 
-function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
-  const buckets = useMemo(() => gradeBuckets(anyGrade, marks), [anyGrade, marks])
+function GradeChart({ anyGrade, grade, choose }: ChartProps) {
+  const buckets = useMemo(() => gradeBuckets(anyGrade), [anyGrade])
   const vGrades = buckets.filter((b) => b.grade.startsWith('V'))
   const ydsGrades = buckets.filter((b) => b.grade.startsWith('5.'))
   const ungraded = buckets.find((b) => b.grade === 'Ungraded')
@@ -46,7 +33,6 @@ function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
   const yds = mixed ? showYds : !!ydsGrades.length
   const bars = yds ? ydsGrades : vGrades
   const selected = anyGrade.filter((c) => matchesGrade(c, grade))
-  const sent = sentRows(selected, marks).length
   const tallest = Math.max(...bars.map((b) => b.count))
   const sources = [...new Set(bars.flatMap((b) => b.sources))]
   const credit = [...(bars.some((b) => b.own) ? ['the videos'] : []), ...sources]
@@ -68,18 +54,10 @@ function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
         {ungraded && (
           <button
             className="guide-unknown"
-            aria-label={
-              ungraded.sent
-                ? 'Ungraded, ' + ungraded.sent + ' of ' + ungraded.count + ' sent'
-                : ungraded.count + ' ungraded, none sent'
-            }
             aria-pressed={grade === 'Ungraded'}
             onClick={() => choose(extendGrade(grade, 'Ungraded'))}
           >
-            {ungraded.sent === ungraded.count && <Check size={14} />}
-            {ungraded.sent
-              ? 'Ungraded · ' + ungraded.sent + '/' + ungraded.count + ' sent'
-              : ungraded.count + ' ungraded'}
+            {ungraded.count} ungraded
           </button>
         )}
       </div>
@@ -89,36 +67,20 @@ function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
           role="group"
           aria-label={yds ? 'YDS grades' : 'Choose one grade, or two for a range'}
         >
-          {bars.map(({ grade: g, count, sent, sources }) => {
-            const description = [
-              count + ' ' + (g === 'V-Easy' ? 'Easy' : g),
-              sent + ' of ' + count + ' sent',
-              ...sources,
-            ]
-              .filter(Boolean)
-              .join(', ')
+          {bars.map(({ grade: g, count, sources }) => {
+            const description = [count + ' ' + (g === 'V-Easy' ? 'Easy' : g), ...sources].join(', ')
             return (
               <button
                 key={g}
                 aria-pressed={!!grade && matchesGrade({ filters: [g] }, grade)}
                 aria-label={description}
                 title={description}
-                onFocus={() => setFocused(g + ' · ' + sent + ' of ' + count + ' sent')}
+                onFocus={() => setFocused(g + ' · ' + count + (count === 1 ? ' climb' : ' climbs'))}
                 onBlur={() => setFocused('')}
                 onClick={() => choose(extendGrade(grade, g))}
               >
-                <small>
-                  {sent === count && <Check size={12} />}
-                  {count}
-                </small>{' '}
-                <i style={{ height: `calc(var(--bar-height, 36px) * ${count / tallest})` }}>
-                  {sent > 0 && (
-                    <span
-                      className={sent < count ? 'partial' : undefined}
-                      style={{ height: (sent / count) * 100 + '%' }}
-                    />
-                  )}
-                </i>
+                <small>{count}</small>{' '}
+                <i style={{ height: `calc(var(--bar-height, 36px) * ${count / tallest})` }} />
                 <span>{g === 'V-Easy' ? 'Easy' : g}</span>
               </button>
             )
@@ -126,7 +88,10 @@ function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
         </div>
       )}
       {(focused || grade) && (
-        <p>{focused || `All grades shown · ${grade} · ${sent} of ${selected.length} sent`}</p>
+        <p>
+          {focused ||
+            `All grades shown · ${grade} · ${selected.length} ${selected.length === 1 ? 'climb' : 'climbs'}`}
+        </p>
       )}
       {!!sources.length && <p>Grades from {credit.join(', ').replace(/, ([^,]+)$/, ' and $1')}</p>}
     </section>
@@ -146,50 +111,29 @@ function initialOpen() {
 
 export function AreaGuide({
   items,
-  todo,
   outing,
   recovery,
   previewTrip,
-  session,
-  quick,
   planGroup,
-  myCrag,
   children,
   fell,
   ...chart
 }: ChartProps & {
   items: Climb[]
   outing: Climb[]
-  todo: number
   recovery: ReactNode
   previewTrip: boolean
-  session: ReactNode
-  quick: QuickOptions
   planGroup: () => void
-  myCrag?: () => void
   children: ReactNode
   fell: number
 }) {
   const [open, setOpen] = useState(initialOpen)
-  const [planning, setPlanning] = useState(false)
-  const [planner, setPlanner] = useState<typeof import('./QuickSession')>()
-  const [failed, setFailed] = useState(false)
-  async function plan() {
-    try {
-      const ui = await import('./QuickSession')
-      setFailed(false)
-      if (!document.querySelector('dialog[open]')) setPlanner(ui)
-    } catch {
-      setFailed(true)
-    }
-  }
   const photos = useMemo(() => featuredPhotos(items), [items])
   if (!items.length) return children
   const [{ area, region }] = items
 
   const rock = areas[area]?.rock
   const elevation = years[area]?.elevation
-  const sent = sentRows(items, chart.marks).length
   function toggle() {
     setOpen(!open)
     try {
@@ -238,48 +182,13 @@ export function AreaGuide({
           </span>
         </button>
       </h2>
-      {myCrag && (
-        <button className="guide-crag secondary" aria-haspopup="dialog" onClick={myCrag}>
-          <Notebook size={18} /> My crag
-          <span className="guide-marks">
-            {sent > 0 && (
-              <span>
-                <Check size={14} />
-                {sent} sent
-              </span>
-            )}
-            {todo > 0 && (
-              <span className="todo">
-                <Bookmark size={13} fill="currentColor" />
-                {todo} to do
-              </span>
-            )}
-          </span>
-          <ChevronRight size={16} />
-        </button>
-      )}
       {recovery}
       <div className="trip-launch guide-actions">
-        {session}
         <ShortlistToggle area={area} />
-        <button className="tertiary" aria-expanded={planning} onClick={() => setPlanning(!planning)}>
-          <ChevronDown size={18} /> Plan
+        <button className="tertiary" aria-label="Plan for a group" onClick={planGroup}>
+          <Users size={18} /> Group
         </button>
       </div>
-      {planning && (
-        <div className="guide-choices">
-          {areas[area]?.center && quick.items.length > 0 && (
-            <button className="tertiary" onClick={plan} aria-haspopup="dialog">
-              <Sunset size={18} />
-              {failed ? 'Retry planner' : 'Quick session'}
-            </button>
-          )}
-          <button className="tertiary" aria-label="Plan for a group" onClick={planGroup}>
-            <Users size={18} /> Group
-          </button>
-        </div>
-      )}
-      {planner && <planner.QuickSession {...quick} area={area} close={() => setPlanner(undefined)} />}
       <DepartureButton items={outing} entire={items} preview={previewTrip} />
       <div id="guide-details" hidden={!open}>
         {chart.anyGrade.length > 0 && <GradeChart {...chart} />}

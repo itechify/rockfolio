@@ -15,7 +15,7 @@ const weekend = (rain) => [
   { date: '2026-12-19', rain: 0 },
   { date: '2026-12-20', rain },
 ]
-const group = (area, days, todo = 0) => ({ area, items: [{ region: 'CA' }], days, todo })
+const group = (area, days, saved = 0) => ({ area, items: [{ region: 'CA' }], days, saved })
 test('use typical wet days until both days are known, then rank by the wetter day', () => {
   const tree = group('Joshua Tree', weekend(90).slice(0, 1))
   const bishop = group('Bishop')
@@ -30,7 +30,7 @@ test('use typical wet days until both days are known, then rank by the wetter da
   assert.equal(rank()[0].area, bishop.area)
   assert.equal(rank()[1].rain, 90)
   tree.days = weekend(0)
-  tree.todo = 1
+  tree.saved = 1
   assert.equal(rank()[0].area, tree.area)
 })
 

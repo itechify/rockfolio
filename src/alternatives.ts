@@ -10,12 +10,11 @@ import {
   type Weather,
 } from './forecast.ts'
 import { distance } from './geo.ts'
-import { noMarks } from './marks.ts'
 import { land } from './season.ts'
 import { comparisonFilters, filterClimbs, type View } from './view.ts'
 
 function distribution(items: Climb[]) {
-  const buckets = gradeBuckets(items, noMarks).filter((b) => b.grade !== 'Ungraded')
+  const buckets = gradeBuckets(items).filter((b) => b.grade !== 'Ungraded')
   const total = buckets.reduce((sum, b) => sum + b.count, 0)
   return new Map(buckets.map((b) => [b.grade, b.count / total]))
 }

@@ -1,7 +1,16 @@
-import type { Climb } from './catalog.ts'
+import { oneVideoEach, type Climb } from './catalog.ts'
 import { distance, planWalk, type Finder } from './geo.ts'
-import { sessionClimbs, type CircuitStop } from './session.ts'
 import { gradeOrder, isBoulderGrade, type Band } from './view.ts'
+
+/** One numbered stop can have several climbs. Distances are on foot, in meters. */
+export type CircuitStop = {
+  anchor?: string
+  name: string
+  ids: string[]
+  drive?: { back?: number; parking: string | null; approach?: number }
+}
+/** The discipline and each climber's grades, which is all a shared circuit link carries. */
+export type Group = { type: string; bands: Band[] }
 
 export function scales(items: Climb[]) {
   const grades = gradeOrder(items)
@@ -65,7 +74,7 @@ function stopName(anchor: Climb, climbs: Climb[]) {
 }
 
 export function rankedStops(items: Climb[], bands: Band[], scale: string[]) {
-  const matches = sessionClimbs(items.filter((c) => bands.some((b) => matchesBand(c, b, scale))))
+  const matches = oneVideoEach(items.filter((c) => bands.some((b) => matchesBand(c, b, scale))))
   return clustersForDay(matches)
     .map(({ anchor, climbs }) => {
       const options = bands.map((b) => climbs.filter((c) => matchesBand(c, b, scale)))

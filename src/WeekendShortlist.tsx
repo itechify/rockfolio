@@ -166,7 +166,7 @@ export default function WeekendShortlist({
     ['season', CalendarDays, months[month]],
     ['approach', Footprints, 'Approach'],
     ['climbs', ChartColumn, grades || 'All grades'],
-    ['todo', Bookmark, 'Your to-dos'],
+    ['saved', Bookmark, 'Your saves'],
     ['classics', rated ? Star : Play, rated ? 'Top classics' : 'Featured'],
     ['access', Info, 'Access'],
   ] as const
@@ -199,7 +199,7 @@ export default function WeekendShortlist({
           {planning ? (
             <>
               <Reply size={17} />
-              Your shared to-dos start the day plan.
+              Your shared saves start the day plan.
             </>
           ) : (
             <>
@@ -319,7 +319,7 @@ export default function WeekendShortlist({
             season,
             approach,
             access,
-            todo,
+            saved,
             items,
             classics,
             warning,
@@ -378,7 +378,7 @@ export default function WeekendShortlist({
               'No mapped approach'
             ),
             climbs: <Histogram column={column} />,
-            todo: todo + ' to do',
+            saved: saved + ' saved',
             classics: featured.length
               ? featured.slice(0, 2).map((c) => (
                   <a

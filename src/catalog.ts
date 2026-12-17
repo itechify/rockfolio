@@ -733,6 +733,16 @@ for (const info of Object.values(catalogInfo))
   for (const ids of info.siblings) for (const id of ids) equivalents.set(id, ids)
 export const anglesOf = (id: string) => equivalents.get(id)
 export const problemOf = (id: string) => anglesOf(id)?.[0] ?? id
+/** The first video of each problem, in order. Other angles of the same climb add nothing to a plan. */
+export function oneVideoEach(items: Climb[]) {
+  const seen = new Set<string>()
+  return items.filter((c) => {
+    const problem = problemOf(c.id)
+    if (seen.has(problem)) return false
+    seen.add(problem)
+    return true
+  })
+}
 
 export const climbs = portfolios[channel.key]
 /** Not every channel gives its climbs stars. */

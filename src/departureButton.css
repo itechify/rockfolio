@@ -17,21 +17,7 @@ button.departure-button {
   color: var(--muted);
   margin-top: 3px;
 }
-.session-body > .departure-button {
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--line);
-}
 .short-cell .departure-button {
   margin-top: 8px;
   border-top: 1px solid var(--line);
-}
-.session-body > .departure-button > span {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 4px;
-}
-.session-body > .departure-button small {
-  margin: 0;
-  text-align: right;
 }

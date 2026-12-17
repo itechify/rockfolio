@@ -7,7 +7,6 @@ const tips = {
   shortlist: ['.area-choice .shortlist-toggle:enabled', 'Pick 2–4 areas to compare.'],
   crux: ['.mark-crux', 'Mark a move, then tap its time to loop it.'],
   offline: ['.trip:has(.trip-place) .trip-bottom button', 'Check what’s missing before you download.'],
-  session: ['.session-pill, .area-guide .session-start button', 'Log attempts in your session.'],
   search: ['.rescue p button', 'Try the suggested spelling.'],
   shortcuts: ['.shortcut-groups dd', 'Press J for the next climb and ? for this list.'],
 }

@@ -6,10 +6,6 @@ import { linkedCrux } from './address'
 import { duration, type Climb } from './catalog'
 import { capture, type Crux, type Range } from './crux'
 import { CruxList, TimedCue, interval, type AngleAction, type CruxProps } from './Cruxes'
-import { ViewerMove, focusProps } from './NextMove'
-import type { Marks, useMarks } from './marks'
-import type { Session } from './session'
-import { lastAttempts } from './sessionStops'
 import { connect } from './players'
 
 const span = 5
@@ -25,9 +21,6 @@ export function Study({
   mark,
   cruxes,
   writeCrux,
-  marks,
-  finished,
-  keep,
   watch,
   angle,
   compare,
@@ -36,25 +29,13 @@ export function Study({
   compare?: () => void
   angle: AngleAction
   watch: (climb: Climb) => void
-  marks: Marks
-  finished: Session[]
-  keep: ReturnType<typeof useMarks>['keep']
   c: Climb
   frame: RefObject<HTMLIFrameElement | null>
   playable: boolean
   mark: RefObject<HTMLButtonElement | null>
   setLooping: (on: boolean) => void
 }) {
-  const [expanded, expand] = useState(
-    () =>
-      !!(
-        cruxes.length ||
-        marks.practice?.[c.id]?.length ||
-        lastAttempts(finished, c.id) ||
-        linkedCrux(c)
-      ),
-  )
-  const { starred, star } = focusProps({ c, marks, keep })
+  const [expanded, expand] = useState(() => !!(cruxes.length || linkedCrux(c)))
   const exit = useRef<HTMLButtonElement>(null)
   const jumped = useRef(0)
   const [range, setRange] = useState<(Range & { crux?: string }) | null>(null)
@@ -110,9 +91,7 @@ export function Study({
     if (!playable) return
     function open() {
       const move = linkedCrux(c)
-      const saved = cruxes.find((item) => item.id === history.state?.move)
       if (move) replay(move)
-      else if (saved) replay(saved, saved.id)
     }
     open()
     window.addEventListener('hashchange', open)
@@ -221,10 +200,6 @@ export function Study({
         </button>
       </div>
       <div className="study-body" hidden={!expanded}>
-        <ViewerMove
-          {...{ c, marks, finished, keep, star, angle, editing, edit: select, play }}
-          writeCrux={change}
-        />
         <div className="study" role="group" aria-label="Study moves">
           {range?.crux ? (
             <button ref={exit} className="crux-stop" onClick={stop} aria-label="Exit loop">
@@ -279,8 +254,7 @@ export function Study({
             />
           )}
           <CruxList
-            {...{ c, editing, star, watch, angle }}
-            cruxes={cruxes.filter((item) => item.id !== starred)}
+            {...{ c, editing, watch, angle, cruxes }}
             keyboard={keyboard}
             edit={select}
             writeCrux={change}

@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import { CirclePlay, EyeOff } from 'lucide-react'
 import type { Climb } from './catalog'
-import { FindButton } from './FindButton'
 import { revealScope, scoutClimb } from './scout'
 import './scout.css'
 
@@ -30,7 +29,6 @@ export function ScoutTools({ c, hidden, solo }: { c: Climb; hidden: boolean; sol
   return (
     <>
       <div className="scout-tools">
-        <FindButton c={c} from="climb" />
         <button
           ref={button}
           className="secondary"

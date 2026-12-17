@@ -243,7 +243,7 @@ function DayPlan({
             </div>
           </>
         ) : (
-          <p>No shared to-dos. Include a partner’s picks to start your day.</p>
+          <p>No shared saves. Include a partner’s picks to start your day.</p>
         )}
         <h3>Warm-ups</h3>
         <p>Below each partner’s band, or the easiest climb in their band if none are lower.</p>

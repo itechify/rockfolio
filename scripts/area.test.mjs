@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { featuredPhotos, gradeBuckets } from '../src/area.ts'
 import { gradeFilters, portfolios } from '../src/catalog.ts'
-import { noMarks } from '../src/marks.ts'
 import { seasonMonths } from '../src/season.ts'
 import { matchesGrade } from '../src/view.ts'
 
@@ -12,25 +11,24 @@ test('each grade counts matching climbs, including split grades, routes and ungr
     id: String(i),
     gradeFrom: i === 1 ? 'OpenBeta' : '',
   }))
-  const marks = { ...noMarks, saved: ['1', '3'], sent: ['1', '2'] }
-  const buckets = gradeBuckets(items, marks)
+  const buckets = gradeBuckets(items)
   assert.deepEqual(
-    buckets.map(({ grade, count, sent }) => [grade, count, sent]),
+    buckets.map(({ grade, count }) => [grade, count]),
     [
-      ['V-Easy', 1, 0],
-      ['V5', 2, 1],
-      ['V6', 1, 1],
-      ['5.9', 1, 0],
-      ['5.10a', 1, 0],
-      ['Ungraded', 1, 0],
+      ['V-Easy', 1],
+      ['V5', 2],
+      ['V6', 1],
+      ['5.9', 1],
+      ['5.10a', 1],
+      ['Ungraded', 1],
     ],
   )
   assert.deepEqual(buckets[1].sources, ['OpenBeta'])
-  assert.deepEqual(gradeBuckets([], noMarks), [])
+  assert.deepEqual(gradeBuckets([]), [])
 })
 test('Fontainebleau uses V grades and matches the grade filter', () => {
   const items = portfolios.adistefano91.filter((c) => c.area === 'Fontainebleau')
-  const buckets = gradeBuckets(items, noMarks)
+  const buckets = gradeBuckets(items)
   assert.ok(buckets.some((b) => b.grade === 'V5'))
   for (const { grade, count } of buckets) {
     assert.match(grade, /^(V\d+|Ungraded)$/)

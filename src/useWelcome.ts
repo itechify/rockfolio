@@ -12,7 +12,7 @@ function record() {
   }
 }
 
-// Check before nameChannel records this visit. Leave shared links and restored sessions alone.
+// Check before nameChannel records this visit. Leave shared links alone.
 function visit() {
   try {
     if (returning(Object.keys(localStorage))) {
@@ -20,7 +20,6 @@ function visit() {
       const home =
         !location.hash &&
         !document.querySelector('base') &&
-        !history.state?.session &&
         [...new URLSearchParams(location.search).keys()].every((key) => key === 'channel')
       return { fresh, offer: home && fresh.length ? ('updates' as const) : null }
     }

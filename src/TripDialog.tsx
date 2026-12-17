@@ -23,7 +23,7 @@ import './trip.css'
 function Checklist({ check, busy }: { check: Inventory; busy: boolean }) {
   const { plan, have, catalog, weather } = check
   const rows = [
-    { icon: Images, title: 'Climb photos', detail: 'List and session views', files: plan.photos },
+    { icon: Images, title: 'Climb photos', detail: 'List and climb views', files: plan.photos },
     {
       icon: Map,
       title: 'Walking map',
@@ -131,26 +131,12 @@ export function useTrip(items: Climb[], forecastTime?: number) {
       setControl(undefined)
     }
   }
-  function reset() {
-    setCheck(undefined)
-    say('')
-  }
-  return { check, message, control, busy, online, saver, start, reset }
+  return { check, message, control, busy, online, saver, start }
 }
 
-export function TripDialog({
-  items: selected,
-  allAreas,
-  close,
-}: {
-  items: Climb[]
-  allAreas?: Climb[]
-  close: () => void
-}) {
-  const [includeAll, setIncludeAll] = useState(false)
-  const items = includeAll && allAreas ? allAreas : selected
+export function TripDialog({ items, close }: { items: Climb[]; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
-  const { check, message, control, busy, online, saver, start, reset } = useTrip(items)
+  const { check, message, control, busy, online, saver, start } = useTrip(items)
   const photos = useMemo(() => featuredPhotos(items), [items])
   useLayoutEffect(() => {
     const el = ref.current!
@@ -201,20 +187,6 @@ export function TripDialog({
           <X size={21} />
         </button>
       </div>
-      {allAreas && (
-        <label className="trip-all">
-          <input
-            type="checkbox"
-            checked={includeAll}
-            disabled={busy}
-            onChange={(e) => {
-              reset()
-              setIncludeAll(e.target.checked)
-            }}
-          />
-          Include all areas · {allAreas.length} climbs to do
-        </label>
-      )}
       {check && (
         <>
           <p className="trip-place">
