@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { localOnly } from './local.mjs'
+import { localOnly, ownClipboard } from './local.mjs'
 import { service, weather } from './weather.mjs'
 
 /** Check both sides of the production worker. The page request alone doesn't show what the host sees. */
@@ -16,6 +16,7 @@ export async function savedSearch(browser, base, capture = async () => {}) {
       permissions: ['clipboard-read', 'clipboard-write'],
     })
     await localOnly(context)
+    await ownClipboard(context)
     await context.route(service, weather())
     const page = await context.newPage()
     const requests = []
