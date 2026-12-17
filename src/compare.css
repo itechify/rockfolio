@@ -761,17 +761,6 @@ article.over .split img {
   gap: 9px;
   z-index: 3;
 }
-.map-layers .layers {
-  position: static;
-}
-.terrain-toggle {
-  font-weight: 800;
-}
-.terrain-toggle[aria-pressed='true'],
-.terrain-toggle[aria-pressed='true']:not(:disabled):hover {
-  background: var(--ink);
-  color: white;
-}
 .orbit {
   gap: 0;
 }
@@ -816,11 +805,6 @@ article.over .split img {
 }
 .area:has(.area-stats) img {
   height: 82px;
-}
-.buttons .rating-filter:last-child .popover {
-  left: auto;
-  right: 0;
-  transform: none;
 }
 @media (max-width: 780px) {
   .popover button,

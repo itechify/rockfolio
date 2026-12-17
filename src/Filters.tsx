@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import { Check, Mountain, Search, Star, X } from 'lucide-react'
+import { Check, Search, SlidersHorizontal, X } from 'lucide-react'
 import { allBeta, channel, channels, climbs, otherBeta, rated, ratingName, type Climb } from './catalog'
 import { GradeFilter } from './GradeFilter'
 import { Dropdown, Options, Rating } from './ui'
@@ -13,6 +13,23 @@ const allRatings = [-1, 4, 3, 2, 1, 0, null].filter(
 const matches = climbs.filter(otherBeta)
 const partners = channels.filter((p) => matches.some((c) => allBeta(c).some((b) => b.channel === p)))
 
+export function SearchScope({ global, change }: { global: boolean; change: () => void }) {
+  return (
+    <div className="search-scope" role="group" aria-label="Search in">
+      <button aria-pressed={!global} onClick={global ? change : undefined}>
+        This channel
+      </button>
+      <button
+        aria-pressed={global}
+        aria-haspopup={global ? undefined : 'dialog'}
+        onClick={global ? undefined : change}
+      >
+        All channels
+      </button>
+    </div>
+  )
+}
+
 /** The search field and the filters below it. */
 export function Filters({
   view,
@@ -22,6 +39,7 @@ export function Filters({
   expand,
   input,
   anyGrade,
+  searchAll,
 }: {
   view: View
   update: (patch: Partial<View>) => void
@@ -33,9 +51,12 @@ export function Filters({
   input: RefObject<HTMLInputElement | null>
   /** What the other filters leave, to count each grade. */
   anyGrade: Climb[]
+  searchAll: () => void
 }) {
   const { page, q, grade, rating, type, scope } = view
   const paired = page === 'Compare'
+  const showType = !paired || new Set(matches.map((c) => c.type)).size > 1
+  const applied = [rating !== -1 && ratingName(rating), type].filter(Boolean).join(' · ')
   return (
     <div className="filters">
       {paired && (
@@ -95,6 +116,7 @@ export function Filters({
           <kbd>/</kbd>
         )}
       </div>
+      {page !== 'Saved' && <SearchScope global={false} change={searchAll} />}
       <div className="buttons">
         <GradeFilter
           grades={grades}
@@ -103,57 +125,53 @@ export function Filters({
           bucket={view.bucket}
           choose={(next) => update({ grade: next, bucket: false })}
         />
-        {rated && (
+        {(rated || showType) && (
           <Dropdown
-            active={rating !== -1}
-            kind="rating-filter"
-            name={rating === -1 ? '' : 'Rating: ' + ratingName(rating)}
+            active={!!applied}
+            kind="more-filters"
+            name={applied && 'More filters, ' + applied}
             label={
               <>
-                <Star />
-                {rating === -1 ? 'Rating' : ratingName(rating)}
+                <SlidersHorizontal />
+                {applied || 'More filters'}
               </>
             }
           >
-            {allRatings
-              .filter((n) => n === -1 || !paired || matches.some((c) => c.rating === n))
-              .map((n) => (
-                <button
-                  key={String(n)}
-                  aria-label={n === -1 ? 'All ratings' : ratingName(n)}
-                  aria-pressed={rating === n}
-                  onClick={() => update({ rating: n })}
-                >
-                  {n === -1 ? 'All ratings' : <Rating value={n} />}
-                  {n === rating && <Check size={16} />}
-                </button>
-              ))}
-          </Dropdown>
-        )}
-        {(!paired || new Set(matches.map((c) => c.type)).size > 1) && (
-          <Dropdown
-            active={!!type}
-            kind="type-filter"
-            name={type && 'Type: ' + type}
-            label={
-              <>
-                <Mountain />
-                {type || 'Type'}
-              </>
-            }
-          >
-            <Options
-              values={[
-                'All types',
-                ...types.filter((t) => !paired || matches.some((c) => c.type === t)),
-              ]}
-              selected={type || 'All types'}
-              choose={(next) => update({ type: next })}
-            />
+            {rated && (
+              <div role="group" aria-label="Rating">
+                <strong>Rating</strong>
+                {allRatings
+                  .filter((n) => n === -1 || !paired || matches.some((c) => c.rating === n))
+                  .map((n) => (
+                    <button
+                      key={String(n)}
+                      aria-label={n === -1 ? 'All ratings' : ratingName(n)}
+                      aria-pressed={rating === n}
+                      onClick={() => update({ rating: n })}
+                    >
+                      {n === -1 ? 'All ratings' : <Rating value={n} />}
+                      {n === rating && <Check size={16} />}
+                    </button>
+                  ))}
+              </div>
+            )}
+            {showType && (
+              <div role="group" aria-label="Type">
+                <strong>Type</strong>
+                <Options
+                  values={[
+                    'All types',
+                    ...types.filter((t) => !paired || matches.some((c) => c.type === t)),
+                  ]}
+                  selected={type || 'All types'}
+                  choose={(next) => update({ type: next })}
+                />
+              </div>
+            )}
           </Dropdown>
         )}
       </div>
-      {isFiltered(view) && (
+      {isFiltered({ ...view, q: '' }) && (
         <div className="reset">
           {scope && (
             <button

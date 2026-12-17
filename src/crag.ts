@@ -5,10 +5,18 @@ import type { Session } from './session.ts'
 
 export type CragRow = {
   c: Climb
-  status: 'Sent' | 'Project' | 'Tried' | 'Saved'
+  status: 'Sent' | 'Project' | 'Tried' | 'Saved, untried'
   attempts: number
   day: string
   hint?: string
+}
+
+/** Compare local calendar dates across midnight and daylight saving changes. */
+export function relativeDay(day: string, now = new Date()) {
+  if (day === today(now)) return 'today'
+  const yesterday = new Date(now)
+  yesterday.setDate(now.getDate() - 1)
+  return day === today(yesterday) ? 'yesterday' : undefined
 }
 
 const rock = (c: Climb) => c.crag || c.sector || 'Rock unknown'
@@ -40,6 +48,7 @@ export function cragIndex(items: Climb[], marks: Marks, finished: Session[], sti
   }
 
   const rows: CragRow[] = []
+  const todo: Climb[] = []
   const rest: Climb[] = []
   for (const [key, angles] of groupBy(items, (c) => problemOf(c.id))) {
     const visit = visits.get(key)
@@ -67,9 +76,11 @@ export function cragIndex(items: Climb[], marks: Marks, finished: Session[], sti
         ? undefined
         : ([...cueHistory(marks, c.id)].reverse().find((event) => event.kind === 'correction')?.text ??
           marks.notes[c.id])
+      todo.push(c)
       rows.push({ c, status: 'Project', attempts, day: last, hint })
     } else {
-      rows.push({ c, status: visit ? 'Tried' : 'Saved', attempts, day: last })
+      if (saved) todo.push(saved)
+      rows.push({ c, status: visit ? 'Tried' : 'Saved, untried', attempts, day: last })
     }
   }
 
@@ -84,9 +95,9 @@ export function cragIndex(items: Climb[], marks: Marks, finished: Session[], sti
   return {
     groups,
     projects: projects.map(({ c }) => c),
-    oldest: projects.at(-1),
+    todo,
     sent: rows.filter((r) => r.status === 'Sent').length,
-    saved: rows.filter((r) => r.status === 'Saved').length,
+    untried: rows.filter((r) => r.status === 'Saved, untried').length,
     tried: rows.filter((r) => r.status === 'Tried').length,
   }
 }

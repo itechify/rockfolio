@@ -44,7 +44,6 @@ const changes = [
   { label: 'Any rating', patch: { rating: -1 } },
   { label: 'Any type', patch: { type: '' } },
   { label: 'Any grade', patch: { grade: '', bucket: false } },
-  { label: 'Remove search', patch: { q: '' } },
 ] as const
 
 /** Called only for an empty list. Every proposal keeps saved lists, notes and comparison eligibility. */
@@ -69,13 +68,11 @@ export function rescue(list: Climb[], view: View, marks: Marks = noMarks, metric
         .map((c) => ({ c, distance: awayLabel(from, c, metric) }))
     : []
 
-  const combined = [grade, type, rating !== -1, q.trim(), scope].filter(Boolean).length > 1
+  // Clearing the text is always available in the field. Suggest changes that keep the query.
   const relax = changes
     .flatMap(({ label, patch }) => {
       if (('rating' in patch && rating === -1) || ('type' in patch && !type)) return []
-      if ('q' in patch && !combined) return []
-      const count =
-        'grade' in patch ? anyGrade.length : 'q' in patch ? searched.length : matching(patch).length
+      const count = 'grade' in patch ? anyGrade.length : matching(patch).length
       return count ? [{ label, patch, count }] : []
     })
     .sort((a, b) => b.count - a.count)[0]
@@ -94,7 +91,10 @@ export function ranked(help: Rescue, view: View, channels: number) {
     channels: channels > 0,
   }
   const order: (keyof typeof available)[] = ['spelling', 'grades']
-  if (view.q.trim() || view.scope?.kind === 'map') order.push('outside', 'relax', 'channels')
+  if (view.q.trim()) {
+    order.unshift('channels')
+    order.push('outside', 'relax')
+  } else if (view.scope?.kind === 'map') order.push('outside', 'relax', 'channels')
   else if (help.grades.length && !view.type && view.rating === -1)
     order.push('outside', 'channels', 'relax')
   else order.push('relax', 'outside', 'channels')

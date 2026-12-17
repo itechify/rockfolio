@@ -1,0 +1,22 @@
+.map-menu .toggle {
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 0 12px;
+  background: white;
+  box-shadow: var(--shadow);
+  font: var(--action);
+}
+.map-menu .popover {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+.map-menu .popover button {
+  justify-content: flex-start;
+  min-height: 44px;
+}
+.map-menu .popover button svg + svg {
+  margin-left: auto;
+}
+.tour-button svg {
+  color: var(--accent);
+}

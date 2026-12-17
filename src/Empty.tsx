@@ -54,7 +54,6 @@ export function Empty({
   view,
   none,
   update,
-  reset,
   toResults,
   navigate,
   imports,
@@ -67,7 +66,6 @@ export function Empty({
   /** Nothing is saved at all. */
   none: boolean
   update: (patch: Partial<View>) => void
-  reset: () => void
   toResults: () => void
   navigate: (to: Page) => void
   suggestions: Rescue
@@ -204,7 +202,12 @@ export function Empty({
                             <OnChannel
                               key={profile.key}
                               {...{ profile, href }}
-                              text={(outside ? 'Outside ' + outside + ' · ' : '') + countLabel(count)}
+                              text={
+                                (outside ? 'Outside ' + outside + ' · ' : '') +
+                                (view.q.trim()
+                                  ? number(count) + (count === 1 ? ' recording' : ' recordings')
+                                  : countLabel(count))
+                              }
                               preposition="on"
                             />
                           ))}
@@ -212,9 +215,6 @@ export function Empty({
                     )
                 }
               })}
-              <div className="rescue-reset">
-                <button onClick={reset}>Clear filters</button>
-              </div>
             </div>
           ) : (
             !status?.loading && (
@@ -228,7 +228,6 @@ export function Empty({
                     ? 'Try a climb name, note, correction or timed cue.'
                     : 'Try a different area, name or grade.'}
                 </p>
-                <button onClick={reset}>Clear filters</button>
               </>
             )
           )}

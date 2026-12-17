@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { climbs } from '../src/catalog.ts'
 import { planWalk } from '../src/geo.ts'
+import { service, weather } from './weather.mjs'
 import { localOnly } from './local.mjs'
 
 export async function checkMyCrag(browser, base, capture = async () => {}) {
@@ -22,6 +23,7 @@ export async function checkMyCrag(browser, base, capture = async () => {}) {
       locale: 'en-US',
     })
     await localOnly(page.context())
+    await page.route(service, weather())
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     const press = (el) => (phone ? el.tap() : el.click())
@@ -84,7 +86,7 @@ export async function checkMyCrag(browser, base, capture = async () => {}) {
     await press(guide)
     await dialog.waitFor()
     assert.equal(page.url(), url)
-    assert.match(await dialog.innerText(), /2 sent · 3 projects · 1 saved · 1 tried/)
+    assert.match(await dialog.innerText(), /2 sent · 3 projects · 1 tried · 1 saved, untried/)
     assert.doesNotMatch(await dialog.innerText(), /Secret/)
     assert.equal(await dialog.locator('.crag-line:visible').count(), 7)
     await dialog.getByText('Keep the heel high').waitFor()
@@ -93,19 +95,25 @@ export async function checkMyCrag(browser, base, capture = async () => {}) {
     await capture(page, width, 'index')
     await press(dialog.locator('summary'))
     await dialog.getByText('Which Road').waitFor()
-    await press(dialog.getByRole('button', { name: /Untouched since Mar 2025 Molly Dyno/ }))
+    await press(dialog.getByRole('button', { name: /Molly Dyno.*Last tried Mar 4, 2025/ }))
     await page.locator('.video h1', { hasText: 'Molly Dyno' }).waitFor()
     assert.equal(new URL(page.url()).hash, '#climb/' + old)
     await press(page.getByRole('button', { name: 'Close video' }))
     await page.waitForURL(url)
-    await press(dialog.getByRole('button', { name: 'Start with projects here' }))
+    await press(dialog.getByRole('button', { name: 'All to do · 4' }))
+    await dialog.getByRole('button', { name: 'Start here · 4 climbs' }).waitFor()
+    if (width !== 360) await press(dialog.getByRole('button', { name: 'Projects · 3' }))
+    await press(dialog.getByRole('button', { name: /^Start here/ }))
     await page.locator('dialog.session').waitFor()
     assert.equal(page.url(), url)
     assert.deepEqual(
       await page.evaluate(
         () => JSON.parse(localStorage.getItem('rockfolio:@BetaByJ:sessions')).active.ids,
       ),
-      planWalk(projects, null).list.map((c) => c.id),
+      planWalk(
+        width === 360 ? [...projects, climbs.find((c) => c.id === 'ArbWSd4-jhU')] : projects,
+        null,
+      ).list.map((c) => c.id),
     )
     if (width === 390) {
       const gems = base + '?channel=boulderinggems&area=Bishop'
@@ -118,9 +126,42 @@ export async function checkMyCrag(browser, base, capture = async () => {}) {
       await page.reload()
       await press(guide)
       await dialog.locator('.grade-credit:visible').filter({ hasText: 'OpenBeta' }).waitFor()
+      assert.equal(await dialog.getByRole('button', { name: /^Projects/ }).count(), 0)
+      await dialog.getByText('Start here · 1 climb').waitFor()
       await capture(page, width, 'gems')
       await press(dialog.getByRole('button', { name: 'Close My crag' }))
       await dialog.waitFor({ state: 'detached' })
+    }
+    if (width === 360) {
+      const id = 'wjEYyWXA35Q'
+      await page.evaluate((id) => {
+        const key = 'rockfolio:@BetaByJ'
+        const yesterday = new Date()
+        yesterday.setDate(yesterday.getDate() - 1)
+        const started = yesterday.setHours(12, 0, 0, 0)
+        localStorage.setItem(key, JSON.stringify([id]))
+        localStorage.setItem(
+          key + ':sessions',
+          JSON.stringify({
+            finished: [
+              {
+                started,
+                ended: started + 3600000,
+                area: 'Joshua Tree',
+                ids: [id],
+                entries: { [id]: { attempts: 9 } },
+              },
+            ],
+          }),
+        )
+      }, id)
+      await page.goto(base + '?channel=betabyj&area=Joshua+Tree')
+      await press(guide)
+      await dialog.getByText('9 tries · Last tried yesterday').waitFor()
+      assert.equal(await dialog.getByText('Flight Attendant', { exact: true }).count(), 1)
+      assert.equal(await dialog.locator('.crag-head p').innerText(), '1 project')
+      assert.equal(await dialog.locator('.crag-foot button').count(), 1)
+      await dialog.getByText('Start here · 1 climb').waitFor()
     }
     assert.deepEqual(errors, [])
     await page.close()

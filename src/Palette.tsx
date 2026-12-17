@@ -25,6 +25,7 @@ import { CatalogStatus } from './CatalogStatus'
 import { entryKey, lookup, highlights, type Entry } from './quickSearch'
 import { Grade, GradeCredit } from './ui'
 import { pages, type Page } from './view'
+import { SearchScope } from './Filters'
 import './palette.css'
 
 type Choice = { label: string; run: () => void; content: ReactNode }
@@ -45,16 +46,20 @@ export function Palette({
   navigate,
   across,
   random,
+  query,
+  localSearch,
 }: {
   close: () => void
   play: (climb: Climb) => void
   navigate: (page: Page, area?: string) => void
   across: (profile: Channel) => string
   random?: () => void
+  query?: string
+  localSearch: (text: string) => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const list = useRef<HTMLDivElement>(null)
-  const [text, setText] = useState('')
+  const [text, setText] = useState(query ?? '')
   const [selected, select] = useState('')
   const status = useCatalogs()
   const { local, other, places, words, areaFirst, actionFirst } = useMemo(
@@ -234,6 +239,15 @@ export function Palette({
           <X size={20} />
         </button>
       </div>
+      {query !== undefined && (
+        <SearchScope
+          global
+          change={() => {
+            close()
+            localSearch(text)
+          }}
+        />
+      )}
       <div id="jump-results" ref={list} role="listbox" aria-label="Quick jump results">
         {groups.map(({ title, items }) => (
           <div role="group" aria-label={title} key={title}>

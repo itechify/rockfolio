@@ -123,7 +123,9 @@ export function Tour({
   }, [area, showTrails])
   useLayoutEffect(() => {
     const restore = prepare(map)
-    const trigger = map.getContainer().parentElement!.querySelector<HTMLButtonElement>('.tour-button')
+    const trigger = map
+      .getContainer()
+      .parentElement!.querySelector<HTMLButtonElement>('.map-menu .toggle')
     card.current!.focus({ preventScroll: true })
     const key = (e: KeyboardEvent) => {
       if (

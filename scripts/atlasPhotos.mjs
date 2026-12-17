@@ -51,7 +51,8 @@ export async function offlinePhotos(browser, base) {
     await context.setOffline(true)
     await page.waitForFunction(() => !navigator.onLine)
     assert.equal(await hint.isVisible(), false)
-    await page.locator('.quick-jump').tap()
+    await page.getByRole('searchbox').tap()
+    await page.getByRole('button', { name: 'All channels' }).tap()
     await page.getByRole('combobox').fill('Tramway')
     await page
       .getByRole('group', { name: 'Areas', exact: true })

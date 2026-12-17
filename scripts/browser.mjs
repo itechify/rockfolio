@@ -19,6 +19,7 @@ import { localOnly } from './local.mjs'
 import { checkNextMove } from './nextMove.mjs'
 import { checkVisits } from './visits.mjs'
 import { checkMyCrag } from './myCrag.mjs'
+import { checkExplore } from './explore.mjs'
 import { checkWarmup } from './warmup.mjs'
 import { checkPlanning } from './planning.mjs'
 import { checkQuickSession } from './quickSession.mjs'
@@ -98,7 +99,7 @@ try {
     const base = app.resolvedUrls.local[0]
     for (const channel of ['betabyj', 'jaredsartini']) {
       await page.goto(base + '?channel=' + channel)
-      await page.locator('.tour-button:enabled').waitFor()
+      await page.locator('.map-menu .toggle').waitFor()
       await page.locator('.pin-label').first().waitFor()
       await page.evaluate(() => document.fonts.ready)
       const checkPins = async () => {
@@ -193,7 +194,8 @@ try {
     await switchToJared()
     assert.equal(await search.inputValue(), 'Swank Stretch')
     await page.locator('.empty .elsewhere', { hasText: 'Beta by J' }).waitFor()
-    await page.locator('.empty').getByText('Clear filters').click()
+    assert.equal(await page.getByText('Clear filters').count(), 0)
+    await page.getByRole('button', { name: 'Clear search' }).click()
     await page.locator('.row').first().waitFor()
     assert.equal(await search.inputValue(), '')
     await page.goto(base + '&page=saved')
@@ -879,7 +881,7 @@ try {
       const row = await page.locator('.map-layers').boundingBox()
       const box = await toast.boundingBox()
       assert.ok(box.y > 0 && box.y + box.height < row.y)
-      await btn('3D terrain').tap({ trial: true })
+      await btn('Map options').tap({ trial: true })
     }
     for (const session of [false, true]) {
       await page.goto(app.resolvedUrls.local[0] + '?area=Tramway')
@@ -896,8 +898,10 @@ try {
       await toast.waitFor()
       await tab('Explore')
       await clear()
+      await btn('Map options').tap()
       if (!session) {
-        await btn('Tour').tap({ trial: true })
+        await btn('Tour').waitFor()
+        await btn('Map options').tap()
         await btn('Undo').tap()
       } else {
         assert.equal(await btn('Tour').count(), 0)
@@ -934,6 +938,7 @@ try {
     await page.locator('.pin').first().waitFor({ state: 'attached' })
     const original = await page.evaluate(pins)
     assert.ok(original.length > 1)
+    await btn('Map options').click()
     await btn('Tour').click()
     await heading('Tramway').waitFor()
     const summary = await card.locator('p').innerText()
@@ -1003,6 +1008,7 @@ try {
         JSON.stringify(expected),
       original,
     )
+    await btn('Map options').click()
     assert.equal(await btn('3D terrain').getAttribute('aria-pressed'), 'false')
     assert.deepEqual(errors, [])
     await page.close()
@@ -1293,6 +1299,7 @@ try {
   await checkCorrections(browser, app.resolvedUrls.local[0])
   await checkNextMove(browser, app.resolvedUrls.local[0])
   await checkVisits(browser, app.resolvedUrls.local[0])
+  await checkExplore(browser, app.resolvedUrls.local[0])
   await checkMyCrag(browser, app.resolvedUrls.local[0])
   await checkWarmup(browser, app.resolvedUrls.local[0])
   // Take a cue to the boulder, find the next stops and plan a return.
@@ -1811,11 +1818,11 @@ try {
     await page.goto(base + '?channel=betabyj&region=Europe&q=Midnight+Lightning')
     if (phone) await page.locator('.grip').tap()
     const alex = empty.locator('a', { hasText: 'Alex Di Stefano' })
-    assert.match(await alex.innerText(), /Outside Europe · 2 climbs on Alex Di Stefano/)
+    assert.match(await alex.innerText(), /Outside Europe · 2 recordings on Alex Di Stefano/)
     assert.doesNotMatch(await alex.getAttribute('href'), /region=/)
     // Alex has 33 matches worldwide, only one in Europe.
     await page.getByRole('searchbox').fill('V9')
-    await alex.filter({ hasText: '1 climb on Alex Di Stefano' }).waitFor()
+    await alex.filter({ hasText: '1 recording on Alex Di Stefano' }).waitFor()
     assert.doesNotMatch(await alex.innerText(), /Outside/)
     await alex.click()
     await page.locator('.summary h1', { hasText: /^1 climb$/ }).waitFor()
@@ -1929,13 +1936,12 @@ try {
         'article .save',
         '.compare-row',
         '.profile .toggle',
-        '.quick-jump',
         '.buttons .toggle',
         '.grip',
         '.expand',
         '.zoom button',
         '.map-tools button',
-        '.layers',
+        '.map-menu .toggle',
       ])
       await loc('.pin').filter({ hasText: 'SoCal' }).tap()
       await page.waitForURL(/SoCal/)
@@ -1957,7 +1963,7 @@ try {
     await btn('Close video').click()
     await loc('dialog').waitFor({ state: 'detached' })
     await tab('Explore').click()
-    await loc('.rating-filter .toggle').click()
+    await btn('More filters').click()
     await btn('Classic').click()
     await expectCount(climbs.filter((c) => c.rating === 4).length)
     const bar = (grade) => page.getByRole('button', { name: new RegExp('^' + grade + ', \\d+ climb') })
@@ -2096,9 +2102,9 @@ try {
     await page.getByRole('searchbox').fill('huntsmen grafiti')
     await btn('huntsman graffiti').click()
     await expectCount(1)
-    await btn('Clear filters').click()
+    await btn('Clear search').click()
     if (width < 500) await btn('Show map').click()
-    await loc('.type-filter .toggle').click()
+    await btn('More filters').click()
     await btn('Route').click()
     await expectCount(climbs.filter((c) => c.type === 'Route').length)
     // Routes have no V grades to plot, and their grades can't make a range.
@@ -2123,7 +2129,7 @@ try {
       locs.some((x) => x > 0 && x < width),
       'Map did not frame search matches',
     )
-    await btn('Clear filters').click()
+    await btn('Clear search').click()
     await tab('Compare').click()
     await expectCount(climbs.filter(otherBeta).length)
     assert.equal(await loc('.split').first().locator('img').count(), 2)
@@ -2226,16 +2232,22 @@ try {
     await btn('Clear filters').click()
     await btn('Expand map').click()
     await cameraSettled()
+    await btn('Map options').click({ timeout: 30000 })
     await btn('3D terrain').click({ timeout: 30000 })
+    await btn('Map options').click()
     assert.equal(await btn('3D terrain').getAttribute('aria-pressed'), 'true')
+    await btn('Map options').click()
     // Let software-rendered 3D finish tilting before starting the next camera move.
     await cameraSettled()
     // A software-rendered frame can also delay the click acknowledgement past the 6s default.
     await btn('Rotate right').click({ timeout: 30000 })
     await cameraSettled()
+    await btn('Map options').click({ timeout: 30000 })
     await btn('3D terrain').click({ timeout: 30000 })
+    await btn('Map options').click()
     assert.equal(await btn('3D terrain').getAttribute('aria-pressed'), 'false')
     await btn('Satellite').click()
+    await btn('Map options').click()
     await btn('Terrain').click()
     await btn('Show list').click()
     await loc('.region-btn').click()
@@ -2435,11 +2447,11 @@ try {
     await loc('nav a').last().click()
     await expectCount(0)
     await tab('Explore').click()
-    await loc('.rating-filter .toggle').click()
+    await btn('More filters').click()
     await btn('Classic').click()
     await expectCount(jared.filter((c) => c.rating === 4).length)
     await btn('Clear filters').click()
-    await loc('.rating-filter .toggle').click()
+    await btn('More filters').click()
     await btn('Unrated').click()
     assert.equal(
       await loc('.summary h1').innerText(),
@@ -2483,7 +2495,8 @@ try {
     const fraction = await sentBar.locator('i span').evaluate((el) => parseFloat(el.style.height))
     assert.ok(fraction > 0 && fraction < 100)
     assert.equal(await sentBar.locator('svg').count(), 0)
-    await loc('.elsewhere').filter({ hasText: '4 saved climbs to do here' }).click()
+    await loc('.sort .toggle').click()
+    await page.getByRole('link', { name: 'Saved to do · Walking order (4)' }).click()
     await expectCount(4)
     assert.equal(await loc('.summary h1').innerText(), '4 climbs to do')
     assert.match(
@@ -2516,8 +2529,8 @@ try {
     const gems = portfolios.boulderinggems
     await page.goto(app.resolvedUrls.local[0] + '?channel=boulderinggems')
     await expectCount(gems.length)
-    assert.equal(await loc('.rating-filter').count(), 0)
-    await btn('Type').click()
+    await btn('More filters').click()
+    assert.equal(await page.getByRole('group', { name: 'Rating' }).count(), 0)
     await btn('Route').click()
     await page.getByRole('searchbox').fill('7b')
     const french = gems.filter(
@@ -2568,7 +2581,11 @@ try {
     // Jump outside the current list, then follow another channel's version of the same climb.
     await page.goto(app.resolvedUrls.local[0] + '?channel=betabyj')
     const jump = page.getByRole('combobox', { name: 'Search all channels' })
-    const trigger = page.getByRole('button', { name: /^Quick jump .*search all channels$/ })
+    const trigger =
+      width < 500
+        ? btn('All channels')
+        : page.getByRole('button', { name: /^All channels .*Quick jump/ })
+    if (width < 500) await page.getByRole('searchbox').tap()
     await trigger.focus()
     await page.keyboard.press('Control+k')
     await jump.press('Tab')
@@ -2582,7 +2599,8 @@ try {
       .getByRole('option', { name: /Beta by J/ })
       .click()
     await btn('Blair Valley, leave this place').waitFor()
-    assert.equal(await trigger.evaluate((el) => el === document.activeElement), true)
+    if (width < 500) await page.getByRole('searchbox').tap()
+    else assert.equal(await trigger.evaluate((el) => el === document.activeElement), true)
     await trigger.click()
     await jump.fill('mf doom')
     await jump.press('Enter')
@@ -2613,6 +2631,7 @@ try {
     await page.waitForURL('**/?channel=jaredsartini#climb/lgvsPtTIifw')
     await loc('dialog h1').filter({ hasText: 'MF Doom Memorial Problem' }).waitFor()
     await page.goto(app.resolvedUrls.local[0] + '?channel=betabyj&grade=V3')
+    if (width < 500) await page.getByRole('searchbox').tap()
     await trigger.click()
     if (width < 500) await targets(['.jump-field button'])
     await jump.fill('Fontainebleau')

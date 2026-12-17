@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { ArrowUpDown, ChevronRight, Columns2, Film, Search, X } from 'lucide-react'
+import { ArrowRight, ArrowUpDown, ChevronRight, Columns2, Film, Search } from 'lucide-react'
 import { catalogInfo, channel, channels, type Channel } from './catalog'
 import { shortcut } from './Header'
 import { number } from './here'
@@ -56,13 +56,17 @@ export function Welcome({ close, across }: { close: () => void; across: (profile
             <img src="./icon.svg" alt="" />
             Rockfolio
           </h2>
-          <button onClick={close}>
-            Just explore <X size={17} />
-          </button>
         </div>
         <p id="welcome-intro">
           Explore {number(total)} climbs on video, find crags on the map and log your sends.
         </p>
+        <button className="welcome-start primary" onClick={close}>
+          <span>Just explore</span>
+          <small>
+            Start with {channel.name} · {number(catalogInfo[channel.key].ids.length)} climbs
+          </small>
+          <ArrowRight size={18} />
+        </button>
         <h3>Pick a channel</h3>
         <div className="welcome-grid">
           {cards.map(({ profile, count, places, highlights, photos }) => (
@@ -96,7 +100,7 @@ export function Welcome({ close, across }: { close: () => void; across: (profile
             <span className="welcome-desktop">
               <b>{shortcut}</b> searches all channels
             </span>
-            <span className="welcome-phone">Tap Search to jump to any climb</span>
+            <span className="welcome-phone">Tap the search field for All channels</span>
           </li>
           <li>
             <Columns2 />

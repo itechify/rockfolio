@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cragIndex } from '../src/crag.ts'
+import { cragIndex, relativeDay } from '../src/crag.ts'
 import { anglesOf, portfolios } from '../src/catalog.ts'
 import { noMarks } from '../src/marks.ts'
 
@@ -9,7 +9,7 @@ function visit(day, entries) {
   return { started: new Date(day + 'T12:00').getTime(), ids: Object.keys(entries), entries }
 }
 
-test('only visited rocks appear, newest first, with the oldest project one tap away', () => {
+test('only visited rocks appear, newest first, with projects and untried saves in the walk', () => {
   const [a, b, c, d, e, f, g, h] = [
     climb('a', 'Rim'),
     climb('b', 'Rim'),
@@ -48,10 +48,10 @@ test('only visited rocks appear, newest first, with the oldest project one tap a
       [a, '2025-02-03', 'Project', 3],
     ],
   )
-  assert.equal(index.oldest.c, c)
+  assert.deepEqual(index.todo, [a, c, g])
   assert.deepEqual(index.projects, [a, c])
   assert.equal(index.tried, 1)
-  assert.equal(index.saved, 1)
+  assert.equal(index.untried, 1)
   assert.equal(index.sent, 1)
   assert.deepEqual(index.groups[2].more, [e])
   assert.deepEqual(index.groups[3].more, [])
@@ -105,10 +105,18 @@ test('alternate videos share a project and a send, but hints belong to the video
   ]
   const index = cragIndex([a, b], marks, entries, new Set())
   assert.deepEqual(index.projects, [b])
-  assert.equal(index.oldest.hint, undefined)
-  assert.equal(index.oldest.attempts, 2)
+  assert.deepEqual(index.todo, [b])
+  assert.equal(index.groups[0].climbs[0].hint, undefined)
+  assert.equal(index.groups[0].climbs[0].attempts, 2)
   const sent = cragIndex([a, b], { ...marks, sent: [a.id] }, entries, new Set())
   assert.equal(sent.sent, 1)
-  assert.equal(sent.oldest, undefined)
+  assert.deepEqual(sent.todo, [])
   assert.equal(sent.groups[0].climbs[0].day, '')
+})
+
+test('last tried uses the local calendar even across month and year boundaries', () => {
+  const now = new Date(2026, 0, 1, 0, 30)
+  assert.equal(relativeDay('2026-01-01', now), 'today')
+  assert.equal(relativeDay('2025-12-31', now), 'yesterday')
+  assert.equal(relativeDay('2025-12-30', now), undefined)
 })

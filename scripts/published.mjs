@@ -651,6 +651,7 @@ async function coldSearch(browser, base) {
       return r.abort()
     })
     await tab.goto(base + '?channel=boulderinggems')
+    await tab.getByRole('button', { name: 'Map options' }).click()
     await tab.getByRole('button', { name: 'Tour', exact: true }).click()
     const tour = tab.getByRole('region', { name: 'Area tour' })
     await tour.getByRole('heading', { name: 'Joshua Tree' }).waitFor()
