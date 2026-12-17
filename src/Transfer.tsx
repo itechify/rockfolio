@@ -86,7 +86,15 @@ export async function bringTicks(file: File, keep: (change: (marks: Marks) => Ma
 }
 
 /** What a link is for decides what it holds. */
-export function ShareMenu({ list, marks }: { list: () => void; marks: () => void }) {
+export function ShareMenu({
+  count,
+  list,
+  marks,
+}: {
+  count: number
+  list: () => void
+  marks: () => void
+}) {
   const Icon = sharesNatively() ? Share2 : Link2
   return (
     <Dropdown
@@ -102,7 +110,7 @@ export function ShareMenu({ list, marks }: { list: () => void; marks: () => void
       <button onClick={list}>
         <Icon size={16} />
         <span>
-          This list
+          Share {count} {count === 1 ? 'climb' : 'climbs'}
           <small>A link for anyone</small>
         </span>
       </button>

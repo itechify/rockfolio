@@ -1,8 +1,7 @@
 import { channel, type Climb } from './catalog'
 import type { Dates } from './marks'
-import { progress, pyramid } from './sendStats'
+import { progress, sendCharts } from './sendStats'
 import { download } from './share'
-import { gradeOrder, isBoulderGrade } from './view'
 
 const ink = '#21231f'
 const paper = '#ffffff'
@@ -28,7 +27,8 @@ async function image(src: string) {
 }
 
 async function render(items: Climb[], period: string) {
-  const { hardest, areas } = progress(items)
+  const { records, areas, boulders, routes, ungraded } = progress(items)
+  const { charts, split, sources } = sendCharts(items)
   const frames = [...new Map(items.map((c) => [c.thumb, c])).values()].slice(0, 4)
   const [mark, avatar, photos] = await Promise.all([
     image('./icon.svg'),
@@ -87,7 +87,7 @@ async function render(items: Climb[], period: string) {
   const portraits = loaded.filter(({ img }) => img.naturalHeight > img.naturalWidth)
   const strips = portraits.length >= loaded.length / 2
   const top = 280
-  const height = 510
+  const height = charts.length ? 395 : 600
   // Tall frames share one row. Stack landscape frames in pairs to avoid
   // cropping the climber out of the top or bottom of a panoramic strip.
   const frameColumns = strips ? loaded.length : Math.min(2, loaded.length)
@@ -109,41 +109,65 @@ async function render(items: Climb[], period: string) {
   if (!loaded.length) {
     ctx.fillStyle = land
     box(60, top, 960, height)
-    if (mark) ctx.drawImage(mark, 408, top + 145, 264, 220)
+    if (mark) ctx.drawImage(mark, 408, top + (height - 220) / 2, 264, 220)
   }
 
   const stats = [
     [items.length, items.length === 1 ? 'Send' : 'Sends'],
     [areas, areas === 1 ? 'Area' : 'Areas'],
-    [hardest?.grade ?? '—', 'Hardest'],
+    ...records.map(({ label, climb }) => [climb.grade, 'Hardest ' + label]),
   ]
+  const column = 960 / stats.length
+  const baseline = top + height + 92
   stats.forEach(([value, label], i) => {
-    text(value, 220 + i * 320, 910, 92, paper, 'center', 300)
-    text(label, 220 + i * 320, 956, 32, land, 'center')
+    const x = 60 + (i + 0.5) * column
+    text(value, x, baseline, 76, paper, 'center', column - 14)
+    text(label, x, baseline + 40, 28, land, 'center', column - 12)
   })
-  ctx.fillStyle = land
-  box(60, 1008, 960, 282, 18)
-  const sources = [...new Set(items.map((c) => c.gradeFrom).filter(Boolean))]
-  const grades = gradeOrder(items)
-  const boulders = grades.filter(isBoulderGrade)
-  const rows = pyramid(items, boulders.length ? boulders : grades).reverse()
-  text(boulders.length ? 'Boulders by grade' : 'Sends by grade', 94, 1063, 32, ink)
-  if (sources.length) text('Grades from ' + sources.join(', '), 986, 1062, 23, ink, 'right', 555)
-  // On a long scale put half the grades in each column, keeping every label legible.
-  const columns = rows.length > 9 ? 2 : 1
-  const per = Math.ceil(rows.length / columns)
-  const step = Math.min(48, 188 / per)
-  const width = columns === 1 ? 884 : 420
-  rows.forEach(({ grade, count, fraction }, i) => {
-    const x = 98 + Math.floor(i / per) * 464
-    const y = 1169 + ((i % per) - (per - 1) / 2) * step
-    const size = Math.min(28, step * 0.85)
-    text(grade, x, y + size * 0.35, size, ink, 'left', 105)
-    text(count, x + width, y + size * 0.35, size, ink, 'right')
-    const w = Math.max(6, (width - 220) * fraction)
-    ctx.fillStyle = wood
-    box(x + (width - w) / 2, y - step * 0.32, w, step * 0.64, 6)
+  text(
+    [
+      boulders + (boulders === 1 ? ' boulder' : ' boulders'),
+      routes + (routes === 1 ? ' route' : ' routes'),
+      ungraded + ' ungraded',
+    ].join('   ·   '),
+    540,
+    baseline + 98,
+    30,
+    land,
+    'center',
+  )
+
+  // Give longer scales extra columns, with room for every grade even on a mixed card.
+  const groups = charts.map(({ title, total, rows }) => {
+    const filled = rows.filter((row) => row.count).reverse()
+    return { title, total, filled, columns: Math.ceil(filled.length / 12) }
   })
+  const columns = groups.reduce((sum, group) => sum + group.columns, 0)
+  const stride = 918 / Math.max(1, columns)
+  let left = 94
+  if (columns) {
+    ctx.fillStyle = land
+    box(60, 906, 960, 384, 18)
+  }
+  for (const { title, total, filled, columns } of groups) {
+    text(title + ' · ' + total + ' sent', left, 955, 30, ink, 'left', stride * columns - 26)
+    const per = Math.ceil(filled.length / columns)
+    const step = Math.min(48, 264 / per)
+    const width = stride - 26
+    filled.forEach(({ grade, count, fraction }, i) => {
+      const x = left + Math.floor(i / per) * stride
+      const y = 1105 + ((i % per) - (per - 1) / 2) * step
+      const size = Math.min(28, step * 0.86)
+      text(grade, x, y + size * 0.35, size, ink, 'left', 98)
+      text(count, x + width, y + size * 0.35, size, ink, 'right')
+      const w = Math.max(6, (width - 168) * fraction)
+      ctx.fillStyle = wood
+      box(x + 104 + (width - 168 - w) / 2, y - step * 0.32, w, step * 0.64, 6)
+    })
+    left += stride * columns
+  }
+  if (split) text('Split grades count at the first grade', 94, 1270, 22, ink)
+  if (sources.length) text('Grades from ' + sources.join(', '), 986, 1270, 22, ink, 'right', 480)
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('PNG encoding failed'))),

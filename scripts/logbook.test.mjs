@@ -2,11 +2,18 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { climbs, difficulty, gradeFilters } from '../src/catalog.ts'
 import { today } from '../src/marks.ts'
-import { calendar, logbook, progress, pyramid } from '../src/sendStats.ts'
+import { calendar, logbook, progress, pyramid, sendCharts } from '../src/sendStats.ts'
 import { blank, filterClimbs, fold, readView, writeView } from '../src/view.ts'
 
 function climb(id, grade, area = 'Bishop') {
-  return { id, grade, area, difficulty: difficulty(grade), filters: gradeFilters(grade) }
+  return {
+    id,
+    grade,
+    area,
+    type: grade.startsWith('5.') ? 'Route' : 'Boulder',
+    difficulty: difficulty(grade),
+    filters: gradeFilters(grade),
+  }
 }
 
 test('the logbook counts only saved sends, including undated ones, in the active catalog', () => {
@@ -29,24 +36,53 @@ test('the logbook counts only saved sends, including undated ones, in the active
   assert.deepEqual(book.sent, items.slice(0, 3))
   assert.equal(book.thisYear, 1)
   assert.equal(book.todo, 1)
-  assert.equal(book.hardest, items[2])
+  assert.equal(book.records[0].climb, items[2])
   assert.equal(book.areas, 2)
   assert.equal(book.calendar.total, 2)
 })
 
-test('hardest compares route and split grades numerically and skips ungraded climbs', () => {
-  const route = climb('a', '5.12b')
-  const split = climb('b', 'V4/5')
-  const unknown = climb('c', '', 'Area unknown')
-  assert.equal(progress([unknown, split, route]).hardest, route)
-  assert.equal(progress([unknown]).hardest, undefined)
-  assert.equal(progress([unknown]).areas, 0)
-  assert.equal(progress([unknown, climb('d', 'V-Easy')]).hardest.grade, 'V-Easy')
+test('a split grade counts once at its first grade, retaining its original label', () => {
+  const split = climb('a', 'V4/5')
+  assert.equal(progress([split]).records[0].climb.grade, 'V4/5')
   assert.deepEqual(pyramid([split, climb('d', 'V5')], ['V3', 'V4', 'V5']), [
     { grade: 'V3', count: 0, fraction: 0 },
-    { grade: 'V4', count: 1, fraction: 0.5 },
-    { grade: 'V5', count: 2, fraction: 1 },
+    { grade: 'V4', count: 1, fraction: 1 },
+    { grade: 'V5', count: 1, fraction: 1 },
   ])
+  assert.deepEqual(sendCharts([split]).charts[0].rows, [{ grade: 'V4', count: 1, fraction: 1 }])
+  assert.equal(sendCharts([split]).split, true)
+  assert.deepEqual(split.filters, ['V4', 'V5'])
+})
+
+test('mixed sends keep records within a discipline and scale and account for every ascent', () => {
+  const route = climb('a', '5.12b')
+  const yds = { ...climb('b', '5.9'), type: 'Boulder' }
+  const unknown = climb('c', '', 'Area unknown')
+  const split = climb('d', 'V4/5')
+  const items = [unknown, split, route, yds, climb('e', 'V4'), climb('f', '5.10b')]
+  const { records, ungraded, boulders, routes } = progress(items)
+  assert.deepEqual(records, [
+    { label: 'boulder', climb: split },
+    { label: 'YDS boulder', climb: yds },
+    { label: 'route', climb: route },
+  ])
+  assert.deepEqual([ungraded, boulders, routes], [1, 4, 2])
+  const { charts } = sendCharts(items)
+  assert.deepEqual(
+    charts.map(({ title, total }) => [title, total]),
+    [
+      ['V grades', 2],
+      ['YDS grades', 3],
+    ],
+  )
+  assert.equal(
+    charts.flatMap((c) => c.rows).reduce((n, row) => n + row.count, ungraded),
+    items.length,
+  )
+  assert.equal(sendCharts([route]).charts[0].total, 1)
+  assert.deepEqual(progress([unknown]).records, [])
+  assert.equal(progress([unknown]).areas, 0)
+  assert.equal(progress([unknown, climb('g', 'V-Easy')]).records[0].climb.grade, 'V-Easy')
 })
 
 test('a rolling calendar includes today and the leap day once, ignoring missing and out-of-range dates', () => {

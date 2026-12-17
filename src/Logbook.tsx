@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, CircleCheck, Share2, X } from 'lucide-react'
-import { climbs } from './catalog'
+import { channel, climbs } from './catalog'
 import { today, type Marks } from './marks'
 import { logbook, type calendar } from './sendStats'
 import { dateLabel } from './ui'
@@ -45,22 +45,21 @@ function Calendar({
           </label>
         )}
       </div>
-      <div className="calendar-grid" style={{ gridTemplateColumns: 'repeat(' + columns + ', 1fr)' }}>
+      <div
+        aria-hidden="true"
+        className="calendar-grid"
+        style={{ gridTemplateColumns: 'repeat(' + columns + ', 1fr)' }}
+      >
         {days.map((d, i) => {
           const pos = i + offset
           const style = { gridColumn: Math.floor(pos / 7) + 1, gridRow: (pos % 7) + 1 }
-          const description = label(d)
-          return d.count ? (
-            <button
+          return (
+            <span
               key={d.day}
               style={style}
-              title={description}
-              aria-label={description}
-              data-level={Math.min(3, d.count)}
-              onClick={() => select(d.day)}
+              title={label(d)}
+              data-level={d.count ? Math.min(3, d.count) : undefined}
             />
-          ) : (
-            <span key={d.day} style={style} title={description} aria-hidden="true" />
           )
         })}
       </div>
@@ -90,7 +89,16 @@ export function Logbook({
 }) {
   const now = today()
   const book = useMemo(() => logbook(climbs, marks, now), [marks, now])
-  const { sent, hardest, calendar } = book
+  const { sent, records, calendar } = book
+  const period = calendar.total ? 'Last 12 months' : 'All time'
+  const control = useRef<HTMLButtonElement>(null)
+  const previous = useRef(day)
+  useLayoutEffect(() => {
+    if (previous.current !== day) {
+      control.current?.focus()
+      previous.current = day
+    }
+  }, [day])
   const [collapsed, setCollapsed] = useState<boolean>()
   const [busy, setBusy] = useState(false)
   const open = !(collapsed ?? compact)
@@ -110,6 +118,7 @@ export function Logbook({
   if (day)
     return (
       <button
+        ref={control}
         className="send-day"
         aria-label={'Clear send day, ' + dateLabel(day)}
         onClick={() => select('')}
@@ -127,12 +136,19 @@ export function Logbook({
   return (
     <section className="logbook" aria-label="My logbook">
       <div className="logbook-header">
-        <button aria-expanded={open} onClick={() => setCollapsed(open)}>
-          My logbook <ChevronDown size={16} />
+        <button ref={control} aria-expanded={open} onClick={() => setCollapsed(open)}>
+          <span>
+            My logbook <ChevronDown size={16} />
+          </span>
+          <small>All saves · {channel.name}</small>
         </button>
         <button disabled={busy} onClick={share}>
-          <Share2 size={15} />
-          {busy ? 'Making card…' : 'Share my season'}
+          <span>
+            <Share2 size={15} /> {busy ? 'Making card…' : 'Season image'}
+          </span>
+          <small>
+            {period} · {sends(calendar.total || sent.length)}
+          </small>
         </button>
       </div>
       {open && (
@@ -150,13 +166,19 @@ export function Logbook({
               </div>
             ))}
           </dl>
-          {hardest && (
-            <p>
-              <CircleCheck size={16} />
-              Hardest <b>{hardest.grade}</b> <strong>{hardest.name}</strong>
-            </p>
-          )}
-          {hardest?.gradeFrom && <small>Grade from {hardest.gradeFrom}</small>}
+          <p className="disciplines">
+            {book.boulders} {book.boulders === 1 ? 'boulder' : 'boulders'} · {book.routes}{' '}
+            {book.routes === 1 ? 'route' : 'routes'} · {book.ungraded} ungraded
+          </p>
+          {records.map(({ label, climb }) => (
+            <div className="record" key={label}>
+              <p>
+                <CircleCheck size={16} />
+                Hardest {label} <b>{climb.grade}</b> <strong>{climb.name}</strong>
+              </p>
+              {climb.gradeFrom && <small>Grade from {climb.gradeFrom}</small>}
+            </div>
+          ))}
           <Calendar year={calendar} select={select} />
         </>
       )}

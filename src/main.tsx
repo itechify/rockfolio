@@ -700,9 +700,11 @@ function App() {
           />
           <div className="summary">
             <h1 ref={heard} tabIndex={-1} aria-live="polite" aria-atomic="true">
-              {number(count)} {shared ? 'shared ' : tracked && part === 'all' ? 'saved ' : ''}
+              {number(count)}
+              {areaItems.length > count && ' of ' + number(areaItems.length)}{' '}
+              {shared ? 'shared ' : tracked && part === 'all' ? 'saved ' : ''}
               {name}
-              {count === 1 ? '' : 's'}
+              {count === 1 && areaItems.length <= 1 ? '' : 's'}
               {tracked && (part === 'todo' ? ' to do' : part === 'sent' ? ' sent' : '')}
               {correction && <span className="sr">. Did you mean {correction}?</span>}
             </h1>
@@ -772,6 +774,9 @@ function App() {
                 select={(day) => show({ ...blank, page: 'Saved', show: 'sent', sort, day })}
               />
             )}
+            {tracked && (filtered || view.day) && (sentCount > 0 || part !== 'all') && (
+              <div className="parts-label">{view.day ? 'All saved climbs' : 'Matching climbs'}</div>
+            )}
             {tracked && (sentCount > 0 || part !== 'all') && (
               <div className="parts" role="group" aria-label="Saved climbs to show">
                 {(
@@ -811,7 +816,7 @@ function App() {
                   </button>
                 ) : (
                   <>
-                    <ShareMenu list={shareList} marks={shareMarks} />
+                    <ShareMenu count={count} list={shareList} marks={shareMarks} />
                     <ImportMenu {...{ say, bring }} />
                   </>
                 )}
@@ -1087,7 +1092,8 @@ function App() {
             toggle={() => toggle(now)}
             sent={isSent(marks, now.id)}
             toggleSent={() => mark(now)}
-            date={sentOn(marks, now.id)}
+            date={marks.dates[now.id] ?? ''}
+            hiddenSend={!saved.includes(now.id) && marks.sent.includes(now.id)}
             writeDate={(day) => keep((marks) => writeDate(marks, now.id, day))}
             note={marks.notes[now.id] ?? ''}
             write={(text) => keep((marks) => writeNote(marks, now.id, text))}

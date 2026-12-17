@@ -30,6 +30,8 @@ export function isDate(text: string) {
 export const sentOn = (marks: Marks, id: string) => (isSent(marks, id) && marks.dates[id]) || ''
 /** A sent climb belongs to the saved list as well. */
 export function toggleSent(marks: Marks, id: string, day = today()): Marks {
+  // Re-marking a hidden send restores the original entry, including an unknown date.
+  if (marks.sent.includes(id) && !marks.saved.includes(id)) return toggleSaved(marks, id)
   const others = marks.sent.filter((other) => other !== id)
   const { [id]: _, ...dates } = marks.dates
   if (isSent(marks, id)) return { ...marks, sent: others, dates }
@@ -65,7 +67,7 @@ export function joinNotes(own: Notes, brought: Notes): Notes {
 }
 /** Dates from another device. One already here for a climb that is marked sent stays. */
 export function joinDates(own: Marks, brought: Dates): Dates {
-  const kept = Object.entries(own.dates).filter(([id]) => !brought[id] || isSent(own, id))
+  const kept = Object.entries(own.dates).filter(([id]) => !brought[id] || own.sent.includes(id))
   return { ...brought, ...Object.fromEntries(kept) }
 }
 /** What was added between two sets of marks: "3 saved, 1 marked sent, 2 notes". */

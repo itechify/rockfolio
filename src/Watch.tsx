@@ -39,13 +39,14 @@ import { climbLink, directions, follow, share, sharesNatively, youtube } from '.
 import { Study } from './Study'
 import { SwipeBar, SwipePhoto, useSwipe } from './Swipe'
 import { Theater } from './Theater'
-import { Grade, gradeText, Rating, SaveButton, SentButton, type SaveProps } from './ui'
+import { dateLabel, Grade, gradeText, Rating, SaveButton, SentButton, type SaveProps } from './ui'
 
 export function Watch({
   c,
   saved,
   toggle,
   sent,
+  hiddenSend,
   toggleSent,
   date,
   writeDate,
@@ -66,6 +67,7 @@ export function Watch({
 }: SaveProps & {
   c: Climb
   sent: boolean
+  hiddenSend: boolean
   toggleSent: () => void
   /** The day it was sent, if known. */
   date: string
@@ -307,6 +309,12 @@ export function Watch({
             </div>
             {manual && (
               <input aria-label="Climb link" readOnly value={link} onFocus={(e) => e.target.select()} />
+            )}
+            {hiddenSend && (
+              <button className="note sent-on" onClick={toggle}>
+                <CalendarCheck size={16} />
+                Send{date && ' from ' + dateLabel(date)} hidden from logbook · Undo
+              </button>
             )}
             {sent && (
               <label className="note sent-on">
