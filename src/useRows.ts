@@ -1,10 +1,16 @@
-import { startTransition, useDeferredValue, useEffect, useRef, useState, type UIEvent } from 'react'
+import { useDeferredValue, useEffect, useRef, useState, type UIEvent } from 'react'
 import type { Climb } from './catalog'
 import { rowIndex } from './keys'
 
 /** Rows drawn at first. A phone shows three, and every one drawn delays the answer to a tap. */
 const first = 30
 const batch = 60
+/**
+ * Rows added by each scroll event near the end. A whole batch drawn as a transition kept yielding
+ * to the scroll's own frames, so a fast scroll on a phone or a wheel on a slow laptop reached the
+ * end first. A third of a batch, drawn at once, still commits faster than the whole batch did.
+ */
+const slice = 20
 
 /**
  * How much of a long list is drawn, which row holds the keyboard's place, and where focus goes when
@@ -99,9 +105,8 @@ export function useRows(
     },
     onScroll(e: UIEvent<HTMLDivElement>) {
       const el = e.currentTarget
-      // Draw the next batch in slices, so the scroll keeps moving while the rows arrive.
       if (limit < results.length && el.scrollHeight - el.scrollTop - el.clientHeight < 1500)
-        startTransition(() => draw(limit + batch))
+        draw(limit + slice)
     },
   }
 }

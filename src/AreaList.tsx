@@ -1,3 +1,4 @@
+import { useCallback, useRef } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import type { Climb, Point } from './catalog'
 import { weekendTitle, type useForecast } from './forecast'
@@ -121,6 +122,10 @@ export function AreaList({
   kept: Record<string, number>
   here: Point | null
 }) {
+  // The page passes a new callback on every draw. Hand the cards one that stays the same.
+  const navigate = useRef(open)
+  navigate.current = open
+  const openArea = useCallback((area: string) => navigate.current(area), [])
   const groups = byArea.map(([area, items]) => ({
     area,
     items,
@@ -138,7 +143,7 @@ export function AreaList({
             timing={timing?.[group.area]}
             {...{ month, marks, here, hover }}
             kept={kept[group.area] === 1}
-            open={() => open(group.area)}
+            open={openArea}
           />
           <DryAlternative area={group.area} />
           <ShortlistToggle area={group.area} />

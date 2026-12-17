@@ -1,5 +1,10 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { Bookmark, BookOpen, CalendarDays, Check, ChevronRight, Droplets } from 'lucide-react'
+import { __iconData as Bookmark } from 'lucide-react/icons/bookmark'
+import { __iconData as BookOpen } from 'lucide-react/icons/book-open'
+import { __iconData as CalendarDays } from 'lucide-react/icons/calendar-days'
+import { __iconData as Check } from 'lucide-react/icons/check'
+import { __iconData as ChevronRight } from 'lucide-react/icons/chevron-right'
+import { __iconData as Droplets } from 'lucide-react/icons/droplets'
 import { gradeBuckets } from './area'
 import type { AreaSummary } from './bestBets'
 import { areaInfo, regions, sandstone, type Climb, type Point } from './catalog'
@@ -12,6 +17,14 @@ import { inSeason, seasonName, years } from './season'
 import { areaLink, follow } from './share'
 import { TripBadge } from './Offline'
 import { Weekend } from './Weather'
+import { icon } from './icons'
+
+const gradeBook = icon(BookOpen, 13, { 'aria-hidden': 'true' })
+const chevron = icon(ChevronRight, 18)
+const calendar = icon(CalendarDays, 14)
+const wet = icon(Droplets, 14)
+const todoIcon = icon(Bookmark, 14, { fill: 'currentColor' })
+const sentIcon = icon(Check, 14)
 
 const AreaGrades = memo(function AreaGrades({
   items,
@@ -71,7 +84,7 @@ const AreaGrades = memo(function AreaGrades({
       </span>
       {sourced && (
         <>
-          <BookOpen size={13} aria-hidden="true" />
+          {gradeBook}
           <span className={'area-credit' + (held ? ' held' : '')}>
             <GradeSources items={items} />
           </span>
@@ -81,8 +94,8 @@ const AreaGrades = memo(function AreaGrades({
   )
 })
 
-/** One area in the list, with what helps to choose between them. */
-export function AreaCard({
+/** One area in the list, with what helps to choose between them. Memoized, as hovering one would otherwise draw every card again. */
+export const AreaCard = memo(function AreaCard({
   area,
   items,
   days,
@@ -102,7 +115,7 @@ export function AreaCard({
   marks: Marks
   here: Point | null
   hover: (id: string) => void
-  open: () => void
+  open: (area: string) => void
 }) {
   const [{ id, region, point, small, crop }] = items
   const { range, classics } = areaInfo(items)
@@ -116,7 +129,7 @@ export function AreaCard({
       href={areaLink(area)}
       onMouseEnter={() => hover('area-' + id)}
       onMouseLeave={() => hover('')}
-      onClick={follow(open)}
+      onClick={follow(() => open(area))}
     >
       <img loading="lazy" src={small} style={{ objectPosition: crop }} alt="" />
       <span>
@@ -139,32 +152,32 @@ export function AreaCard({
           )}
         </span>
       </span>
-      <ChevronRight size={18} />
+      {chevron}
       <span className="area-outlook">
         {year && (
           <span className={'season' + (seasonal ? ' now' : '')} title={seasonName(year)}>
-            <CalendarDays size={14} /> {seasonal ? 'In season' : 'Off season'}
+            {calendar} {seasonal ? 'In season' : 'Off season'}
           </span>
         )}
         {days && <Weekend days={days} />}
         {days && fell == null && <span>No recent rain data</span>}
         {damp && days && timing && (
           <span className="damp">
-            <Droplets size={14} /> {rainAdvice(days, fell, timing, true)}
+            {wet} {rainAdvice(days, fell, timing, true)}
           </span>
         )}
         {todo > 0 && (
           <span className="todo">
-            <Bookmark size={14} fill="currentColor" /> {todo} to do
+            {todoIcon} {todo} to do
           </span>
         )}
         {sent > 0 && (
           <span className="sent-tag">
-            <Check size={14} /> {sent} sent
+            {sentIcon} {sent} sent
           </span>
         )}
         {kept && <TripBadge items={items} />}
       </span>
     </a>
   )
-}
+})

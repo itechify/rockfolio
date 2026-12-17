@@ -1,12 +1,24 @@
 import { VideoCruxes } from './marks'
 import { chapterCues, cruxCount } from './crux'
 import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { BookOpen, Bookmark, Check, ChevronDown, CircleCheck, Star } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
+import { __iconData as BookOpen } from 'lucide-react/icons/book-open'
+import { __iconData as Bookmark } from 'lucide-react/icons/bookmark'
+import { __iconData as CircleCheck } from 'lucide-react/icons/circle-check'
+import { __iconData as Star } from 'lucide-react/icons/star'
 import { rated, ratingName, type Climb } from './catalog'
 import { american, european } from './grades'
 import { celebrate } from './motion'
 import { Photo } from './Photo'
 import { bothGrades } from './here'
+import { icon } from './icons'
+
+// Shared by every row and area card.
+const gradeBook = icon(BookOpen, 13, { 'aria-hidden': 'true' })
+const stars = [0, 1, 2].map((key) => icon(Star, 15, { key, fill: 'currentColor', strokeWidth: 1.5 }))
+const save = icon(Bookmark, 19)
+const unsave = icon(Bookmark, 19, { fill: 'currentColor' })
+const sentIcon = icon(CircleCheck, 19)
 
 /** A saved photo, falling back to the smaller copy seen in the index. */
 export function OfflinePoster({
@@ -49,7 +61,7 @@ export function Grade({ grade, from }: { grade: string; from?: string }) {
       {other && <small> {other}</small>}
       {from && (
         <>
-          <BookOpen size={13} aria-hidden="true" />
+          {gradeBook}
           <span className="sr"> Grade from {from}</span>
         </>
       )}
@@ -88,9 +100,7 @@ export function Rating({ value }: { value: number | null }) {
   if (value === 0) return <span className="unrated">No stars</span>
   return (
     <span className="stars" role="img" aria-label={ratingName(value)}>
-      {Array.from({ length: value }, (_, i) => (
-        <Star key={i} size={15} fill="currentColor" strokeWidth={1.5} />
-      ))}
+      {stars.slice(0, value)}
     </span>
   )
 }
@@ -232,7 +242,7 @@ export function SaveButton({
       aria-pressed={saved}
       onClick={toggle}
     >
-      <Bookmark size={19} fill={saved ? 'currentColor' : 'none'} />
+      {saved ? unsave : save}
       {large && (saved ? 'Saved' : 'Save')}
     </button>
   )
@@ -270,7 +280,7 @@ export function SentButton({
         toggle()
       }}
     >
-      <CircleCheck size={19} />
+      {sentIcon}
       {large && (label ?? (sent ? 'Sent' : 'Mark sent'))}
     </button>
   )

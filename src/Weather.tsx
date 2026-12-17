@@ -1,14 +1,13 @@
-import {
-  Cloud,
-  CloudFog,
-  CloudLightning,
-  CloudRain,
-  CloudSnow,
-  CloudSun,
-  Droplets,
-  MountainSnow,
-  Sun,
-} from 'lucide-react'
+import type { ReactElement } from 'react'
+import { Droplets, MountainSnow } from 'lucide-react'
+import { __iconData as Cloud } from 'lucide-react/icons/cloud'
+import { __iconData as CloudFog } from 'lucide-react/icons/cloud-fog'
+import { __iconData as CloudLightning } from 'lucide-react/icons/cloud-lightning'
+import { __iconData as CloudRain } from 'lucide-react/icons/cloud-rain'
+import { __iconData as CloudSnow } from 'lucide-react/icons/cloud-snow'
+import { __iconData as CloudSun } from 'lucide-react/icons/cloud-sun'
+import { __iconData as Sun } from 'lucide-react/icons/sun'
+import { icon } from './icons'
 import { spread } from './heights'
 import { metric } from './here'
 import {
@@ -42,9 +41,13 @@ const describe = (days: Day[], day: Day) =>
     day.rain == null ? 'Chance of precipitation unknown' : day.rain + '% chance of precipitation',
     'wind ' + day.wind + (metric ? ' km/h' : ' mph'),
   ].join(', ')
+/** Each area card shows two, so draw each kind once. */
+const skies = new Map<string, ReactElement>()
 export function SkyIcon({ code, size }: { code: number; size: number }) {
-  const Icon = icons[sky(code)]
-  return <Icon size={size} role="img" aria-label={sky(code)} />
+  const name = sky(code)
+  let svg = skies.get(name + size)
+  if (!svg) skies.set(name + size, (svg = icon(icons[name], size, { role: 'img', 'aria-label': name })))
+  return svg
 }
 /** Two days on one line, for comparing areas. */
 export function Weekend({ days }: { days: Day[] }) {
