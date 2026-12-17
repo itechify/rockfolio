@@ -11,6 +11,7 @@ type Props = {
   revision: number
   small: boolean
   items: Climb[]
+  stops?: string[]
   paired: boolean
   hovered: string
   setHover: (id: string) => void
@@ -18,12 +19,16 @@ type Props = {
 }
 
 export const MapPins = memo(function MapPins(props: Props) {
-  const { map, items, small, revision, hovered } = props
+  const { map, items, stops, small, revision, hovered } = props
   const { clientWidth: width, clientHeight: height } = map.getContainer()
   // Group and resolve collisions only when the camera settles or the list changes.
   const { groups, pins, zoom } = useMemo(() => {
     const zoom = map.getZoom()
-    const groups = clusters(items, zoom)
+    const groups = stops
+      ? items.flatMap((c, i) =>
+          c.point ? [{ items: [c], point: c.point, label: stops[i], vague: !c.precise }] : [],
+        )
+      : clusters(items, zoom)
     const nearby = groups.filter(({ point }) => {
       const { x, y } = map.project(point)
       return x > -130 && x < width + 130 && y > -130 && y < height + 130
@@ -47,7 +52,7 @@ export const MapPins = memo(function MapPins(props: Props) {
       }
     })
     return { groups, pins: arrange(nearby, (p) => map.project(p), zoom, small, measure, controls), zoom }
-  }, [map, items, small, revision, width, height])
+  }, [map, items, stops, small, revision, width, height])
   const target = hovered.replace(/^(?:pin|area)-/, '')
   const current = target ? groups.find((g) => g.items.some((c) => c.id === target)) : undefined
   const active = current && pins.find((p) => p.items === current.items)
@@ -63,6 +68,7 @@ export const MapPins = memo(function MapPins(props: Props) {
           key={pin.items[0].id}
           {...props}
           group={pin}
+          number={stops ? items.indexOf(pin.items[0]) + 1 : undefined}
           zoom={zoom}
           target={pin === active ? target : ''}
           width={width}
@@ -89,12 +95,25 @@ export const MapPins = memo(function MapPins(props: Props) {
 type PinProps = Props & {
   group: ReturnType<typeof arrange>[number]
   zoom: number
+  number?: number
   target: string
   width: number
   height: number
 }
 
-function Pin({ map, group, zoom, target, paired, hovered, setHover, select, width, height }: PinProps) {
+function Pin({
+  map,
+  group,
+  zoom,
+  target,
+  number,
+  paired,
+  hovered,
+  setHover,
+  select,
+  width,
+  height,
+}: PinProps) {
   const marker = useRef<HTMLDivElement>(null)
   const leader = useRef<HTMLSpanElement>(null)
   const { point, x, y, left, top } = group
@@ -114,7 +133,7 @@ function Pin({ map, group, zoom, target, paired, hovered, setHover, select, widt
   const active = target ? group.items.find((c) => c.id === target) : undefined
   const item = active ?? group.items[0]
   const second = paired ? otherBeta(item)?.climb : null
-  const preview = active && hovered.startsWith('pin-')
+  const preview = !number && active && hovered.startsWith('pin-')
   const leave = useRef<number>(undefined)
   useLayoutEffect(() => {
     if (!preview) return
@@ -145,7 +164,8 @@ function Pin({ map, group, zoom, target, paired, hovered, setHover, select, widt
           if (e.pointerType !== 'touch' && !map.isMoving()) setHover('pin-' + item.id)
         }}
         onPointerLeave={() => {
-          if (preview) leave.current = window.setTimeout(() => setHover(''), 250)
+          if (number) setHover('')
+          else if (preview) leave.current = window.setTimeout(() => setHover(''), 250)
         }}
       >
         <button
@@ -158,7 +178,7 @@ function Pin({ map, group, zoom, target, paired, hovered, setHover, select, widt
             if (e.currentTarget.matches(':focus-visible')) setHover('pin-' + item.id)
           }}
           onBlur={() => {
-            if (preview) setHover('')
+            if (preview || number) setHover('')
           }}
         >
           {second ? (
@@ -170,11 +190,20 @@ function Pin({ map, group, zoom, target, paired, hovered, setHover, select, widt
             <img src={item.small} alt="" style={{ objectPosition: item.crop }} />
           )}
           <span className="pin-label">
-            {target === hovered ? (active?.name ?? group.label) : group.label}
+            {!number && target === hovered ? (active?.name ?? group.label) : group.label}
           </span>{' '}
           <span className="count">
-            {group.items.length}
-            <span className="sr">{group.items.length === 1 ? ' climb' : ' climbs'}</span>
+            {number ? (
+              <>
+                <span className="sr">Stop </span>
+                {number}
+              </>
+            ) : (
+              <>
+                {group.items.length}
+                <span className="sr">{group.items.length === 1 ? ' climb' : ' climbs'}</span>
+              </>
+            )}
           </span>
         </button>
 

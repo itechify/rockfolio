@@ -26,7 +26,9 @@ export type Scope =
   | { kind: 'spot'; label: string; box: Box; area: string }
   | { kind: 'map'; label: string; box: Box }
   | { kind: 'climb'; label: string; id: string }
+export type Band = [string, string]
 export type View = {
+  circuit?: Band[]
   page: Page
   shortlist?: string[]
   q: string
@@ -259,6 +261,7 @@ export const isFiltered = (v: View) => !!(v.grade || v.type || v.q || v.rating !
 const keys = [
   'page',
   'shortlist',
+  'circuit',
   'q',
   'grade',
   'bucket',
@@ -290,6 +293,8 @@ export function writeView(view: View, query: string) {
   const set = (key: string, value: string) => value && params.set(key, value)
   const { scope } = view
   if (view.page === 'Areas' || view.page === 'Saved') set('page', view.page.toLowerCase())
+  if (scope?.kind === 'area' && view.page === 'Explore' && view.circuit)
+    set('circuit', view.circuit.map((b) => b.join('~')).join(',') || 'setup')
   if (view.shortlist) set('shortlist', view.shortlist.map(slug).join('.'))
   set('q', view.q.trim())
   set('grade', view.grade)
@@ -380,6 +385,19 @@ export function readView(query: string, hash: string, list: Climb[]): View {
   const ids = new Set(list.map((c) => c.id))
   const listed = (key: string) => [...new Set(get(key).split('.'))].filter((id) => ids.has(id))
   const shared = listed('list')
+  if (get('circuit') && scope?.kind === 'area' && page === 'Explore' && !shared.length) {
+    const value = get('circuit')
+    if (value === 'setup') return { ...blank, scope, circuit: [] }
+    const bands = value.split(',').map((b) => b.split('~'))
+    const order = gradeOrder(list)
+    const valid = (b: string[]): b is Band =>
+      b.length === 2 &&
+      order.includes(b[0]) &&
+      order.indexOf(b[0]) <= order.indexOf(b[1]) &&
+      (b.every(isBoulderGrade) || b.every((g) => g.startsWith('5.')))
+    if (bands.length >= 2 && bands.length <= 4 && bands.every(valid))
+      return { ...blank, scope, circuit: bands }
+  }
   const shortlist: string[] = []
   if (get('shortlist') && !shared.length && (page === 'Areas' || page === 'Explore')) {
     const names = new Map([...new Set(list.map((c) => c.area))].map((area) => [slug(area), area]))

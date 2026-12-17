@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Bookmark, Check, ChevronDown, Droplets, Mountain } from 'lucide-react'
+import { Bookmark, Check, ChevronDown, Droplets, Mountain, Users } from 'lucide-react'
 import { areas, regions, sandstone, type Climb } from './catalog'
 import { sentRows, type Marks } from './marks'
 import { extendGrade, matchesGrade } from './view'
@@ -129,6 +129,7 @@ export function AreaGuide({
   recovery,
   previewTrip,
   session,
+  planGroup,
   children,
   fell,
   ...chart
@@ -138,6 +139,7 @@ export function AreaGuide({
   recovery: ReactNode
   previewTrip: boolean
   session: ReactNode
+  planGroup: () => void
   children: ReactNode
   fell: number
 }) {
@@ -215,6 +217,10 @@ export function AreaGuide({
         {session}
         <Prepare items={items} preview={previewTrip} />
         <ShortlistToggle area={area} />
+        <button className="plan-group" onClick={planGroup}>
+          <Users size={17} />
+          Plan for a group
+        </button>
       </div>
       <TripBadge area={area} />
       {need && <p className="guide-access">{need}</p>}

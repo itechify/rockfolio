@@ -6,6 +6,7 @@ import { createServer } from 'vite'
 import { channels, climbs as catalog, portfolios, otherBeta } from '../src/catalog.ts'
 import { blank, filterClimbs, matchesGrade, sorts } from '../src/view.ts'
 import { seenKey, whatsNew } from '../src/whatsNew.ts'
+import { planWalk } from '../src/geo.ts'
 import { localOnly } from './local.mjs'
 import { service, weather } from './weather.mjs'
 
@@ -346,6 +347,105 @@ try {
       'Satellite Boulders',
     ])
     await page.close()
+  }
+  // A group can carry the same walking order into a session or another browser.
+  for (const width of [1366, 390]) {
+    const settings = {
+      viewport: { width, height: width === 390 ? 844 : 900 },
+      hasTouch: width === 390,
+      reducedMotion: 'reduce',
+    }
+    const setup = async () => {
+      const page = await browser.newPage(settings)
+      await localOnly(page.context())
+      await page.route(service, weather())
+      return page
+    }
+    const page = await setup()
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: {
+          writeText: async (url) => {
+            window.copied = url
+          },
+        },
+      })
+    })
+    const base = app.resolvedUrls.local[0]
+    await page.goto(base + '?channel=jaredsartini&area=Joshua+Tree')
+    const launch = page.getByRole('button', { name: 'Plan for a group' })
+    assert.ok(await launch.evaluate((b) => b.parentElement.scrollWidth === b.parentElement.clientWidth))
+    await launch.click()
+    await page.getByLabel('Climber 1 name').fill('Maya')
+    await page.getByLabel('Climber 2 name').fill('Lou')
+    for (const [i, low, high] of [
+      [1, 'V1', 'V3'],
+      [2, 'V4', 'V6'],
+    ]) {
+      await page.getByLabel('Climber ' + i + ' minimum').selectOption(low)
+      await page.getByLabel('Climber ' + i + ' maximum').selectOption(high)
+    }
+
+    await page.getByRole('button', { name: 'Build circuit' }).click()
+    const stops = page.locator('.circuit li')
+    await stops.first().waitFor()
+    await page.locator('.way path').last().waitFor({ state: 'attached' })
+    const titles = await stops.locator('h2').allTextContents()
+    assert.equal(titles.length, 4)
+    const anchors = await stops.evaluateAll((nodes) => nodes.map((n) => n.id.slice(5)))
+    const items = anchors.map((id) => portfolios.jaredsartini.find((c) => c.id === id))
+    assert.deepEqual(
+      planWalk(items, null).list.map((c) => c.id),
+      anchors,
+    )
+    assert.match(await page.locator('.circuit-stats').innerText(), /3 pad moves/)
+    for (const [i, title] of titles.entries()) {
+      const stop = stops.nth(i)
+      assert.equal(await stop.locator('.stop-number').innerText(), String(i + 1))
+      assert.deepEqual(await stop.locator('h3').allTextContents(), ['Maya V1–V3', 'Lou V4–V6'])
+      assert.equal(await stop.locator('.stop-choices:has(.stop-option)').count(), 2)
+      await stop.getByText('Everyone climbs').waitFor()
+      await page.getByRole('button', { name: title + ' Stop ' + (i + 1) }).waitFor()
+    }
+    assert.ok(await page.locator('.circuit').evaluate((el) => el.scrollWidth === el.clientWidth))
+    await page.getByRole('button', { name: titles[1] + ' Stop 2' }).click()
+    await page.locator('.circuit li:focus').waitFor()
+    assert.equal(
+      await page.evaluate(() => document.activeElement.id),
+      await stops.nth(1).getAttribute('id'),
+    )
+    await page.getByRole('button', { name: 'Save all to do' }).click()
+    await page.getByRole('button', { name: 'Share plan' }).click()
+    const url = await page.evaluate(() => window.copied)
+    const params = new URL(url).searchParams
+    assert.deepEqual([...params.keys()], ['channel', 'circuit', 'area'])
+    assert.equal(params.get('channel'), 'jaredsartini')
+    assert.equal(params.get('area'), 'Joshua Tree')
+    assert.equal(params.get('circuit'), 'V1~V3,V4~V6')
+    const ids = await page
+      .locator('.stop-option')
+      .evaluateAll((nodes) => nodes.map((n) => n.dataset.climb))
+    await page.getByRole('button', { name: 'Start session' }).click()
+    await page.getByRole('dialog', { name: 'Climbing session' }).waitFor()
+    const active = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('rockfolio:@jaredsartini:sessions')).active,
+    )
+    assert.deepEqual(active.ids, ids)
+    assert.deepEqual(
+      await page.evaluate(() => JSON.parse(localStorage.getItem('rockfolio:@jaredsartini'))),
+      ids,
+    )
+    await page.close()
+    const guest = await setup()
+    await guest.goto(url)
+    await guest.locator('.circuit li').first().waitFor()
+    assert.deepEqual(await guest.locator('.circuit li h2').allTextContents(), titles)
+    assert.deepEqual(
+      await guest.locator('.stop-option').evaluateAll((nodes) => nodes.map((n) => n.dataset.climb)),
+      ids,
+    )
+    assert.match(await guest.locator('.circuit li').first().innerText(), /Climber 1/)
+    await guest.close()
   }
   // Weekend comparisons travel as area names and filters. Marks and votes stay here.
   for (const width of [1366, 390]) {

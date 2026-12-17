@@ -25,26 +25,6 @@
   color: #c73b14;
   background: color-mix(in srgb, var(--accent) 9%, white);
 }
-.guide-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  border-bottom: 1px solid var(--line);
-}
-.guide-actions .session-start {
-  border-bottom: 0;
-}
-.guide-actions .shortlist-toggle {
-  padding: 0 6px;
-  font-size: 13px;
-  gap: 5px;
-}
-@media (max-width: 365px) {
-  .guide-actions .shortlist-toggle span {
-    display: none;
-  }
-}
 .shortlist-tray {
   display: flex;
   align-items: center;
@@ -141,35 +121,43 @@
     width: 80px;
   }
 }
-/* Session, offline and shortlist share one row in an area overview. */
+
 .trip-launch.guide-actions {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 44px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   padding: 10px 0;
 }
 .trip-launch.guide-actions .session-start {
   padding: 0;
-  border: 0;
-  min-width: 0;
 }
-.trip-launch.guide-actions .session-start button {
-  padding: 0 12px;
+.guide-actions .session-start button {
+  width: 100%;
 }
-.trip-launch.guide-actions .prepare {
-  min-width: 0;
-  padding: 0 10px;
-  gap: 6px;
-  white-space: nowrap;
-}
-.trip-launch.guide-actions .shortlist-toggle {
-  width: 44px;
-  min-height: 44px;
-  padding: 0;
-  justify-content: center;
-  border-radius: 9px;
+.guide-actions .plan-group,
+.guide-actions .shortlist-toggle:not([aria-pressed='true']) {
   background: #f6f7f4;
 }
-.trip-launch.guide-actions .shortlist-toggle span {
-  display: none;
+.guide-actions .plan-group {
+  min-height: 44px;
+  border-radius: 9px;
+}
+.trip-launch.guide-actions button {
+  font-size: 14px;
+  font-weight: 650;
+  gap: 6px;
+  padding: 0 4px;
+}
+.guide-actions:not(:has(.session-start)) .plan-group {
+  grid-column: 1/-1;
+}
+/* Keep the first climb in view on a short laptop screen. */
+@media (min-width: 781px) and (max-height: 800px) and (pointer: fine) {
+  .trip-launch.guide-actions {
+    padding: 6px 0;
+    gap: 4px;
+  }
+  .trip-launch.guide-actions button {
+    min-height: 32px;
+  }
 }

@@ -734,6 +734,10 @@ try {
   await tab.goto(base + '?channel=jaredsartini&page=areas&shortlist=bishop.joshua-tree')
   await tab.locator('.short-compare').waitFor()
   assert.deepEqual(await tab.locator('.short-column h2').allTextContents(), ['Bishop', 'Joshua Tree'])
+  // The lazy planner and the correct channel both come from the installed shell.
+  await tab.goto(base + '?channel=jaredsartini&area=Joshua+Tree&circuit=V1~V3,V4~V6')
+  await tab.locator('.circuit .stop-option').first().waitFor()
+  assert.equal(await tab.locator('.circuit li').count(), 4)
   await tab.goto(base + 'area/jaredsartini/moes-valley/')
   await tab.locator('.reset button').filter({ hasText: "Moe's Valley" }).waitFor()
   await context.close()
