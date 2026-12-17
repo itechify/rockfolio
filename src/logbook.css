@@ -122,15 +122,15 @@
   min-width: 0;
 }
 .calendar-grid button {
+  /* The green of a sent mark, deeper on busier days. */
   background: #a7c99a;
-  outline: 1px solid var(--muted);
-  outline-offset: -1px;
+  border-radius: 2px;
 }
 .calendar-grid [data-level='2'] {
-  background: var(--muted);
+  background: #6a9a5f;
 }
 .calendar-grid [data-level='3'] {
-  background: var(--ink);
+  background: #2f6b2a;
 }
 .calendar-grid button:hover,
 .calendar-grid button:focus-visible {
