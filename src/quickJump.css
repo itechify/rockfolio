@@ -1,22 +1,37 @@
-header .quick-jump {
+.header-tools {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.header-tools button {
+  min-width: 40px;
   height: 39px;
   border-radius: 10px;
-  padding: 0 10px 0 13px;
-  font-size: 14px;
-  font-weight: 650;
-  background: #f6f7f4;
+  font: var(--action);
   white-space: nowrap;
 }
-.quick-jump kbd {
-  width: auto;
-  padding: 0 6px;
-  color: var(--muted);
-  font-size: 12px;
+.header-tools .quick-jump {
+  background: var(--field);
+  padding: 0 8px 0 12px;
 }
-header .random {
-  margin-left: -14px;
-  white-space: nowrap;
+.header-tools .random {
+  padding: 0 14px;
+}
+.header-tools button:enabled:hover {
+  background: #eff0ec;
+}
+.shortcut-hint {
+  display: none;
+}
+.shortcut-hint:hover kbd {
+  color: var(--active);
+  border-color: var(--accent);
+}
+@media (min-width: 781px) and (hover: hover) and (pointer: fine) {
+  .shortcut-hint {
+    display: flex;
+  }
 }
 @media (max-width: 1380px) {
   header nav {
@@ -25,33 +40,41 @@ header .random {
   }
 }
 @media (max-width: 1320px) {
-  header .random span {
+  .random span {
     display: none;
   }
-  header .random {
-    padding: 0 11px;
+  .header-tools .random {
+    padding: 0;
   }
 }
 @media (max-width: 1200px) {
-  .quick-jump span {
-    display: none;
-  }
   header nav {
     margin-left: 0;
     gap: 12px;
   }
-}
-@media (max-width: 1120px) {
-  header .random {
-    margin-left: -8px;
-  }
   .quick-jump kbd {
     display: none;
   }
-  header .quick-jump {
-    width: 40px;
+  .header-tools .quick-jump {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 1120px) {
+  .quick-jump span {
+    display: none;
+  }
+  .header-tools .quick-jump {
     padding: 0;
-    flex-shrink: 0;
+    background: none;
+  }
+  .header-tools {
+    gap: 4px;
+  }
+}
+@media (max-width: 780px), (pointer: coarse) {
+  .header-tools button {
+    height: 44px;
+    min-width: 44px;
   }
 }
 @media (max-width: 780px) {
@@ -59,20 +82,12 @@ header .random {
     margin-left: auto;
     gap: 2px;
   }
-  header .quick-jump {
-    height: 44px;
-    width: 44px;
-  }
-  header .random {
-    margin-left: 0;
+  .header-tools {
+    margin: 0;
   }
 }
 @media (max-width: 650px) {
-  header .quick-jump {
-    margin: 0;
-    background: none;
-  }
-  header .random {
+  .header-tools .random {
     display: none;
   }
 }

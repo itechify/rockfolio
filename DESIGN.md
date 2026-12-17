@@ -35,6 +35,9 @@ spacing:
   row: "16px"
   inset: "24px"
 components:
+  primary: {backgroundColor: "{colors.ink}", textColor: "{colors.paper}", typography: "{typography.action}", rounded: "{rounded.action}", minHeight: "44px", padding: "0 12px"}
+  secondary: {backgroundColor: "{colors.field}", textColor: "{colors.ink}", typography: "{typography.action}", rounded: "{rounded.action}", minHeight: "44px", padding: "0 12px"}
+  tertiary: {textColor: "{colors.ink}", typography: "{typography.action}", rounded: "{rounded.action}", minHeight: "44px", padding: "0 12px"}
   save: {backgroundColor: "{colors.ink}", textColor: "{colors.paper}", typography: "{typography.action}", rounded: "{rounded.action}", padding: "10px"}
   copy: {backgroundColor: "#f1f2ee", textColor: "{colors.ink}", typography: "{typography.action}", rounded: "{rounded.action}", padding: "10px"}
   random: {typography: "{typography.action}", rounded: "{rounded.frame}", height: "39px", padding: "0 14px"}
@@ -88,6 +91,8 @@ Crop results to gently rounded rectangles and pins to circles with a white rim. 
 
 ## Components
 
+- Give the main action an ink fill. Use a field fill for secondary actions and leave related tools unfilled. In the area guide, pair 18px icons with compact labels beside Start session.
+- Keep the session, shortlist and map return controls below the scrolling index. Use a fine rule above them and leave room for the phone’s safe area.
 - Underline the current page. Tint applied filters peach and mark selected options with a check.
 - Keep the bookmark separate from playback. Let the title wrap above location, grade and rating.
 - Highlight the matching pin when a result is hovered. Enlarge the focused pin and invert its label. Draw a leader when a pin moves away from its location. Give the pin of climbs without an exact spot a dashed rim.

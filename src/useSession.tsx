@@ -152,8 +152,8 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep']) {
 
 export function SessionPill({ active, resume }: { active: Session; resume: () => void }) {
   return (
-    <button className="session-pill" onClick={resume}>
-      <Timer size={17} />
+    <button className="primary session-pill" onClick={resume}>
+      <Timer size={18} />
       <span>Resume {active.area}</span> · {active.ids.indexOf(active.current) + 1}/{active.ids.length}
       <ChevronRight size={16} />
     </button>
@@ -175,8 +175,8 @@ export function StartSession({
   const [area, list] = groups.find(([name]) => name === chosen) ?? groups[0]
   return (
     <div className="session-start">
-      <button onClick={() => start(list)}>
-        <Timer size={17} />
+      <button className="primary" onClick={() => start(list)}>
+        <Timer size={18} />
         Start session
       </button>
       {groups.length > 1 ? (

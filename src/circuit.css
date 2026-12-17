@@ -20,7 +20,7 @@
 .circuit-stats span {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .circuit-nav,
 .party-help {
@@ -57,7 +57,7 @@
 .party-size {
   font-size: 15px;
   font-weight: 750;
-  padding: 18px 0;
+  padding: 16px 0;
   border-bottom: 1px solid var(--line);
 }
 .party-size button {
@@ -111,15 +111,6 @@
 .circuit p button {
   color: #c73b14;
   font-size: 13px;
-}
-.circuit .circuit-primary {
-  background: var(--ink);
-  color: white;
-  border-radius: 9px;
-}
-.circuit .circuit-primary:enabled:hover {
-  background: #c73b14;
-  color: white;
 }
 .circuit form .circuit-primary {
   width: 100%;

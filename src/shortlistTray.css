@@ -5,54 +5,66 @@
   width: 34px;
   visibility: hidden;
 }
-.shortlist-toggle {
-  min-width: 44px;
-  min-height: 44px;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 650;
-  border-radius: 9px;
-}
 .area-choice .shortlist-toggle {
   position: absolute;
   top: 22px;
   right: -5px;
+  width: 44px;
+  color: var(--muted);
 }
 .area-choice .shortlist-toggle span {
   display: none;
 }
-.shortlist-toggle[aria-pressed='true'] {
-  color: #c73b14;
+button.shortlist-toggle[aria-pressed='true'] {
+  color: var(--active);
   background: color-mix(in srgb, var(--accent) 9%, white);
+}
+
+/* The session and return controls take space in the sheet, never over a climb. */
+.dock {
+  anchor-name: --dock;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+}
+.dock:has(.session-pill, .shortlist-tray) {
+  border-top: 1px solid var(--line);
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+}
+.dock .session-pill {
+  flex: 1;
+  max-width: 100%;
+}
+.dock:has(.session-pill + .shortlist-tray img) {
+  flex-wrap: wrap;
+}
+.dock .session-pill + .shortlist-tray:not(:has(.shortlist-count)) {
+  flex-basis: 100%;
+  order: -1;
 }
 .shortlist-tray {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  flex: none;
-  margin: 6px auto calc(10px + env(safe-area-inset-bottom));
-  padding: 6px 8px;
-  background: white;
-  box-shadow: var(--shadow);
-  border-radius: 18px;
-  font-size: 14px;
-  font-weight: 650;
-  animation: rise 0.22s ease-out;
+  min-width: 0;
+  font: var(--action);
 }
-.shortlist-tray button {
+.shortlist-tray .shortlist-remove {
   position: relative;
   width: 44px;
   height: 44px;
 }
 .shortlist-tray img {
-  width: 39px;
-  height: 39px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   object-fit: cover;
   background: #eff0ec;
 }
-.shortlist-tray svg {
+.shortlist-tray .shortlist-remove svg {
   position: absolute;
   top: 0;
   right: 0;
@@ -62,117 +74,56 @@
   stroke-width: 3;
 }
 .shortlist-tray .shortlist-open {
-  margin-left: 6px;
-  width: auto;
-  background: var(--ink);
-  color: white;
-  padding: 0 12px;
-  border-radius: 12px;
-  white-space: nowrap;
+  margin-left: 4px;
 }
-.shortlist-tray .shortlist-open:hover {
-  background: #c73b14;
-  color: white;
+.dock .session-pill + .shortlist-tray .shortlist-open,
+.circuit + .dock .session-pill {
+  background: var(--field);
+  color: var(--ink);
+}
+.dock .session-pill + .shortlist-tray .shortlist-open:enabled:hover,
+.circuit + .dock .session-pill:enabled:hover {
+  background: #eff0ec;
+  color: var(--active);
+}
+.shortlist-tray .shortlist-count {
+  padding-inline: 12px;
 }
 @media (max-width: 780px) {
-  .full-list .shortlist-tray {
-    margin-right: 64px;
-    margin-left: auto;
+  .full-list .dock {
+    border-top: 1px solid var(--line);
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
   }
-  .full-list .shortlist-tray + .show-map {
-    position: absolute;
-    left: auto;
-    right: 9px;
-    bottom: 6px;
+  .dock .show-map:not(:only-child) {
     width: 44px;
-    padding: 0;
     font-size: 0;
     gap: 0;
-  }
-  .full-list .shortlist-tray + .show-map svg {
-    width: 20px;
-    height: 20px;
-  }
-  aside:has(.shortlist-tray) {
-    min-height: min(62%, 390px);
   }
 }
 @media (max-width: 420px) {
   .shortlist-tray {
     gap: 0;
-    font-size: 13px;
-    padding: 5px;
   }
   .shortlist-tray .shortlist-open {
-    margin-left: 2px;
-    padding: 0 9px;
+    padding-inline: 8px;
   }
-}
-@media (max-width: 365px) {
-  .shortlist-tray button:not(.shortlist-open, .shortlist-count) {
-    width: 36px;
+  .dock .session-pill svg:last-child {
+    display: none;
   }
-  .shortlist-tray img {
-    width: 34px;
-    height: 34px;
-  }
-  .shortlist-tray .shortlist-open {
-    white-space: normal;
-    width: 80px;
-  }
-}
-
-.trip-launch.guide-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  padding: 10px 0;
-}
-.trip-launch.guide-actions .session-start {
-  padding: 0;
-}
-.guide-actions .session-start button {
-  width: 100%;
-}
-.guide-actions .plan-group,
-.guide-actions .shortlist-toggle:not([aria-pressed='true']) {
-  background: #f6f7f4;
-}
-.guide-actions .plan-group {
-  min-height: 44px;
-  border-radius: 9px;
-}
-.trip-launch.guide-actions button {
-  font-size: 14px;
-  font-weight: 650;
-  gap: 6px;
-  padding: 0 4px;
-}
-.guide-actions:not(:has(.session-start)) .plan-group {
-  grid-column: 1/-1;
-}
-/* Keep the first climb in view on a short laptop screen. */
-@media (min-width: 781px) and (max-height: 800px) and (pointer: fine) {
-  .trip-launch.guide-actions {
-    padding: 6px 0;
+  .shortlist-tray .shortlist-count {
+    padding-inline: 8px;
     gap: 4px;
   }
-  .trip-launch.guide-actions button {
-    min-height: 32px;
+  .dock .session-pill {
+    gap: 4px;
+    padding-inline: 8px;
   }
 }
-.shortlist-tray:has(.shortlist-count) {
-  padding: 0;
-  margin-block: 3px calc(5px + env(safe-area-inset-bottom));
-  border-radius: 12px;
-}
-.shortlist-tray .shortlist-count {
-  width: auto;
-  padding: 0 14px;
-  gap: 6px;
-}
-.shortlist-tray .shortlist-count svg {
-  position: static;
-  padding: 0;
-  stroke-width: 2;
+@media (max-width: 375px) {
+  .shortlist-tray .shortlist-remove {
+    width: 40px;
+  }
+  .shortlist-tray .shortlist-open {
+    width: 84px;
+  }
 }

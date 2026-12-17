@@ -76,38 +76,40 @@ export function Header({
           )
         })}
       </nav>
-      <button
-        className="shortcut-hint"
-        title="Keyboard shortcuts (?)"
-        aria-label="Keyboard shortcuts"
-        aria-haspopup="dialog"
-        aria-keyshortcuts="?"
-        onClick={shortcuts}
-      >
-        <kbd>?</kbd>
-      </button>
-      <button
-        className="quick-jump"
-        aria-label="Quick jump, search all channels"
-        aria-haspopup="dialog"
-        aria-keyshortcuts="Control+k Meta+k"
-        title={'Search all channels (' + shortcut + ')'}
-        onClick={search}
-      >
-        <Search size={18} />
-        <span>Quick jump</span>
-        <kbd>{shortcut}</kbd>
-      </button>
-      <button
-        className="random"
-        onClick={random}
-        disabled={empty}
-        title="Random climb"
-        aria-label="Random climb"
-      >
-        <Shuffle size={17} />
-        <span>Random climb</span>
-      </button>
+      <div className="header-tools">
+        <button
+          className="shortcut-hint"
+          title="Keyboard shortcuts (?)"
+          aria-label="Keyboard shortcuts"
+          aria-haspopup="dialog"
+          aria-keyshortcuts="?"
+          onClick={shortcuts}
+        >
+          <kbd>?</kbd>
+        </button>
+        <button
+          className="quick-jump"
+          aria-label="Quick jump, search all channels"
+          aria-haspopup="dialog"
+          aria-keyshortcuts="Control+k Meta+k"
+          title={'Search all channels (' + shortcut + ')'}
+          onClick={search}
+        >
+          <Search size={18} />
+          <span>Quick jump</span>
+          <kbd>{shortcut}</kbd>
+        </button>
+        <button
+          className="random"
+          onClick={random}
+          disabled={empty}
+          title="Random climb"
+          aria-label="Random climb"
+        >
+          <Shuffle size={18} />
+          <span>Random climb</span>
+        </button>
+      </div>
       <Dropdown
         kind="profile"
         name={'Switch Rockfolio, current channel ' + channel.name}
@@ -149,22 +151,22 @@ export function Header({
               </span>
             )}
           </span>
-          <Sparkles size={15} />
+          <Sparkles size={16} />
         </button>
         <button onClick={about} aria-haspopup="dialog">
-          About Rockfolio <Info size={15} />
+          About Rockfolio <Info size={16} />
         </button>
         <a href={channel.url} target="_blank" rel="noreferrer">
-          YouTube channel <ExternalLink size={15} />
+          YouTube channel <ExternalLink size={16} />
         </a>
         {classics > 0 && (
           <button onClick={() => navigate('Explore', { rating: 4 })}>🌟 View {classics} Classics</button>
         )}
         <button onClick={switchUnits}>
-          Use {otherUnits} <Ruler size={15} />
+          Use {otherUnits} <Ruler size={16} />
         </button>
         <button onClick={switchGrades}>
-          {bothGrades ? 'Hide' : 'Show'} European grades <BarChart3 size={15} />
+          {bothGrades ? 'Hide' : 'Show'} European grades <BarChart3 size={16} />
         </button>
       </Dropdown>
     </header>

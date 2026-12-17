@@ -8,7 +8,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react'
-import { ArrowLeft, ListPlus, X } from 'lucide-react'
+import { ArrowLeft, ListCheck, ListPlus, X } from 'lucide-react'
 import { channel, climbs, type Climb } from './catalog'
 import type { useForecast } from './forecast'
 import type { Marks } from './marks'
@@ -98,21 +98,22 @@ export const Shortlist = createContext<ReturnType<typeof useShortlist>>(null!)
 export function ShortlistToggle({ area }: { area: string }) {
   const { areas, toggle } = useContext(Shortlist)
   const chosen = areas.includes(area)
+  const Icon = chosen ? ListCheck : ListPlus
   const full = areas.length === 4 && !chosen
   const title = full
     ? 'Remove an area to shortlist another'
     : (chosen ? 'Remove from shortlist' : 'Shortlist') + ' · ' + area
   return (
     <button
-      className="shortlist-toggle"
+      className="tertiary shortlist-toggle"
       aria-label={'Shortlist ' + area}
       title={title}
       disabled={full}
       aria-pressed={chosen}
       onClick={() => toggle(area)}
     >
-      <ListPlus size={20} strokeWidth={chosen ? 3 : 2} />
-      <span>{chosen ? 'Shortlisted' : 'Shortlist'}</span>
+      <Icon size={20} />
+      <span>Shortlist</span>
     </button>
   )
 }
@@ -141,12 +142,12 @@ export function ShortlistTray({
       <section className="shortlist-tray" aria-label="Weekend shortlist">
         {compact ? (
           back ? (
-            <button className="shortlist-count" onClick={() => history.back()}>
+            <button className="secondary shortlist-count" onClick={() => history.back()}>
               <ArrowLeft size={16} /> Back to comparison
             </button>
           ) : (
             <button
-              className="shortlist-count"
+              className="secondary shortlist-count"
               aria-label={
                 (areas.length === 1 ? 'Open shortlist' : 'Compare areas') +
                 ' · ' +
@@ -165,6 +166,7 @@ export function ShortlistTray({
                 byArea.find(([name]) => name === area)?.[1][0] ?? climbs.find((c) => c.area === area)!
               return (
                 <button
+                  className="shortlist-remove"
                   key={area}
                   onClick={() => toggle(area)}
                   title={'Remove ' + area + ' from shortlist'}
@@ -177,7 +179,7 @@ export function ShortlistTray({
             {areas.length === 1 ? (
               <span>Add another area</span>
             ) : (
-              <button className="shortlist-open" onClick={open}>
+              <button className="primary shortlist-open" onClick={open}>
                 Compare areas
               </button>
             )}

@@ -120,8 +120,7 @@ dialog.trip {
 }
 .trip-bottom button {
   background: var(--ink);
-  font-size: 14px;
-  font-weight: 650;
+  font: var(--action);
   color: white;
   min-height: 48px;
   border-radius: 9px;
@@ -153,5 +152,9 @@ dialog.trip {
 }
 .trip-bottom .keep-separate {
   color: var(--ink);
-  background: #f6f7f4;
+  background: var(--field);
+}
+.trip-bottom .keep-separate:enabled:hover {
+  background: #eff0ec;
+  color: var(--active);
 }

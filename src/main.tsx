@@ -122,7 +122,7 @@ const SessionScreen = lazy(async () => {
   } catch {
     return {
       default: () => (
-        <button className="session-pill" onClick={() => location.reload()}>
+        <button className="primary session-pill" onClick={() => location.reload()}>
           Session unavailable · Reload
         </button>
       ),
@@ -870,6 +870,9 @@ function App() {
       none={!saved.length}
     />
   )
+  const resume = session.active && !session.shown && (
+    <SessionPill active={session.active} resume={() => session.open(session.active!)} />
+  )
   const startDay = (items: Climb[]) => session.start(planWalk(items, here).list)
   const name = isAreas ? 'area' : paired ? 'pair' : 'climb'
   return (
@@ -906,9 +909,7 @@ function App() {
             random={count ? random : undefined}
           />
         )}
-        {session.active && !session.shown && (
-          <SessionPill active={session.active} resume={() => session.open(session.active!)} />
-        )}
+        {wide && resume}
         {session.shown && (
           <Suspense fallback={null}>
             <SessionScreen
@@ -924,6 +925,18 @@ function App() {
         )}
         <main className={(wide ? 'wide ' : '') + (fullList ? 'full-list' : '')}>
           <Sidebar
+            resume={!wide && resume}
+            shortlist={
+              (isAreas || areaItems.length > 0 || view.shortlist) && (
+                <ShortlistTray
+                  {...{ view, weather, byArea, marks, month }}
+                  guide={(next) => {
+                    navigate('Explore', next)
+                    toResults()
+                  }}
+                />
+              )
+            }
             {...{ fullList, listOnly }}
             reveal={() => {
               listOnly(false)
@@ -1287,15 +1300,6 @@ function App() {
                 </button>
               )}
             </div>
-            {(isAreas || areaItems.length > 0 || view.shortlist) && (
-              <ShortlistTray
-                {...{ view, weather, byArea, marks, month }}
-                guide={(next) => {
-                  navigate('Explore', next)
-                  toResults()
-                }}
-              />
-            )}
           </Sidebar>
           <Suspense fallback={<section className="map" aria-label="Loading map" />}>
             {waiting ? (

@@ -1,7 +1,16 @@
 // Saves live in one browser. These move them to another or bring them in from Mountain Project, and say
 // when this browser will not keep them.
 import { useRef, useState } from 'react'
-import { ClipboardPaste, FileUp, Import, Link2, MonitorSmartphone, Share2, X } from 'lucide-react'
+import {
+  ChevronDown,
+  ClipboardPaste,
+  FileUp,
+  Import,
+  Link2,
+  MonitorSmartphone,
+  Share2,
+  X,
+} from 'lucide-react'
 import { channel, channels, climbs, loadAll, portfolios, type Climb } from './catalog'
 import { gains, importPreview, isSent, joinMarks, shelfOf, takeBack, type Marks } from './marks'
 import { sharesNatively } from './share'
@@ -129,7 +138,9 @@ export function ImportActions({
     <>
       {all.videos.length > 0 && (
         <details className="incoming-cruxes">
-          <summary>Review incoming cruxes</summary>
+          <summary>
+            Review incoming cruxes <ChevronDown size={16} />
+          </summary>
           {all.videos.map(({ video, names, intervals }) => (
             <section key={video}>
               <h2>{names.join(' · ')}</h2>
@@ -150,7 +161,7 @@ export function ImportActions({
           Save {count} {count === 1 ? 'match' : 'matches'}
         </button>
       )}
-      <button onClick={() => save(all.brought)}>
+      <button className="primary" onClick={() => save(all.brought)}>
         <Import size={16} />
         {all.details ? 'Import all ' + total + ' · ' + all.details : 'Save all ' + total}
       </button>

@@ -538,9 +538,6 @@ article.over .split img {
     margin-left: auto;
     gap: 4px;
   }
-  .random {
-    margin-left: 0;
-  }
   .comparison .screening {
     --inset: 14px;
   }
@@ -702,9 +699,6 @@ article.over .split img {
   nav a {
     width: auto;
   }
-  .random {
-    width: 30px;
-  }
 }
 @media (max-width: 359px) {
   .alignment > svg {
@@ -792,7 +786,7 @@ article.over .split img {
   .map-layers {
     left: 12px;
     bottom: 31px;
-    gap: 7px;
+    gap: 8px;
   }
   .wide .map-layers {
     bottom: 70px;
