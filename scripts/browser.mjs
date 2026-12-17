@@ -529,6 +529,8 @@ try {
     await page.keyboard.press('Escape')
     await page.getByRole('searchbox').fill('crack o pop')
     await loc('.row').filter({ hasText: 'Crack O Pop' }).first().click()
+    // The photo grows into the player first.
+    await loc('dialog .other-beta').first().waitFor()
     const partners = await loc('.other-beta').count()
     assert.ok(partners >= 2)
     assert.match(await loc('.discipline').innerText(), /Grade from /)
