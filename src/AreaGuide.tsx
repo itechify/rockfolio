@@ -56,7 +56,11 @@ function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
         {ungraded && (
           <button
             className="guide-unknown"
-            aria-label={'Ungraded, ' + ungraded.sent + ' of ' + ungraded.count + ' sent'}
+            aria-label={
+              ungraded.sent
+                ? 'Ungraded, ' + ungraded.sent + ' of ' + ungraded.count + ' sent'
+                : ungraded.count + ' ungraded, none sent'
+            }
             aria-pressed={grade === 'Ungraded'}
             onClick={() => choose(extendGrade(grade, 'Ungraded'))}
           >
@@ -74,7 +78,11 @@ function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
           aria-label={yds ? 'YDS grades' : 'Choose one grade, or two for a range'}
         >
           {bars.map(({ grade: g, count, sent, sources }) => {
-            const description = [g, sent + ' of ' + count + ' sent', ...sources]
+            const description = [
+              count + ' ' + (g === 'V-Easy' ? 'Easy' : g),
+              sent + ' of ' + count + ' sent',
+              ...sources,
+            ]
               .filter(Boolean)
               .join(', ')
             return (
@@ -90,7 +98,7 @@ function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
                 <small>
                   {sent === count && <Check size={12} />}
                   {count}
-                </small>
+                </small>{' '}
                 <i style={{ height: `calc(var(--bar-height, 36px) * ${count / tallest})` }}>
                   {sent > 0 && (
                     <span

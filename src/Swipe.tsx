@@ -175,7 +175,7 @@ export function SwipeBar({
         {position} of {total}
       </span>
       {hint && total > 1 ? (
-        <button onClick={dismiss} aria-label="Dismiss swipe hint">
+        <button onClick={dismiss} aria-label="Dismiss swipe hint “Swipe here”">
           <ArrowUpDown size={15} /> Swipe here <X size={14} />
         </button>
       ) : (

@@ -89,15 +89,14 @@ export function Header({
         </button>
         <button
           className="quick-jump"
-          aria-label="Quick jump, search all channels"
+          aria-label={'Quick jump ' + shortcut + ', search all channels'}
           aria-haspopup="dialog"
           aria-keyshortcuts="Control+k Meta+k"
           title={'Search all channels (' + shortcut + ')'}
           onClick={search}
         >
           <Search size={18} />
-          <span>Quick jump</span>
-          <kbd>{shortcut}</kbd>
+          <span>Quick jump</span> <kbd>{shortcut}</kbd>
         </button>
         <button
           className="random"

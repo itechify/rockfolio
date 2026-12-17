@@ -229,7 +229,7 @@ export function Palette({
             }
           }}
         />
-        <button onClick={close} aria-label="Close quick jump">
+        <button onClick={close} aria-label="Esc, close quick jump" aria-keyshortcuts="Escape">
           <kbd>Esc</kbd>
           <X size={20} />
         </button>

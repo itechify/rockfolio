@@ -4,9 +4,12 @@ import { Map as MapIcon } from 'lucide-react'
 const Circuit = lazy(() =>
   import('./CircuitPanel').catch(() => ({
     default: () => (
-      <button className="primary session-pill" onClick={() => location.reload()}>
-        Group circuit unavailable · Reload
-      </button>
+      <>
+        <h1 className="sr">Group circuit</h1>
+        <button className="primary session-pill" onClick={() => location.reload()}>
+          Group circuit unavailable · Reload
+        </button>
+      </>
     ),
   })),
 )
@@ -46,7 +49,13 @@ export function Sidebar({
         <span />
       </button>
       {planner ? (
-        <Suspense fallback={<p>Opening group circuit…</p>}>
+        <Suspense
+          fallback={
+            <h1 style={{ font: 'inherit' }} aria-live="polite">
+              Opening group circuit…
+            </h1>
+          }
+        >
           <Circuit key={planner.items[0].area} {...planner} />
         </Suspense>
       ) : (

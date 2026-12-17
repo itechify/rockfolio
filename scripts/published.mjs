@@ -9,6 +9,7 @@ import sharp from 'sharp'
 import { build, preview } from 'vite'
 import { allBeta, channels, climbs, otherBeta, portfolios } from '../src/catalog.ts'
 import { planTrip } from '../src/trip.ts'
+import { accessibility } from './a11y.mjs'
 import { localOnly } from './local.mjs'
 import { service, weather } from './weather.mjs'
 
@@ -677,6 +678,7 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     args: ['--enable-unsafe-swiftshader'],
   })
+  await accessibility(browser, base)
   await coldSearch(browser, base)
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } })
   await localOnly(context)

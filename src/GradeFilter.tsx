@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { BarChart3 } from 'lucide-react'
 import { groupBy, type Climb } from './catalog'
 import { extendGrade, gradeLabel, isBoulderGrade, matchesGrade } from './view'
@@ -20,11 +21,15 @@ export function GradeFilter({
   bucket?: boolean
   choose: (grade: string) => void
 }) {
-  const counts = new Map(
-    groupBy(
-      items.flatMap((c) => c.filters),
-      (g) => g,
-    ).map(([g, list]) => [g, list.length]),
+  const counts = useMemo(
+    () =>
+      new Map(
+        groupBy(
+          items.flatMap((c) => c.filters),
+          (g) => g,
+        ).map(([g, list]) => [g, list.length]),
+      ),
+    [items],
   )
   const count = (g: string) => counts.get(g) ?? 0
   const bars = grades.filter(isBoulderGrade)

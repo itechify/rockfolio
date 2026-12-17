@@ -108,11 +108,17 @@ export const Row = memo(function Row({
       >
         <span className={'thumbnail' + (paired ? ' split' : '')}>
           <Flipbook videoId={c.videoId}>
-            <img {...photo(c.small, priority)} style={{ objectPosition: c.crop }} alt="" />
+            <img
+              decoding="async"
+              {...photo(c.small, priority)}
+              style={{ objectPosition: c.crop }}
+              alt=""
+            />
           </Flipbook>
           {paired && other ? (
             <Flipbook videoId={other.climb.videoId}>
               <img
+                decoding="async"
                 {...photo(other.climb.small, priority)}
                 style={{ objectPosition: other.climb.crop }}
                 alt=""

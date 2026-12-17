@@ -311,8 +311,8 @@ function App() {
     useMemo(() => filterClimbs(climbs, filter, marks).filter(eligible), [filterKey, onSaved]),
   )
   const anyGrade = useMemo(
-    () => filterClimbs(climbs, filter, marks, 'grade').filter(eligible),
-    [filterKey, onSaved],
+    () => (grade ? filterClimbs(climbs, filter, marks, 'grade').filter(eligible) : listed),
+    [filterKey, onSaved, listed],
   )
   const tracked = page === 'Saved' && !shared
   const datable = tracked && listed.some((c) => sentOn(marks, c.id))
@@ -420,7 +420,7 @@ function App() {
   useEffect(() => {
     wanted.current = ''
     setCursor(undefined)
-    setDrawn({ listKey, rows: first })
+    if (drawn.rows !== first) setDrawn({ listKey, rows: first })
     list.current?.scrollTo(0, 0)
   }, [listKey])
   useEffect(() => {
@@ -873,6 +873,20 @@ function App() {
       none={!saved.length}
     />
   )
+  // Start and Resume both disappear when the session opens. Return keyboard
+  // focus to the replacement button when the dialog is minimized (including Back).
+  const previousSession = useRef(session.shown)
+  useEffect(() => {
+    if (
+      previousSession.current &&
+      !session.shown &&
+      session.active &&
+      !now &&
+      document.activeElement === document.body
+    )
+      document.querySelector<HTMLButtonElement>('.session-pill')?.focus({ preventScroll: true })
+    previousSession.current = session.shown
+  }, [session.shown, session.active, now])
   const resume = session.active && !session.shown && (
     <SessionPill active={session.active} resume={() => session.open(session.active!)} />
   )

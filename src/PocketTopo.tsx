@@ -174,7 +174,7 @@ function MapSheet({
       )}
       {pins.map(({ label, items: [c], left, top, vague }) => (
         <button
-          aria-label={'Go to ' + c.name}
+          aria-label={'Go to stop ' + label + ', ' + c.name}
           onClick={() => choose(c.id)}
           className="topo-pin"
           data-current={c === stops[0].c}

@@ -429,7 +429,7 @@ function Comparison({
           ))}
         </div>
         <div className="transport" hidden={!playable} role="group" aria-label="Control both videos">
-          <button disabled={!enabled} onClick={() => move(-2)} aria-label="Back 2 seconds">
+          <button disabled={!enabled} onClick={() => move(-2)} aria-label="Back 2 s">
             −2 s
           </button>
           <button
@@ -452,7 +452,7 @@ function Comparison({
           >
             <StepForward size={18} />
           </button>
-          <button disabled={!enabled} onClick={() => move(2)} aria-label="Forward 2 seconds">
+          <button disabled={!enabled} onClick={() => move(2)} aria-label="Forward 2 s">
             +2 s
           </button>
           <button disabled={!enabled} onClick={replay} title="Play both from the marked starts">

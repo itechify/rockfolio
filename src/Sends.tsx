@@ -30,7 +30,7 @@ export function Sends({
   )
   return (
     <section className="sends" aria-label="Sent by grade">
-      {grade && <h3>All grades · {items.length} sent before grade filtering</h3>}
+      {grade && <h2>All grades · {items.length} sent before grade filtering</h2>}
       <p>
         <CircleCheck size={16} />
         {years[0][0]
@@ -42,9 +42,9 @@ export function Sends({
       {split && <div className="grade-sources">Split grades count once at the first grade.</div>}
       {charts.map(({ title, total, rows }) => (
         <section key={title}>
-          <h3>
+          <h2>
             {title} · {total} sent
-          </h3>
+          </h2>
           <div className="bars">
             {rows.map(({ grade: g, count, fraction }) => {
               const selected = grade === g && (bucket || !split)
@@ -56,7 +56,7 @@ export function Sends({
                   aria-label={gradeLabel(g) + ', ' + count + ' sent'}
                   onClick={() => choose(selected ? '' : g, !selected && split)}
                 >
-                  <span>{g === 'V-Easy' ? 'Easy' : g}</span>
+                  <span>{g === 'V-Easy' ? 'Easy' : g}</span>{' '}
                   <i style={{ width: fraction * 100 + '%' }} />
                   <small>
                     {selected && <Check size={13} />}

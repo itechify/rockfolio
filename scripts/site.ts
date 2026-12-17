@@ -205,10 +205,10 @@ export async function pairPhoto(left: Climb, right: Climb) {
     .toBuffer()
 }
 
-/** Lists and pins show photographs about 130 pixels wide. The originals are up to ten times heavier. */
+/** Keep twice the typical 130px row width even on the short side, preserving the crop. */
 export const smallPhoto = (file: URL | string) =>
   sharp(file instanceof URL ? readFileSync(file) : file)
-    .resize({ width: 320, height: 320, fit: 'outside', withoutEnlargement: true })
+    .resize({ width: 260, height: 260, fit: 'outside', withoutEnlargement: true })
     .webp({ quality: 68, effort: 4 })
     .toBuffer()
 

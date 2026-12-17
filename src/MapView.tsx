@@ -1,4 +1,12 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useLayoutEffect,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { Map as GLMap, AttributionControl, LngLatBounds, type GeoJSONSource } from 'maplibre-gl'
 import {
   Maximize,
@@ -162,6 +170,13 @@ export function MapView({
   expand,
   say,
 }: Props) {
+  // The selection action needs the latest view, but an input keystroke alone
+  // should not invalidate every memoized pin before the deferred list changes.
+  const selection = useRef(select)
+  useLayoutEffect(() => {
+    selection.current = select
+  }, [select])
+  const activate = useCallback((group: Cluster, zoom: number) => selection.current(group, zoom), [])
   const [phone, setPhone] = useState(() => matchMedia('(max-width: 780px)').matches)
   useEffect(() => {
     const media = matchMedia('(max-width: 780px)')
@@ -437,7 +452,8 @@ export function MapView({
           <MapPins
             map={m}
             revision={revision}
-            {...{ small, items, stops, paired, hovered, setHover, select }}
+            {...{ small, items, stops, paired, hovered, setHover }}
+            select={activate}
           />
         )}
         {place && m && (

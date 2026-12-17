@@ -1589,7 +1589,7 @@ try {
     assert.equal(await btn('Half speed').getAttribute('aria-pressed'), 'true')
     await btn('Half speed').click()
     assert.deepEqual(await values('rate'), [1, 1])
-    await btn('Forward 2 seconds').click()
+    await btn('Forward 2 s').click()
     await btn('Start 0.1 seconds later').first().click()
     await btn('Set start here').last().click()
     assert.match(page.url(), /\/0\.1\/2$/)
@@ -1608,7 +1608,7 @@ try {
     })
     await page.waitForFunction((n) => feeds.every((p) => p.seeks.length > n), count)
     assert.deepEqual(await values('at'), [5, 6.9])
-    await btn('Back 2 seconds').click()
+    await btn('Back 2 s').click()
     assert.equal(await btn('Repeat last 5 s').getAttribute('aria-pressed'), 'false')
     await page.evaluate(() => feeds[1].change(0))
     assert.deepEqual(await values('state'), [2, 0])
@@ -1912,7 +1912,7 @@ try {
         '.next button',
         '.next .autoplay',
       ])
-      await btn('Dismiss swipe hint').tap()
+      await btn('Dismiss swipe hint “Swipe here”').tap()
       assert.match(await loc('.swipe-cue').innerText(), /Close/)
       await loc('dialog iframe.loaded').tap()
       assert.equal(await page.frameLocator('dialog iframe').locator('body').innerText(), '1')
@@ -1938,7 +1938,7 @@ try {
       await page.waitForURL(/rating=4$/)
       await loc('.row').first().click()
       await progress(1)
-      assert.equal(await btn('Dismiss swipe hint').count(), 0)
+      assert.equal(await btn('Dismiss swipe hint “Swipe here”').count(), 0)
       await session.detach()
     } else {
       const strip = loc('dialog .filmstrip')
@@ -2100,7 +2100,7 @@ try {
     assert.match(await loc('.manager').innerText(), /Joshua Tree National Park/)
     await loc('.guide-plan > summary').click()
     const areaBar = (grade) =>
-      loc('.grade-plot').getByRole('button', { name: new RegExp('^' + grade + ',') })
+      loc('.grade-plot').getByRole('button', { name: new RegExp('^\\d+ ' + grade + ',') })
     const expectGrade = async (grade) => {
       const filtered = trees.filter((c) => matchesGrade(c, grade))
       await expectCount(filtered.length)
@@ -2469,7 +2469,7 @@ try {
     // Jump outside the current list, then follow another channel's version of the same climb.
     await page.goto(app.resolvedUrls.local[0] + '?channel=betabyj')
     const jump = page.getByRole('combobox', { name: 'Search all channels' })
-    const trigger = btn('Quick jump, search all channels')
+    const trigger = page.getByRole('button', { name: /^Quick jump .*search all channels$/ })
     await trigger.focus()
     await page.keyboard.press('Control+k')
     await jump.press('Tab')
