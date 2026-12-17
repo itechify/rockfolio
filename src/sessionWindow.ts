@@ -1,20 +1,21 @@
 import { areas, type Climb } from './catalog.ts'
 import { parkingNear, walkingOrder, walkTime, type Finder } from './geo.ts'
+import { areaDate, dateLabel } from './outingDate.ts'
 import { sessionClimbs } from './session.ts'
 import { daylight, zones } from './sun.ts'
 import type { Day } from './forecast.ts'
 
 /** Work in local wall minutes. All of these areas change clocks outside daylight hours. */
-export function localDay(area: string, now: number, days?: Day[]) {
+export function localDay(area: string, now: number, days?: Day[], date = areaDate(area, now)) {
   const { center, region } = areas[area] ?? {}
   const timeZone = zones[region]
   if (!center || !timeZone) return
-  const date = new Date(now).toLocaleDateString('sv', { timeZone })
+  const today = areaDate(area, now)
   const sun = daylight(center, date)
   const civil = daylight(center, date, -6)
   if (!sun || !civil) return
   const local = (time: number) => minutes(new Date(time).toLocaleTimeString('sv', { timeZone }))
-  const label = new Date(now).toLocaleDateString([], { month: 'short', day: 'numeric', timeZone })
+  const label = dateLabel(date)
   const sunset = local(sun.set)
   const dusk = local(civil.set)
   // Respect the earlier closing times in the area access notes.
@@ -22,6 +23,9 @@ export function localDay(area: string, now: number, days?: Day[]) {
     area === 'Mt. Woodson' || area === 'Albarracín' ? sunset : area === 'Simpson Park' ? 20 * 60 : dusk
   return {
     label,
+    date,
+    today,
+    elapsed: date < today ? 1440 : date === today ? local(now) : 0,
     sunrise: local(Math.ceil(sun.rise / 60000) * 60000),
     sunset,
     dusk,
@@ -38,7 +42,7 @@ function minutes(value: string) {
 }
 
 export function windowFor(
-  day: Pick<NonNullable<ReturnType<typeof localDay>>, 'sunrise' | 'closes' | 'dusk'>,
+  day: Pick<NonNullable<ReturnType<typeof localDay>>, 'sunrise' | 'closes' | 'dusk' | 'elapsed'>,
   arrive: string,
   back: string,
 ) {
@@ -46,7 +50,7 @@ export function windowFor(
   const arrival = minutes(arrive)
   const nextDay = minutes(back) < arrival
   const deadline = minutes(back) + (nextDay ? 1440 : 0)
-  const start = Math.max(day.sunrise, arrival)
+  const start = Math.max(day.sunrise, arrival, day.elapsed)
   const end = Math.min(day.dusk, day.closes, deadline)
   const limit = end === day.dusk ? 'Civil dusk' : end === day.closes ? 'Access ends' : 'At car'
   const reason =
@@ -59,6 +63,7 @@ export function windowFor(
           : ''
   return {
     reason,
+    passed: day.elapsed >= end,
     end,
     nextDay,
     limit,
@@ -128,4 +133,53 @@ export function fitWalk(walks: ReturnType<typeof shortWalks>, available: number)
   const fit = walks.find((w) => w.walking + w.budget <= available)
   const walk = fit ?? walks.find((w) => w.list.length === 1)
   return walk && { ...walk, fits: !!fit, rock: Math.max(0, available - walk.walking) }
+}
+
+export const clock = (minutes: number) =>
+  new Date(minutes * 60000).toLocaleTimeString([], {
+    timeZone: 'UTC',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+
+export type QuickPlan = {
+  ids: string[]
+  date: string
+  arrive: string
+  back: string
+  turn: number
+  end: number
+  lot: Pick<NonNullable<ReturnType<typeof parkingNear>>, 'name' | 'at' | 'park'>
+  approach: { meters: number; up: number; onTrail: number }
+  inbound: number
+  outbound: number
+  between: number
+  budget: number
+}
+export function quickPlan(
+  walk: ReturnType<typeof shortWalks>[number],
+  date: string,
+  arrive: string,
+  back: string,
+  end: number,
+): QuickPlan {
+  const { lot, approach, inbound, outbound, between, budget } = walk
+  return {
+    ids: walk.list.map((c) => c.id),
+    date,
+    arrive,
+    back,
+    turn: end - outbound,
+    end,
+    lot: { name: lot.name, at: lot.at },
+    approach: { meters: approach.meters, onTrail: approach.onTrail, up: approach.up },
+    inbound,
+    outbound,
+    between,
+    budget,
+  }
+}
+export const displayTime = (value: string) => clock(minutes(value))
+export function returnTimes(plan: QuickPlan) {
+  return 'Head back by ' + clock(plan.turn) + ' · At car ' + clock(plan.end)
 }

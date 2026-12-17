@@ -62,15 +62,6 @@
 .prepare {
   flex-shrink: 0;
 }
-.session-list .prepare {
-  width: calc(100% - 16px);
-  border: 0;
-  align-self: center;
-  margin: 8px;
-}
-.area-guide > .on-device {
-  margin: 12px 0 4px;
-}
 .trip-storage {
   font-size: 14px;
   font-weight: 650;

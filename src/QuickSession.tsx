@@ -1,12 +1,26 @@
-import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowRight, CloudSun, Footprints, Info, Sunset, X } from 'lucide-react'
-import { sandstone, type Climb } from './catalog'
+import { channel, sandstone, type Climb } from './catalog'
 import { amount, sky, soaked, type useForecast } from './forecast'
 import { distanceLabel } from './geo'
 import { celsius, metric } from './here'
 import { Photo } from './Photo'
-import { climbMinutes, fitWalk, localDay, shortWalks, validTime, windowFor } from './sessionWindow'
+import { DepartureButton } from './DepartureButton'
+import { nextDate, outingKey, saveDate, useOutingDate, dateLabel } from './outingDate'
+import {
+  clock,
+  displayTime,
+  quickPlan,
+  returnTimes,
+  type QuickPlan,
+  climbMinutes,
+  fitWalk,
+  localDay,
+  shortWalks,
+  validTime,
+  windowFor,
+} from './sessionWindow'
 import { land } from './season'
 import { directions } from './share'
 import { trailFinder } from './trails'
@@ -16,7 +30,7 @@ import './quickSession.css'
 
 export type QuickOptions = {
   items: Climb[]
-  start?: (items: Climb[]) => void
+  start?: (items: Climb[], plan: QuickPlan) => boolean
   weather: ReturnType<typeof useForecast>
 }
 const key = 'rockfolio:quick-session'
@@ -34,12 +48,48 @@ function duration(minutes: number) {
   const rest = minutes % 60
   return [hours && hours + ' h', (rest || !hours) && rest + ' min'].filter(Boolean).join(' ')
 }
-const clock = (minutes: number) =>
-  new Date(minutes * 60000).toLocaleTimeString([], {
-    timeZone: 'UTC',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+function readDraft(key: string, items: Climb[]): QuickPlan | undefined {
+  try {
+    const plan: QuickPlan = JSON.parse(localStorage.getItem(key) ?? 'null')
+    if (
+      plan &&
+      validTime(plan.arrive) &&
+      validTime(plan.back) &&
+      Array.isArray(plan.ids) &&
+      plan.ids.length &&
+      plan.ids.every((id) => items.some((c) => c.id === id)) &&
+      Array.isArray(plan.lot.at) &&
+      plan.lot.at.every(Number.isFinite) &&
+      typeof plan.lot.name === 'string' &&
+      Number.isFinite(plan.approach.meters) &&
+      Number.isFinite(plan.budget) &&
+      Number.isFinite(Date.parse(plan.date))
+    )
+      return plan
+  } catch {
+    // Ignore malformed or inaccessible drafts.
+  }
+}
+
+function Climbs({ list }: { list: Climb[] }) {
+  return (
+    <>
+      {list.map((c) => (
+        <div className="quick-climb" key={c.id}>
+          <Photo src={c.small} style={{ objectPosition: c.crop }} />
+          <strong>{c.name || c.crag || 'Unnamed climb'}</strong>
+          {c.grade && (
+            <span>
+              <Grade grade={c.grade} from={c.gradeFrom} />
+              <GradeCredit from={c.gradeFrom} />
+            </span>
+          )}
+          <span>{climbMinutes(c)} min</span>
+        </div>
+      ))}
+    </>
+  )
+}
 
 function Conditions({
   area,
@@ -119,12 +169,72 @@ export function QuickSession({
   close,
 }: QuickOptions & { area: string; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
-  const [[arrive, back], setTimes] = useState(times)
+  const draftKey = key + ':' + channel.key + ':' + area
+  const [draft, setDraft] = useState(() => readDraft(draftKey, items))
+  const [temporary, setTemporary] = useState(false)
+  const [now, tick] = useState(Date.now)
+  useEffect(() => {
+    const update = () => tick(Date.now())
+    const timer = window.setInterval(update, 60000)
+    window.addEventListener('focus', update)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', update)
+    }
+  }, [])
+  const list = draft?.ids.map((id) => items.find((c) => c.id === id)!) ?? items
+  const { date, first, selected } = useOutingDate(area, list, undefined, draft?.date)
+  const [chosen, choose] = useState<string>()
+  const [[arrive, back], setTimes] = useState(() => (draft ? [draft.arrive, draft.back] : times()))
   const trails = useTrails([area])
   const walks = useMemo(() => shortWalks(items, trailFinder(trails)), [items, trails])
-  const day = localDay(area, Date.now(), weather.forecasts?.[area])
+  const expired = draft && selected && selected < first
+  const planned = draft ? (expired ? selected : date) : (chosen ?? date)
+  const day = localDay(area, now, weather.forecasts?.[area], planned)
   const slot = day && windowFor(day, arrive, back)
   const walk = slot && fitWalk(walks, slot.available)
+  const fits = (available: number) =>
+    draft && available >= draft.inbound + draft.between + draft.outbound + draft.budget
+  function edit(date: string) {
+    choose(date)
+    setDraft(undefined)
+    ref.current?.scrollTo(0, 0)
+  }
+  function save(plan: QuickPlan, climbs: Climb[]) {
+    saveDate(outingKey(area, climbs), plan.date)
+    try {
+      localStorage.setItem(draftKey, JSON.stringify(plan))
+    } catch {
+      setTemporary(true)
+    }
+    setDraft(plan)
+    ref.current?.focus()
+    ref.current?.scrollTo(0, 0)
+  }
+  function begin() {
+    const current = localDay(area, Date.now(), undefined, planned)
+    const remaining = current && windowFor(current, arrive, back)
+    tick(Date.now())
+    if (
+      !start ||
+      !draft ||
+      !current ||
+      current.today !== planned ||
+      !remaining ||
+      !fits(remaining.available)
+    )
+      return
+    if (
+      !start(list, { ...draft, date: planned, end: remaining.end, turn: remaining.end - draft.outbound })
+    )
+      return
+    try {
+      localStorage.removeItem(draftKey)
+    } catch {
+      /* Private browsing. */
+    }
+    close()
+  }
   function change(arrive: string, back: string) {
     setTimes([arrive, back])
     if (validTime(arrive) && validTime(back)) {
@@ -157,10 +267,71 @@ export function QuickSession({
       </div>
       {!day ? (
         <p>Daylight times unavailable here.</p>
-      ) : (
+      ) : draft && slot ? (
         <>
           <p className="quick-place">
             {area} · {day.label} · Area time
+          </p>
+          <div className="quick-list">
+            <h3>
+              {temporary ? 'Planned in this tab' : 'Saved plan'} · {displayTime(arrive)}–
+              {displayTime(back)}
+            </h3>
+            <p>{returnTimes({ ...draft, end: slot.end, turn: slot.end - draft.outbound })}</p>
+            <p className="quick-walk">
+              <Footprints size={18} />
+              <span>
+                <a href={directions(draft.lot.at)} target="_blank" rel="noreferrer">
+                  {draft.lot.name || 'Mapped parking'}
+                </a>
+                {' · '}
+                {distanceLabel(draft.approach.meters, metric)} · {draft.inbound} min in ·{' '}
+                {draft.outbound} min back
+              </span>
+            </p>
+            <Climbs list={list} />
+          </div>
+          {expired || !fits(slot.available) ? (
+            <div role="status">
+              <p>
+                {expired || slot.passed
+                  ? 'This window has passed.'
+                  : 'There’s no longer time for this walk.'}
+              </p>
+              <button className="secondary" onClick={() => edit(nextDate(day.today))}>
+                Plan for {dateLabel(nextDate(day.today))}
+              </button>
+            </div>
+          ) : (
+            <>
+              <DepartureButton items={list} quick={draft} />
+              {planned !== day.today ? (
+                <p>Start on {day.label} at the crag.</p>
+              ) : start ? (
+                <button className="primary" onClick={begin}>
+                  Start now
+                </button>
+              ) : (
+                <p>Finish your current session to start another.</p>
+              )}
+            </>
+          )}
+          <button className="tertiary" onClick={() => edit(date)}>
+            Edit plan
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="quick-place">
+            {area} ·{' '}
+            <select aria-label="Plan date" value={planned} onChange={(e) => choose(e.target.value)}>
+              {Array.from({ length: 8 }, (_, i) => nextDate(first, i)).map((d) => (
+                <option key={d} value={d}>
+                  {dateLabel(d)}
+                </option>
+              ))}
+            </select>{' '}
+            · Area time
           </p>
           <div className="quick-inputs">
             <label>
@@ -178,6 +349,13 @@ export function QuickSession({
           <div className="quick-budget" role="status">
             {!slot ? (
               'Enter both times to plan.'
+            ) : slot.passed ? (
+              <>
+                <h3>This window has passed.</h3>
+                <button className="secondary" onClick={() => choose(nextDate(day.today))}>
+                  Plan for {dateLabel(nextDate(day.today))}
+                </button>
+              </>
             ) : !walk ? (
               <>
                 <h3>{duration(slot.available)} before travel</h3>
@@ -223,7 +401,7 @@ export function QuickSession({
               </>
             )}
           </div>
-          {walk && approach && (
+          {walk && !slot.passed && approach && (
             <p className="quick-walk">
               <Footprints size={18} />
               <span>
@@ -238,31 +416,22 @@ export function QuickSession({
             </p>
           )}
           <Conditions {...{ area, weather, day }} />
-          {walk && (
+          {walk && !slot.passed && (
             <>
               <div className="quick-list">
                 <h3>{walk.fits ? 'Time per climb' : 'Closest to parking'}</h3>
-                {walk.list.map((c) => (
-                  <div className="quick-climb" key={c.id}>
-                    <Photo src={c.small} style={{ objectPosition: c.crop }} />
-                    <strong>{c.name || c.crag || 'Unnamed climb'}</strong>
-                    {c.grade && (
-                      <span>
-                        <Grade grade={c.grade} from={c.gradeFrom} />
-                        <GradeCredit from={c.gradeFrom} />
-                      </span>
-                    )}
-                    <span>{climbMinutes(c)} min</span>
-                  </div>
-                ))}
+                <Climbs list={walk.list} />
               </div>
               {walk.fits &&
                 (start ? (
                   <button
                     className="primary"
                     onClick={() => {
-                      close()
-                      start(walk.list)
+                      const current = localDay(area, Date.now(), undefined, planned)
+                      const remaining = current && windowFor(current, arrive, back)
+                      tick(Date.now())
+                      if (remaining && remaining.available >= walk.walking + walk.budget)
+                        save(quickPlan(walk, planned, arrive, back, slot.end), walk.list)
                     }}
                   >
                     Plan these climbs <ArrowRight size={18} />

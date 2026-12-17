@@ -38,6 +38,7 @@ export async function groupSessions(browser, base, shots) {
     const gems = 'channel=boulderinggems&area=Yosemite+Valley'
     if (width !== 390) {
       await go(gems + '&type=Route')
+      await click('Plan')
       await click('Plan for a group')
       assert.equal(await page.getByLabel('Climber 1 minimum').inputValue(), '5.9')
       await click('Build circuit')
@@ -45,7 +46,7 @@ export async function groupSessions(browser, base, shots) {
       await page.locator('.circuit-stats').waitFor()
       assert.match(await page.locator('.circuit-stats').innerText(), /1 move/)
       await shot('routes')
-      await click('Share plan')
+      await click(/^Share plan/)
       await page.waitForFunction(() => window.copied)
       const url = await page.evaluate(() => window.copied)
       assert.equal(new URL(url).searchParams.get('type'), 'Route')

@@ -29,7 +29,7 @@ test('the daylight and daily forecast belong to the crag even across UTC midnigh
 })
 
 test('a two-hour outing needs no forecast and ends by the earlier of the deadline, dusk or closing', () => {
-  assert.equal(windowFor(joshua, '17:30', '19:30').available, 120)
+  assert.equal(windowFor(joshua, '17:30', '19:30').available, 90)
   const overnight = windowFor(joshua, '19:00', '00:30')
   assert.equal(overnight.nextDay, true)
   assert.equal(overnight.available, joshua.dusk - 19 * 60)
@@ -38,7 +38,7 @@ test('a two-hour outing needs no forecast and ends by the earlier of the deadlin
   assert.equal(windowFor(joshua, '21:00', '23:00').available, 0)
   assert.equal(windowFor(joshua, '23:00', '01:00').available, 0)
   assert.equal(windowFor(joshua, '15:00', '15:00').available, 0)
-  assert.equal(windowFor(joshua, '01:00', '07:00').available, 420 - joshua.sunrise)
+  assert.equal(windowFor(joshua, '01:00', '07:00').available, 0)
   assert.equal(windowFor(joshua, '', '14:00'), undefined)
   assert.equal(windowFor(joshua, '12:00', '25:00'), undefined)
 })
@@ -79,4 +79,26 @@ test('straight-line fallback never treats area centers or tram rides as walks fr
   assert.equal(walk.approach.meters, parkingNear(c).meters)
   assert.equal(walk.budget, 60)
   assert.equal(fitWalk([], 120), undefined)
+})
+
+test('use remaining wall time today, the full window tomorrow and preserve the return walk', async () => {
+  const { quickPlan, returnTimes } = await import('../src/sessionWindow.ts')
+  const late = Date.parse('2026-06-19T05:00Z')
+  const today = localDay('Red Rock', late)
+  const tomorrow = localDay('Red Rock', late, [], '2026-06-19')
+  const expired = windowFor(today, '17:30', '19:30')
+  assert.equal(expired.available, 0)
+  assert.equal(expired.passed, true)
+  const slot = windowFor(tomorrow, '17:30', '19:30')
+  assert.equal(slot.available, 120)
+  const walk = fitWalk(shortWalks(inArea('Red Rock'), trailFinder({})), slot.available)
+  const draft = quickPlan(walk, tomorrow.date, '17:30', '19:30', slot.end)
+  assert.equal(draft.turn + walk.outbound, 19 * 60 + 30)
+  assert.deepEqual(
+    draft.ids,
+    walk.list.map((c) => c.id),
+  )
+  assert.deepEqual(draft.lot.at, walk.lot.at)
+  assert.equal(draft.approach.meters, walk.approach.meters)
+  assert.match(returnTimes(draft), /Head back by .*At car/)
 })

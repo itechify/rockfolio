@@ -168,7 +168,7 @@ export function AreaCard({
             <Check size={14} /> {sent} sent
           </span>
         )}
-        {kept && <TripBadge area={area} />}
+        {kept && <TripBadge items={items} />}
       </span>
     </a>
   )

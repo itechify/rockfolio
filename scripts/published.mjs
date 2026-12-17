@@ -358,11 +358,12 @@ async function tripReadiness(base) {
     await btn('Done').tap()
 
     await open('area=Joshua+Tree')
-    await btn('Get ready offline').tap()
+    await btn(/^Before you leave/).tap()
+    await btn('Download details').tap()
     await page.locator('.trip-place', { hasText: 'Joshua Tree · All 19 climbs' }).waitFor()
     await btn(/Download for offline/).tap()
     await ready.waitFor()
-    await btn('Done').tap()
+    await page.locator('dialog.trip').getByRole('button', { name: 'Done' }).tap()
     await context.route(/^https:/, (route) => route.abort())
     await context.setOffline(true)
     await page.reload()
@@ -370,7 +371,8 @@ async function tripReadiness(base) {
     await btn(/^V4, \d+ climb/).tap()
     await page.keyboard.press('Escape')
     await btn('Start session').tap()
-    await page.locator('.session .prepare').tap()
+    await page.locator('.session .departure-button').tap()
+    await btn('Download details').tap()
     await ready.waitFor()
     assert.equal(await ready.locator('.trip-place').innerText(), 'Joshua Tree · 6 on this walk')
     assert.equal(await ready.locator('.available').count(), 5)
@@ -381,29 +383,36 @@ async function tripReadiness(base) {
     await ready.locator('.trip-storage summary').tap()
     await ready.locator('.trip-storage > div', { hasText: '19 climbs' }).getByRole('button').tap()
     await ready.locator('.trip-storage summary', { hasText: 'Offline trips · 2' }).waitFor()
-    await btn('Done').tap()
-    await page.locator('.session .prepare').tap()
+    await page.locator('dialog.trip').getByRole('button', { name: 'Done' }).tap()
+    await btn('Close departure check').tap()
+    await page.locator('.session .departure-button').tap()
+    await btn('Download details').tap()
     await ready.waitFor()
     assert.doesNotMatch(await ready.innerText(), /Covered by|Reconnect/)
     // If only a browsing copy remains, it still works today. Losing that copy
     // must change both the checklist and the action without changing the trip ID.
     const photo = climbs.find((c) => c.area === 'Joshua Tree' && c.filters.includes('V4')).thumb
-    await btn('Done').tap()
+    await page.locator('dialog.trip').getByRole('button', { name: 'Done' }).tap()
+    await btn('Close departure check').tap()
     await page.evaluate(async (path) => {
       const trips = await caches.open('rockfolio-trips')
       const browsing = await caches.open('rockfolio-photos')
       await browsing.put(path, await trips.match(path, { ignoreVary: true }))
       await trips.delete(path, { ignoreVary: true })
     }, photo)
-    await page.locator('.session .prepare').tap()
-    await ready.getByText(/Cached from browsing/).waitFor()
-    assert.doesNotMatch(await ready.innerText(), /Reconnect/)
-    await btn('Done').tap()
+    await page.locator('.session .departure-button').tap()
+    await btn('Download details').tap()
+    const cached = page.getByRole('dialog', { name: 'Browsing cache only' })
+    await cached.getByText(/Cached from browsing/).waitFor()
+    assert.doesNotMatch(await cached.innerText(), /Reconnect/)
+    await page.locator('dialog.trip').getByRole('button', { name: 'Done' }).tap()
+    await btn('Close departure check').tap()
     await page.evaluate(
       async (path) => (await caches.open('rockfolio-photos')).delete(path, { ignoreVary: true }),
       photo,
     )
-    await page.locator('.session .prepare').tap()
+    await page.locator('.session .departure-button').tap()
+    await btn('Download details').tap()
     await page.getByText('Reconnect to download missing items.').waitFor()
     await page.locator('.trip li', { hasText: 'Climb photos' }).getByText('Missing · 1').waitFor()
   } finally {
@@ -455,7 +464,11 @@ async function trip(base) {
           ? (await (await caches.open('rockfolio-trips')).keys()).length
           : 0,
       )
-    const prepare = () => btn('Get ready offline').click()
+    const prepare = async () => {
+      if (tab.url().includes('page=saved')) return btn('Get ready offline').click()
+      await btn('Before you leave').click()
+      await btn('Download details').click()
+    }
     const download = () => btn('Download for offline').click()
     const remove = async (area) => {
       await tab.locator('dialog .trip-storage summary').click()
@@ -531,8 +544,9 @@ async function trip(base) {
       ),
     )
     assert.ok((await stored()) >= whole - 2)
-    await btn('Done').click()
-    await tab.locator('.area-guide .on-device', { hasText: 'Ready offline · Horse Flats' }).waitFor()
+    await tab.locator('dialog.trip').getByRole('button', { name: 'Done' }).click()
+    await btn('Close departure check').click()
+    await tab.locator('.area-guide .on-device', { hasText: 'Ready offline · ' + flats.length }).waitFor()
     // The trails of Joshua Tree were only looked at.
     const trails = ['./trails/horse-flats.json', './trails/joshua-tree.json']
     const files = [...trails, ...flats.flatMap((c) => [c.small, c.thumb])]

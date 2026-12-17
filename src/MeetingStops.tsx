@@ -4,6 +4,7 @@ import { Photo } from './Photo'
 import type { Climb } from './catalog'
 import type { myStops, Session } from './session'
 import { sharesNatively } from './share'
+import { dateLabel, useOutingDate } from './outingDate'
 import { groupLink, shareGroup } from './groupLink'
 import './meetingStops.css'
 
@@ -28,11 +29,16 @@ export function MeetingStops({
   const [ready, setReady] = useState(false)
   useLayoutEffect(() => setReady(false), [anchor])
   const group = day.group
+  const { date } = useOutingDate(
+    day.area,
+    day.ids.map((id) => byId.get(id)!),
+    group,
+  )
   const message = 'Meet at stop ' + at.number + ' · ' + at.name
   async function send() {
     if (!group) return
     const url = groupLink(day.area, group, at.number)
-    if (!(await shareGroup(url, message, message))) prompt(message, message + '\n' + url)
+    if (!(await shareGroup(url, message, date, message))) prompt(message, message + '\n' + url)
     else if (!sharesNatively()) setCopied(at.number)
   }
   return (
@@ -84,7 +90,9 @@ export function MeetingStops({
             ) : (
               <>
                 <Share2 size={17} />
-                Meet here
+                <span>
+                  Meet here<small style={{ display: 'block' }}>{dateLabel(date)}</small>
+                </span>
               </>
             )}
           </button>

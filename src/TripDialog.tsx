@@ -189,7 +189,9 @@ export function TripDialog({
       }}
     >
       <div className="trip-top">
-        <h2 id="trip-title">{ready ? 'Ready offline' : 'Ready for the trip?'}</h2>
+        <h2 id="trip-title">
+          {cached ? 'Browsing cache only' : ready ? 'Ready offline' : 'Ready for the trip?'}
+        </h2>
         <button aria-label="Close offline checklist" onClick={exit}>
           <X size={21} />
         </button>

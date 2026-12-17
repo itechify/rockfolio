@@ -105,6 +105,7 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep'], marks: Mar
   function start(
     items: Climb[],
     circuit?: { stops: NonNullable<Session['stops']>; finish?: number; group: Group; meet?: number },
+    quick?: Session['quick'],
   ) {
     const latest = unstored.current ?? read()
     if (latest.active && latest.active.started !== circuit?.finish) {
@@ -125,7 +126,7 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep'], marks: Mar
     const time = Date.now()
     const previous = latest.active && reduceSession(latest.active, { type: 'end', time })
     const initial = startSession(items, time, circuit?.stops)
-    const day = circuit ? joinGroup(initial, circuit.group, circuit.meet) : initial
+    const day = circuit ? joinGroup(initial, circuit.group, circuit.meet) : { ...initial, quick }
     save({
       finished: previous?.ids.length ? [previous, ...latest.finished] : latest.finished,
       active: day,
@@ -245,6 +246,7 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep'], marks: Mar
     finished,
     shown,
     start,
+    startQuick: (items: Climb[], plan: NonNullable<Session['quick']>) => !!start(items, undefined, plan),
     open,
     dispatch,
     pin,

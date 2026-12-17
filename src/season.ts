@@ -13,6 +13,13 @@ export type Access = {
   page?: string
   /** Something to arrange before turning up. */
   need?: string
+  requirement?: {
+    document: string
+    months?: number[]
+    from?: string
+    until?: string
+    point?: string
+  }
 }
 export const land: Record<string, Access> = access
 
