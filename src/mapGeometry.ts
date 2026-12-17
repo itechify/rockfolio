@@ -29,3 +29,15 @@ export function edgeArrow(pin: Anchor, { width, height }: Size) {
   const scale = Math.min((cx - inset) / Math.abs(x), (cy - inset) / Math.abs(y))
   return { left: cx + x * scale, top: cy + y * scale, angle: Math.atan2(y, x) }
 }
+
+export type Obstacle = { left: number; right: number; top: number; bottom: number }
+
+/** Space around the photo center for the badge above and the padded label below. */
+export function pinSize(textWidth: number, small: boolean) {
+  const pill = small ? Math.min(114, textWidth + 12) : Math.min(150, textWidth + 18)
+  return {
+    half: Math.max(small ? 31 : 42, Math.ceil(pill / 2) + 3),
+    above: small ? 27 : 39,
+    below: small ? 48 : 67,
+  }
+}

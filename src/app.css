@@ -678,7 +678,7 @@ article.over .thumbnail img {
   box-shadow: 0 1px 3px #0003;
   border-radius: 50%;
 }
-/* `arrange` leaves 69 px from one row of these to the next. */
+/* Keep these dimensions in sync with pinSize in mapGeometry. */
 .compact .pin {
   --size: 37px;
 }
@@ -689,9 +689,9 @@ article.over .thumbnail img {
   line-height: 17px;
 }
 .compact .pin-label {
-  font-size: 10.5px;
+  font-size: 12px;
   padding: 3px 6px;
-  max-width: 100px;
+  max-width: 114px;
   top: calc(100% + 2px);
 }
 .floating {
@@ -1237,7 +1237,7 @@ iframe {
     gap: 3px;
   }
   nav a {
-    font-size: 10px;
+    font-size: 12px;
     flex-direction: column;
     gap: 3px;
     padding: 0;

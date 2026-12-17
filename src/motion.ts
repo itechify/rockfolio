@@ -44,7 +44,14 @@ function transition(
 export function turnPage(view: View, next: View, update: () => void) {
   const same = view.page === next.page && view.scope?.label === next.scope?.label
   const results = () => document.querySelector<HTMLElement>('.results')
-  transition('index', same || document.querySelector('dialog') ? null : results(), update, results)
+  // Capturing the list while the phone sheet collapses waits on the newly visible WebGL canvas.
+  const collapsing = document.querySelector('.full-list') && matchMedia('(max-width: 780px)').matches
+  transition(
+    'index',
+    same || collapsing || document.querySelector('dialog') ? null : results(),
+    update,
+    results,
+  )
 }
 
 export function morph(photo: HTMLElement | null | undefined, opening: boolean, update: () => void) {

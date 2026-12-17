@@ -285,6 +285,7 @@ test('crowded pins move to the nearest free spot', () => {
     (label) => at[label],
     12,
     false,
+    () => 32,
   )
   const find = (label) => placed.find((p) => p.label === label)
   for (const label of ['many', 'apart'])
@@ -804,4 +805,39 @@ test('the app opens the channel used last, and links open their own', () => {
   assert.equal(open('?page=saved&list=JevxefOyzNc'), 'betabyj')
   assert.equal(open('', '#climb/JevxefOyzNc'), 'betabyj')
   assert.equal(channelFor('', '', null).key, 'betabyj')
+})
+
+test('region filters travel with the view and include only the selected region', () => {
+  for (const page of ['Explore', 'Areas']) {
+    const view = { ...blank, page, grade: 'V4', scope: { kind: 'region', label: 'Europe' } }
+    const parsed = readView(writeView(view, ''), '', climbs)
+    assert.deepEqual(parsed.scope, view.scope)
+    assert.deepEqual(
+      filterClimbs(climbs, parsed)
+        .map((c) => c.area)
+        .sort(),
+      ['Albarracín', 'Sintra'],
+    )
+    assert.equal(readView('?region=Unknown', '', climbs).scope, null)
+    assert.deepEqual(scopeItems({ kind: 'region', label: 'World' }, climbs), climbs)
+  }
+})
+
+test('pin placement leaves room for measured names and map controls', () => {
+  const pins = ['Eastern Sierra', 'Moe’s Valley'].map((label, i) => ({
+    label,
+    items: [climbs[0]],
+    point: [120 + i * 80, 200],
+  }))
+  const controls = [{ left: 0, right: 180, top: 240, bottom: 284 }]
+  const [a, b] = arrange(
+    pins,
+    ([x, y]) => ({ x, y }),
+    5,
+    true,
+    () => 92,
+    controls,
+  )
+  assert.ok(a.top + 45 < controls[0].top)
+  assert.ok(b.left - a.left >= 104)
 })

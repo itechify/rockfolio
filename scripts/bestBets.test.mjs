@@ -19,7 +19,7 @@ const group = (area, days, todo = 0) => ({ area, items: [{ region: 'CA' }], days
 test('use typical wet days until both days are known, then rank by the wetter day', () => {
   const tree = group('Joshua Tree', weekend(90).slice(0, 1))
   const bishop = group('Bishop')
-  const rank = () => bestBets([bishop, tree], 11, 'Southwest')
+  const rank = () => bestBets([bishop, tree], 11)
   assert.equal(rank()[0].area, tree.area)
   assert.equal(rank()[0].wet, years[tree.area].wet[11])
   assert.equal(rank()[0].rain, undefined)
@@ -34,7 +34,7 @@ test('use typical wet days until both days are known, then rank by the wetter da
   assert.equal(rank()[0].area, tree.area)
 })
 
-test('respect region, skip wet sandstone and unknown places, and keep the list order intact', () => {
+test('rank the supplied areas, skip wet sandstone and unknown places, and keep the list order intact', () => {
   const groups = [
     { ...group('Red Rock', weekend(0)), fell: 5 },
     group('Area unknown'),
@@ -43,12 +43,8 @@ test('respect region, skip wet sandstone and unknown places, and keep the list o
   ]
   const names = groups.map((g) => g.area)
   assert.deepEqual(
-    bestBets(groups, 11, 'Southwest').map((p) => p.area),
-    ['Bishop'],
-  )
-  assert.deepEqual(
-    bestBets(groups, 11, 'Pacific Northwest').map((p) => p.area),
-    ['Squamish'],
+    bestBets(groups, 11).map((p) => p.area),
+    ['Bishop', 'Squamish'],
   )
   assert.deepEqual(
     groups.map((g) => g.area),
