@@ -58,6 +58,8 @@ import { useNews } from './news'
 import {
   dedupeSends,
   isSent,
+  removeSend,
+  sendId,
   sentRows,
   sentOn,
   toggleSaved,
@@ -573,19 +575,30 @@ function App() {
   }
   /** The last mark taken off and its date, which comes back if that was a slip of the finger. */
   const slip = useRef({ id: '', date: '', time: 0 })
-  function mark(c: Climb) {
-    const date = sentOn(marks, c.id)
+  function mark(c: Climb, owner = sendId(marks, c.id)) {
+    const date = owner ? (marks.dates[owner] ?? '') : ''
     const { id, time } = slip.current
     const back = !date && id === c.id && Date.now() - time < 60000 ? slip.current.date : undefined
+    let changed = false
+    keep((current) => {
+      const next = owner
+        ? removeSend(current, owner, date)
+        : isSent(current, c.id)
+          ? current
+          : toggleSent(current, c.id, back)
+      changed = next !== current
+      return next
+    })
+    if (!changed) return
     slip.current = { id: c.id, date, time: Date.now() }
-    keep((marks) => toggleSent(marks, c.id, back))
+    const undo = () => keep((current) => undoSent(current, marks, owner ?? c.id))
+    // The video has its own Undo, leaving an import toast intact underneath.
+    if (now) return undo
     // The row moves to the other part of the list, so say so and offer a way back.
-    if (!tracked || part === 'all' || now) return
-    const was = isSent(marks, c.id)
+    if (!tracked || part === 'all') return
     const keyboard = !!document.activeElement?.matches(':focus-visible')
-    const undo = () => keep((current) => undoSent(current, marks, c.id))
     setToast({
-      text: was ? 'Removed send for ' + c.name : 'Marked ' + c.name + ' sent',
+      text: owner ? 'Removed send for ' + c.name : 'Marked ' + c.name + ' sent',
       undo,
       keyboard,
     })
@@ -1293,11 +1306,13 @@ function App() {
               next={adjacent(queue, 1)}
               saved={saved.includes(now.id)}
               toggle={() => toggle(now)}
-              sent={isSent(marks, now.id)}
-              toggleSent={() => mark(now)}
-              date={isSent(marks, now.id) ? sentOn(marks, now.id) : (marks.dates[now.id] ?? '')}
-              hiddenSend={!isSent(marks, now.id) && marks.sent.includes(now.id)}
-              writeDate={(day) => keep((marks) => writeDate(marks, now.id, day))}
+              marks={marks}
+              toggleSent={(owner) => mark(now, owner)}
+              writeDate={(owner, day) =>
+                keep((current) =>
+                  sendId(current, now.id) === owner ? writeDate(current, owner, day) : current,
+                )
+              }
               cruxes={marks.cruxes?.[now.videoId] ?? []}
               writeCrux={(item, remove) => keep((marks) => writeCrux(marks, now, item, remove))}
               note={marks.notes[now.id] ?? ''}

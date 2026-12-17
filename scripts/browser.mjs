@@ -744,7 +744,41 @@ try {
     assert.ok(new URL(backup).hash.startsWith('#cruxes='))
     await page.evaluate(() => localStorage.clear())
     await page.goto(backup)
-    await press(btn('Import all 1 · 1 crux'))
+    const bring = btn('Import all 1 · 1 crux')
+    await press(page.getByText('Review incoming cruxes'))
+    const preview = page.locator('.incoming-cruxes')
+    assert.equal(await preview.locator('h2').innerText(), c.name)
+    assert.equal(await preview.locator('b').innerText(), '0:15.5–0:20.5')
+    assert.equal(await preview.locator('span').innerText(), 'Right heel before the bump')
+    assert.equal(await row.getByText('1 crux').count(), 0)
+
+    // Undo only the import, then check the device's own list after a reload.
+    for (const edit of ['send', 'cue']) {
+      await press(bring)
+      await press(row.locator('.row'))
+      if (edit === 'send') {
+        await press(btn('Mark sent'))
+        await page.getByLabel('Your note').fill('personal beta')
+      } else {
+        await press(btn('Edit crux at 0:15.5'))
+        await cue.fill('Match feet first')
+        await press(btn('Done'))
+      }
+      await press(btn('Close video'))
+      await press(btn('Undo'))
+      await press(btn('My saved climbs'))
+      await page.locator('.list-tools .moves').first().waitFor()
+      await page.reload()
+      await press(row.locator('.row'))
+      if (edit === 'send') {
+        assert.ok(await page.getByLabel('Sent on').inputValue())
+        assert.equal(await page.getByLabel('Your note').inputValue(), 'personal beta')
+        assert.equal(await chip.count(), 0)
+      } else await btn('0:15.5 · Match feet first').waitFor()
+      await page.evaluate(() => localStorage.clear())
+      await page.goto(backup)
+    }
+    await press(bring)
     await row.getByText('1 crux').waitFor()
     await page.goto(link)
     await loop.waitFor()
@@ -759,6 +793,74 @@ try {
     await press(btn('Done'))
     await btn('0:15.5 · Match feet').waitFor()
     assert.deepEqual(errors, [])
+    await page.close()
+  }
+  // Repeats on two angles. A second tap must never retarget the remaining ascent.
+  for (const [width, height] of [
+    [1366, 900],
+    [390, 844],
+  ]) {
+    const phone = width === 390
+    const page = await browser.newPage({
+      viewport: { width, height },
+      hasTouch: phone,
+      reducedMotion: 'reduce',
+      locale: 'en-US',
+    })
+    await localOnly(page.context())
+    await players(page)
+    const press = (target) => (phone ? target.tap() : target.click())
+    const btn = (name) => page.getByRole('button', { name, exact: true })
+    const base = app.resolvedUrls.local[0]
+    const ids = 'ArnCfXQyM5M.0IwrfPiQm1Y'
+    await page.goto(
+      base +
+        '?channel=adistefano91&page=saved&list=' +
+        ids +
+        '&done=' +
+        ids +
+        '#dates=20250310.20260311',
+    )
+    await press(btn('Import all 2 · 2 sends'))
+    await press(btn('My saved climbs'))
+    await page.locator('.logbook').waitFor()
+    await page.reload()
+    const row = page.locator('article[data-id="0IwrfPiQm1Y"] .row')
+    await press(row)
+    const date = page.getByLabel('Sent on')
+    assert.equal(await date.inputValue(), '2026-03-11')
+    await press(btn('2 sends'))
+    await press(btn('Remove Mar 11, 2026 send'))
+    await page.getByText(/Removed your Mar 11, 2026 send/).waitFor()
+    assert.equal(await date.inputValue(), '2025-03-10')
+    await press(btn('1 send'))
+    await btn('Remove Mar 10, 2025 send').waitFor()
+    assert.equal(await date.inputValue(), '2025-03-10')
+    await press(btn('Undo'))
+    assert.equal(await date.inputValue(), '2026-03-11')
+    await press(btn('2 sends'))
+    await press(btn('Remove Mar 10, 2025 send'))
+    await press(btn('Close video'))
+    await press(row)
+    await btn('Sent').waitFor()
+    assert.equal(await date.inputValue(), '2026-03-11')
+    await press(btn('Sent'))
+    await page.getByText(/Removed your Mar 11, 2026 send/).waitFor()
+    await press(btn('Undo'))
+    assert.equal(await date.inputValue(), '2026-03-11')
+
+    // Two chapters share the upload's absolute video clock.
+    const cruxes = { rFzC2cHpHGo: [{ id: 'foot', start: 30, end: 34, cue: 'High foot' }] }
+    await page.goto(
+      base +
+        '?channel=jaredsartini&page=saved&list=rFzC2cHpHGo~2.rFzC2cHpHGo~3#cruxes=' +
+        encodeURIComponent(JSON.stringify(cruxes)),
+    )
+    await btn('Import all 2 · 1 crux').waitFor()
+    await press(page.getByText('Review incoming cruxes'))
+    const preview = page.locator('.incoming-cruxes')
+    assert.match(await preview.locator('h2').innerText(), /Floop Boulder.*Sun Dagger Direct/)
+    assert.equal(await preview.locator('p').count(), 1)
     await page.close()
   }
   // Two controllable clocks. Hold the second ready event until the page has

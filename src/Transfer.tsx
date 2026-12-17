@@ -6,6 +6,7 @@ import { channel, channels, climbs, loadAll, portfolios, type Climb } from './ca
 import { gains, importPreview, isSent, joinMarks, shelfOf, takeBack, type Marks } from './marks'
 import { sharesNatively } from './share'
 import type { Message } from './Toast'
+import { interval } from './Cruxes'
 import { Dropdown } from './ui'
 
 /** The part of a link that holds a list. Only this page ever opens it, whatever site it names. */
@@ -126,6 +127,24 @@ export function ImportActions({
     )
   return (
     <>
+      {all.videos.length > 0 && (
+        <details className="incoming-cruxes">
+          <summary>Review incoming cruxes</summary>
+          {all.videos.map(({ video, names, intervals }) => (
+            <section key={video}>
+              <h2>{names.join(' · ')}</h2>
+              {[...intervals]
+                .sort((a, b) => a.start - b.start)
+                .map((item) => (
+                  <p key={item.id}>
+                    <b>{interval(item)}</b>
+                    <span>{item.cue.trim() || 'No cue'}</span>
+                  </p>
+                ))}
+            </section>
+          ))}
+        </details>
+      )}
       {matches && gains(marks, joinMarks(marks, matches.brought)) && (
         <button onClick={() => save(matches.brought)}>
           Save {count} {count === 1 ? 'match' : 'matches'}

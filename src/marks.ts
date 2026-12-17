@@ -5,6 +5,7 @@ import {
   channel,
   climbs,
   catalogInfo,
+  groupBy,
   anglesOf,
   problemOf,
   type Climb,
@@ -79,19 +80,23 @@ export function isDate(text: string) {
   return time > -Infinity && new Date(time).toISOString().startsWith(text)
 }
 export const sentOn = (marks: Marks, id: string) => marks.dates[sendId(marks, id) ?? ''] || ''
+/** Never fall through to another angle when the displayed ascent has changed or gone. */
+export function removeSend(marks: Marks, owner: string, day: string): Marks {
+  if (sendId(marks, owner) !== owner || (marks.dates[owner] ?? '') !== day) return marks
+  const { [owner]: _, ...dates } = marks.dates
+  return { ...marks, sent: marks.sent.filter((id) => id !== owner), dates }
+}
 /** A sent climb belongs to the saved list as well. */
 export function toggleSent(marks: Marks, id: string, day = today()): Marks {
   id = sendId(marks, id) ?? id
   // Re-marking a hidden send restores the original entry, including an unknown date.
   if (marks.sent.includes(id) && !marks.saved.includes(id)) return toggleSaved(marks, id)
-  const others = marks.sent.filter((other) => other !== id)
-  const { [id]: _, ...dates } = marks.dates
-  if (isSent(marks, id)) return { ...marks, sent: others, dates }
+  if (marks.sent.includes(id)) return removeSend(marks, id, marks.dates[id] ?? '')
   return {
     ...marks,
     saved: marks.saved.includes(id) ? marks.saved : [...marks.saved, id],
-    sent: [...others, id],
-    dates: { ...dates, [id]: day },
+    sent: [...marks.sent, id],
+    dates: { ...marks.dates, [id]: day },
   }
 }
 export function writeDate(marks: Marks, id: string, day: string): Marks {
@@ -171,8 +176,6 @@ export function gains(before: Marks, after: Marks) {
 }
 /** Everything that joining added, taken off again. What changed since then stays. */
 export function takeBack(marks: Marks, before: Marks, after: Marks): Marks {
-  const left = (key: 'saved' | 'sent') =>
-    marks[key].filter((id) => before[key].includes(id) || !after[key].includes(id))
   function texts(key: 'notes' | 'dates') {
     const now = { ...marks[key] }
     for (const id of Object.keys({ ...before[key], ...after[key] })) {
@@ -184,23 +187,47 @@ export function takeBack(marks: Marks, before: Marks, after: Marks): Marks {
   }
   // Importing a previously hidden bookmark can coalesce a same-day pair.
   // Restore the original records too, so Undo cannot hide the surviving send.
-  const sent = left('sent')
+  const sent = marks.sent.filter(
+    (id) => before.sent.includes(id) || !after.sent.includes(id) || marks.dates[id] !== after.dates[id],
+  )
   for (const id of before.sent) if (!after.sent.includes(id) && !sent.includes(id)) sent.push(id)
-  // Cruxes the change added go too. Ones made since then stay.
+
+  // Editing an interval or cue keeps its ID. Only remove untouched imports.
   const cruxes = { ...marks.cruxes }
-  for (const [video, list] of Object.entries(after.cruxes ?? {})) {
-    const kept = new Set((before.cruxes?.[video] ?? []).map((c) => c.id))
-    const added = new Set(list.filter((c) => !kept.has(c.id)).map((c) => c.id))
-    const left = (cruxes[video] ?? []).filter((c) => !added.has(c.id))
-    if (left.length) cruxes[video] = left
+  const edited = new Set<string>()
+  for (const [video, list] of Object.entries(cruxes)) {
+    const imported = new Map(after.cruxes?.[video]?.map((c) => [c.id, c]))
+    const previous = new Set(before.cruxes?.[video]?.map((c) => c.id))
+    const kept = list.filter(({ id, start, end, cue }) => {
+      const original = imported.get(id)
+      if (!original || original.start !== start || original.end !== end || original.cue !== cue) {
+        edited.add(video)
+        return true
+      }
+      return previous.has(id)
+    })
+    if (kept.length) cruxes[video] = kept
     else delete cruxes[video]
   }
+
+  const notes = texts('notes')
+  const dates = texts('dates')
+  const saved = marks.saved.filter(
+    (id) =>
+      before.saved.includes(id) ||
+      !after.saved.includes(id) ||
+      (notes[id] && notes[id] !== before.notes[id]) ||
+      (sent.includes(id) && (!before.sent.includes(id) || dates[id] !== before.dates[id])),
+  )
+  // A crux is reachable from any chapter. Keep just one bookmark if it needs one.
+  for (const id of saved) edited.delete(id.split('~')[0])
+  for (const id of marks.saved) if (edited.delete(id.split('~')[0])) saved.push(id)
   return {
     ...marks,
-    saved: left('saved'),
+    saved,
     sent,
-    notes: texts('notes'),
-    dates: texts('dates'),
+    notes,
+    dates,
     ...(marks.cruxes && { cruxes }),
   }
 }
@@ -227,8 +254,16 @@ export function importPreview(marks: Marks, saved = marks.saved) {
   for (const [owner, id] of owners) if (marks.dates[owner]) dates[id] = marks.dates[owner]
   const notes = pick(marks.notes, (id) => selected.has(id))
   // Cruxes belong to a video. Bring those of the displayed climbs.
-  const videos = new Set(climbs.filter((c) => selected.has(c.id)).map((c) => c.videoId))
-  const cruxes = marks.cruxes && pick(marks.cruxes, (video) => videos.has(video))
+  const videos = groupBy(
+    marks.cruxes ? climbs.filter((c) => selected.has(c.id) && marks.cruxes?.[c.videoId]?.length) : [],
+    (c) => c.videoId,
+  ).map(([video, items]) => ({
+    video,
+    names: items.map((c) => c.name),
+    intervals: marks.cruxes![video],
+  }))
+  const cruxes =
+    marks.cruxes && Object.fromEntries(videos.map(({ video, intervals }) => [video, intervals]))
   const brought = dedupeSends({
     saved,
     sent: [...owners.values()],
@@ -238,7 +273,7 @@ export function importPreview(marks: Marks, saved = marks.saved) {
   })
   const sends = brought.sent.length
   const count = Object.keys(notes).length
-  const marked = Object.values(brought.cruxes ?? {}).reduce((n, list) => n + list.length, 0)
+  const marked = videos.reduce((n, { intervals }) => n + intervals.length, 0)
   const details = [
     sends && sends + (sends === 1 ? ' send' : ' sends'),
     count && count + (count === 1 ? ' note' : ' notes'),
@@ -246,7 +281,7 @@ export function importPreview(marks: Marks, saved = marks.saved) {
   ]
     .filter(Boolean)
     .join(' · ')
-  return { brought, details }
+  return { brought, details, videos }
 }
 
 function stored(key: string): unknown {
