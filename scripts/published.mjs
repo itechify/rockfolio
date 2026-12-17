@@ -480,7 +480,7 @@ async function trip(base) {
       navigator.storage.estimate = async () => ({ usage: 500, quota: 510 })
     })
     await prepare()
-    await tab.getByText(/Data Saver is on/).waitFor()
+    await tab.locator('dialog.trip').getByText(/Data Saver is on/).waitFor()
     await download()
     await tab.getByText(/Not enough space/).waitFor()
     assert.equal(await stored(), 0)
