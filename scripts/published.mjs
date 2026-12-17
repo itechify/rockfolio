@@ -12,6 +12,7 @@ import { allBeta, channels, climbs, otherBeta, portfolios } from '../src/catalog
 import { planTrip } from '../src/trip.ts'
 import { accessibility } from './a11y.mjs'
 import { localOnly } from './local.mjs'
+import { savedSearch } from './savedSearch.mjs'
 import { service, weather } from './weather.mjs'
 
 // waitForFunction sees a promise as truthy before Cache Storage has answered.
@@ -712,6 +713,7 @@ try {
   const errors = []
   tab.on('pageerror', (e) => errors.push(e.message))
   await firstVisit(base)
+  await savedSearch(browser, base)
   await offlineVideo(base)
   // A climb's own page opens the app in place, in one load, and Back leaves it.
   const guest = portfolios.jaredsartini.find((c) => c.id.includes('~2'))

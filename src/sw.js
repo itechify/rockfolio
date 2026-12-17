@@ -176,7 +176,12 @@ const appFile = async (request) =>
   fetch(request)
 async function openPage(request, url) {
   // A page kept by the browser from before an update would ask for files that are gone.
-  const fresh = fetch(request, { cache: 'no-cache' })
+  // A legacy Saved link still needs its original URL in the page for migration.
+  // Fetch the same static shell without sending the search to the host.
+  const params = url.searchParams
+  const legacy = params.has('q') && (params.get('page')?.toLowerCase() === 'saved' || params.has('list'))
+  if (legacy) params.delete('q')
+  const fresh = fetch(legacy ? url : request, { cache: 'no-cache' })
   const slow = after(4).then(async () => (await storedPage(url)) ?? fresh)
   try {
     return await Promise.race([fresh, slow])

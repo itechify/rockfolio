@@ -39,7 +39,18 @@ export function nameChannel() {
     // rightChannel needs a distinct URL to navigate to if another catalog owns this climb.
     remember('replace', base.href + '?channel=' + channel.key + comparison)
     base.remove()
-  } else remember('replace', location.pathname + named(location.search) + location.hash, history.state)
+  } else {
+    const params = new URLSearchParams(location.search)
+    // Migrate older Saved links before the next reload, retaining any open video.
+    if (params.has('q') && (params.get('page')?.toLowerCase() === 'saved' || params.has('list'))) {
+      const savedQuery = params.get('q')
+      params.delete('q')
+      remember('replace', location.pathname + named('?' + params) + location.hash, {
+        ...history.state,
+        savedQuery,
+      })
+    } else remember('replace', location.pathname + named(location.search) + location.hash, history.state)
+  }
   rememberChannel()
 }
 let leaving = ''
@@ -62,12 +73,18 @@ export const pairLink = () => location.hash === '#compare' || location.hash.star
 export const hidden = (): string =>
   folded.test(location.hash) ? location.hash : (history.state?.hidden ?? '')
 export const currentView = () =>
-  readView(location.search + hidden().replace('#', '&'), location.hash, climbs)
+  readView(
+    location.search + hidden().replace('#', '&'),
+    location.hash,
+    climbs,
+    history.state?.savedQuery,
+  )
 export const address = (view: View) =>
   location.pathname +
   named(fold(writeView(view, location.search))) +
   (view.page === 'Compare' ? '#compare' : '')
-export const identity = (view: View) => view.page + writeView(view, '')
+export const savedQuery = (view: View) => (view.page === 'Saved' ? view.q : '')
+export const identity = (view: View) => view.page + writeView(view, '') + '#' + savedQuery(view)
 
 /** Safari limits how often the address can change. What it points to still opens. */
 export function remember(mode: 'push' | 'replace', url: string, extra: object | null = null) {
