@@ -11,11 +11,13 @@ export function Autoplay({
   c,
   frame,
   on,
+  looping,
   set,
   next,
 }: {
   c: Climb
   frame: RefObject<HTMLIFrameElement | null>
+  looping: boolean
   on: boolean
   set: (on: boolean) => void
   next: () => void
@@ -26,7 +28,7 @@ export function Autoplay({
   go.current = next
   useEffect(() => {
     setLeft(0)
-    if (!on) return
+    if (!on || looping) return
     let player: YT.Player | undefined
     let gone = false
     let over = 0
@@ -73,7 +75,7 @@ export function Autoplay({
       dialog.removeEventListener('pointerdown', busy)
       dialog.removeEventListener('keydown', busy)
     }
-  }, [on, c])
+  }, [on, c, looping])
   return (
     <>
       <button

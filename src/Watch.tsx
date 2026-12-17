@@ -36,6 +36,7 @@ import { metric, useOnline } from './here'
 import { isDate, today } from './marks'
 import { connect, controlled } from './players'
 import { climbLink, directions, follow, share, sharesNatively, youtube } from './share'
+import { CruxTimeline, type CruxProps } from './Cruxes'
 import { Study } from './Study'
 import { SwipeBar, SwipePhoto, useSwipe } from './Swipe'
 import { Theater } from './Theater'
@@ -59,6 +60,8 @@ export function Watch({
   toggleSent,
   date,
   writeDate,
+  cruxes,
+  writeCrux,
   note,
   write,
   close,
@@ -73,30 +76,31 @@ export function Watch({
   watch,
   here,
   ready,
-}: SaveProps & {
-  c: Climb
-  sent: boolean
-  hiddenSend: boolean
-  toggleSent: () => void
-  /** The day it was sent, if known. */
-  date: string
-  writeDate: (day: string) => void
-  note: string
-  write: (text: string) => void
-  close: () => void
-  step: (by: number) => void
-  results: Climb[]
-  total: number
-  position: number
-  previous?: Climb
-  next?: Climb
-  locate: () => void
-  comparePair: () => void
-  watch: (c: Climb) => void
-  here: Point | null
-  /** The player has loaded. */
-  ready: () => void
-}) {
+}: SaveProps &
+  CruxProps & {
+    c: Climb
+    sent: boolean
+    hiddenSend: boolean
+    toggleSent: () => void
+    /** The day it was sent, if known. */
+    date: string
+    writeDate: (day: string) => void
+    note: string
+    write: (text: string) => void
+    close: () => void
+    step: (by: number) => void
+    results: Climb[]
+    total: number
+    position: number
+    previous?: Climb
+    next?: Climb
+    locate: () => void
+    comparePair: () => void
+    watch: (c: Climb) => void
+    here: Point | null
+    /** The player has loaded. */
+    ready: () => void
+  }) {
   const { handlers, hint, dismiss, swiping } = useSwipe(c, position, total, step, close)
   const panel = useRef<HTMLDivElement>(null)
   const ref = useRef<HTMLDialogElement>(null)
@@ -108,6 +112,8 @@ export function Watch({
   const loaded = useRef('')
   if (online) loaded.current = c.id
   const playable = loaded.current === c.id
+  const mark = useRef<HTMLButtonElement>(null)
+  const [looping, setLooping] = useState(false)
   const [auto, setAuto] = useState(false)
   // Autoplay goes on in the same frame, which keeps it full screen. Any other way to the next climb
   // gets a frame of its own.
@@ -172,8 +178,10 @@ export function Watch({
         if (e.target === ref.current && pressed.current === ref.current) close()
       }}
       onKeyDown={(e) => {
-        if (total < 2 || (e.target as Element).matches('input, textarea')) return
+        if ((e.target as Element).matches('input, textarea')) return
         if (e.altKey || e.ctrlKey || e.metaKey) return
+        if (e.key === 'm' && !e.repeat) mark.current?.click()
+        if (total < 2) return
         if ((e.target as Element).closest('.filmstrip') && ['ArrowLeft', 'ArrowRight'].includes(e.key))
           return
         if (e.key === 'ArrowRight' || e.key === 'j') step(1)
@@ -223,6 +231,7 @@ export function Watch({
               />
             )}
           </div>
+          <CruxTimeline seconds={c.seconds} cruxes={cruxes} />
         </div>
         <SwipeBar {...{ position, total, hint, dismiss }} />
         <div className="watch-scroll" ref={panel}>
@@ -259,7 +268,7 @@ export function Watch({
                 <ChevronRight size={16} />
               </button>
             )}
-            {playable && <Study key={c.id} frame={frame} start={c.start} />}
+            <Study key={c.id} {...{ c, frame, playable, mark, cruxes, writeCrux, setLooping }} />
             <button className="location" onClick={locate} disabled={!c.point}>
               <MapPin size={18} />
               <span>
@@ -481,6 +490,7 @@ export function Watch({
               c={c}
               frame={frame}
               on={auto}
+              looping={looping}
               set={setAuto}
               next={() => {
                 carry.current = true

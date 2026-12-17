@@ -327,6 +327,121 @@ try {
     assert.deepEqual(caught, [])
     await page.close()
   }
+  const players = (page) =>
+    page.route(/youtube/, (route) =>
+      route.request().resourceType() === 'document'
+        ? route.fulfill({ contentType: 'text/html', body: 'Player' })
+        : route.fulfill({
+            contentType: 'text/javascript',
+            body: `
+        window.feeds = []
+        window.YT = { PlayerState: { UNSTARTED:-1, ENDED:0, PLAYING:1, PAUSED:2, BUFFERING:3, CUED:5 },
+          Player: class {
+            state=-1; at=0; rate=1; seeks=[]
+            constructor(frame,{events}) {
+              this.events=events
+              this.at=Number(new URL(frame.src).searchParams.get('start')) || (events.onStateChange ? 0 : 20)
+              feeds.push(this)
+              if(feeds.length===1) this.ready()
+            }
+            ready(){this.events.onReady({target:this})}
+            mute(){this.muted=true}
+            destroy(){feeds.splice(feeds.indexOf(this),1)}
+            getPlayerState(){return this.state}
+            getCurrentTime(){return this.at}
+            change(data){this.state=data; this.events.onStateChange?.({data})}
+            playVideo(){this.change(1)}
+            pauseVideo(){if(this.state!==0)this.change(2)}
+            seekTo(t){this.seeks.push(t); this.at=t; if(this.state!==1)this.change(2)}
+            setPlaybackRate(rate){this.rate=rate}
+          }
+        }
+        window.onYouTubeIframeAPIReady()
+      `,
+          }),
+    )
+  // Saved moves use the same clock as Compare. A single viewer only needs onReady.
+  for (const [width, height] of [
+    [1366, 900],
+    [390, 844],
+  ]) {
+    const phone = width === 390
+    const page = await browser.newPage({
+      viewport: { width, height },
+      hasTouch: phone,
+      reducedMotion: 'reduce',
+      permissions: ['clipboard-read', 'clipboard-write'],
+    })
+    await localOnly(page.context())
+    await players(page)
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    const btn = (name) => page.getByRole('button', { name, exact: true })
+    const press = (target) => (phone ? target.tap() : target.click())
+    const base = app.resolvedUrls.local[0]
+    const c = climbs[0]
+    const url = base + '?channel=betabyj#climb/' + c.id
+    await page.goto(url)
+    await btn('Mark crux').waitFor()
+    if (phone) await press(btn('Mark crux'))
+    else await page.keyboard.press('m')
+    const cue = page.getByLabel('Crux cue')
+    await cue.fill('Right heel before the bump')
+    await press(btn('start earlier by 0.5 seconds'))
+    await press(btn('end later by 0.5 seconds'))
+    await press(btn('Share crux'))
+    await page.getByText('Copied', { exact: true }).waitFor()
+    const link = await page.evaluate(() => navigator.clipboard.readText())
+    assert.equal(link, url + '/crux/15.5/20.5')
+    await press(btn('Done'))
+    const chip = btn('0:15.5 · Right heel before the bump')
+    await press(chip)
+    const loop = page.getByText('Looping 0:15.5–0:20.5 · ½×')
+    await loop.waitFor()
+    await page.waitForFunction(() => {
+      const button = document.querySelector('.crux-stop')
+      if (!button) return false
+      const { x, y, width, height } = button.getBoundingClientRect()
+      return button.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+    })
+    const clock = () => page.evaluate(() => [feeds[0].seeks, feeds[0].rate, feeds[0].state])
+    assert.deepEqual(await clock(), [[15.5], 0.5, 1])
+    await page.evaluate(() => (feeds[0].at = 20.5))
+    await page.waitForFunction(() => feeds[0].seeks.length === 2)
+    assert.deepEqual(await clock(), [[15.5, 15.5], 0.5, 1])
+    await press(btn('Exit loop'))
+    await page.waitForFunction(() => feeds[0].rate === 1)
+    await page.reload()
+    await chip.waitFor()
+    await press(btn('Close video'))
+    const row = page.locator('article[data-id="' + c.id + '"]')
+    await row.getByText('1 crux').waitFor()
+    await page.goto(base + '?page=saved&sort=Most+cruxes')
+    await btn('Sort: Most cruxes').waitFor()
+    await press(btn('Share'))
+    await press(page.getByRole('button', { name: /^My other device/ }))
+    await page.locator('.toast').filter({ hasText: 'Link copied' }).waitFor()
+    const backup = await page.evaluate(() => navigator.clipboard.readText())
+    assert.ok(new URL(backup).hash.startsWith('#cruxes='))
+    await page.evaluate(() => localStorage.clear())
+    await page.goto(backup)
+    await press(btn('Save all'))
+    await row.getByText('1 crux').waitFor()
+    await page.goto(link)
+    await loop.waitFor()
+    assert.deepEqual(await clock(), [[15.5], 0.5, 1])
+    await press(btn('Close video'))
+    await page.context().setOffline(true)
+    await press(row.locator('.row'))
+    await page.locator('.offline').waitFor()
+    assert.ok(await chip.isDisabled())
+    await press(btn('Edit crux at 0:15.5'))
+    await cue.fill('Match feet')
+    await press(btn('Done'))
+    await btn('0:15.5 · Match feet').waitFor()
+    assert.deepEqual(errors, [])
+    await page.close()
+  }
   // Two controllable clocks. Hold the second ready event until the page has
   // shown that shared commands can't reach a partially connected pair.
   for (const [width, height] of [
@@ -347,38 +462,7 @@ try {
       const name = r.url().match(/virtual:catalog\/([a-z0-9]+)\.js/)
       if (name) catalogs.add(name[1])
     })
-    await page.route(/youtube/, (route) =>
-      route.request().resourceType() === 'document'
-        ? route.fulfill({ contentType: 'text/html', body: 'Player' })
-        : route.fulfill({
-            contentType: 'text/javascript',
-            body: `
-        window.feeds = []
-        window.YT = { PlayerState: { UNSTARTED:-1, ENDED:0, PLAYING:1, PAUSED:2, BUFFERING:3, CUED:5 },
-          Player: class {
-            state=-1; at=0; rate=1; seeks=[]
-            constructor(frame,{events}) {
-              this.events=events
-              this.at=Number(new URL(frame.src).searchParams.get('start'))
-              feeds.push(this)
-              if(feeds.length===1) this.ready()
-            }
-            ready(){this.events.onReady({target:this})}
-            mute(){this.muted=true}
-            destroy(){feeds.splice(feeds.indexOf(this),1)}
-            getPlayerState(){return this.state}
-            getCurrentTime(){return this.at}
-            change(data){this.state=data; this.events.onStateChange({data})}
-            playVideo(){this.change(1)}
-            pauseVideo(){if(this.state!==0)this.change(2)}
-            seekTo(t){this.seeks.push(t); this.at=t; if(this.state!==1)this.change(2)}
-            setPlaybackRate(rate){this.rate=rate}
-          }
-        }
-        window.onYouTubeIframeAPIReady()
-      `,
-          }),
-    )
+    await players(page)
     const dialog = page.locator('.comparison')
     const btn = (name) => dialog.getByRole('button', { name, exact: true })
     const values = (property) => page.evaluate((key) => feeds.map((p) => p[key]), property)

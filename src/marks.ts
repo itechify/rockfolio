@@ -1,11 +1,13 @@
 // A visitor's saved and sent climbs and their notes, kept on this device for each channel.
-import { useEffect, useRef, useState } from 'react'
-import { channel, catalogInfo, type Channel } from './catalog.ts'
+import { cruxCount, joinCruxes, readCruxes, type Crux, type Cruxes } from './crux.ts'
+import { createContext, useEffect, useRef, useState } from 'react'
+import { channel, climbs, catalogInfo, type Climb, type Channel } from './catalog.ts'
 
 export type Notes = Record<string, string>
 /** The day each climb was sent, such as 2026-12-16. Climbs marked before dates were kept have none. */
 export type Dates = Record<string, string>
-export type Marks = { saved: string[]; sent: string[]; notes: Notes; dates: Dates }
+export type Marks = { saved: string[]; sent: string[]; notes: Notes; dates: Dates; cruxes?: Cruxes }
+export const VideoCruxes = createContext<Cruxes | undefined>(undefined)
 export const noMarks: Marks = { saved: [], sent: [], notes: {}, dates: {} }
 
 /** Removing a climb leaves its sent record and note alone, so saving it again brings them back. */
@@ -56,6 +58,18 @@ export function writeNote(marks: Marks, id: string, text: string): Marks {
     notes: { ...others, [id]: text },
   }
 }
+export function writeCrux(marks: Marks, c: Climb, item: Crux, remove = false): Marks {
+  const cruxes = { ...marks.cruxes }
+  const list = (cruxes[c.videoId] ?? []).filter((other) => other.id !== item.id)
+  if (!remove) list.push(item)
+  if (list.length) cruxes[c.videoId] = list
+  else delete cruxes[c.videoId]
+  return {
+    ...marks,
+    saved: remove || marks.saved.includes(c.id) ? marks.saved : [...marks.saved, c.id],
+    cruxes,
+  }
+}
 /** Notes from another device. Where both have one, keep both rather than choose. */
 export function joinNotes(own: Notes, brought: Notes): Notes {
   const notes = { ...own }
@@ -77,7 +91,10 @@ export function gains(before: Marks, after: Marks) {
   const sent = count((id) => isSent(after, id) && !isSent(before, id))
   const dates = count((id) => isSent(before, id) && sentOn(after, id) !== sentOn(before, id))
   const notes = Object.keys(after.notes).filter((id) => after.notes[id] !== before.notes[id]).length
+  const total = (m: Marks) => Object.values(m.cruxes ?? {}).reduce((n, list) => n + list.length, 0)
+  const added = total(after) - total(before)
   return [
+    added && cruxCount(added),
     saved && saved + ' saved',
     sent && sent + ' marked sent',
     dates && dates + (dates === 1 ? ' date' : ' dates'),
@@ -99,7 +116,13 @@ export function takeBack(marks: Marks, before: Marks, after: Marks): Marks {
     }
     return now
   }
-  return { saved: left('saved'), sent: left('sent'), notes: texts('notes'), dates: texts('dates') }
+  return {
+    ...marks,
+    saved: left('saved'),
+    sent: left('sent'),
+    notes: texts('notes'),
+    dates: texts('dates'),
+  }
 }
 /** Marks from another device or app, added to the ones here. Nothing is taken away. */
 export const joinMarks = (own: Marks, brought: Marks): Marks => ({
@@ -107,6 +130,7 @@ export const joinMarks = (own: Marks, brought: Marks): Marks => ({
   sent: [...new Set([...own.sent, ...brought.sent])],
   notes: joinNotes(own.notes, brought.notes),
   dates: joinDates(own, brought.dates),
+  ...((own.cruxes || brought.cruxes) && { cruxes: joinCruxes(own.cruxes, brought.cruxes) }),
 })
 
 function stored(key: string): unknown {
@@ -128,8 +152,15 @@ const pick = (texts: Record<string, string>, wanted: (id: string) => boolean) =>
 /** What this device stores for one channel. */
 function shelf(of: Channel) {
   const key = 'rockfolio:' + of.handle
-  const keys = { saved: key, sent: key + ':sent', notes: key + ':notes', dates: key + ':dates' }
+  const keys = {
+    saved: key,
+    sent: key + ':sent',
+    notes: key + ':notes',
+    dates: key + ':dates',
+    cruxes: key + ':cruxes',
+  }
   const known = new Set(catalogInfo[of.key].ids)
+  const lengths = new Map(of === channel ? climbs.map((c) => [c.videoId, c.seconds]) : [])
   function read(key: string): string[] {
     const ids = stored(key)
     return Array.isArray(ids) ? ids.filter((id) => known.has(id)) : []
@@ -150,6 +181,7 @@ function shelf(of: Channel) {
     keys: Object.values(keys),
     read: (): Marks => ({
       saved: read(keys.saved),
+      cruxes: readCruxes(stored(keys.cruxes), (id) => lengths.get(id) ?? (known.has(id) ? Infinity : 0)),
       sent: read(keys.sent),
       notes: pick(storedTexts(keys.notes), (id) => known.has(id)),
       dates: pick(storedTexts(keys.dates), (id) => known.has(id)),
@@ -159,6 +191,8 @@ function shelf(of: Channel) {
       writeIds(keys.sent, marks.sent)
       writeTexts(keys.notes, marks.notes)
       writeTexts(keys.dates, marks.dates)
+      const newer = readCruxes(stored(keys.cruxes), (id) => (known.has(id) ? 0 : Infinity))
+      localStorage.setItem(keys.cruxes, JSON.stringify({ ...newer, ...marks.cruxes }))
     },
   }
 }
