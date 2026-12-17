@@ -19,10 +19,14 @@ export async function inspect(items: Climb[]) {
   const trips = canKeep ? await records() : []
   const prior = trips.find((t) => t.key === key)
   const shell = names.filter((n) => n.startsWith('rockfolio-shell-')).at(-1)
+  // The installed shell normally contains every channel. Verify the active chunk too
+  // in case a storage cleanup left an incomplete shell.
+  const prefix = new URL('./assets/' + channel.key + '-', document.baseURI).href
   const catalog = !!(
     shell &&
     navigator.serviceWorker.controller &&
-    (await caches.match('./', { cacheName: shell }))
+    (await caches.match('./', { cacheName: shell })) &&
+    (await keys(shell)).some((url) => url.startsWith(prefix) && url.endsWith('.js'))
   )
   const { weather, dates: weekend } = storedWeekends()
   const status = coverage(plan, { catalog, weather, pinned, have })

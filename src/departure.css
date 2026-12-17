@@ -1,0 +1,137 @@
+dialog.departure {
+  width: 490px;
+  padding: 20px 24px 0;
+  font-size: 15px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.departure::backdrop {
+  background: #21231f99;
+}
+.departure-heading,
+.departure-place,
+.departure-label,
+.departure-actions,
+.departure-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.departure-heading h2 {
+  font: 800 28px/1.17 var(--head);
+  letter-spacing: -0.03em;
+}
+.departure button,
+.departure a {
+  min-height: 44px;
+  font: var(--action);
+}
+.departure a {
+  gap: 4px;
+}
+.departure-heading button {
+  width: 44px;
+  margin-right: -10px;
+  flex: none;
+}
+.departure-place {
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.departure-place select {
+  font: var(--action);
+  min-height: 44px;
+  border: 0;
+  background: white;
+  color: var(--ink);
+  cursor: pointer;
+}
+.departure-summary {
+  background: var(--field);
+  border-radius: 9px;
+  padding: 12px;
+  font-weight: 750;
+}
+.departure-signal,
+.departure [role='alert'] {
+  color: var(--active);
+  padding-top: 8px;
+  font-size: 13px;
+}
+.departure ul {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+}
+.departure li {
+  display: grid;
+  grid-template-columns: 19px 1fr;
+  gap: 8px;
+  padding: 12px 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+.departure li > svg {
+  margin-top: 2px;
+}
+.departure-label h3 {
+  font: 800 17px/1.28 var(--head);
+  letter-spacing: -0.025em;
+}
+.departure-label span {
+  font-size: 13px;
+  font-weight: 750;
+  text-align: right;
+}
+.departure li:has(.lucide-circle-alert) :is(.departure-label span, .lucide-circle-alert) {
+  color: var(--active);
+}
+.departure li:has(.lucide-circle-minus),
+.departure .departure-actions a:last-child {
+  color: var(--muted);
+}
+.departure li p {
+  white-space: pre-line;
+  margin: 4px 0;
+}
+.departure-actions {
+  flex-wrap: wrap;
+}
+.departure li .primary,
+.departure li .secondary {
+  margin-block: 4px;
+}
+.departure-footer {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0 16px;
+  background: white;
+}
+.departure-footer button {
+  flex: 1;
+}
+@media (max-width: 500px) {
+  dialog.departure {
+    padding: 12px 16px 0;
+  }
+  .departure-heading h2 {
+    font-size: 24px;
+  }
+  .departure-footer .secondary {
+    flex: 1.6;
+  }
+}
+@media (hover: none) {
+  .departure :is(button:not(.primary), a):hover,
+  .departure-button:enabled:hover {
+    color: inherit;
+  }
+  .departure .secondary:enabled:hover {
+    background: var(--field);
+  }
+  .departure .primary:enabled:hover {
+    background: var(--ink);
+  }
+}

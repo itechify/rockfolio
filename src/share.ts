@@ -39,10 +39,16 @@ export const pageLink = (rest: string) =>
 export const sharesNatively = () =>
   typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches
 /** Resolves to false when the link could not be shared or copied. */
-export async function share(url: string, title: string, text?: string) {
+export async function share(
+  url: string,
+  title: string,
+  text?: string,
+  sent?: (how: 'shared' | 'copied') => void,
+) {
   if (sharesNatively()) {
     try {
       await navigator.share({ url, title, text })
+      sent?.('shared')
       return true
     } catch (e) {
       if (e instanceof Error && e.name === 'AbortError') return true
@@ -50,6 +56,7 @@ export async function share(url: string, title: string, text?: string) {
   }
   try {
     await navigator.clipboard.writeText(text ? text + '\n' + url : url)
+    sent?.('copied')
     return true
   } catch {
     return false

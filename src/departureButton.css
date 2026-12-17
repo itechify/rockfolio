@@ -1,0 +1,27 @@
+button.departure-button {
+  width: 100%;
+  min-height: 44px;
+  font: var(--action);
+  text-align: left;
+  justify-content: start;
+  padding: 8px 0;
+}
+.departure-button > span {
+  flex: 1;
+}
+.departure-button small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.session-body > .departure-button {
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.short-cell .departure-button {
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+}

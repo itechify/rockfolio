@@ -204,6 +204,7 @@ type Reading = { time: number; places: Places }
 const key = 'rockfolio:forecast:v2:' + channel.key + (celsius ? ':c' : ':f') + (metric ? ':km' : ':mi')
 let request: Promise<Reading> | undefined
 let asked = 0
+const listeners = new Set<(reading: Reading) => void>()
 /** The last forecast on this device. Four days later it says too little. */
 function last(): Reading | null {
   try {
@@ -213,9 +214,9 @@ function last(): Reading | null {
     return null
   }
 }
-function load(signal?: AbortSignal): Promise<Reading> {
+function load(force = false, signal?: AbortSignal): Promise<Reading> {
   const stored = last()
-  if (!signal && stored && Date.now() - stored.time < hour) return Promise.resolve(stored)
+  if (!force && stored && Date.now() - stored.time < hour) return Promise.resolve(stored)
   const along = (axis: 0 | 1) => names.map((name) => areas[name].center![axis].toFixed(3)).join(',')
   const query = new URLSearchParams({
     latitude: along(1),
@@ -247,6 +248,12 @@ function load(signal?: AbortSignal): Promise<Reading> {
       } catch {
         /* Keep it for this page only. */
       }
+      // An explicit refresh or trip download also updates the guide behind it.
+      if (force) {
+        asked = reading.time
+        request = Promise.resolve(reading)
+        for (const update of listeners) update(reading)
+      }
       return reading
     })
 }
@@ -259,6 +266,11 @@ export function useForecast(needed: boolean) {
     let current = true
     const refresh = () => {
       if (document.hidden) return
+      if (!navigator.onLine) {
+        setReading((current) => last() ?? current)
+        setFailed(true)
+        return
+      }
       // The app can stay open for days.
       if (Date.now() - asked >= hour) request = undefined
       setFailed(false)
@@ -275,15 +287,22 @@ export function useForecast(needed: boolean) {
           setReading(last())
         })
     }
+    const receive = (value: Reading) => {
+      setReading(value)
+      setFailed(false)
+    }
+    listeners.add(receive)
     refresh()
     document.addEventListener('visibilitychange', refresh)
     return () => {
       current = false
+      listeners.delete(receive)
       document.removeEventListener('visibilitychange', refresh)
     }
   }, [needed])
   const split = useMemo(() => reading && fromToday(reading.places, Date.now(), reading.time), [reading])
   return {
+    reading,
     forecasts: split?.forecasts ?? null,
     /** Rain and melted snow at each area over the last three days. */
     fell: split?.fell ?? {},
@@ -311,7 +330,9 @@ export function storedWeekends() {
   return { weather, dates }
 }
 
+export const refreshForecast = () => load(true)
+
 export async function keepWeekend(signal: AbortSignal) {
-  await load(signal)
+  await load(true, signal)
   return storedWeekends().weather
 }

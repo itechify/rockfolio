@@ -3,8 +3,8 @@ import { Check, Expand, Share2, X } from 'lucide-react'
 import { Photo } from './Photo'
 import type { Climb } from './catalog'
 import type { myStops, Session } from './session'
-import { pageLink, share, sharesNatively } from './share'
-import { blank, writeView } from './view'
+import { sharesNatively } from './share'
+import { groupLink, shareGroup } from './groupLink'
 import './meetingStops.css'
 
 type Stops = NonNullable<ReturnType<typeof myStops>>
@@ -31,18 +31,8 @@ export function MeetingStops({
   const message = 'Meet at stop ' + at.number + ' · ' + at.name
   async function send() {
     if (!group) return
-    const query = writeView(
-      {
-        ...blank,
-        type: group.type,
-        scope: { kind: 'area', label: day.area },
-        circuit: group.bands,
-        meet: at.number,
-      },
-      '',
-    )
-    const url = pageLink(query.replace('?', '&'))
-    if (!(await share(url, message, message))) prompt(message, message + '\n' + url)
+    const url = groupLink(day.area, group, at.number)
+    if (!(await shareGroup(url, message, message))) prompt(message, message + '\n' + url)
     else if (!sharesNatively()) setCopied(at.number)
   }
   return (

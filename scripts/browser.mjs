@@ -1,3 +1,4 @@
+import { checkDeparture } from './departure.mjs'
 import { checkCorrections } from './corrections.mjs'
 import { checkRecognition } from './recognition.mjs'
 import { checkScout } from './scout.mjs'
@@ -2619,6 +2620,7 @@ try {
   await groupSessions(browser, app.resolvedUrls.local[0])
   await checkRecognition(browser, app.resolvedUrls.local[0])
   await checkScout(browser, app.resolvedUrls.local[0])
+  await checkDeparture(browser, app.resolvedUrls.local[0])
   await checkMeetings(browser, app.resolvedUrls.local[0])
 } finally {
   await browser?.close()
