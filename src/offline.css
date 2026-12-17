@@ -89,3 +89,10 @@
     flex-wrap: wrap;
   }
 }
+.trip-storage > div > span {
+  flex: 1;
+}
+.trip-storage .review-trip {
+  color: #c73b14;
+  padding: 0 6px;
+}

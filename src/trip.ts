@@ -79,3 +79,22 @@ export function estimate(files: string[], have = new Set<string>()) {
               : 45000
   return bytes
 }
+
+/** Extra detail from browsing OpenFreeMap is optional. The local walking map is required. */
+export function covers(files: string[], pinned: Set<string>) {
+  return files.every((file) => pinned.has(file) || file.startsWith('https://tiles.openfreemap.org/'))
+}
+
+export function coverage(
+  plan: ReturnType<typeof planTrip>,
+  {
+    catalog,
+    weather,
+    pinned,
+    have,
+  }: { catalog: boolean; weather: Set<string>; pinned: Set<string>; have: Set<string> },
+) {
+  if (!catalog || !plan.weather.every((name) => weather.has(name))) return 'missing'
+  if (covers(plan.files, pinned)) return 'pinned'
+  return covers(plan.files, have) ? 'cached' : 'missing'
+}

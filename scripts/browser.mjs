@@ -503,7 +503,7 @@ try {
       assert.ok(await page.getByRole('button', { name: 'Shortlist Squamish' }).isDisabled())
       await fourth.tap()
     }
-    await page.getByRole('button', { name: 'Compare 3 areas' }).click()
+    await page.getByRole('button', { name: 'Compare areas' }).click()
     const dialog = page.locator('.short-compare')
     const columns = dialog.locator('.short-column')
     await dialog.waitFor()
@@ -549,19 +549,128 @@ try {
       assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width)
       assert.ok(Math.abs(bounds.y - (await grid.boundingBox()).y) < 1)
     }
+    await friend.setViewportSize(settings.viewport)
+    const button = (name) => friend.getByRole('button', { name })
+    const vote = button('I’m in for Joshua Tree')
+    await vote.click()
+    assert.equal(await vote.getAttribute('aria-pressed'), 'true')
+    await vote.locator('.lucide-hand').waitFor()
+    await friend.getByRole('link', { name: 'Open Joshua Tree guide' }).click()
+    await friend.getByRole('region', { name: 'Joshua Tree guide' }).waitFor()
+    assert.equal(new URL(friend.url()).searchParams.get('grade'), 'V3-V6')
+    await button('Get ready offline').click()
+    await friend.locator('dialog.trip').waitFor()
+    await button('Close offline checklist').click()
+    await button('Back to comparison').click()
+    await vote.waitFor()
+    assert.equal(await vote.getAttribute('aria-pressed'), 'true')
+    await button('Close shortlist').click()
+    await friend.locator('.short-compare').waitFor({ state: 'detached' })
+    assert.equal(await friend.locator('.shortlist-tray').count(), 0)
     await friend.close()
     await dialog.getByRole('button', { name: 'Remove Bishop from shortlist' }).click()
     assert.deepEqual(await columns.locator('h2').allTextContents(), ['Joshua Tree', 'Tramway'])
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'detached' })
     await page.reload()
-    await page.getByRole('button', { name: 'Compare 2 areas' }).waitFor()
+    await page.getByRole('button', { name: 'Compare areas' }).waitFor()
+    if (width === 1366) {
+      const open = page.getByRole('button', { name: 'Compare areas' })
+      const search = page.getByRole('searchbox')
+      for (const typed of [true, false]) {
+        await page.goto(base + '?channel=betabyj&page=areas')
+        if (typed) await search.fill('V4')
+        else {
+          await page.locator('.grade-filter .toggle').click()
+          await page.getByRole('button', { name: /^V4, \d+ climb/ }).click()
+          await page.keyboard.press('Escape')
+        }
+        await open.click()
+        await dialog.waitFor()
+        assert.deepEqual(await columns.locator('.short-climbs strong').allTextContents(), [
+          '6 climbs',
+          '5 climbs',
+        ])
+        assert.equal(await columns.locator('.short-climb').count(), 0)
+        await dialog.getByRole('button', { name: 'Share shortlist' }).click()
+        await dialog.getByRole('button', { name: 'Link copied' }).waitFor()
+        assert.equal(
+          await page.evaluate(() => window.copied),
+          base + '?channel=betabyj&page=areas&shortlist=joshua-tree.tramway&grade=V4',
+        )
+      }
+      await page.goto(base + '?channel=betabyj&page=areas&q=white+flight')
+      await open.click()
+      await dialog.getByText(/Search text is left out/).waitFor()
+    }
     await page.goto(base + '?channel=betabyj&area=Bishop')
     await page.getByRole('button', { name: 'Shortlist Bishop' }).click()
-    await page.getByRole('button', { name: 'Compare 3 areas' }).waitFor()
+    await page.getByRole('button', { name: 'Compare areas · 3 areas' }).waitFor()
+    if (width === 390) {
+      await page.goto(base + '?channel=betabyj&page=areas')
+      await page.getByRole('button', { name: 'Shortlist Squamish' }).tap()
+      await page.locator('.area', { hasText: 'Tramway' }).first().tap()
+      await page.getByRole('button', { name: 'Compare areas · 4 areas' }).waitFor()
+      await page.getByRole('button', { name: 'Start session' }).tap()
+      await page.getByRole('button', { name: 'Minimize session' }).tap()
+      await page.locator('.session-pill').waitFor()
+      await page
+        .locator('article', { hasText: 'White Flight' })
+        .evaluate((el) => el.scrollIntoView({ block: 'start' }))
+      const results = await page.locator('.results').boundingBox()
+      const row = await page.locator('article', { hasText: 'White Flight' }).boundingBox()
+      assert.ok(
+        row.y >= results.y - 1 && row.y + row.height <= results.y + results.height + 1,
+        JSON.stringify({ results, row }),
+      )
+      await page.locator('.grip').tap()
+      await page.locator('.show-map').tap()
+      await page.getByRole('button', { name: 'Plan for a group' }).tap()
+      await page.locator('.circuit').waitFor()
+    }
     await page.goto(base + '?channel=jaredsartini&page=areas')
     await page.locator('.area').first().waitFor()
     assert.equal(await page.locator('.shortlist-tray').count(), 0)
+    await page.close()
+  }
+  // The URL is a draft until its recipient explicitly adopts it.
+  {
+    const page = await browser.newPage({
+      viewport: { width: 1024, height: 768 },
+      reducedMotion: 'reduce',
+    })
+    await localOnly(page.context())
+    await page.route(service, weather())
+    const base = app.resolvedUrls.local[0] + '?channel=betabyj&page=areas'
+    const link = base + '&shortlist=tramway.joshua-tree.bishop'
+    const btn = (name) => page.getByRole('button', { name })
+    const mine = () =>
+      page.evaluate(() => JSON.parse(localStorage.getItem('rockfolio:@BetaByJ:shortlist')))
+    const own = ['Bishop', 'Squamish']
+    await page.goto(base)
+    for (const area of own) await btn('Shortlist ' + area).click()
+    await page.goto(link)
+    await page
+      .locator('.short-compare')
+      .getByRole('button', { name: 'Remove Bishop from shortlist' })
+      .click()
+    await btn('Close shortlist').click()
+    await page.reload()
+    await btn('Compare areas').waitFor()
+    assert.deepEqual(await mine(), own)
+    for (const mode of ['Merge', 'Replace']) {
+      await page.goto(link)
+      await page
+        .locator('.short-compare')
+        .getByRole('button', { name: 'Remove Bishop from shortlist' })
+        .click()
+      await btn('Save to my shortlist').click()
+      await btn(new RegExp('^' + mode)).click()
+      await btn('Undo').waitFor()
+      assert.deepEqual(await mine(), [...(mode === 'Merge' ? own : []), 'Tramway', 'Joshua Tree'])
+      await btn('Undo').click()
+      assert.deepEqual(await mine(), own)
+    }
     await page.close()
   }
   // Undo follows the visitor, but stays above the actual map controls as the sheet changes.

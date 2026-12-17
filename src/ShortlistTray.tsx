@@ -1,9 +1,19 @@
-import { createContext, lazy, Suspense, useContext, useState } from 'react'
-import { Check, ListPlus, X } from 'lucide-react'
+import {
+  createContext,
+  lazy,
+  Suspense,
+  useContext,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react'
+import { ArrowLeft, ListPlus, X } from 'lucide-react'
 import { channel, climbs, type Climb } from './catalog'
 import type { useForecast } from './forecast'
 import type { Marks } from './marks'
-import type { View } from './view'
+import { blank, type View } from './view'
+import type { Message } from './Toast'
 import './shortlistTray.css'
 
 const Comparison = lazy(() =>
@@ -37,9 +47,15 @@ export function useLocalAreas(kind: string) {
   return [areas, keep] as const
 }
 
-export function useShortlist(view: View, show: (v: View, mode?: 'push' | 'replace') => void) {
+export function useShortlist(
+  view: View,
+  show: (v: View, mode?: 'push' | 'replace') => void,
+  setToast: Dispatch<SetStateAction<Message | null>>,
+) {
   const [local, keep] = useLocalAreas('shortlist')
-  // Visiting a friend's link leaves an existing shortlist alone until an edit.
+  const saved = useRef<Message | null>(null)
+  // Only the comparison opened by our tray edits the local selection directly.
+  const incoming = !!view.shortlist && !history.state?.fromTray
   const areas = view.shortlist ?? local.slice(0, 4)
   function close() {
     if (history.state?.fromTray) history.back()
@@ -48,13 +64,33 @@ export function useShortlist(view: View, show: (v: View, mode?: 'push' | 'replac
   function toggle(area: string) {
     const next = areas.includes(area) ? areas.filter((a) => a !== area) : [...areas, area]
     if (next.length > 4) return
-    keep(next)
+    if (!incoming) {
+      // Once the visitor edits their new list, Undo mustn't wipe out that edit.
+      setToast((current) => (current === saved.current ? null : current))
+      keep(next)
+    }
     if (view.shortlist) {
       if (next.length < 2) close()
       else show({ ...view, shortlist: next })
     }
   }
-  return { areas, toggle, close, open: () => show({ ...view, shortlist: areas }, 'push') }
+  function save(next: string[]) {
+    keep(next)
+    close()
+    saved.current = { text: 'Saved to my shortlist', undo: () => keep(local) }
+    setToast(saved.current)
+  }
+  return {
+    areas,
+    local,
+    incoming,
+    save,
+    toggle,
+    close,
+    guideAreas: () =>
+      show({ ...blank, page: 'Areas', grade: view.grade, rating: view.rating, type: view.type }, 'push'),
+    open: () => show({ ...view, shortlist: areas }, 'push'),
+  }
 }
 
 export const Shortlist = createContext<ReturnType<typeof useShortlist>>(null!)
@@ -75,7 +111,7 @@ export function ShortlistToggle({ area }: { area: string }) {
       aria-pressed={chosen}
       onClick={() => toggle(area)}
     >
-      {chosen ? <Check size={19} /> : <ListPlus size={20} />}
+      <ListPlus size={20} strokeWidth={chosen ? 3 : 2} />
       <span>{chosen ? 'Shortlisted' : 'Shortlist'}</span>
     </button>
   )
@@ -87,39 +123,70 @@ export function ShortlistTray({
   byArea,
   marks,
   month,
+  guide,
 }: {
   view: View
   weather: ReturnType<typeof useForecast>
   byArea: [string, Climb[]][]
   marks: Marks
   month: number
+  guide: (next: View) => void
 }) {
-  const { areas, toggle, open, close } = useContext(Shortlist)
-  if (!areas.length) return null
+  const { areas, toggle, open, close, guideAreas } = useContext(Shortlist)
+  const back = view.scope?.kind === 'area' && history.state?.fromComparison
+  if (!areas.length && !back) return null
+  const compact = view.page === 'Explore' && view.scope?.kind === 'area'
   return (
     <>
       <section className="shortlist-tray" aria-label="Weekend shortlist">
-        {areas.map((area) => {
-          const c =
-            byArea.find(([name]) => name === area)?.[1][0] ?? climbs.find((c) => c.area === area)!
-          return (
-            <button key={area} onClick={() => toggle(area)} title={'Remove ' + area + ' from shortlist'}>
-              <img src={c.small} style={{ objectPosition: c.crop }} alt="" />
-              <X size={15} />
+        {compact ? (
+          back ? (
+            <button className="shortlist-count" onClick={() => history.back()}>
+              <ArrowLeft size={16} /> Back to comparison
+            </button>
+          ) : (
+            <button
+              className="shortlist-count"
+              aria-label={
+                (areas.length === 1 ? 'Open shortlist' : 'Compare areas') +
+                ' · ' +
+                areas.length +
+                (areas.length === 1 ? ' area' : ' areas')
+              }
+              onClick={areas.length === 1 ? guideAreas : open}
+            >
+              <ListPlus size={17} /> {areas.length} {areas.length === 1 ? 'area' : 'areas'}
             </button>
           )
-        })}
-        {areas.length === 1 ? (
-          <span>Add another area</span>
         ) : (
-          <button className="shortlist-open" onClick={open}>
-            Compare {areas.length} areas
-          </button>
+          <>
+            {areas.map((area) => {
+              const c =
+                byArea.find(([name]) => name === area)?.[1][0] ?? climbs.find((c) => c.area === area)!
+              return (
+                <button
+                  key={area}
+                  onClick={() => toggle(area)}
+                  title={'Remove ' + area + ' from shortlist'}
+                >
+                  <img src={c.small} style={{ objectPosition: c.crop }} alt="" />
+                  <X size={15} />
+                </button>
+              )
+            })}
+            {areas.length === 1 ? (
+              <span>Add another area</span>
+            ) : (
+              <button className="shortlist-open" onClick={open}>
+                Compare areas
+              </button>
+            )}
+          </>
         )}
       </section>
       {view.shortlist && (
         <Suspense fallback={null}>
-          <Comparison {...{ view, weather, marks, month, close }} names={areas} remove={toggle} />
+          <Comparison {...{ view, weather, marks, month, close, guide }} names={areas} remove={toggle} />
         </Suspense>
       )}
     </>

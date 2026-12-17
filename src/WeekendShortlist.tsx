@@ -1,16 +1,17 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowUpRight,
   Bookmark,
   CalendarDays,
   ChartColumn,
-  Check,
+  ChevronRight,
   CloudSun,
   Droplets,
   Footprints,
   Hand,
   Play,
   Info,
+  ListPlus,
   Share2,
   Sparkles,
   Star,
@@ -22,11 +23,12 @@ import { distanceLabel } from './geo'
 import { metric } from './here'
 import type { Marks } from './marks'
 import { months } from './season'
-import { climbLink, directions, pageLink, share, sharesNatively } from './share'
+import { climbLink, directions, follow, pageLink, share, sharesNatively } from './share'
 import { compareAreas } from './shortlist'
-import { useLocalAreas } from './ShortlistTray'
+import { Shortlist, useLocalAreas } from './ShortlistTray'
 import { Grade, GradeCredit, GradeSources } from './ui'
-import { blank, gradeLabel, writeView, type View } from './view'
+import { gradeLabel, writeView, type View } from './view'
+import { address } from './address'
 import { Credit, SkyIcon } from './Weather'
 import './weekendShortlist.css'
 
@@ -101,6 +103,7 @@ export default function WeekendShortlist({
   month,
   close,
   remove,
+  guide,
 }: {
   names: string[]
   view: View
@@ -109,20 +112,31 @@ export default function WeekendShortlist({
   month: number
   close: () => void
   remove: (area: string) => void
+  guide: (next: View) => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [votes, vote] = useLocalAreas('weekend-votes')
+  const { incoming, local, save } = useContext(Shortlist)
+  const [choosing, choose] = useState(false)
+  const merged = [...new Set([...local, ...names])]
   const [copied, setCopied] = useState(false)
   useLayoutEffect(() => {
     const el = dialog.current!
     el.showModal()
     return () => el.close()
   }, [])
-  const { columns, best, verdict, title } = compareAreas(names, climbs, view, marks, weather, month)
-  const { grade, type, rating } = view
+  const { columns, best, verdict, title, filters, omitted } = compareAreas(
+    names,
+    climbs,
+    view,
+    marks,
+    weather,
+    month,
+  )
+  const grades = [filters.grade, filters.q].filter(Boolean).map(gradeLabel).join(' & ')
   const [when, dates] = title.split(', ')
   async function send() {
-    const query = writeView({ ...blank, page: 'Areas', grade, type, rating, shortlist: names }, '')
+    const query = writeView({ ...filters, page: 'Areas', shortlist: names }, '')
     const url = pageLink(query.replace('?', '&'))
     if (!(await share(url, 'Weekend shortlist on Rockfolio'))) prompt('Copy this link', url)
     else if (!sharesNatively()) setCopied(true)
@@ -132,7 +146,7 @@ export default function WeekendShortlist({
     ['recent', Droplets, 'Last 3 days'],
     ['season', CalendarDays, months[month]],
     ['approach', Footprints, 'Approach'],
-    ['climbs', ChartColumn, gradeLabel(grade) || 'All grades'],
+    ['climbs', ChartColumn, grades || 'All grades'],
     ['todo', Bookmark, 'Your to-dos'],
     ['classics', rated ? Star : Play, rated ? 'Top classics' : 'Featured'],
     ['access', Info, 'Access'],
@@ -157,7 +171,7 @@ export default function WeekendShortlist({
           onClick={send}
           aria-label={copied ? 'Link copied' : 'Share shortlist'}
         >
-          {copied ? <Check size={18} /> : <Share2 size={17} />}
+          <Share2 size={17} />
           <span>{copied ? 'Link copied' : 'Share shortlist'}</span>
         </button>
         <button className="short-close" onClick={close} aria-label="Close shortlist">
@@ -169,6 +183,29 @@ export default function WeekendShortlist({
         </p>
         <p className="short-date">{title}</p>
       </div>
+      {omitted && (
+        <p className="short-omitted">Search text is left out of this comparison and its link.</p>
+      )}
+      {incoming && (
+        <div className="short-save">
+          <button aria-expanded={choosing} onClick={() => choose(!choosing)}>
+            <ListPlus size={18} /> {choosing ? 'Cancel' : 'Save to my shortlist'}
+          </button>
+          {choosing && (
+            <>
+              <button disabled={merged.length > 4} onClick={() => save(merged)}>
+                Merge{' '}
+                <small>
+                  {merged.length > 4 ? 'Limit of 4 areas. Remove an area first.' : merged.join(' · ')}
+                </small>
+              </button>
+              <button onClick={() => save(names)}>
+                Replace <small>{names.join(' · ')}</small>
+              </button>
+            </>
+          )}
+        </div>
+      )}
       <div className="short-grid">
         <div className="short-labels">
           <div className="short-date">
@@ -199,6 +236,12 @@ export default function WeekendShortlist({
             fell,
           } = column
           const chosen = votes.includes(area)
+          const next: View = { ...filters, scope: { kind: 'area', label: area } }
+          const link = {
+            href: address(next),
+            onClick: follow(() => guide(next)),
+            'aria-label': 'Open ' + area + ' guide',
+          }
           const lot = approach?.lot
           const featured = rated ? classics : items
           const cells: Record<(typeof labels)[number][0], ReactNode> = {
@@ -275,7 +318,9 @@ export default function WeekendShortlist({
           return (
             <section className="short-column" key={area} aria-label={area}>
               <div className="short-photo">
-                <img src={photo.small} alt="" style={{ objectPosition: photo.crop }} />
+                <a {...link} tabIndex={-1} aria-hidden="true">
+                  <img src={photo.small} alt="" style={{ objectPosition: photo.crop }} />
+                </a>
                 <button
                   aria-label={'Remove ' + area + ' from shortlist'}
                   onClick={() => {
@@ -288,15 +333,21 @@ export default function WeekendShortlist({
               </div>
               <div className="short-name">
                 <div>
-                  <h2>{area}</h2>
+                  <h2>
+                    <a {...link}>
+                      {area}
+                      <ChevronRight size={16} />
+                    </a>
+                  </h2>
                   <small>{regions[photo.region] || photo.region}</small>
                 </div>
                 <button
                   aria-pressed={chosen}
+                  aria-label={'I’m in for ' + area}
                   title="Vote on this device"
                   onClick={() => vote(chosen ? votes.filter((a) => a !== area) : [...votes, area])}
                 >
-                  {chosen ? <Check size={16} /> : <Hand size={16} />} I’m in
+                  <Hand size={16} fill={chosen ? 'currentColor' : 'none'} /> I’m in
                 </button>
               </div>
               {labels.map(([key, Icon, label]) => {

@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react'
 import { featuredPhotos } from './area'
-import { channel, type Climb } from './catalog'
+import { channel, climbs, type Climb } from './catalog'
 import { downloadTrip, inspect, type Check as Inventory } from './downloadTrip'
 import { useOnline } from './here'
 import { canKeep, useTrips } from './offline'
@@ -139,8 +139,12 @@ export function TripDialog({ items, close }: { items: Climb[]; close: () => void
     control?.abort()
     close()
   }
-  const ready = check?.ready
+  const ready = check && check.status !== 'missing'
+  const cached = check?.status === 'cached'
+  const separate = ready && (cached || !check.independent)
   const names = check?.plan.names ?? []
+  const fullArea =
+    names.length === 1 && items.length === climbs.filter((c) => c.area === names[0]).length
   const size = check && estimate(check.plan.files, check.have)
   const warning = !canKeep
     ? 'Offline downloads aren’t available in this browser or preview.'
@@ -171,8 +175,12 @@ export function TripDialog({ items, close }: { items: Climb[]; close: () => void
       {check && (
         <>
           <p className="trip-place">
-            {names.length === 1 ? names[0] : names.length + ' areas'} · {items.length}{' '}
-            {items.length === 1 ? 'climb' : 'climbs'}
+            {names.length === 1 ? names[0] : names.length + ' areas'} ·{' '}
+            {fullArea
+              ? 'All ' + items.length + (items.length === 1 ? ' climb' : ' climbs')
+              : names.length === 1
+                ? (items.length === 1 ? '1 climb' : items.length) + ' on this walk'
+                : items.length + ' climbs'}
           </p>
           <div className="trip-photos">
             {photos.map((c) => (
@@ -187,9 +195,24 @@ export function TripDialog({ items, close }: { items: Climb[]; close: () => void
         </>
       )}
       <div className="trip-bottom">
-        {message && !ready && <p role="alert">{message}</p>}
+        {ready && !busy && separate && (
+          <p className="trip-source" role="status">
+            {cached
+              ? 'Cached from browsing. Your browser may clear these files.'
+              : check.owner
+                ? 'Covered by your ' + check.owner.names.join(', ') + ' trip.'
+                : 'Covered by your offline trips.'}
+          </p>
+        )}
+        {message && (!ready || separate) && <p role="alert">{message}</p>}
         {!ready && !busy && warning && <p role="status">{warning}</p>}
-        {ready ? (
+        {separate && !busy && (
+          <button className="keep-separate" onClick={start}>
+            <ArrowDownToLine size={18} />
+            {cached ? 'Keep for offline' : 'Keep as a separate trip'}
+          </button>
+        )}
+        {ready && !busy ? (
           <button onClick={exit}>
             <Check size={18} />
             Done

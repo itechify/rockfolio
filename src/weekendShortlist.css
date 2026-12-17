@@ -413,3 +413,53 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
     padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
   }
 }
+.short-name h2 a {
+  justify-content: start;
+  gap: 3px;
+}
+.short-name h2 svg {
+  flex: none;
+  color: var(--accent);
+}
+.short-photo a {
+  display: block;
+}
+.short-save,
+.short-omitted {
+  margin: 0 26px 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.short-save {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.short-save button {
+  background: #f6f7f4;
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 14px;
+  font-weight: 650;
+  gap: 6px;
+}
+.short-save button:not(:first-child) {
+  flex: 1;
+  flex-direction: column;
+  align-items: start;
+  text-align: left;
+}
+.short-save small {
+  font-size: 13px;
+  font-weight: 400;
+}
+@media (max-width: 780px) {
+  .short-save,
+  .short-omitted {
+    margin-inline: 16px;
+  }
+  .short-save button:first-child {
+    width: 100%;
+  }
+}
