@@ -58,7 +58,7 @@ export async function share(url: string, title: string) {
 
 const escapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
 const xml = (s: string) => s.replace(/[&<>"]/g, (c) => escapes[c])
-export const youtube = (c: Climb) =>
+export const youtube = (c: Pick<Climb, 'videoId' | 'start'>) =>
   'https://www.youtube.com/watch?v=' + c.videoId + (c.start ? '&t=' + c.start + 's' : '')
 export const directions = ([lng, lat]: Point) =>
   'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng

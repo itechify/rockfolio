@@ -8,20 +8,26 @@ import {
   normalize,
   portfolios,
   regions,
-  type Beta,
+  type Channel,
+  type Climb,
 } from './catalog.ts'
 import { pages, searchTest } from './view.ts'
 
 // The catalog already indexes each climb's full search text. Keep its name separately for ranking.
-const entries = channels
-  .flatMap((profile) =>
-    portfolios[profile.key].map((climb) => ({
-      climb,
-      channel: profile,
-      name: normalize(climb.name),
-    })),
-  )
-  .sort((a, b) => a.climb.rank - b.climb.rank)
+export type Entry = { channel: Channel; climb: Climb }
+function index(profiles: Channel[]) {
+  return profiles
+    .flatMap((profile) =>
+      portfolios[profile.key].map((climb) => ({
+        climb,
+        channel: profile,
+        name: normalize(climb.name),
+      })),
+    )
+    .sort((a, b) => a.climb.rank - b.climb.rank)
+}
+const home = index([channel])
+let rest: typeof home | undefined
 
 const places = groupBy(climbs, (c) => c.area)
   .map(([label, items]) => {
@@ -44,14 +50,19 @@ function rank(name: string, query: string) {
   return 3
 }
 
-export function lookup(text: string) {
+export function lookup(text: string, ready = true) {
   const query = normalize(text)
   const words = query ? query.split(/\s+/) : []
   const test = searchTest(query)
   const byName = (a: { name: string }, b: { name: string }) => rank(a.name, query) - rank(b.name, query)
-  const found = entries.filter(({ climb }) => test(climb)).sort(byName)
-  const local: Beta[] = found.filter((entry) => entry.channel === channel).slice(0, query ? 4 : 3)
-  const other: Beta[] = found.filter((entry) => entry.channel !== channel).slice(0, 5)
+  if (ready) rest ??= index(channels.filter((p) => p !== channel))
+  const find = (entries: typeof home, limit: number): Entry[] =>
+    entries
+      .filter(({ climb }) => test(climb))
+      .sort(byName)
+      .slice(0, limit)
+  const local = find(home, query ? 4 : 3)
+  const other = ready && rest ? find(rest, 5) : []
   const matchedAreas = places
     .filter((place) => words.every((word) => place.search.includes(word)))
     .sort(byName)

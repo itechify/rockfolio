@@ -72,6 +72,8 @@ Run `npm run build` for a static site in `dist/`. Serve the folder over HTTP or 
 
 Run `npm test` for parsing, filters, map grouping and forecasts. For browser checks, install Chromium with `npx playwright install chromium` and run `npm run test:browser`. It covers the main journeys, then lost downloads, slow positions, old tabs and keyboard focus ([scripts/faults.mjs](scripts/faults.mjs)), and then builds the site and tests it offline. Set `CHROMIUM_PATH` to use an existing system binary.
 
+To measure a cold phone visit, run `npm run build`, then `node scripts/speed.mjs` with the same Chromium setup. It serves the production files locally and reports medians of three loads per channel at 390 × 844, 1.6 Mbps, 150 ms latency and 4× CPU slowdown. Times start at navigation and end on the first frame with a complete first-row photo or an on-screen pin. JavaScript sizes cover the page through both milestones, compressed and uncompressed. Map responses use local fixtures and the separate service worker installation is excluded.
+
 ## Catalog and locations
 
 ### Beta by J
@@ -119,4 +121,6 @@ With yt-dlp installed, run `npm run sync` for Beta by J, or add a handle, such a
 
 **Check for new uploads** runs the same script for every channel each Monday. It tests and builds with whatever it finds, then opens a pull request with the notes above. It adds nothing more while that one is open. Nothing is published until you merge it. A run fails when an upload needs a person and there is nothing to propose, so GitHub emails you. You can also start it from the Actions tab. It relies on channel listings and the public feed, because YouTube refuses video pages to GitHub's servers. The feed covers each channel's latest 15 uploads, so run the script yourself after a busier week. GitHub pauses scheduled workflows after 60 days without activity in the repository.
 
-For another channel, add its metadata and array to the catalog, implement a parser for its titles, and register its source in the refresh script. Review the locations, region menu and featured entries for the new channel.
+[scripts/catalogs.ts](scripts/catalogs.ts) generates a directory of IDs, area counts and ratings, and one module per channel with its uploads and matching videos from other channels. Vite regenerates them in memory at development startup and on every build. There are no generated catalogs to check in. The page imports one channel first. Quick jump, searches across channels and tick imports can request the rest. The service worker keeps every module for offline visits.
+
+For another channel, add its metadata and parser to [src/catalog.ts](src/catalog.ts), add its array to [src/uploads.ts](src/uploads.ts), and register its source in the refresh script. Review the locations, region menu and featured entries for the new channel.

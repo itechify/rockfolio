@@ -1,0 +1,22 @@
+// Node reads every source for the build and tests. The Vite plugin supplies the same
+// interface to the browser, with one dynamic import per channel.
+import videos from '../scripts/videos.json' with { type: 'json' }
+import alex from '../scripts/alex.json' with { type: 'json' }
+import gems from '../scripts/gems.json' with { type: 'json' }
+import jared from '../scripts/jared.json' with { type: 'json' }
+import type { Climb, Video } from './catalog.ts'
+
+export const uploads = { betabyj: videos, jaredsartini: jared, boulderinggems: gems, adistefano91: alex }
+export type Partner = Pick<
+  Climb,
+  'id' | 'videoId' | 'name' | 'small' | 'crop' | 'short' | 'start' | 'seconds' | 'grade' | 'gradeFrom'
+>
+export type Partners = Record<string, { key: string; climb: Partner }[]>
+export type Directory = Record<
+  string,
+  { ids: string[]; areas: Record<string, number>; mapped: number; ratings: (number | null)[] }
+>
+export const directory: Directory | undefined = undefined
+export async function load(key: string): Promise<{ videos: Video[]; partners?: Partners }> {
+  return { videos: uploads[key as keyof typeof uploads] }
+}

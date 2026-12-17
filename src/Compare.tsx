@@ -25,9 +25,9 @@ const named = () =>
     .split('/')
     .slice(2)
     .find((part) => /[a-z]/i.test(part))
-function starts(first: Climb, second: Climb): Pair {
+function starts(first: Climb, second: Beta['climb']): Pair {
   const [, , a, b] = location.hash.split('/')
-  const valid = (s: string, c: Climb) =>
+  const valid = (s: string, c: Beta['climb']) =>
     /^\d+(?:\.\d)?$/.test(s) && Number(s) < c.seconds ? Number(s) : c.start
   return [valid(a, first), valid(b, second)]
 }

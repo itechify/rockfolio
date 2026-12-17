@@ -58,6 +58,7 @@ export function Empty({
   correction,
   wider,
   elsewhere,
+  status,
 }: {
   view: View
   /** Nothing is saved at all. */
@@ -71,6 +72,7 @@ export function Empty({
   /** How many climbs match outside the open place. */
   wider: number
   elsewhere: Elsewhere
+  status: string
 } & Bring) {
   const { page, show: part, list: shared } = view
   const tracked = page === 'Saved' && !shared
@@ -144,6 +146,7 @@ export function Empty({
               Search everywhere
             </button>
           )}
+          {status && <p role="status">{status}</p>}
           {elsewhere.map(({ profile, count, href }) => (
             <OnChannel key={profile.key} {...{ profile, href }} text={number(count)} preposition="on" />
           ))}

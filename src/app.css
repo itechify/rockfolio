@@ -372,6 +372,9 @@ kbd {
   content-visibility: auto;
   contain-intrinsic-size: auto 115px;
 }
+.results article:nth-of-type(-n + 3) {
+  content-visibility: visible;
+}
 .results .row {
   border-bottom: 1px solid var(--line);
 }

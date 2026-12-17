@@ -11,16 +11,9 @@ import {
   Shuffle,
   X,
 } from 'lucide-react'
-import {
-  channel,
-  channels,
-  locationName,
-  normalize,
-  type Beta,
-  type Channel,
-  type Climb,
-} from './catalog'
-import { lookup, highlights } from './quickSearch'
+import { channel, channels, locationName, normalize, type Channel, type Climb } from './catalog'
+import { useCatalogs } from './useCatalogs'
+import { lookup, highlights, type Entry } from './quickSearch'
 import { Grade } from './ui'
 import { pages, type Page } from './view'
 import './palette.css'
@@ -54,7 +47,11 @@ export function Palette({
   const list = useRef<HTMLDivElement>(null)
   const [text, setText] = useState('')
   const [index, select] = useState(0)
-  const { local, other, places, words, areaFirst, actionFirst } = useMemo(() => lookup(text), [text])
+  const status = useCatalogs()
+  const { local, other, places, words, areaFirst, actionFirst } = useMemo(
+    () => lookup(text, !status),
+    [text, status],
+  )
   useLayoutEffect(() => {
     const el = dialog.current!
     el.showModal()
@@ -68,7 +65,7 @@ export function Palette({
     }
   }, [])
 
-  const climb = ({ climb: c, channel: profile }: Beta): Choice => ({
+  const climb = ({ climb: c, channel: profile }: Entry): Choice => ({
     label: c.id,
     run: () =>
       profile === channel ? play(c) : location.assign('?channel=' + profile.key + '#climb/' + c.id),
@@ -236,7 +233,12 @@ export function Palette({
           </div>
         ))}
       </div>
-      {!choices.length && (
+      {status && (
+        <div role="status" className="jump-empty">
+          {status}
+        </div>
+      )}
+      {!status && !choices.length && (
         <div className="jump-empty" role="status">
           <strong>No matches across channels</strong>
           <p>Try a climb name, area or grade.</p>

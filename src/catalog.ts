@@ -1,8 +1,4 @@
-import videos from '../scripts/videos.json' with { type: 'json' }
-
-import alexVideos from '../scripts/alex.json' with { type: 'json' }
-import gemsVideos from '../scripts/gems.json' with { type: 'json' }
-import jaredVideos from '../scripts/jared.json' with { type: 'json' }
+import { directory, load, type Directory, type Partner } from './uploads.ts'
 import { parseAlexTitle } from './alex.ts'
 import { parseGemsTitle } from './gems.ts'
 import { american } from './grades.ts'
@@ -607,13 +603,15 @@ function makeClimb(
   }
 }
 
-const newest = [...videos].sort((a, b) => b.date.localeCompare(a.date))
-const beta = videos.map((video, index) => {
-  const parsed = parseTitle(video.title)
-  if (!parsed) throw new Error('Review video title: ' + video.title)
-  const pick = featured.indexOf(video.id)
-  return makeClimb(video, parsed, video, pick < 0 ? index : picked + pick, newest.indexOf(video))
-})
+function betaByJ(videos: (Video & Detail)[]) {
+  const newest = [...videos].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
+  return videos.map((video, index) => {
+    const parsed = parseTitle(video.title)
+    if (!parsed) throw new Error('Review video title: ' + video.title)
+    const pick = featured.indexOf(video.id)
+    return makeClimb(video, parsed, video, pick < 0 ? index : picked + pick, newest.indexOf(video))
+  })
+}
 /** From a climb's start to the next one's, whether the title or the description names that. */
 function clipOf(video: Video, { start }: Detail): [number, number] | undefined {
   if (start === undefined) return
@@ -658,16 +656,66 @@ export function catalogOf(uploads: Video[], parse: (title: string) => Parsed[]) 
     for (const c of list) if (c.rating === null) c.search += ' unrated'
   return list
 }
-export const portfolios: Record<string, typeof beta> = {
-  betabyj: beta,
-  jaredsartini: catalogOf(jaredVideos, parseJaredTitle),
-  boulderinggems: catalogOf(gemsVideos, parseGemsTitle),
-  adistefano91: catalogOf(alexVideos, parseAlexTitle),
+export type Climb = ReturnType<typeof makeClimb>
+const parse: Record<string, (videos: Video[]) => Climb[]> = {
+  betabyj: betaByJ,
+  jaredsartini: (videos) => catalogOf(videos, parseJaredTitle),
+  boulderinggems: (videos) => catalogOf(videos, parseGemsTitle),
+  adistefano91: (videos) => catalogOf(videos, parseAlexTitle),
 }
+export const portfolios: Record<string, Climb[]> = {}
+const pending = new Map<string, Promise<void>>()
+const found = new Map<string, Beta[]>()
+function read(profile: Channel) {
+  const { key } = profile
+  if (!pending.has(key))
+    pending.set(
+      key,
+      load(key)
+        .then(({ videos, partners }) => {
+          portfolios[key] = parse[key](videos)
+          if (profile === channel && partners) {
+            for (const [id, entries] of Object.entries(partners))
+              found.set(
+                id,
+                entries.map(({ key, climb }) => ({
+                  channel: channels.find((p) => p.key === key)!,
+                  climb,
+                })),
+              )
+          }
+        })
+        .catch((error) => {
+          pending.delete(key)
+          throw error
+        }),
+    )
+  return pending.get(key)!
+}
+export const loadAll = () => Promise.all(channels.map(read))
+if (directory) await read(channel)
+else await loadAll()
+export const catalogInfo: Directory =
+  directory ??
+  Object.fromEntries(
+    channels.map(({ key }) => {
+      const items = portfolios[key]
+      return [
+        key,
+        {
+          ids: items.map((c) => c.id),
+          areas: Object.fromEntries(
+            groupBy(items, (c) => c.area).map(([area, list]) => [area, list.length]),
+          ),
+          mapped: new Set(items.filter((c) => c.point).map((c) => c.area)).size,
+          ratings: [...new Set(items.map((c) => c.rating))],
+        },
+      ]
+    }),
+  )
 export const climbs = portfolios[channel.key]
 /** Not every channel gives its climbs stars. */
 export const rated = climbs.some((c) => c.rating !== null)
-export type Climb = (typeof climbs)[number]
 /** A longer video has one photograph, which may show any of its climbs. */
 export const photoAlt = (c: Climb) => (c.chapter ? 'From ' + c.title : 'Climbing ' + c.name)
 export const locationName = (c: Climb) => [c.area, c.region].filter(Boolean).join(', ')
@@ -681,7 +729,7 @@ export const slug = (area: string) =>
     .replace(/^-|-$/g, '')
 export const ratingName = (n: number | null) =>
   n === null ? 'Unrated' : ['No stars', '1 star', '2 stars', '3 stars', 'Classic'][n]
-export type Beta = { channel: Channel; climb: Climb }
+export type Beta = { channel: Channel; climb: Partner }
 /** What two channels or a guide would agree on: "The Swedge" and "Swedge", or "Up Dog" and "Updog". */
 export const bareName = ({ name, aka }: { name: string; aka?: string }) =>
   normalize((aka || name).replace(/\s*\((?:two betas|alt\. angle|2nd view)\)/i, ''))
@@ -711,8 +759,9 @@ export function betaBeyond(home: Channel) {
   const others = channels
     .filter((profile) => profile !== home)
     .map((profile) => {
-      const byRoute = new Map<string, Beta[]>()
-      const byName = new Map<string, Beta[]>()
+      type Match = { channel: Channel; climb: Climb }
+      const byRoute = new Map<string, Match[]>()
+      const byName = new Map<string, Match[]>()
       // A video of its own is a better match than a moment in a longer one.
       const list = portfolios[profile.key]
       for (const climb of [...list.filter((c) => !c.chapter), ...list.filter((c) => c.chapter)]) {
@@ -736,12 +785,13 @@ export function betaBeyond(home: Channel) {
       return linked.find((b) => named.includes(b)) ?? linked[0] ?? likely ?? []
     })
 }
-const beyond = betaBeyond(channel)
-const found = new Map<Climb, Beta[]>()
+if (!directory) {
+  const beyond = betaBeyond(channel)
+  for (const c of climbs) found.set(c.id, beyond(c))
+}
 /** The same climb on each of the other channels that filmed it. */
 export function allBeta(c: Climb) {
-  if (!found.has(c)) found.set(c, beyond(c))
-  return found.get(c)!
+  return found.get(c.id) ?? []
 }
 /** The one to compare with first. There is nothing to line up until this climb's own start is known. */
 export const otherBeta = (c: Climb): Beta | null => (c.timed && allBeta(c)[0]) || null

@@ -268,7 +268,37 @@ export function publish(): Plugin {
           /(?= *<title>)/,
           () => '    ' + fonts.join('\n    ') + '\n',
         )
-        index.source = template.replace(/ *<!-- \/?card -->\n/g, '')
+        // The ordinary landing page can start both requests while the main module is
+        // still arriving. Leave filtered lists and video links to choose their own photo.
+        const starts = Object.fromEntries(
+          channels.map(({ key }) => {
+            const chunk = built.find(
+              (file) => file.startsWith('assets/' + key + '-') && file.endsWith('.js'),
+            )
+            if (!chunk) throw new Error('Missing catalog chunk for ' + key)
+            const first = portfolios[key].toSorted((a, b) => a.rank - b.rank)[0]
+            return [key, ['./' + chunk, first.small]]
+          }),
+        )
+        const preload = `<script>
+      (() => {
+        const query = new URLSearchParams(location.search)
+        if (location.hash || [...query.keys()].some(key => key !== 'channel')) return
+        let key = query.get('channel')?.toLowerCase()
+        if (key == null) {
+          try { key = history.state?.channel ?? localStorage.getItem('rockfolio:channel') } catch {}
+        }
+        const starts = ${JSON.stringify(starts)}
+        const [catalog, photo] = starts[Object.hasOwn(starts, key) ? key : '${channels[0].key}']
+        document.head.append(
+          Object.assign(document.createElement('link'), {rel:'modulepreload', href:catalog}),
+          Object.assign(document.createElement('link'), {rel:'preload', as:'image', href:photo})
+        )
+      })()
+    </script>`
+        index.source = template
+          .replace(/ *<!-- \/?card -->\n/g, '')
+          .replace('<title>', preload + '\n    <title>')
         const listed = ['']
         for (const channel of channels) {
           const allBeta = betaBeyond(channel)

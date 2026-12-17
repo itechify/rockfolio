@@ -19,9 +19,34 @@ function firstPaint(row: HTMLElement | null) {
   row.dataset.arriving = ''
 }
 
+// Native lazy loading fetches over a dozen photographs on a small screen. Keep a few
+// rows ahead of the scroll instead, leaving bandwidth for the map.
+let nearby: IntersectionObserver
+function watchPhoto(img: HTMLImageElement | null) {
+  if (!img) return
+  nearby ??= new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting || !(target instanceof HTMLImageElement)) continue
+        nearby.unobserve(target)
+        target.src = target.dataset.photo!
+      }
+    },
+    { root: img.closest('.results'), rootMargin: '300px 0px' },
+  )
+  nearby.observe(img)
+  return () => nearby.unobserve(img)
+}
+function photo(src: string, priority: boolean) {
+  return priority || !window.IntersectionObserver
+    ? { src, fetchPriority: 'high' as const }
+    : { 'data-photo': src, ref: watchPhoto }
+}
+
 /** Memoized, since typing or moving between rows would otherwise draw every result again. */
 export const Row = memo(function Row({
   c,
+  priority,
   saved,
   sent,
   tracking,
@@ -34,6 +59,7 @@ export const Row = memo(function Row({
   actions,
 }: {
   c: Climb
+  priority: boolean
   saved: boolean
   sent: boolean
   /** Offer the sent control in place of the shortcut to compare. */
@@ -65,13 +91,12 @@ export const Row = memo(function Row({
         onClick={follow(() => actions.current.play(c))}
       >
         <span className={'thumbnail' + (paired ? ' split' : '')}>
-          <img src={c.small} style={{ objectPosition: c.crop }} alt="" loading="lazy" />
+          <img {...photo(c.small, priority)} style={{ objectPosition: c.crop }} alt="" />
           {paired && other ? (
             <img
-              src={other.climb.small}
+              {...photo(other.climb.small, priority)}
               style={{ objectPosition: other.climb.crop }}
               alt=""
-              loading="lazy"
             />
           ) : (
             <span aria-hidden="true">
