@@ -387,6 +387,7 @@ export function MapView({
               className={'marker ' + (active ? 'highlight' : '')}
             >
               <button
+                data-id={group.items[0].id}
                 className={'pin' + (second ? ' dual' : '') + (group.vague ? ' vague' : '')}
                 onClick={() => {
                   setMenu(false)

@@ -1,5 +1,15 @@
 import { createRoot } from 'react-dom/client'
-import { Fragment, useState, useDeferredValue, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
+import {
+  Fragment,
+  useState,
+  useDeferredValue,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  lazy,
+  Suspense,
+} from 'react'
 import {
   ArrowDownWideNarrow,
   Bookmark,
@@ -88,11 +98,13 @@ import { Filters, grades } from './Filters'
 import { Header } from './Header'
 import { Toast, type Message } from './Toast'
 import { bringTicks, ImportMenu, Reminder, ShareMenu } from './Transfer'
+import { animateChart, morph, turnPage } from './motion'
 import { Watch } from './Watch'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/manrope'
 import './app.css'
 import './compare.css'
+import './motion.css'
 
 const MapView = lazy(() =>
   import('./MapView').then((module) => ({ default: module.MapView })).catch(() => ({ default: NoMap })),
@@ -174,8 +186,10 @@ function App() {
 
   // Filters rewrite the current history entry. Moving to another page or place adds one.
   function show(next: View, mode: 'push' | 'replace' = 'replace') {
-    setView(next)
-    centerOn(null)
+    turnPage(view, next, () => {
+      setView(next)
+      centerOn(null)
+    })
     const url = address(next)
     if (mode === 'replace' || url !== location.pathname + location.search + location.hash)
       remember(mode, url)
@@ -340,6 +354,26 @@ function App() {
     if (!steady.current) row.scrollIntoView({ block: 'center' })
     row.focus({ preventScroll: true })
   })
+  // Deep links, comparisons and a climb reached by stepping have no originating photo.
+  const origin = useRef<{ climb: Climb; photo: HTMLElement | null } | null>(null)
+  function returnToPhoto(update: () => void) {
+    morph(origin.current?.climb === now ? origin.current?.photo : null, false, update)
+  }
+  const change = useEffectEvent(() => {
+    if (!rightChannel()) return
+    const next = currentView()
+    const climb = linked()
+    // Back from a nearby climb to the one before it, which is now the place to return to.
+    if (stepped.current) stepped.current = climb ?? stepped.current
+    const restore = () => {
+      setView((prev) => (identity(prev) === identity(next) ? prev : next))
+      watch(climb)
+      setComparing(pairLink())
+    }
+    if (now && !climb) returnToPhoto(restore)
+    else if (!now && !climb) turnPage(view, next, restore)
+    else restore()
+  })
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       const typing = e.target instanceof Element && e.target.matches('input, select, textarea')
@@ -349,15 +383,6 @@ function App() {
         listOnly(true)
         input.current?.focus()
       }
-    }
-    const change = () => {
-      if (!rightChannel()) return
-      const next = currentView()
-      // Back from a nearby climb to the one before it, which is now the place to return to.
-      if (stepped.current) stepped.current = linked() ?? stepped.current
-      setView((prev) => (identity(prev) === identity(next) ? prev : next))
-      watch(linked())
-      setComparing(pairLink())
     }
     window.addEventListener('keydown', keys)
     window.addEventListener('popstate', change)
@@ -372,13 +397,23 @@ function App() {
   const arrived = useRef(0)
   /** How many entries back the list is. Zero when a link opened the first climb. */
   const depth = () => Number(history.state?.video ?? 0)
-  function play(c: Climb, replace = false, pair = paired) {
+  function play(c: Climb, replace = false, pair = paired, fromPin = false) {
     if (!replace) arrived.current = 0
     const hash = (pair ? '#compare/' : '#climb/') + c.id
     if (replace) remember('replace', hash, history.state)
     else remember('push', hash, { video: now ? depth() && depth() + 1 : 1, hidden: hidden() })
-    setComparing(pair)
-    watch(c)
+    const open = () => {
+      setComparing(pair)
+      watch(c)
+    }
+    if (now || pair) return open()
+    const photo = document.querySelector<HTMLElement>(
+      fromPin
+        ? `.pin[data-id="${c.id}"] > img`
+        : `article[data-id="${c.id}"] .thumbnail:not(.split) img`,
+    )
+    origin.current = { climb: c, photo }
+    morph(photo, true, open)
   }
   function step(items: Climb[], n: number, pair: boolean) {
     const index = items.indexOf(now!)
@@ -389,9 +424,11 @@ function App() {
     play(items[next], true, pair)
   }
   function close() {
-    if (depth()) history.go(-depth())
-    else remember('replace', address(view))
-    watch(undefined)
+    returnToPhoto(() => {
+      if (depth()) history.go(-depth())
+      else remember('replace', address(view))
+      watch(undefined)
+    })
   }
   function toggle(c: Climb) {
     keep((marks) => toggleSaved(marks, c.id))
@@ -431,7 +468,7 @@ function App() {
     setHover('')
     // Choosing a pin again once it is the whole list starts its first video.
     if (group.items.length === 1 || (scope && results.length === group.items.length)) {
-      play(group.items[0])
+      play(group.items[0], false, paired, true)
       return
     }
     show(
@@ -671,6 +708,9 @@ function App() {
           <div
             ref={list}
             className="results"
+            onLoadCapture={(e) => {
+              if (e.target instanceof HTMLImageElement) e.target.classList.add('loaded')
+            }}
             onScroll={(e) => {
               const el = e.currentTarget
               if (limit < results.length && el.scrollHeight - el.scrollTop - el.clientHeight < 1500)
@@ -686,7 +726,14 @@ function App() {
                     ['sent', 'Sent', parts.filter((c) => isSent(marks, c.id)).length],
                   ] as const
                 ).map(([key, label, n]) => (
-                  <button key={key} aria-pressed={part === key} onClick={() => update({ show: key })}>
+                  <button
+                    key={key}
+                    aria-pressed={part === key}
+                    onClick={() => {
+                      update({ show: key })
+                      if (key === 'sent' && part !== key) animateChart()
+                    }}
+                  >
                     {label} <small>{n}</small>
                   </button>
                 ))}

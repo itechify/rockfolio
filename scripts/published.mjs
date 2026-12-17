@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { build, preview } from 'vite'
 import { channels, climbs, otherBeta, portfolios } from '../src/catalog.ts'
+import { localOnly } from './local.mjs'
 import { service, weather } from './weather.mjs'
 
 /** An area kept on a phone before a trip, then opened with no signal and with a hopeless one. */
@@ -24,6 +25,7 @@ async function trip(base) {
   await new Promise((ready) => weak.listen(0, '127.0.0.1', ready))
   const site = 'http://localhost:' + weak.address().port + '/'
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  await localOnly(context)
   await context.route(service, weather())
   const tab = await context.newPage()
   tab.setDefaultTimeout(30000)
@@ -136,6 +138,7 @@ try {
     args: ['--enable-unsafe-swiftshader'],
   })
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } })
+  await localOnly(context)
   await context.route(service, weather())
   const tab = await context.newPage()
   tab.setDefaultTimeout(8000)
