@@ -5,6 +5,7 @@ import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { channels, climbs as catalog, portfolios, otherBeta } from '../src/catalog.ts'
 import { blank, filterClimbs, matchesGrade, sorts } from '../src/view.ts'
+import { seenKey, whatsNew } from '../src/whatsNew.ts'
 import { localOnly } from './local.mjs'
 import { service, weather } from './weather.mjs'
 
@@ -198,6 +199,7 @@ try {
     const focused = (item) => item.evaluate((el) => el === document.activeElement)
     await page.goto(base)
     await dialog.waitFor()
+    assert.equal(await page.locator('.whats-new').count(), 0)
     assert.ok(
       await dialog.getByRole('button', { name: 'Just explore' }).evaluate((el) => el.offsetHeight >= 44),
     )
@@ -217,6 +219,7 @@ try {
     await gems.waitFor()
     assert.equal(await dialog.count(), 0)
     assert.equal(downloads, 1)
+    assert.equal(await page.locator('.whats-new').count(), 0)
     await menu.click()
     await page.getByRole('button', { name: 'About Rockfolio' }).click()
     await dialog.waitFor()
@@ -232,6 +235,88 @@ try {
     await page.locator('.row').first().waitFor()
     assert.equal(await dialog.count(), 0)
     assert.equal(downloads, 0)
+    await page.close()
+  }
+  // The release sheet is offered once. Shared links get the quieter menu dot instead.
+  for (const phone of [false, true]) {
+    const page = await browser.newPage({
+      viewport: phone ? { width: 390, height: 844 } : { width: 1366, height: 900 },
+      hasTouch: phone,
+      reducedMotion: 'reduce',
+    })
+    await localOnly(page.context(), { showUpdates: true })
+    const base = app.resolvedUrls.local[0]
+    const sheet = page.getByRole('dialog', { name: 'What’s new' })
+    const menu = page.locator('.profile .toggle')
+    const updates = page.getByRole('button', { name: /What’s new/ })
+    const dot = page.locator('.updates-dot')
+    const closed = () => sheet.waitFor({ state: 'detached' })
+    await page.goto(base)
+    await sheet.waitFor()
+    assert.equal(await page.locator('.welcome').count(), 0)
+    await page.keyboard.press('Escape')
+    await closed()
+    assert.ok(await menu.evaluate((el) => el === document.activeElement))
+    await page.reload()
+    await menu.waitFor()
+    assert.equal(await sheet.count(), 0)
+    await menu.click()
+    assert.equal(await dot.count(), 0)
+    await updates.click()
+    await sheet.waitFor()
+    await page.mouse.click(8, 8)
+    await closed()
+    // Simulate another release on an existing profile.
+    await page.evaluate((key) => localStorage.removeItem(key), seenKey)
+    await page.goto(base + '?page=areas')
+    await menu.click()
+    await dot.waitFor()
+    await updates.click()
+    await sheet.waitFor()
+    if (phone) {
+      const { y } = await sheet.locator('.update-art').first().boundingBox()
+      const session = await page.context().newCDPSession(page)
+      for (const [type, x] of [
+        ['touchStart', 300],
+        ['touchMove', 100],
+        ['touchEnd', 0],
+      ])
+        await session.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: x ? [{ x, y: y + 40 }] : [],
+        })
+      await sheet.getByText('2 of ' + whatsNew.length, { exact: true }).waitFor({ state: 'attached' })
+      await sheet.getByRole('button', { name: 'Previous feature' }).click()
+      await sheet.getByText('1 of ' + whatsNew.length, { exact: true }).waitFor({ state: 'attached' })
+    } else {
+      await page.keyboard.press('Shift+Tab')
+      assert.ok(
+        await sheet
+          .locator('.update-card button')
+          .last()
+          .evaluate((el) => el === document.activeElement),
+      )
+      await page.keyboard.press('Tab')
+      assert.ok(
+        await sheet.locator('.updates-title button').evaluate((el) => el === document.activeElement),
+      )
+    }
+    await sheet.getByRole('button', { name: 'Show me Map tour' }).click()
+    await closed()
+    const pause = page.getByRole('button', { name: 'Pause tour' })
+    const tip = page.locator('.coach')
+    await tip.waitFor()
+    const target = await pause.boundingBox()
+    const bubble = await tip.boundingBox()
+    assert.ok(bubble.y + bubble.height < target.y || bubble.y > target.y + target.height)
+    assert.equal(await pause.getAttribute('aria-describedby'), 'feature-tip')
+    await pause.click()
+    await tip.waitFor({ state: 'detached' })
+    assert.equal(await page.locator('.coached').count(), 0)
+    await page.getByRole('button', { name: 'Exit tour' }).click()
+    await menu.click()
+    await updates.waitFor()
+    assert.equal(await dot.count(), 0)
     await page.close()
   }
   {

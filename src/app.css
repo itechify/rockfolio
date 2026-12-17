@@ -149,6 +149,14 @@ nav small {
   padding-left: 24px;
   border-left: 1px solid var(--line);
 }
+.updates-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
 .profile .toggle {
   gap: 10px;
   font-size: 15px;

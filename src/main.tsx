@@ -817,8 +817,17 @@ function App() {
           search={togglePalette}
           shortcuts={shortcuts}
           about={welcome.open}
+          updates={welcome.openUpdates}
+          unseen={welcome.dot}
         />
         {welcome.Welcome && <welcome.Welcome close={welcome.close} across={across} />}
+        {welcome.WhatsNew && (
+          <welcome.WhatsNew
+            {...welcome}
+            {...{ navigate, shortcuts }}
+            play={(c) => play(c, false, false)}
+          />
+        )}
         {help && <help.Shortcuts close={() => setHelp(undefined)} />}
         {jump && (
           <jump.Palette
@@ -1049,6 +1058,7 @@ function App() {
               {inArea && (
                 <AreaGuide
                   key={inArea}
+                  previewTrip={welcome.demo === 'offline'}
                   items={areaItems}
                   recovery={empty}
                   {...{ anyGrade, grade, marks }}
@@ -1217,8 +1227,14 @@ function App() {
               <MapView
                 home={home}
                 fullList={fullList}
+                startTour={welcome.demo === 'tour'}
                 tourActions={
-                  page === 'Explore' && !now && !jump && !welcome.Welcome && !fullList
+                  page === 'Explore' &&
+                  !now &&
+                  !jump &&
+                  !welcome.Welcome &&
+                  (!welcome.WhatsNew || welcome.demo) &&
+                  !fullList
                     ? {
                         play,
                         openArea: (label) => {

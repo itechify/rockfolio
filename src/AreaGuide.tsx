@@ -127,6 +127,7 @@ export function AreaGuide({
   items,
   todo,
   recovery,
+  previewTrip,
   session,
   children,
   fell,
@@ -135,6 +136,7 @@ export function AreaGuide({
   items: Climb[]
   todo: number
   recovery: ReactNode
+  previewTrip: boolean
   session: ReactNode
   children: ReactNode
   fell: number
@@ -211,7 +213,7 @@ export function AreaGuide({
       {recovery}
       <div className="trip-launch guide-actions">
         {session}
-        <Prepare items={items} />
+        <Prepare items={items} preview={previewTrip} />
         <ShortlistToggle area={area} />
       </div>
       <TripBadge area={area} />

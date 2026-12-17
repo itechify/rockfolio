@@ -10,6 +10,7 @@ import {
   Ruler,
   Search,
   Shuffle,
+  Sparkles,
 } from 'lucide-react'
 import { address } from './address'
 import { channel, channels, climbs, catalogInfo, type Channel } from './catalog'
@@ -32,6 +33,8 @@ export function Header({
   search,
   shortcuts,
   about,
+  updates,
+  unseen,
 }: {
   page: Page
   /** How many climbs are saved. */
@@ -47,6 +50,8 @@ export function Header({
   search: () => void
   shortcuts: () => void
   about: () => void
+  updates: () => void
+  unseen: boolean
 }) {
   return (
     <header>
@@ -135,6 +140,17 @@ export function Header({
             )
           })}
         </div>
+        <button onClick={updates} aria-haspopup="dialog">
+          <span>
+            What’s new
+            {unseen && (
+              <span className="updates-dot">
+                <span className="sr">, unseen updates</span>
+              </span>
+            )}
+          </span>
+          <Sparkles size={15} />
+        </button>
         <button onClick={about} aria-haspopup="dialog">
           About Rockfolio <Info size={15} />
         </button>

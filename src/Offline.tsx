@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowDownToLine, HardDrive, Trash2 } from 'lucide-react'
 import { climbs, type Climb } from './catalog'
 import { useTrips, type Trip } from './offline'
@@ -29,22 +29,23 @@ export function TripBadge({ area }: { area: string }) {
   )
 }
 
-export function Prepare({ items }: { items: Climb[] }) {
+export function Prepare({ items, preview }: { items: Climb[]; preview?: boolean }) {
   const [open, setOpen] = useState<{ ui: typeof import('./TripDialog'); items: Climb[] }>()
   const [failed, fail] = useState(false)
+  async function check() {
+    try {
+      setOpen({ ui: await import('./TripDialog'), items })
+    } catch {
+      fail(true)
+    }
+  }
+  useEffect(() => {
+    if (preview) void check()
+  }, [preview])
   if (!items.length) return null
   return (
     <>
-      <button
-        className="prepare"
-        onClick={async () => {
-          try {
-            setOpen({ ui: await import('./TripDialog'), items })
-          } catch {
-            fail(true)
-          }
-        }}
-      >
+      <button className="prepare" onClick={check}>
         <ArrowDownToLine size={17} />
         {failed ? 'Retry offline check' : 'Get ready offline'}
       </button>

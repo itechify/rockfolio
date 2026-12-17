@@ -1,32 +1,54 @@
 import { useEffect, useState } from 'react'
+import { returning, seenKey, unseen, whatsNew, type Feature } from './whatsNew'
 
-// Check before nameChannel records this visit. The channel also identifies visitors
-// who used Rockfolio before the welcome was introduced.
-function firstVisit() {
+function record() {
   try {
-    if (
-      location.search ||
-      location.hash ||
-      localStorage.getItem('rockfolio:channel') ||
-      localStorage.getItem('rockfolio:welcome')
-    )
-      return false
-    localStorage.setItem('rockfolio:welcome', '1')
-    return true
+    const saved = JSON.parse(localStorage.getItem(seenKey) ?? '[]')
+    const ids = new Set<string>(Array.isArray(saved) ? saved : [])
+    for (const entry of whatsNew) ids.add(entry.id)
+    localStorage.setItem(seenKey, JSON.stringify([...ids]))
   } catch {
-    // Without storage we can't promise to ask only once.
-    return false
+    /* Storage may be disabled. */
   }
 }
-const offer = firstVisit()
+
+// Check before nameChannel records this visit. Leave shared links and restored sessions alone.
+function visit() {
+  try {
+    if (returning(Object.keys(localStorage))) {
+      const fresh = unseen(JSON.parse(localStorage.getItem(seenKey) ?? '[]'))
+      const home =
+        !location.hash &&
+        !document.querySelector('base') &&
+        !history.state?.session &&
+        [...new URLSearchParams(location.search).keys()].every((key) => key === 'channel')
+      return { fresh, offer: home && fresh.length ? ('updates' as const) : null }
+    }
+    // Choosing a channel in the welcome can reload the app. Start new visitors at this release.
+    record()
+    if (!location.search && !location.hash) {
+      localStorage.setItem('rockfolio:welcome', '1')
+      return { fresh: [], offer: 'about' as const }
+    }
+  } catch {
+    // Without storage we can't promise to ask only once.
+  }
+  return { fresh: [], offer: null }
+}
+const { fresh, offer } = visit()
+type Panel = typeof import('./Welcome') | typeof import('./WhatsNew')
 
 export function useWelcome(say: (message: string) => void) {
-  const [panel, setPanel] = useState<typeof import('./Welcome') | 'loading' | null>(
-    offer ? 'loading' : null,
-  )
-  const close = () => setPanel(null)
+  const [panel, setPanel] = useState<Panel | typeof offer>(offer)
+  const [entries, setEntries] = useState<readonly (typeof whatsNew)[number][]>(fresh)
+  const [dot, setDot] = useState(!!fresh.length)
+  const [demo, show] = useState<Feature>()
+  const close = () => {
+    setPanel(null)
+    show(undefined)
+  }
   useEffect(() => {
-    if (panel !== 'loading') return
+    if (typeof panel !== 'string') return
     // A late download should never interrupt someone who's already started exploring.
     let active = true
     const cancel = () => {
@@ -35,14 +57,16 @@ export function useWelcome(say: (message: string) => void) {
     }
     const interactions = ['pointerdown', 'keydown', 'input']
     for (const event of interactions) window.addEventListener(event, cancel)
-    import('./Welcome').then(
+    const about = panel === 'about'
+    const load = about ? import('./Welcome') : import('./WhatsNew')
+    load.then(
       (module) => {
         if (active) setPanel(module)
       },
       () => {
         if (!active) return
         close()
-        say('About Rockfolio unavailable. Reload to try again.')
+        say((about ? 'About Rockfolio' : 'What’s new') + ' unavailable. Reload to try again.')
       },
     )
     return () => {
@@ -50,9 +74,26 @@ export function useWelcome(say: (message: string) => void) {
       for (const event of interactions) window.removeEventListener(event, cancel)
     }
   }, [panel])
+  const ui = typeof panel === 'string' ? null : panel
+  const updates = ui && 'WhatsNew' in ui ? ui.WhatsNew : null
+  useEffect(() => {
+    if (updates && dot) {
+      record()
+      setDot(false)
+    }
+  }, [updates, dot])
   return {
-    Welcome: panel && panel !== 'loading' ? panel.Welcome : null,
-    open: () => setPanel('loading'),
+    Welcome: ui && 'Welcome' in ui ? ui.Welcome : null,
+    WhatsNew: updates,
+    open: () => setPanel('about'),
+    openUpdates: () => {
+      setEntries(whatsNew)
+      setPanel('updates')
+    },
+    dot,
+    demo,
+    entries,
+    show,
     close,
   }
 }
