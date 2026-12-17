@@ -3,6 +3,7 @@ import { keepWeekend, storedWeekends } from './forecast'
 import { canKeep, indexCache, records, refreshTrips, tripCache, type Trip } from './offline'
 import { coverage, covers, estimate, planTrip, unshared } from './trip'
 
+const movedCache = 'rockfolio-moved'
 async function keys(name: string) {
   return (await caches.has(name)) ? (await (await caches.open(name)).keys()).map((r) => r.url) : []
 }
@@ -18,16 +19,20 @@ export async function inspect(items: Climb[]) {
   const key = new URL('./trip/' + channel.key + '/' + ids.join(','), document.baseURI).href
   const trips = canKeep ? await records() : []
   const prior = trips.find((t) => t.key === key)
-  const shell = names.filter((n) => n.startsWith('rockfolio-shell-')).at(-1)
   // The installed shell normally contains every channel. Verify the active chunk too
-  // in case a storage cleanup left an incomplete shell.
+  // in case a storage cleanup left an incomplete shell. The newest shell can be an update
+  // still installing, which stores its page last, so look for any complete one.
   const prefix = new URL('./assets/' + channel.key + '-', document.baseURI).href
-  const catalog = !!(
-    shell &&
-    navigator.serviceWorker.controller &&
-    (await caches.match('./', { cacheName: shell })) &&
-    (await keys(shell)).some((url) => url.startsWith(prefix) && url.endsWith('.js'))
-  )
+  let catalog = false
+  if (navigator.serviceWorker?.controller)
+    for (const shell of names.filter((n) => n.startsWith('rockfolio-shell-')).reverse())
+      if (
+        (await caches.match('./', { cacheName: shell })) &&
+        (await keys(shell)).some((url) => url.startsWith(prefix) && url.endsWith('.js'))
+      ) {
+        catalog = true
+        break
+      }
   const { weather, dates: weekend } = storedWeekends()
   const status = coverage(plan, { catalog, weather, pinned, have })
   const owns = (trip: Trip) => covers(plan.files, new Set(trip.files))
@@ -83,6 +88,21 @@ function backfill(urls: string[], signal: AbortSignal, progress: (key: string) =
   })
 }
 
+/** The worker moves files seen while browsing into a trip rather than store them twice. Hand them
+ * back when no trip needs them, so removing a trip forgets only what it downloaded. */
+async function giveBack(keys: string[]) {
+  if (!(await caches.has(movedCache))) return
+  const moved = await caches.open(movedCache)
+  const trips = await caches.open(tripCache)
+  for (const key of keys) {
+    const from = await moved.match(key)
+    if (!from) continue
+    const file = await trips.match(key, { ignoreVary: true })
+    if (file) await (await caches.open(await from.text())).put(key, file)
+    await moved.delete(key)
+  }
+}
+
 // Serialize changes to the shared files and their owners, even across tabs.
 const exclusive = (work: () => Promise<void>) =>
   navigator.locks ? navigator.locks.request(tripCache, work) : work()
@@ -91,12 +111,15 @@ export const removeTrip = (trip: Trip) =>
     if (trip.legacy) await caches.delete(trip.legacy)
     else {
       const others = (await records()).filter((t) => t.key !== trip.key)
+      const unused = unshared(trip.files, others)
+      await giveBack(unused)
       if (!others.length) {
         await caches.delete(tripCache)
         await caches.delete(indexCache)
+        await caches.delete(movedCache)
       } else {
         const cache = await caches.open(tripCache)
-        for (const key of unshared(trip.files, others)) await cache.delete(key, { ignoreVary: true })
+        for (const key of unused) await cache.delete(key, { ignoreVary: true })
         await (await caches.open(indexCache)).delete(trip.key)
       }
     }

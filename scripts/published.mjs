@@ -640,6 +640,142 @@ async function trip(base) {
   }
 }
 
+/** The site at an origin of its own, whose storage and quota no other check shares. `rewrite`
+ * can change the worker script, which the browser fetches out of reach of Playwright's routes. */
+async function ownOrigin(base, rewrite = (body) => body) {
+  const host = createServer((request, response) => {
+    get(base.slice(0, -1) + request.url, (reply) => {
+      if (!request.url.endsWith('/sw.js')) {
+        response.writeHead(reply.statusCode, reply.headers)
+        return reply.pipe(response)
+      }
+      let body = ''
+      reply.setEncoding('utf8')
+      reply.on('data', (chunk) => (body += chunk))
+      reply.on('end', () => {
+        response.writeHead(reply.statusCode, { 'content-type': 'text/javascript' })
+        response.end(rewrite(body))
+      })
+    }).on('error', () => response.destroy())
+  })
+  await new Promise((ready) => host.listen(0, '127.0.0.1', ready))
+  return {
+    site: 'http://localhost:' + host.address().port + '/',
+    close: () => {
+      host.closeAllConnections()
+      host.close()
+    },
+  }
+}
+
+/** A deploy lands while a trip downloads. A shell the update is still installing mustn't hide the
+ * stored catalog, the download must finish, and the trip must outlast the old worker. */
+async function updateDuringTrip(base) {
+  // The browser fetches worker updates itself, out of reach of Playwright's routes.
+  let deployed = false
+  const { site, close } = await ownOrigin(base, (body) =>
+    deployed ? body.replace(/(const VERSION = '\w+)'/, "$1next'") : body,
+  )
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  await localOnly(context)
+  await context.route(service, weather())
+  // Hold the relief tiles until the update has been asked for.
+  const held = Promise.withResolvers()
+  const release = Promise.withResolvers()
+  await context.route('https://s3.amazonaws.com/elevation-tiles-prod/**', async (route) => {
+    held.resolve()
+    await release.promise
+    await route.fallback()
+  })
+  const tab = await context.newPage()
+  tab.setDefaultTimeout(30000)
+  const btn = (name) => tab.getByRole('button', { name })
+  try {
+    await tab.goto(site + '?channel=jaredsartini&area=Horse+Flats')
+    await tab.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+    await tab.reload()
+    await tab.waitForFunction(() => navigator.serviceWorker.controller)
+    await tab.locator('.guide-toggle').click()
+    // An update that has started installing owns the newest shell cache, still without a page.
+    await tab.evaluate(() => caches.open('rockfolio-shell-installing'))
+    await btn('Before you leave').click()
+    await btn('Download details').click()
+    await tab.locator('.trip li', { hasText: 'Climb catalog' }).getByText('Ready').waitFor()
+    await tab.evaluate(() => caches.delete('rockfolio-shell-installing'))
+    await btn('Download for offline').click()
+    await held.promise
+    // Browsers hold the update back until the worker has finished the download.
+    deployed = true
+    await tab.evaluate(() => void navigator.serviceWorker.getRegistration().then((r) => r.update()))
+    await tab.waitForTimeout(1000)
+    release.resolve()
+    await tab.getByRole('dialog', { name: 'Ready offline' }).waitFor()
+    assert.equal(await tab.locator('.trip [role=alert]').count(), 0)
+    // Then it takes over, with the trip intact.
+    await tab.evaluate(async () => {
+      const deadline = performance.now() + 15000
+      const workers = navigator.serviceWorker
+      while (true) {
+        const registration = await workers.getRegistration()
+        const shells = (await caches.keys()).filter((name) => name.startsWith('rockfolio-shell-'))
+        if (!registration.waiting && workers.controller === registration.active && shells.length === 2)
+          if (shells[1].endsWith('next')) return
+        if (performance.now() > deadline) throw new Error('No update: ' + shells.join())
+        await new Promise((done) => setTimeout(done, 100))
+      }
+    })
+    await tab.reload()
+    await btn('Before you leave').click()
+    await btn('Download details').click()
+    await tab.getByRole('dialog', { name: 'Ready offline' }).waitFor()
+  } finally {
+    release.resolve()
+    await context.close()
+    close()
+  }
+}
+
+/** Storage runs out halfway, though the estimate said there was room. The checklist says so,
+ * and the half-written trip is listed as unfinished, never as ready. */
+async function fullDuringTrip(base) {
+  // The quota override applies to an origin in every context.
+  const { site, close } = await ownOrigin(base)
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  await localOnly(context)
+  await context.route(service, weather())
+  const tab = await context.newPage()
+  tab.setDefaultTimeout(30000)
+  const btn = (name) => tab.getByRole('button', { name })
+  const client = await context.newCDPSession(tab)
+  const origin = new URL(site).origin
+  try {
+    await tab.goto(site + '?channel=jaredsartini&area=Horse+Flats')
+    await tab.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+    await tab.reload()
+    await tab.waitForFunction(() => navigator.serviceWorker.controller)
+    await tab.locator('.guide-toggle').click()
+    const { usage } = await client.send('Storage.getUsageAndQuota', { origin })
+    await client.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: usage + 200000 })
+    // Estimates are rough, and some browsers don't give one.
+    await tab.evaluate(() => {
+      navigator.storage.estimate = async () => ({ usage: 0, quota: 1e10 })
+    })
+    await btn('Before you leave').click()
+    await btn('Download details').click()
+    await btn('Download for offline').click()
+    await tab.getByText(/Not enough space/).waitFor()
+    assert.equal(await tab.getByRole('dialog', { name: 'Ready offline' }).count(), 0)
+    await btn('Resume download').waitFor()
+    await tab.locator('dialog .trip-storage summary', { hasText: 'Offline trips · 1' }).waitFor()
+    await client.send('Storage.overrideQuotaForOrigin', { origin })
+    await btn('Resume download').click()
+    await tab.getByRole('dialog', { name: 'Ready offline' }).waitFor()
+  } finally {
+    await context.close()
+    close()
+  }
+}
+
 /** Production chunks can be slow or fail independently. Keep the worker out of these requests. */
 async function coldSearch(browser, base) {
   const context = await browser.newContext({
@@ -802,6 +938,8 @@ try {
   checks.add('checkAngles', () => checkAngles(browser, base, { published: true }))
   checks.add('offlineDeparture', () => offlineDeparture(browser, base))
   checks.add('tripReadiness', () => tripReadiness(base))
+  checks.add('updateDuringTrip', () => updateDuringTrip(base))
+  checks.add('fullDuringTrip', () => fullDuringTrip(base))
   await checks.run()
 } finally {
   await browser?.close()
