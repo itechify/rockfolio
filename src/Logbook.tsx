@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, CircleCheck, Share2, X } from 'lucide-react'
 import { channel, climbs } from './catalog'
-import { today, type Marks } from './marks'
+import { sentOn, today, type Marks } from './marks'
 import { logbook, type calendar } from './sendStats'
 import { dateLabel } from './ui'
 import { elapsed, type Session } from './session'
@@ -80,6 +80,7 @@ export function Logbook({
   sessions,
   review,
   day,
+  viewing,
   compact,
   select,
   say,
@@ -88,6 +89,7 @@ export function Logbook({
   review: (session: Session) => void
   marks: Marks
   day: string
+  viewing?: string
   compact: boolean
   select: (day: string) => void
   say: (text: string) => void
@@ -104,6 +106,22 @@ export function Logbook({
       previous.current = day
     }
   }, [day])
+  // A date correction can remove the dialog's return target. Wait for the dialog
+  // to close before announcing the new day and focusing the remaining control.
+  const opened = useRef('')
+  useLayoutEffect(() => {
+    if (viewing) {
+      if (day && sentOn(marks, viewing) === day) opened.current = viewing
+      else if (opened.current !== viewing) opened.current = ''
+      return
+    }
+    if (!opened.current) return
+    const moved = sentOn(marks, opened.current)
+    opened.current = ''
+    if (!day || moved === day) return
+    control.current?.focus()
+    say(moved ? 'Moved to ' + dateLabel(moved) : 'Removed from ' + dateLabel(day))
+  }, [day, viewing, marks])
   const [collapsed, setCollapsed] = useState<boolean>()
   const [busy, setBusy] = useState(false)
   const open = !(collapsed ?? compact)

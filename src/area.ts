@@ -1,5 +1,5 @@
 import type { Climb } from './catalog.ts'
-import { isSent, type Marks } from './marks.ts'
+import { sentRows, type Marks } from './marks.ts'
 import { gradeOrder, matchesGrade, sorts } from './view.ts'
 
 /** Count the rows each button would show, including both ends of a split grade. */
@@ -9,7 +9,7 @@ export function gradeBuckets(items: Climb[], marks: Marks) {
     return {
       grade,
       count: list.length,
-      sent: list.filter((c) => isSent(marks, c.id)).length,
+      sent: sentRows(list, marks).length,
       sources: [...new Set(list.map((c) => c.gradeFrom).filter(Boolean))],
       /** Some grades are the channel's own, from its titles. */
       own: list.some((c) => c.grade && !c.gradeFrom),

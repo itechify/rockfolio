@@ -76,7 +76,7 @@ export const Row = memo(function Row({
   away: string
   /** What the visitor wrote about it. */
   note: string
-  /** The day it was sent, for the visitor's own list. */
+  /** On shared lists both sent and date describe the incoming record. */
   date: string
   actions: RefObject<RowActions>
 }) {
@@ -141,13 +141,12 @@ export const Row = memo(function Row({
               <span className="discipline">{c.type}</span>
             )}{' '}
             <Rating value={c.rating} />{' '}
-            {sent && !tracking && (
+            {sent && (!tracking || date) && (
               <span className="sent-tag">
                 <CircleCheck size={15} />
-                Sent
+                Sent{date && ' ' + dateLabel(date)}
               </span>
             )}
-            {date && <span className="sent-tag">Sent {dateLabel(date)}</span>}
           </span>{' '}
           {note && <span className="noted">{note}</span>}
         </span>

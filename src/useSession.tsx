@@ -2,7 +2,14 @@ import { useEffect, useState } from 'react'
 import { Timer, ChevronRight } from 'lucide-react'
 import { channel, climbs, groupBy, type Climb } from './catalog'
 import { remember } from './address'
-import { startSession, restoreSession, reduceSession, type Action, type Session } from './session'
+import {
+  sessionClimbs,
+  startSession,
+  restoreSession,
+  reduceSession,
+  type Action,
+  type Session,
+} from './session'
 import './sessionTools.css'
 
 const key = 'rockfolio:' + channel.handle + ':sessions'
@@ -128,7 +135,7 @@ export function StartSession({
 }) {
   const [chosen, choose] = useState('')
   if (!items.length) return null
-  const groups = groupBy(items, (c) => c.area)
+  const groups = groupBy(sessionClimbs(items), (c) => c.area)
   const [area, list] = groups.find(([name]) => name === chosen) ?? groups[0]
   return (
     <div className="session-start">

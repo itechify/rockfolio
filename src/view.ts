@@ -3,7 +3,16 @@
 import { groupBy, normalize, slug, type Climb } from './catalog.ts'
 import { europeanTest } from './grades.ts'
 import { clusters, unplaced, type Box } from './geo.ts'
-import { isDate, isSent, noMarks, type Dates, type Marks, type Notes } from './marks.ts'
+import {
+  isDate,
+  isSent,
+  sentOn,
+  sentRows,
+  noMarks,
+  type Dates,
+  type Marks,
+  type Notes,
+} from './marks.ts'
 
 export const pages = ['Explore', 'Areas', 'Compare', 'Saved'] as const
 export type Page = (typeof pages)[number]
@@ -226,16 +235,17 @@ export function filterClimbs(list: Climb[], view: View, marks: Marks = noMarks, 
   const notes = view.page !== 'Saved' ? {} : view.list ? view.notes : marks.notes
   const matches = (c: Climb) =>
     test(notes[c.id] ? { ...c, search: c.search + ' ' + normalize(notes[c.id]) } : c)
-  return (view.scope ? scopeItems(view.scope, list) : list).filter(
+  const matchesView = (view.scope ? scopeItems(view.scope, list) : list).filter(
     (c) =>
       (!only || only.has(c.id)) &&
       (part === 'all' || isSent(marks, c.id) === (part === 'sent')) &&
-      (part !== 'sent' || !view.day || marks.dates[c.id] === view.day) &&
+      (part !== 'sent' || !view.day || sentOn(marks, c.id) === view.day) &&
       (skip === 'grade' || (bucket ? c.filters[0] === bucket : matchesGrade(c, view.grade))) &&
       (skip === 'rating' || view.rating === -1 || c.rating === view.rating) &&
       (skip === 'type' || !view.type || c.type === view.type) &&
       matches(c),
   )
+  return part === 'sent' ? sentRows(matchesView, marks) : matchesView
 }
 export const isFiltered = (v: View) => !!(v.grade || v.type || v.q || v.rating !== -1 || v.scope)
 

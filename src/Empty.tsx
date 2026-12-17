@@ -104,7 +104,9 @@ export function Empty({
           </h2>
           <p>
             {part === 'sent'
-              ? 'Choose the check beside a saved climb once you’ve done it.'
+              ? view.day
+                ? 'Clear the day to see sends from other dates.'
+                : 'Choose the check beside a saved climb once you’ve done it.'
               : 'Save another climb to plan what’s next.'}
           </p>
           <button

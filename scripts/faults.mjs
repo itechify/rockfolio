@@ -74,6 +74,104 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     args: ['--enable-unsafe-swiftshader'],
   })
+  const desktop = { viewport: { width: 1366, height: 900 } }
+  const touchPhone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }
+  const transfer =
+    base +
+    '?channel=boulderinggems&list=TI3Gf7pYLGk.EnpkEvl53Qo&done=TI3Gf7pYLGk.EnpkEvl53Qo#note.EnpkEvl53Qo=Good+landing&dates=20260704.20260705'
+  for (const size of [desktop, touchPhone]) {
+    await check(
+      'preview the whole link, save a match and undo either import',
+      size,
+      async ({ page, btn }) => {
+        await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'))
+        await page.goto(transfer)
+        const all = btn('Import all 2 · 2 sends · 1 note')
+        await all.waitFor()
+        const tags = page.locator('article .sent-tag')
+        assert.deepEqual((await tags.allInnerTexts()).sort(), ['Sent Jul 4', 'Sent Jul 5'])
+        await page.getByRole('searchbox').fill('Peanut')
+        const match = btn('Save 1 match')
+        await match.waitFor()
+        assert.equal(await tags.innerText(), 'Sent Jul 5')
+        assert.equal(await page.locator('.noted').innerText(), 'Good landing')
+        await all.waitFor()
+        await match.click()
+        await page.locator('.toast').filter({ hasText: '1 saved, 1 marked sent, 1 note' }).waitFor()
+        await btn('My saved climbs').click()
+        await page.locator('.logbook').waitFor()
+        assert.equal(await page.locator('article strong').innerText(), 'The Peanut')
+        assert.equal(await tags.innerText(), 'Sent Jul 5')
+        await btn('Undo').click()
+        await page.getByText('Save your next climb').waitFor()
+        await page.goBack()
+        await all.focus()
+        await page.keyboard.press('Enter')
+        await page.locator('.toast').filter({ hasText: '2 saved, 2 marked sent, 1 note' }).waitFor()
+        await page.locator('.toast button:focus').waitFor()
+        await btn('Undo').click()
+        await all.waitFor()
+        await btn('My saved climbs').click()
+        await page.getByText('Save your next climb').waitFor()
+      },
+    )
+  }
+  await check(
+    'a shared problem carries its date to the other video without bookmarking it',
+    desktop,
+    async ({ page, btn }) => {
+      await page.goto(base + '?channel=adistefano91&q=La+Marie+Rose')
+      const [short, chapter] = portfolios.adistefano91
+        .filter((c) => c.name === 'La Marie Rose')
+        .sort((a, b) => a.length - b.length)
+      const other = rowOf(page, chapter)
+      await rowOf(page, short).locator('.row').click()
+      await btn('Mark sent').click()
+      await page.getByLabel('Sent on').fill('2026-07-05')
+      await page.keyboard.press('Escape')
+      await other.locator('.sent-tag').waitFor()
+      assert.equal(await other.locator('.save').getAttribute('aria-pressed'), 'false')
+      await other.locator('.row').click()
+      assert.equal(await page.getByLabel('Sent on').inputValue(), '2026-07-05')
+      assert.equal(await page.locator('dialog .sent').getAttribute('aria-pressed'), 'true')
+      await btn('Save').click()
+      await page.keyboard.press('Escape')
+      await page.getByRole('link', { name: /^Saved/ }).click()
+      await page.locator('.logbook').waitFor()
+      assert.equal(await page.locator('article').count(), 2)
+      assert.equal(await page.locator('.logbook dd').first().innerText(), '1')
+      assert.match(await page.locator('.disciplines').innerText(), /^1 boulder /)
+      await btn(/^Sent 1$/).click()
+      await page.locator('.sends').waitFor()
+      assert.equal(await page.locator('article').count(), 1)
+    },
+  )
+  await check(
+    'correct the last send on a day and return to the day control',
+    desktop,
+    async ({ page, btn }) => {
+      await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'))
+      await page.goto(transfer)
+      await btn('Import all 2 · 2 sends · 1 note').click()
+      await btn('My saved climbs').click()
+      await page.getByLabel('Pick a send day').selectOption('2026-07-05')
+      await page.locator('.send-day').waitFor()
+      await page.locator('.row').focus()
+      await page.keyboard.press('Enter')
+      await page.getByLabel('Sent on').waitFor()
+      await page.keyboard.press('Escape')
+      await page.locator('.row:focus').waitFor()
+      await page.keyboard.press('Enter')
+      await page.getByLabel('Sent on').fill('2026-07-06')
+      await page.keyboard.press('Escape')
+      await page.locator('.send-day:focus').waitFor()
+      await page.getByRole('status').getByText('Moved to Jul 6').waitFor()
+      await page.keyboard.press('Enter')
+      await page.getByLabel('Pick a send day').selectOption('2026-07-06')
+      await page.locator('.send-day').waitFor()
+      assert.equal(await page.locator('article strong').innerText(), 'The Peanut')
+    },
+  )
   await check('a lost channel download offers a way back', {}, async ({ page, btn }) => {
     const chunk = /virtual:catalog\/jaredsartini\.js/
     await page.route(chunk, (route) => route.abort())
@@ -128,7 +226,7 @@ try {
     await page.locator('dialog').waitFor()
     await page.reload()
     await btn('Close video').click()
-    await btn('Save all').click()
+    await btn('Import all 2 · 1 note').click()
     await page.getByText('2 saved, 1 note').waitFor()
     assert.deepEqual(await stored(page, ':notes'), { [a.id]: 'Bring tape' })
   })
@@ -141,7 +239,7 @@ try {
     await copy(link + '&done=' + b.id + '#dates=20240501')
     await btn('Import').click()
     await btn(/^Paste a link/).click()
-    await btn('Save all').click()
+    await btn('Import all 2 · 1 send').click()
     await btn('My saved climbs').click()
     assert.ok(page.url().startsWith(base))
     assert.deepEqual(await stored(page), [a.id, b.id])

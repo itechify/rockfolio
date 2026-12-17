@@ -1,4 +1,4 @@
-import type { Climb } from './catalog.ts'
+import { problemOf, type Climb } from './catalog.ts'
 import { progress } from './sendStats.ts'
 
 type Entry = { attempts: number; sent?: boolean; skipped?: boolean }
@@ -15,8 +15,23 @@ export type Action =
   | { type: 'choose'; id: string }
   | { type: 'end'; time: number }
 
+/** Keep the first video in walking order for each problem. */
+function stops(ids: string[]) {
+  const first = new Map<string, string>()
+  for (const id of ids) {
+    const problem = problemOf(id)
+    if (!first.has(problem)) first.set(problem, id)
+  }
+  return first
+}
+
+export function sessionClimbs(items: Climb[]) {
+  const first = stops(items.map((c) => c.id))
+  return items.filter((c) => first.get(problemOf(c.id)) === c.id)
+}
+
 export function startSession(items: Climb[], started: number): Session {
-  const ids = items.map((c) => c.id)
+  const ids = sessionClimbs(items).map((c) => c.id)
   return { started, area: items[0].area, ids, current: ids[0], entries: {} }
 }
 
@@ -85,13 +100,21 @@ export function restoreSession(value: unknown, known: Set<string>): Session | un
     !s.entries
   )
     return
-  const ids = [...new Set(s.ids.filter((id) => known.has(id)))]
+  const videos = [...new Set(s.ids.filter((id) => known.has(id)))]
+  const first = stops(videos)
+  const ids = [...first.values()]
   if (s.ended === undefined ? !ids.length : !Number.isSafeInteger(s.ended) || s.ended < s.started) return
   const entries: Record<string, Entry> = {}
-  for (const id of ids) {
-    const e = s.entries[id]
+  for (const video of videos) {
+    const e = s.entries[video]
+    const id = first.get(problemOf(video))!
+    const prior = entries[id]
     if (e && Number.isSafeInteger(e.attempts) && e.attempts >= 0)
-      entries[id] = { attempts: e.attempts, sent: e.sent === true, skipped: e.skipped === true }
+      entries[id] = {
+        attempts: (prior?.attempts ?? 0) + e.attempts,
+        sent: prior?.sent || e.sent === true,
+        skipped: prior?.skipped || e.skipped === true,
+      }
   }
-  return { ...s, ids, entries, current: ids.includes(s.current) ? s.current : (ids[0] ?? '') }
+  return { ...s, ids, entries, current: first.get(problemOf(s.current)) ?? ids[0] ?? '' }
 }

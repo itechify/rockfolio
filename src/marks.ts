@@ -1,6 +1,6 @@
 // A visitor's saved and sent climbs and their notes, kept on this device for each channel.
 import { useEffect, useRef, useState } from 'react'
-import { channel, catalogInfo, type Channel } from './catalog.ts'
+import { channel, catalogInfo, anglesOf, problemOf, type Climb, type Channel } from './catalog.ts'
 
 export type Notes = Record<string, string>
 /** The day each climb was sent, such as 2026-12-16. Climbs marked before dates were kept have none. */
@@ -8,12 +8,53 @@ export type Dates = Record<string, string>
 export type Marks = { saved: string[]; sent: string[]; notes: Notes; dates: Dates }
 export const noMarks: Marks = { saved: [], sent: [], notes: {}, dates: {} }
 
-/** Removing a climb leaves its sent record and note alone, so saving it again brings them back. */
-export const toggleSaved = (marks: Marks, id: string): Marks => ({
-  ...marks,
-  saved: marks.saved.includes(id) ? marks.saved.filter((other) => other !== id) : [...marks.saved, id],
-})
-export const isSent = ({ saved, sent }: Marks, id: string) => sent.includes(id) && saved.includes(id)
+/** Keep one record for equivalent videos sent on the same day. Different dates are
+ * repeats. Keep the original video for each send and every bookmark and note.
+ * Read old shelves this way immediately, and persist on the next edit. */
+export function dedupeSends(marks: Marks): Marks {
+  const seen = new Set<string>()
+  const dates = { ...marks.dates }
+  const sent = [...new Set(marks.sent)].filter((id) => {
+    if (!anglesOf(id) || !marks.saved.includes(id)) return true
+    const key = problemOf(id) + ':' + (dates[id] ?? '')
+    if (!seen.has(key)) {
+      seen.add(key)
+      return true
+    }
+    delete dates[id]
+    return false
+  })
+  return sent.length === marks.sent.length ? marks : { ...marks, sent, dates }
+}
+
+/** Prefer this angle's own ascent when there are repeats. */
+export function sendId({ saved, sent }: Marks, id: string) {
+  const active = (key: string) => sent.includes(key) && saved.includes(key)
+  return active(id) ? id : anglesOf(id)?.find(active)
+}
+export const isSent = (marks: Marks, id: string) => !!sendId(marks, id)
+
+/** Count each ascent once, even if a filter only matches the other angle's note. */
+export function sentRows(items: Climb[], marks: Marks) {
+  const rows = new Map<string, Climb>()
+  for (const c of items) {
+    const id = sendId(marks, c.id)
+    if (id && (id === c.id || !rows.has(id))) rows.set(id, c)
+  }
+  return [...rows.values()]
+}
+
+/** Removing a climb leaves its sent record and note alone. If another angle is
+ * still bookmarked, keep the send visible there without overwriting a repeat. */
+export function toggleSaved(marks: Marks, id: string): Marks {
+  if (!marks.saved.includes(id)) return dedupeSends({ ...marks, saved: [...marks.saved, id] })
+  const saved = marks.saved.filter((other) => other !== id)
+  const sibling = anglesOf(id)?.find((other) => saved.includes(other) && !marks.sent.includes(other))
+  if (!sibling || !marks.sent.includes(id)) return { ...marks, saved }
+  const { [id]: day, ...dates } = marks.dates
+  if (day) dates[sibling] = day
+  return { ...marks, saved, sent: marks.sent.map((key) => (key === id ? sibling : key)), dates }
+}
 /** The date on the visitor's own calendar. */
 export function today(now = new Date()) {
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
@@ -27,9 +68,10 @@ export function isDate(text: string) {
   const time = Date.parse(text + 'T12:00Z')
   return time > -Infinity && new Date(time).toISOString().startsWith(text)
 }
-export const sentOn = (marks: Marks, id: string) => (isSent(marks, id) && marks.dates[id]) || ''
+export const sentOn = (marks: Marks, id: string) => marks.dates[sendId(marks, id) ?? ''] || ''
 /** A sent climb belongs to the saved list as well. */
 export function toggleSent(marks: Marks, id: string, day = today()): Marks {
+  id = sendId(marks, id) ?? id
   // Re-marking a hidden send restores the original entry, including an unknown date.
   if (marks.sent.includes(id) && !marks.saved.includes(id)) return toggleSaved(marks, id)
   const others = marks.sent.filter((other) => other !== id)
@@ -43,18 +85,29 @@ export function toggleSent(marks: Marks, id: string, day = today()): Marks {
   }
 }
 export function writeDate(marks: Marks, id: string, day: string): Marks {
+  id = sendId(marks, id) ?? id
   const { [id]: _, ...dates } = marks.dates
-  return { ...marks, dates: day ? { ...dates, [id]: day } : dates }
+  return dedupeSends({ ...marks, dates: day ? { ...dates, [id]: day } : dates })
+}
+/** Restore the exact ascent removed, even if a repeat still shows as sent. */
+export function undoSent(marks: Marks, before: Marks, id: string) {
+  const owner = sendId(before, id)
+  if (!owner) return marks.sent.includes(id) ? toggleSent(marks, id) : marks
+  if (marks.sent.includes(owner)) return marks
+  const date = before.dates[owner]
+  return joinMarks(marks, {
+    saved: [owner],
+    sent: [owner],
+    notes: {},
+    dates: date ? { [owner]: date } : {},
+  })
 }
 /** A climb worth a note belongs to the saved list too, which is where notes are read. */
 export function writeNote(marks: Marks, id: string, text: string): Marks {
   const { [id]: _, ...others } = marks.notes
   if (!text.trim()) return { ...marks, notes: others }
-  return {
-    ...marks,
-    saved: marks.saved.includes(id) ? marks.saved : [...marks.saved, id],
-    notes: { ...others, [id]: text },
-  }
+  const saved = marks.saved.includes(id) ? marks : toggleSaved(marks, id)
+  return { ...saved, notes: { ...others, [id]: text } }
 }
 /** Notes from another device. Where both have one, keep both rather than choose. */
 export function joinNotes(own: Notes, brought: Notes): Notes {
@@ -74,8 +127,13 @@ export function joinDates(own: Marks, brought: Dates): Dates {
 export function gains(before: Marks, after: Marks) {
   const count = (changed: (id: string) => boolean) => after.saved.filter(changed).length
   const saved = count((id) => !before.saved.includes(id))
-  const sent = count((id) => isSent(after, id) && !isSent(before, id))
-  const dates = count((id) => isSent(before, id) && sentOn(after, id) !== sentOn(before, id))
+  const sent = count(
+    (id) => after.sent.includes(id) && !(before.saved.includes(id) && before.sent.includes(id)),
+  )
+  const dates = count(
+    (id) =>
+      before.saved.includes(id) && before.sent.includes(id) && after.dates[id] !== before.dates[id],
+  )
   const notes = Object.keys(after.notes).filter((id) => after.notes[id] !== before.notes[id]).length
   return [
     saved && saved + ' saved',
@@ -92,22 +150,51 @@ export function takeBack(marks: Marks, before: Marks, after: Marks): Marks {
     marks[key].filter((id) => before[key].includes(id) || !after[key].includes(id))
   function texts(key: 'notes' | 'dates') {
     const now = { ...marks[key] }
-    for (const id of Object.keys(after[key])) {
+    for (const id of Object.keys({ ...before[key], ...after[key] })) {
       if (after[key][id] === before[key][id] || now[id] !== after[key][id]) continue
       if (before[key][id] === undefined) delete now[id]
       else now[id] = before[key][id]
     }
     return now
   }
-  return { saved: left('saved'), sent: left('sent'), notes: texts('notes'), dates: texts('dates') }
+  // Importing a previously hidden bookmark can coalesce a same-day pair.
+  // Restore the original records too, so Undo cannot hide the surviving send.
+  const sent = left('sent')
+  for (const id of before.sent) if (!after.sent.includes(id) && !sent.includes(id)) sent.push(id)
+  return { saved: left('saved'), sent, notes: texts('notes'), dates: texts('dates') }
 }
 /** Marks from another device or app, added to the ones here. Nothing is taken away. */
-export const joinMarks = (own: Marks, brought: Marks): Marks => ({
-  saved: [...new Set([...own.saved, ...brought.saved])],
-  sent: [...new Set([...own.sent, ...brought.sent])],
-  notes: joinNotes(own.notes, brought.notes),
-  dates: joinDates(own, brought.dates),
-})
+export const joinMarks = (own: Marks, brought: Marks): Marks =>
+  dedupeSends({
+    saved: [...new Set([...own.saved, ...brought.saved])],
+    sent: [...new Set([...own.sent, ...brought.sent])],
+    notes: joinNotes(own.notes, brought.notes),
+    dates: joinDates(own, brought.dates),
+  })
+
+/** A filtered import includes only the displayed bookmarks and notes. If the
+ * recorded angle is filtered out, bring its send on the matching video. */
+export function importPreview(marks: Marks, saved = marks.saved) {
+  const selected = new Set(saved)
+  const owners = new Map<string, string>()
+  for (const id of saved) {
+    const owner = sendId(marks, id)
+    if (owner && !owners.has(owner)) owners.set(owner, selected.has(owner) ? owner : id)
+  }
+  const dates: Dates = {}
+  for (const [owner, id] of owners) if (marks.dates[owner]) dates[id] = marks.dates[owner]
+  const notes = pick(marks.notes, (id) => selected.has(id))
+  const brought = dedupeSends({ saved, sent: [...owners.values()], dates, notes })
+  const sends = brought.sent.length
+  const count = Object.keys(notes).length
+  const details = [
+    sends && sends + (sends === 1 ? ' send' : ' sends'),
+    count && count + (count === 1 ? ' note' : ' notes'),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  return { brought, details }
+}
 
 function stored(key: string): unknown {
   try {
@@ -148,12 +235,13 @@ function shelf(of: Channel) {
   }
   return {
     keys: Object.values(keys),
-    read: (): Marks => ({
-      saved: read(keys.saved),
-      sent: read(keys.sent),
-      notes: pick(storedTexts(keys.notes), (id) => known.has(id)),
-      dates: pick(storedTexts(keys.dates), (id) => known.has(id)),
-    }),
+    read: (): Marks =>
+      dedupeSends({
+        saved: read(keys.saved),
+        sent: read(keys.sent),
+        notes: pick(storedTexts(keys.notes), (id) => known.has(id)),
+        dates: pick(storedTexts(keys.dates), (id) => known.has(id)),
+      }),
     write(marks: Marks) {
       writeIds(keys.saved, marks.saved)
       writeIds(keys.sent, marks.sent)

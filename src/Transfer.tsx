@@ -2,8 +2,8 @@
 // when this browser will not keep them.
 import { useRef, useState } from 'react'
 import { ClipboardPaste, FileUp, Import, Link2, MonitorSmartphone, Share2, X } from 'lucide-react'
-import { channel, channels, climbs, loadAll, portfolios } from './catalog'
-import { gains, isSent, joinMarks, shelfOf, takeBack, type Marks } from './marks'
+import { channel, channels, climbs, loadAll, portfolios, type Climb } from './catalog'
+import { gains, importPreview, isSent, joinMarks, shelfOf, takeBack, type Marks } from './marks'
 import { sharesNatively } from './share'
 import type { Message } from './Toast'
 import { Dropdown } from './ui'
@@ -86,6 +86,57 @@ export async function bringTicks(file: File, keep: (change: (marks: Marks) => Ma
     ? { text: news, undo: () => undo.forEach((back) => back()) }
     : { text: 'Nothing in that file is new here.' }
   return { toast, part: here && (sent ? ('sent' as const) : ('todo' as const)) }
+}
+
+/** A link can carry more than the current search shows. Keep the scopes explicit. */
+export function ImportActions({
+  incoming,
+  results,
+  marks,
+  keep,
+  setToast,
+}: {
+  incoming: Marks
+  results: Climb[]
+  marks: Marks
+  keep: (change: (marks: Marks) => Marks) => void
+  setToast: (message: Message) => void
+}) {
+  function save(brought: Marks) {
+    const keyboard = document.activeElement?.matches(':focus-visible')
+    keep((before) => {
+      const after = joinMarks(before, brought)
+      setToast({
+        text: gains(before, after) || 'Already saved',
+        keyboard,
+        undo: () => keep((now) => takeBack(now, before, after)),
+      })
+      return after
+    })
+  }
+  const all = importPreview(incoming)
+  if (!gains(marks, joinMarks(marks, all.brought))) return null
+  const count = results.length
+  const total = incoming.saved.length
+  const matches =
+    count < total &&
+    importPreview(
+      incoming,
+      results.map((c) => c.id),
+    )
+  return (
+    <>
+      {matches && gains(marks, joinMarks(marks, matches.brought)) && (
+        <button onClick={() => save(matches.brought)}>
+          Save {count} {count === 1 ? 'match' : 'matches'}
+        </button>
+      )}
+      <button onClick={() => save(all.brought)}>
+        <Import size={16} />
+        {all.details ? 'Import all ' + total + ' · ' + all.details : 'Save all ' + total}
+      </button>
+    </>
+  )
 }
 
 /** What a link is for decides what it holds. */

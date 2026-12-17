@@ -38,7 +38,7 @@
   border-radius: 9px;
 }
 .logbook-header button:last-child:enabled:hover,
-.send-day:hover {
+.send-day:enabled:hover {
   background: #c73b14;
   color: white;
 }
