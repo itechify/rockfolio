@@ -76,7 +76,7 @@ export function parseJaredTitle(title: string) {
       const v = part.match(gradePattern)?.[0]
       const yds = part.match(/\b5\.\d+[a-d]?/)?.[0]
       const paired = part.match(/V\d+, V\d+/)?.[0]
-      const grade = paired ?? v?.replace(/s$/, '') ?? yds ?? ''
+      const grade = paired ?? v?.replace(/s$/, '').replace(/^V-easy$/i, 'V-Easy') ?? yds ?? ''
       const type = yds && !v && !part.startsWith('5.') ? 'Route' : 'Boulder'
       let name = part
         .replace(/\*+/g, '')

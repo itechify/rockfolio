@@ -332,7 +332,7 @@ export function parseTitle(title: string) {
   const match = title.match(/^(.+?)\s*\(((?:V|5\.|\d[a-c])[^)]+)\)(.*?)\s*(?: - |\|)\s*(.+)$/i)
   if (!match) return null
   const [, raw, grade, info, place] = match
-  const name = raw.replace('➡️', '').trim()
+  const name = raw.replace('➡️', '').replaceAll('’', "'").trim()
   const area = place.includes('MoonBoard') ? 'MoonBoard' : place.split(',')[0].trim()
   const sector = place.match(/\((.+?)\)/)?.[1] ?? ''
   const rating = info.includes('🌟') ? 4 : Math.min(3, info.split('⭐').length - 1)
