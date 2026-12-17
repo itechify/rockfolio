@@ -34,6 +34,24 @@ export function trackMapRequest(url: string) {
   return { url }
 }
 
+let installing = false
+/**
+ * Installs the offline shell, a few megabytes, once the first view no longer needs the connection.
+ * The map asks once it has drawn its first view or failed.
+ */
+export function installOffline() {
+  if (installing) return
+  installing = true
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+  const register = () =>
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      /* The site works without offline support. */
+    })
+  // Let the pins' photos and the first tiles go ahead. Safari has no idle callback.
+  if ('requestIdleCallback' in window) requestIdleCallback(register, { timeout: 2000 })
+  else setTimeout(register, 500)
+}
+
 /** The first visit draws the map and index while the offline shell is still installing. */
 export function keepFirstView() {
   if (!canKeep || navigator.serviceWorker.controller) return

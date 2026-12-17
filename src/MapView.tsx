@@ -27,7 +27,7 @@ import {
 } from 'lucide-react'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { groundOf, placeScale, placeSign, type Ground } from './ground'
-import { trackMapRequest } from './offline'
+import { installOffline, trackMapRequest } from './offline'
 import { useOnline } from './here'
 import { MapPins } from './MapPins'
 import { PlaceCard, type Place } from './PlaceCard'
@@ -244,6 +244,7 @@ export function MapView({
       })
     } catch {
       setError(true)
+      installOffline()
       return
     }
     map.current = m
@@ -301,6 +302,7 @@ export function MapView({
     })
     m.once('style.load', () => setLoaded(true))
     m.once('load', () => {
+      installOffline()
       if (m.getContainer().clientWidth < 650) {
         const credit = m.getContainer().querySelector('details')
         if (credit) {
@@ -315,8 +317,10 @@ export function MapView({
         e.sourceId === 'earth' &&
         !m.isSourceLoaded('earth') &&
         !m.getSource('earth')?.loaded()
-      )
+      ) {
         setError(true)
+        installOffline()
+      }
     })
     const observer = new ResizeObserver(() => resize(m))
     observer.observe(container.current!)

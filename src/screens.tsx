@@ -1,4 +1,5 @@
 import { lazy } from 'react'
+import { installOffline } from './offline'
 
 // The session screen and the map are the heaviest views, so each loads on its own.
 // A failed download leaves the rest of the page working and offers a reload.
@@ -17,29 +18,29 @@ export const SessionScreen = lazy(async () => {
   }
 })
 
-export const MapView = lazy(async () => {
-  // Give the foreground download a head start over installing the complete offline shell.
-  // Still install it if the map stalls or fails.
-  let started = false
-  const install = () => {
-    if (started) return
-    started = true
-    if (import.meta.env.PROD && 'serviceWorker' in navigator)
-      navigator.serviceWorker.register('./sw.js').catch(() => {
-        /* The site works without offline support. */
-      })
-  }
-  const timer = window.setTimeout(install, 8000)
-  try {
-    const { MapView } = await import('./MapView')
-    return { default: MapView }
-  } catch {
-    return { default: NoMap }
-  } finally {
-    clearTimeout(timer)
-    install()
-  }
-})
+let map: Promise<{ default: typeof import('./MapView').MapView }> | undefined
+/**
+ * Starts the map's download once. The app calls this before its first render, while the network
+ * would otherwise wait for the list to be drawn.
+ */
+export function loadMap() {
+  map ??= (async () => {
+    // The map installs the offline shell once it has drawn. Still install it if the map stalls or fails.
+    const timer = window.setTimeout(installOffline, 8000)
+    try {
+      const { MapView } = await import('./MapView')
+      window.setTimeout(installOffline, 8000)
+      return { default: MapView }
+    } catch {
+      installOffline()
+      return { default: NoMap }
+    } finally {
+      clearTimeout(timer)
+    }
+  })()
+  return map
+}
+export const MapView = lazy(loadMap)
 /** The list, search and videos work without the map, so a lost download leaves them alone. */
 const NoMap = () => (
   <section className="map" aria-label="Climbing map">
