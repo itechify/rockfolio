@@ -1150,6 +1150,10 @@ iframe {
   .reset {
     margin-top: 6px;
   }
+  /* Reserve a full climb below search and the active area, even with a session above the map. */
+  main:not(.full-list) aside:has(.shortlist-count) {
+    min-height: min(100%, max(60%, calc(436px + env(safe-area-inset-bottom))));
+  }
   .full-list aside {
     height: 100%;
     border-radius: 0;

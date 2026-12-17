@@ -5,7 +5,7 @@ import { soaked, weekend, weekendChance, weekendTitle, type Forecasts } from './
 import { parkingNear } from './geo.ts'
 import { isSent, type Marks } from './marks.ts'
 import { inSeason, land, seasonName, years } from './season.ts'
-import { blank, filterClimbs, sorts, type View } from './view.ts'
+import { comparisonFilters, filterClimbs, sorts, type View } from './view.ts'
 
 function firstApproach(items: Climb[]) {
   for (const climb of items) {
@@ -17,15 +17,16 @@ function firstApproach(items: Climb[]) {
 export function compareAreas(
   names: string[],
   catalog: Climb[],
-  { grade, rating, type }: View,
+  view: View,
   marks: Marks,
   { forecasts, fell }: { forecasts: Forecasts | null; fell: Record<string, number> },
   month: number,
 ) {
+  const { filters, omitted } = comparisonFilters(view)
   const saved = new Set(marks.saved.filter((id) => !isSent(marks, id)))
   const columns = names.map((area) => {
     const all = catalog.filter((c) => c.area === area).sort(sorts.Featured)
-    const items = filterClimbs(all, { ...blank, grade, rating, type })
+    const items = filterClimbs(all, filters)
     const days = forecasts?.[area]
     const year = years[area]
     const classics = items.filter((c) => c.rating === 4)
@@ -95,5 +96,5 @@ export function compareAreas(
   const title = weekendTitle(
     columns.find((c) => c.pair.length === 2)?.days ?? columns.find((c) => c.pair.length)?.days,
   )
-  return { columns, best, verdict, title, winner: pick?.area }
+  return { filters, omitted, columns, best, verdict, title, winner: pick?.area }
 }

@@ -1,6 +1,7 @@
 // What this device keeps for places without a signal: photographs of saved climbs, and whole
 // areas a visitor asks for before a trip.
 import { useSyncExternalStore } from 'react'
+import { covers } from './trip.ts'
 import { storedWeekends } from './forecast.ts'
 import { areas, channel, climbs, slug } from './catalog.ts'
 
@@ -120,8 +121,9 @@ export async function refreshTrips() {
     const { weather } = storedWeekends()
     const files = new Set((await (await caches.open(tripCache)).keys()).map((r) => r.url))
     for (const trip of found) {
-      trip.ready &&= trip.files.every((key) => files.has(key))
       trip.expired = trip.names.some((name) => areas[name]?.center && !weather.has(name))
+      // Browsing can restore the last missing forecast after a paused download.
+      trip.ready = (trip.ready || !trip.expired) && covers(trip.files, files)
     }
   }
   // Pre-checklist downloads are still served by the worker and can be removed here.

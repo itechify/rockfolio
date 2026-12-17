@@ -29,7 +29,7 @@ export function TripBadge({ area }: { area: string }) {
   )
 }
 
-export function Prepare({ items, preview }: { items: Climb[]; preview?: boolean }) {
+export function Prepare({ items, preview, trip }: { items: Climb[]; preview?: boolean; trip?: Trip }) {
   const [open, setOpen] = useState<{ ui: typeof import('./TripDialog'); items: Climb[] }>()
   const [failed, fail] = useState(false)
   async function check() {
@@ -43,18 +43,23 @@ export function Prepare({ items, preview }: { items: Climb[]; preview?: boolean 
     if (preview) void check()
   }, [preview])
   if (!items.length) return null
+  const action = trip?.ready && !trip.expired ? 'Review' : 'Resume'
   return (
     <>
-      <button className="prepare" onClick={check}>
+      <button
+        className={trip ? 'review-trip' : 'prepare'}
+        onClick={check}
+        aria-label={trip ? action + ' ' + trip.names.join(', ') + ' offline trip' : undefined}
+      >
         <ArrowDownToLine size={17} />
-        {failed ? 'Retry offline check' : 'Get ready offline'}
+        {failed ? 'Retry offline check' : trip ? action : 'Get ready offline'}
       </button>
       {open && <open.ui.TripDialog items={open.items} close={() => setOpen(undefined)} />}
     </>
   )
 }
 
-export function Storage({ busy = false }: { busy?: boolean }) {
+export function Storage({ busy }: { busy?: boolean }) {
   const trips = useTrips()
   const [error, setError] = useState(false)
   const [removing, setRemoving] = useState(false)
@@ -78,6 +83,8 @@ export function Storage({ busy = false }: { busy?: boolean }) {
       </summary>
       {trips.map((t) => {
         const title = t.names.join(', ')
+        // Inside a checklist, keep removal available without nesting another dialog.
+        const items = busy === undefined && !t.legacy ? climbs.filter((c) => t.ids.includes(c.id)) : []
         return (
           <div key={t.key}>
             <span>
@@ -92,6 +99,7 @@ export function Storage({ busy = false }: { busy?: boolean }) {
                 {t.ids.length} {t.ids.length === 1 ? 'climb' : 'climbs'}
               </small>
             </span>
+            {items.length === t.ids.length && <Prepare items={items} trip={t} />}
             <button
               disabled={busy || removing}
               aria-label={'Remove ' + title + ' from this device'}

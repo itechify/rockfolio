@@ -148,3 +148,10 @@ dialog.trip {
     column-gap: 8px;
   }
 }
+.trip-bottom .trip-source[role='status'] {
+  color: var(--ink);
+}
+.trip-bottom .keep-separate {
+  color: var(--ink);
+  background: #f6f7f4;
+}

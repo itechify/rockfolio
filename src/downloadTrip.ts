@@ -1,7 +1,7 @@
 import { channel, type Climb } from './catalog'
 import { keepWeekend, storedWeekends } from './forecast'
 import { canKeep, indexCache, records, refreshTrips, tripCache, type Trip } from './offline'
-import { estimate, planTrip, unshared } from './trip'
+import { coverage, covers, estimate, planTrip, unshared } from './trip'
 
 async function keys(name: string) {
   return (await caches.has(name)) ? (await (await caches.open(name)).keys()).map((r) => r.url) : []
@@ -16,7 +16,8 @@ export async function inspect(items: Climb[]) {
   const plan = planTrip(items, document.baseURI, [...have])
   const ids = items.map((c) => c.id).sort()
   const key = new URL('./trip/' + channel.key + '/' + ids.join(','), document.baseURI).href
-  const prior = canKeep && (await records()).find((t) => t.key === key)
+  const trips = canKeep ? await records() : []
+  const prior = trips.find((t) => t.key === key)
   const shell = names.filter((n) => n.startsWith('rockfolio-shell-')).at(-1)
   const catalog = !!(
     shell &&
@@ -24,13 +25,27 @@ export async function inspect(items: Climb[]) {
     (await caches.match('./', { cacheName: shell }))
   )
   const { weather, dates: weekend } = storedWeekends()
-  const ready =
-    !!prior &&
-    prior.ready &&
-    catalog &&
-    plan.weather.every((name) => weather.has(name)) &&
-    plan.files.every((file) => pinned.has(file) || file.startsWith('https://tiles.openfreemap.org/'))
-  return { plan, ids, key, pinned, have, catalog, weather, weekend, ready, started: !!prior }
+  const status = coverage(plan, { catalog, weather, pinned, have })
+  const owns = (trip: Trip) => covers(plan.files, new Set(trip.files))
+  const independent = !!prior && owns(prior)
+  const owner =
+    status === 'pinned' && !independent
+      ? trips.find((t) => t.channel === channel.key && owns(t))
+      : undefined
+  return {
+    plan,
+    ids,
+    key,
+    pinned,
+    have,
+    catalog,
+    weather,
+    weekend,
+    status,
+    owner,
+    independent,
+    started: !!prior,
+  }
 }
 export type Check = Awaited<ReturnType<typeof inspect>>
 
@@ -88,7 +103,7 @@ export const downloadTrip = (items: Climb[], signal: AbortSignal, update: (check
   exclusive(async () => {
     const check = await inspect(items)
     const { plan, ids, key, pinned, have } = check
-    if (check.ready) return
+    if (check.status === 'pinned' && check.independent) return
     if (!check.catalog) throw new Error('Catalog unavailable')
     const space = await navigator.storage?.estimate?.().catch(() => undefined)
     const pending = plan.files.filter((file) => !pinned.has(file))
@@ -120,9 +135,7 @@ export const downloadTrip = (items: Climb[], signal: AbortSignal, update: (check
       if (plan.weather.some((name) => !check.weather.has(name)))
         check.weather = await keepWeekend(signal)
       signal.throwIfAborted()
-      trip.ready =
-        plan.weather.every((name) => check.weather.has(name)) &&
-        plan.files.every((file) => pinned.has(file) || file.startsWith('https://tiles.openfreemap.org/'))
+      trip.ready = coverage(plan, check) === 'pinned'
       if (!trip.ready) throw new Error('Incomplete trip')
     } finally {
       trip.bytes = estimate(plan.files.filter((file) => pinned.has(file)))

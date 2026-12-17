@@ -119,13 +119,27 @@ export function extendGrade(current: string, next: string) {
   return ends.join('-')
 }
 
+function vGrade(word: string) {
+  const grade = word.match(/^v(\d+)(?:[-–]v?(\d+))?$/)
+  return grade ? 'V' + grade[1] + (grade[2] ? '-V' + grade[2] : '') : ''
+}
+
+/** A grade-only search travels with a comparison. Preserve both tests when a
+ * split grade can satisfy a search and a different Grade filter. */
+export function comparisonFilters({ q, grade, type, rating }: View) {
+  const word = normalize(q)
+  const v = vGrade(word)
+  const query = v || (europeanTest(word) || /^5\.\d+[a-d]?[+-]?$/i.test(q.trim()) ? q.trim() : '')
+  return {
+    filters: { ...blank, type, rating, grade: grade || v, q: v && (!grade || grade === v) ? '' : query },
+    omitted: !!word && !query,
+  }
+}
+
 // "v3" means the grade itself, so it never matches V10 and up. Other words match anywhere.
 function wordTest(word: string): (c: Climb) => boolean {
-  const grade = word.match(/^v(\d+)(?:[-–]v?(\d+))?$/)
-  if (grade) {
-    const query = 'V' + grade[1] + (grade[2] ? '-V' + grade[2] : '')
-    return (c) => matchesGrade(c, query)
-  }
+  const grade = vGrade(word)
+  if (grade) return (c) => matchesGrade(c, grade)
   return europeanTest(word) ?? ((c) => c.search.includes(word))
 }
 export function searchTest(q: string) {

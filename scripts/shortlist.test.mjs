@@ -85,3 +85,31 @@ test('unrated catalogs retain grade provenance and have no classics', () => {
   assert.equal(area.classics.length, 0)
   assert.ok(area.buckets.some((b) => b.sources.length))
 })
+
+test('typing a V grade gives the same plan, approach and share query as selecting it', () => {
+  for (const [q, grade] of [
+    [' V4 ', 'V4'],
+    ['v3–6', 'V3-V6'],
+    ['V3-v6', 'V3-V6'],
+  ]) {
+    const typed = compare({ ...blank, q })
+    assert.deepEqual(typed, compare({ ...blank, grade }))
+    assert.equal(writeView(typed.filters, ''), '?grade=' + grade)
+  }
+  assert.equal(compare({ ...blank, q: 'v4' }).columns[0].items.length, 6)
+})
+
+test('comparison links preserve combined and European grade constraints and omit free text', () => {
+  for (const view of [
+    { ...blank, q: 'V4', grade: 'V2-V5' },
+    { ...blank, q: '6b+' },
+  ]) {
+    const plan = compare(view)
+    assert.deepEqual(plan, compare(readView(writeView(plan.filters, ''), '', climbs)))
+    const matches = filterClimbs(climbs, view).filter((c) => c.area === names[0])
+    assert.deepEqual(new Set(plan.columns[0].items), new Set(matches))
+  }
+  const plan = compare({ ...blank, q: 'white flight', grade: 'V3' })
+  assert.equal(plan.omitted, true)
+  assert.equal(writeView(plan.filters, ''), '?grade=V3')
+})

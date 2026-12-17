@@ -272,10 +272,15 @@ function App() {
       remember(
         mode,
         url,
-        next.shortlist && (mode === 'push' || history.state?.fromTray) ? { fromTray: true } : null,
+        next.shortlist && (mode === 'push' || history.state?.fromTray)
+          ? { fromTray: true }
+          : next.scope?.kind === 'area' &&
+              (mode === 'push' ? from.shortlist : history.state?.fromComparison)
+            ? { fromComparison: true }
+            : null,
       )
   }
-  const shortlist = useShortlist(view, show)
+  const shortlist = useShortlist(view, show, setToast)
   const update = (patch: Partial<View>) => show({ ...(coming.current ?? view), ...patch })
   const reset = () => {
     show({ ...blank, page, sort, list: shared, done, dates, notes, cruxes, show: part })
@@ -1283,7 +1288,13 @@ function App() {
               )}
             </div>
             {(isAreas || areaItems.length > 0 || view.shortlist) && (
-              <ShortlistTray {...{ view, weather, byArea, marks, month }} />
+              <ShortlistTray
+                {...{ view, weather, byArea, marks, month }}
+                guide={(next) => {
+                  navigate('Explore', next)
+                  toResults()
+                }}
+              />
             )}
           </Sidebar>
           <Suspense fallback={<section className="map" aria-label="Loading map" />}>

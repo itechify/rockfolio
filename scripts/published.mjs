@@ -233,6 +233,98 @@ async function offlineVideo(base) {
   }
 }
 
+/** Trips can outlive a to-do list and cover a shorter walk without a second download. */
+async function tripReadiness(base) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  })
+  await localOnly(context)
+  const page = await context.newPage()
+  const btn = (name) => page.getByRole('button', { name, exact: typeof name === 'string' })
+  const ready = page.getByRole('dialog', { name: 'Ready offline' })
+  const open = (query) => page.goto(base + '?channel=betabyj&' + query)
+  try {
+    // Leave the weather blocked until the only saved climb is sent.
+    await open('q=White+Flight')
+    await page.waitForFunction(() => navigator.serviceWorker.controller)
+    await page.locator('article', { hasText: 'White Flight' }).locator('.save').tap()
+    await open('page=saved')
+    await btn('Get ready offline').tap()
+    await btn(/Download for offline/).tap()
+    await btn('Resume download').waitFor()
+    await btn('Close offline checklist').tap()
+    await btn('Sent White Flight').tap()
+    await page.reload()
+    const storage = page.locator('main .trip-storage')
+    await storage.locator('summary').tap()
+    assert.equal(await btn('Get ready offline').count(), 0)
+    await btn('Resume Tramway offline trip').tap()
+    await page.locator('.trip-place', { hasText: 'Tramway · 1 climb on this walk' }).waitFor()
+    await context.route(service, weather())
+    await btn('Resume download').tap()
+    await ready.waitFor()
+    await btn('Done').tap()
+    await btn('Review Tramway offline trip').tap()
+    await ready.waitFor()
+    await btn('Done').tap()
+
+    await open('area=Joshua+Tree')
+    await btn('Get ready offline').tap()
+    await page.locator('.trip-place', { hasText: 'Joshua Tree · All 19 climbs' }).waitFor()
+    await btn(/Download for offline/).tap()
+    await ready.waitFor()
+    await btn('Done').tap()
+    await context.route(/^https:/, (route) => route.abort())
+    await context.setOffline(true)
+    await page.reload()
+    await page.locator('.grade-filter .toggle').tap()
+    await btn(/^V4, \d+ climb/).tap()
+    await page.keyboard.press('Escape')
+    await btn('Start session').tap()
+    await page.locator('.session .prepare').tap()
+    await ready.waitFor()
+    assert.equal(await ready.locator('.trip-place').innerText(), 'Joshua Tree · 6 on this walk')
+    assert.equal(await ready.locator('.available').count(), 5)
+    assert.match(await ready.innerText(), /Covered by your Joshua Tree trip/)
+    assert.doesNotMatch(await ready.innerText(), /Reconnect|Missing/)
+    await btn('Keep as a separate trip').tap()
+    await ready.locator('.trip-storage summary', { hasText: 'Offline trips · 3' }).waitFor()
+    await ready.locator('.trip-storage summary').tap()
+    await ready.locator('.trip-storage > div', { hasText: '19 climbs' }).getByRole('button').tap()
+    await ready.locator('.trip-storage summary', { hasText: 'Offline trips · 2' }).waitFor()
+    await btn('Done').tap()
+    await page.locator('.session .prepare').tap()
+    await ready.waitFor()
+    assert.doesNotMatch(await ready.innerText(), /Covered by|Reconnect/)
+    // If only a browsing copy remains, it still works today. Losing that copy
+    // must change both the checklist and the action without changing the trip ID.
+    const photo = climbs.find((c) => c.area === 'Joshua Tree' && c.filters.includes('V4')).thumb
+    await btn('Done').tap()
+    await page.evaluate(async (path) => {
+      const trips = await caches.open('rockfolio-trips')
+      const browsing = await caches.open('rockfolio-photos')
+      await browsing.put(path, await trips.match(path, { ignoreVary: true }))
+      await trips.delete(path, { ignoreVary: true })
+    }, photo)
+    await page.locator('.session .prepare').tap()
+    await ready.getByText(/Cached from browsing/).waitFor()
+    assert.doesNotMatch(await ready.innerText(), /Reconnect/)
+    await btn('Done').tap()
+    await page.evaluate(
+      async (path) => (await caches.open('rockfolio-photos')).delete(path, { ignoreVary: true }),
+      photo,
+    )
+    await page.locator('.session .prepare').tap()
+    await page.getByText('Reconnect to download missing items.').waitFor()
+    await page.locator('.trip li', { hasText: 'Climb photos' }).getByText('Missing · 1').waitFor()
+  } finally {
+    await context.close()
+  }
+}
+
 /** An area kept on a phone before a trip, then opened with no signal and with a hopeless one. */
 async function trip(base) {
   // Stands between the phone and the site, and can leave every request hanging.
@@ -741,6 +833,7 @@ try {
   await tab.goto(base + 'area/jaredsartini/moes-valley/')
   await tab.locator('.reset button').filter({ hasText: "Moe's Valley" }).waitFor()
   await context.close()
+  await tripReadiness(base)
   await trip(base)
   console.log('Published build passed')
 } finally {

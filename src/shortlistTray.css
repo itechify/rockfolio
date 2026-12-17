@@ -109,7 +109,7 @@
   }
 }
 @media (max-width: 365px) {
-  .shortlist-tray button:not(.shortlist-open) {
+  .shortlist-tray button:not(.shortlist-open, .shortlist-count) {
     width: 36px;
   }
   .shortlist-tray img {
@@ -160,4 +160,19 @@
   .trip-launch.guide-actions button {
     min-height: 32px;
   }
+}
+.shortlist-tray:has(.shortlist-count) {
+  padding: 0;
+  margin-block: 3px calc(5px + env(safe-area-inset-bottom));
+  border-radius: 12px;
+}
+.shortlist-tray .shortlist-count {
+  width: auto;
+  padding: 0 14px;
+  gap: 6px;
+}
+.shortlist-tray .shortlist-count svg {
+  position: static;
+  padding: 0;
+  stroke-width: 2;
 }

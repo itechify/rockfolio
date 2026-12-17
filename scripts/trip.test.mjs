@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { portfolios } from '../src/catalog.ts'
-import { walkingTiles, planTrip, unshared, estimate } from '../src/trip.ts'
+import { walkingTiles, planTrip, unshared, estimate, coverage } from '../src/trip.ts'
 const base = 'https://example.org/rockfolio/'
 const flats = portfolios.jaredsartini.filter((c) => c.area === 'Horse Flats')
 test('walking coverage fills the box between points, including a phone margin', () => {
@@ -47,4 +47,29 @@ test('only missing files cost data and a shared tile survives until the last tri
   assert.equal(estimate([tile, tile, photo], new Set([photo])), 100000)
   assert.deepEqual(unshared([tile, photo], [{ files: [tile] }]), [photo])
   assert.deepEqual(unshared([tile], []), [tile])
+})
+
+test('coverage follows actual files, catalog and weekend even without an exact trip record', () => {
+  const area = portfolios.betabyj.filter((c) => c.area === 'Joshua Tree')
+  const whole = planTrip(area, base, [])
+  const subset = planTrip(
+    area.filter((c) => c.filters.includes('V4')),
+    base,
+    ['https://tiles.openfreemap.org/planet'],
+  )
+  const pinned = new Set(whole.files)
+  const have = new Set([...pinned, ...subset.map.filter((key) => key.endsWith('/planet'))])
+  const weather = new Set(whole.weather)
+  const state = { pinned, have, catalog: true, weather }
+  assert.equal(coverage(subset, state), 'pinned')
+  assert.equal(coverage(subset, { ...state, catalog: false }), 'missing')
+  assert.equal(coverage(subset, { ...state, weather: new Set() }), 'missing')
+  for (const file of [subset.approach[0], subset.map[0], subset.photos[0]]) {
+    pinned.delete(file)
+    assert.equal(coverage(subset, state), 'cached')
+    have.delete(file)
+    assert.equal(coverage(subset, state), 'missing')
+    pinned.add(file)
+    have.add(file)
+  }
 })
