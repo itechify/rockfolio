@@ -210,8 +210,8 @@ test('a list too long for a server stays out of what it sees', () => {
 test('an address with unknown values falls back to the whole catalog', () => {
   assert.equal(readView('?map=37.2,-118.5,37.5,-118.1', '', climbs).scope, null)
   assert.equal(readView('?page=areas&sort=Most+saved', '', climbs).sort, 'Most saved')
-  // Sorts and filters that older versions offered fall back quietly.
-  assert.equal(readView('?page=areas&sort=Most+to+do', '', climbs).sort, blank.sort)
+  // Sorts and filters that older versions offered fall back quietly, or to what replaced them.
+  assert.equal(readView('?page=areas&sort=Most+to+do', '', climbs).sort, 'Most saved')
   assert.equal(readView('?page=saved&sort=Last+sent&show=sent', '', climbs).sort, blank.sort)
   const query = '?page=nope&grade=V99x&rating=9&type=Ice&sort=Best&area=Nowhere&map=1,2,x,4&list=bad'
   assert.deepEqual(readView(query, '', climbs), blank)

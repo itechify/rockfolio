@@ -264,7 +264,7 @@ export function ReplyForm({
             ...filters.map((f) => gradeLabel(String(f))),
           ].join(' · ')}
         </small>
-        <small>Notes, saves, sends and other replies stay private.</small>
+        <small>Notes, saves and other replies stay private.</small>
       </section>
       <button className="reply-send" onClick={send}>
         {copied === draft ? (

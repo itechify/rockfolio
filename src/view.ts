@@ -402,7 +402,9 @@ export function readView(query: string, hash: string, list: Climb[], savedQuery 
   const grade = get('grade')
   const rating = get('rating')
   const stars = rating === 'unrated' ? null : /^[0-4]$/.test(rating) ? Number(rating) : -1
-  const sort = [...Object.keys(sorts), ...Object.keys(ownOrders)].find((s) => s === get('sort'))
+  // Links from before send tracking was removed can ask for its sort by its old name.
+  const asked = get('sort') === 'Most to do' ? 'Most saved' : get('sort')
+  const sort = [...Object.keys(sorts), ...Object.keys(ownOrders)].find((s) => s === asked)
   const box = get('map').split(',').map(Number)
   const real =
     box.length === 4 && box.every(Number.isFinite) && [box[1], box[3]].every((y) => Math.abs(y) <= 90)

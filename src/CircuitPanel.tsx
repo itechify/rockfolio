@@ -191,7 +191,7 @@ export default function CircuitPanel({
   async function meetAt(number: number, name: string) {
     const url = groupLink(area, { type, bands }, number)
     const message = 'Meet at stop ' + number + ' · ' + name
-    if (!(await shareGroup(url, message, date, message))) prompt(message, message + '\n' + url)
+    if (!(await shareGroup(url, message, date, message))) prompt(message, url)
     else if (!sharesNatively()) setCopied(number)
   }
   const walk = plan?.walk

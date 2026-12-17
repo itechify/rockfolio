@@ -315,3 +315,8 @@
   font-size: 13px;
   color: var(--muted);
 }
+
+/* Shown only when the circuit code fails to load. */
+.circuit-reload {
+  margin: 16px var(--pad);
+}

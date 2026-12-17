@@ -513,7 +513,7 @@ function App() {
   const exportSheet = (includeNotes = false) =>
     tools && (
       <button
-        title="With dates and links"
+        title="With grades, areas and links"
         onClick={() =>
           download(
             tools.spreadsheet(results, marks, { includeNotes }),
