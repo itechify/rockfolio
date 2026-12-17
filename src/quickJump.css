@@ -1,0 +1,80 @@
+header .quick-jump {
+  margin-left: auto;
+  height: 39px;
+  border-radius: 10px;
+  padding: 0 10px 0 13px;
+  font-size: 14px;
+  font-weight: 650;
+  background: #f6f7f4;
+  white-space: nowrap;
+}
+.quick-jump kbd {
+  width: auto;
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+header .random {
+  margin-left: -14px;
+  white-space: nowrap;
+}
+@media (max-width: 1380px) {
+  header nav {
+    margin-left: 12px;
+    gap: 20px;
+  }
+}
+@media (max-width: 1320px) {
+  header .random span {
+    display: none;
+  }
+  header .random {
+    padding: 0 11px;
+  }
+}
+@media (max-width: 1200px) {
+  .quick-jump span {
+    display: none;
+  }
+  header nav {
+    margin-left: 0;
+    gap: 12px;
+  }
+}
+@media (max-width: 1120px) {
+  header .random {
+    margin-left: -8px;
+  }
+  .quick-jump kbd {
+    display: none;
+  }
+  header .quick-jump {
+    width: 40px;
+    padding: 0;
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 780px) {
+  header nav {
+    margin-left: auto;
+    gap: 4px;
+  }
+  header .quick-jump {
+    height: 36px;
+    width: 36px;
+  }
+  header .random {
+    margin-left: 0;
+  }
+}
+@media (max-width: 650px) {
+  header .quick-jump {
+    margin: 0;
+    background: none;
+    width: 36px;
+    height: 44px;
+  }
+  header .random {
+    display: none;
+  }
+}

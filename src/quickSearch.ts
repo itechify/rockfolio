@@ -1,0 +1,79 @@
+import {
+  areas,
+  channel,
+  channels,
+  climbs,
+  groupBy,
+  nicknames,
+  normalize,
+  portfolios,
+  regions,
+  type Beta,
+} from './catalog.ts'
+import { pages, searchTest } from './view.ts'
+
+// The catalog already indexes each climb's full search text. Keep its name separately for ranking.
+const entries = channels
+  .flatMap((profile) =>
+    portfolios[profile.key].map((climb) => ({
+      climb,
+      channel: profile,
+      name: normalize(climb.name),
+    })),
+  )
+  .sort((a, b) => a.climb.rank - b.climb.rank)
+
+const places = groupBy(climbs, (c) => c.area)
+  .map(([label, items]) => {
+    const { region } = items[0]
+    const detail = [regions[region] || region, areas[label]?.rock].filter(Boolean).join(' · ')
+    return {
+      label,
+      detail,
+      count: items.length,
+      name: normalize(label),
+      search: normalize([label, nicknames[label], region, detail].join(' ')),
+    }
+  })
+  .sort((a, b) => b.count - a.count)
+
+function rank(name: string, query: string) {
+  if (name === query) return 0
+  if (name.startsWith(query)) return 1
+  if (name.includes(query)) return 2
+  return 3
+}
+
+export function lookup(text: string) {
+  const query = normalize(text)
+  const words = query ? query.split(/\s+/) : []
+  const test = searchTest(query)
+  const byName = (a: { name: string }, b: { name: string }) => rank(a.name, query) - rank(b.name, query)
+  const found = entries.filter(({ climb }) => test(climb)).sort(byName)
+  const local: Beta[] = found.filter((entry) => entry.channel === channel).slice(0, query ? 4 : 3)
+  const other: Beta[] = found.filter((entry) => entry.channel !== channel).slice(0, 5)
+  const matchedAreas = places
+    .filter((place) => words.every((word) => place.search.includes(word)))
+    .sort(byName)
+    .slice(0, query ? 3 : 2)
+  // A destination should open with Enter even if its name occurs in many video titles.
+  const areaFirst = matchedAreas[0]?.name === query
+  const actionFirst = pages.some((page) => normalize(page) === query)
+  return { local, other, places: matchedAreas, words, areaFirst, actionFirst }
+}
+
+/** Map a normalized match back to the original spelling, including accents and punctuation. */
+export function highlights(label: string, words: string[]) {
+  const text = normalize(label)
+  if (!words.some((word) => text.includes(word))) return []
+  const indices: number[] = []
+  for (let i = 0; i < label.length; i++) if (/\s/.test(label[i]) || normalize(label[i])) indices.push(i)
+  const ranges: [number, number][] = []
+  for (let i = 0; i < text.length; i++) {
+    const word = words.find((word) => word && text.startsWith(word, i))
+    if (!word) continue
+    ranges.push([indices[i], indices[i + word.length - 1] + 1])
+    i += word.length - 1
+  }
+  return ranges
+}

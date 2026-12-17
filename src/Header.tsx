@@ -7,6 +7,7 @@ import {
   ExternalLink,
   MapPinned,
   Ruler,
+  Search,
   Shuffle,
 } from 'lucide-react'
 import { address } from './address'
@@ -15,7 +16,9 @@ import { bothGrades, number, otherUnits, switchGrades, switchUnits } from './her
 import { follow } from './share'
 import { Dropdown } from './ui'
 import { blank, pages, type Page, type View } from './view'
+import './quickJump.css'
 
+const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
 const classics = climbs.filter((c) => c.rating === 4).length
 export function Header({
   page,
@@ -25,6 +28,7 @@ export function Header({
   along,
   across,
   random,
+  search,
 }: {
   page: Page
   /** How many climbs are saved. */
@@ -37,6 +41,7 @@ export function Header({
   /** The same place on another channel. */
   across: (profile: Channel) => string
   random: () => void
+  search: () => void
 }) {
   return (
     <header>
@@ -61,6 +66,18 @@ export function Header({
           )
         })}
       </nav>
+      <button
+        className="quick-jump"
+        aria-label="Search all channels"
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Control+k Meta+k"
+        title={'Search all channels (' + shortcut + ')'}
+        onClick={search}
+      >
+        <Search size={18} />
+        <span>Quick jump</span>
+        <kbd>{shortcut}</kbd>
+      </button>
       <button
         className="random"
         onClick={random}

@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
+import sharp from 'sharp'
 import { build, preview } from 'vite'
 import { channels, climbs, otherBeta, portfolios } from '../src/catalog.ts'
 import { service, weather } from './weather.mjs'
@@ -25,6 +26,17 @@ async function trip(base) {
   const site = 'http://localhost:' + weak.address().port + '/'
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
   await context.route(service, weather())
+  // Keeping an area downloads elevation tiles. Supply level ground even without a network.
+  const tile = await sharp({ create: { width: 256, height: 256, channels: 3, background: '#860000' } })
+    .png()
+    .toBuffer()
+  await context.route('https://s3.amazonaws.com/elevation-tiles-prod/**', (route) =>
+    route.fulfill({
+      body: tile,
+      contentType: 'image/png',
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  )
   const tab = await context.newPage()
   tab.setDefaultTimeout(30000)
   const btn = (name) => tab.getByRole('button', { name })
@@ -247,6 +259,13 @@ try {
   await tab.waitForFunction(() => document.querySelector('.thumbnail img')?.naturalWidth > 0)
   await tab.locator('.pin').first().waitFor({ state: 'attached' })
   assert.equal(await tab.locator('.map-error').count(), 0, 'The visited map should still load')
+  // Open the lazy palette for the first time without a signal.
+  await tab.keyboard.press('Control+k')
+  const search = tab.getByRole('combobox', { name: 'Search all channels' })
+  await search.fill('el diablo')
+  await tab.getByRole('option').filter({ hasText: 'Jared Sartini' }).first().waitFor()
+  await search.press('Escape')
+  await search.waitFor({ state: 'detached' })
   // Past this point errors can come from inside the YouTube player.
   assert.deepEqual(errors, [])
   if (process.env.SHOT) {

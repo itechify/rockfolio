@@ -1,0 +1,236 @@
+dialog.palette {
+  --top: min(12dvh, 108px);
+  width: 610px;
+  margin: var(--top) auto 0;
+  max-height: min(660px, calc(var(--available, 100dvh) - var(--top) - 30px));
+  overflow: hidden;
+  box-shadow: 0 16px 64px #21231f40;
+  font-size: 14px;
+}
+.palette[open] {
+  display: flex;
+  flex-direction: column;
+  animation: jump-in 0.16s ease-out;
+}
+.palette::backdrop {
+  background: #21231f80;
+}
+@keyframes jump-in {
+  from {
+    transform: scale(0.98);
+    opacity: 0;
+  }
+}
+.jump-field,
+.jump-help {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.jump-field {
+  gap: 12px;
+  padding: 0 18px;
+  height: 64px;
+  border-bottom: 1px solid var(--line);
+}
+.jump-field input {
+  border: none;
+  outline: none;
+  font-size: 17px;
+  color: var(--ink);
+  min-width: 0;
+  flex: 1;
+}
+.jump-field button {
+  height: 38px;
+  width: 38px;
+}
+.palette kbd {
+  width: auto;
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.jump-field button svg {
+  display: none;
+}
+#jump-results {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 9px;
+  scroll-padding: 6px;
+}
+#jump-results [role='group'] {
+  padding: 13px 0 8px;
+}
+#jump-results [role='group'] + [role='group'] {
+  border-top: 1px solid var(--line);
+}
+.palette h2 {
+  font:
+    750 13px 'DM Sans Variable',
+    sans-serif;
+  color: var(--muted);
+  margin: 0 10px 6px;
+}
+.palette [role='option'] {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  cursor: pointer;
+  border-radius: 10px;
+  padding: 8px 11px;
+  min-height: 46px;
+  font-weight: 650;
+}
+.palette [aria-selected='true'] {
+  background: #ffeadf;
+}
+.palette [role='option'] > svg {
+  visibility: hidden;
+  color: #c73b14;
+}
+.palette [aria-selected='true'] > svg {
+  visibility: visible;
+}
+.jump-photo {
+  width: 60px;
+  height: 44px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.jump-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  flex-shrink: 0;
+}
+.jump-icon svg {
+  width: 19px;
+  color: var(--muted);
+}
+.jump-icon img,
+.jump-text img {
+  border-radius: 50%;
+  width: 26px;
+}
+.jump-text img {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.jump-text {
+  min-width: 0;
+  flex: 1;
+}
+.palette strong {
+  font: 800 16px/1.28 var(--head);
+  letter-spacing: -0.025em;
+}
+.palette small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.jump-text strong,
+.jump-text small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jump-text small {
+  margin-top: 3px;
+}
+.palette mark {
+  color: #c73b14;
+  background: transparent;
+  font-weight: 800;
+}
+.jump-grade {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+}
+.jump-grade small {
+  font-size: 11px;
+}
+.jump-empty {
+  text-align: center;
+  padding: 40px 0;
+}
+.jump-empty p {
+  color: var(--muted);
+  margin-top: 6px;
+}
+.jump-help {
+  gap: 5px;
+  border-top: 1px solid var(--line);
+  padding: 11px 18px;
+  font-size: 13px;
+}
+.jump-help svg {
+  width: 13px;
+  height: 13px;
+}
+.jump-help kbd:nth-child(3) {
+  margin-left: 12px;
+}
+.jump-help span {
+  margin-left: auto;
+}
+@media (max-width: 650px) {
+  dialog.palette {
+    --top: 0px;
+    max-width: 100%;
+    width: 100%;
+    max-height: calc(var(--available, 100dvh) - 12px);
+    border-radius: 0 0 18px 18px;
+  }
+  .jump-field {
+    height: 58px;
+    padding: 0 10px 0 16px;
+    gap: 8px;
+  }
+  .jump-field input {
+    font-size: 16px;
+  }
+  .jump-field button svg {
+    display: block;
+  }
+  .jump-field kbd,
+  .jump-help,
+  .palette [role='option'] > svg {
+    display: none;
+  }
+  #jump-results {
+    padding: 0 6px;
+  }
+  .palette [role='option'] {
+    gap: 9px;
+    padding: 9px;
+  }
+  .palette [aria-selected='true'] {
+    box-shadow: inset 3px 0 var(--accent);
+  }
+  .jump-photo {
+    width: 50px;
+  }
+  .jump-text small {
+    white-space: normal;
+  }
+  .jump-text strong {
+    font-size: 15px;
+  }
+  .jump-grade .grade small {
+    display: block;
+    margin-left: 0;
+  }
+  .jump-grade {
+    max-width: 98px;
+    text-align: right;
+  }
+}

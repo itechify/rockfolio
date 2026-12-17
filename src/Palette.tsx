@@ -1,0 +1,261 @@
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  ArrowDown,
+  ArrowUp,
+  Bookmark,
+  Columns2,
+  Compass,
+  CornerDownLeft,
+  MapPinned,
+  Search,
+  Shuffle,
+  X,
+} from 'lucide-react'
+import {
+  channel,
+  channels,
+  locationName,
+  normalize,
+  type Beta,
+  type Channel,
+  type Climb,
+} from './catalog'
+import { lookup, highlights } from './quickSearch'
+import { Grade } from './ui'
+import { pages, type Page } from './view'
+import './palette.css'
+
+type Choice = { label: string; run: () => void; content: ReactNode }
+
+function marked(label: string, words: string[]) {
+  const parts: ReactNode[] = []
+  let end = 0
+  for (const [start, next] of highlights(label, words)) {
+    parts.push(label.slice(end, start), <mark key={start}>{label.slice(start, next)}</mark>)
+    end = next
+  }
+  return [...parts, label.slice(end)]
+}
+
+export function Palette({
+  close,
+  play,
+  navigate,
+  across,
+  random,
+}: {
+  close: () => void
+  play: (climb: Climb) => void
+  navigate: (page: Page, area?: string) => void
+  across: (profile: Channel) => string
+  random?: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const [text, setText] = useState('')
+  const [index, select] = useState(0)
+  const { local, other, places, words, areaFirst, actionFirst } = useMemo(() => lookup(text), [text])
+  useLayoutEffect(() => {
+    const el = dialog.current!
+    el.showModal()
+    const viewport = window.visualViewport
+    const size = () => el.style.setProperty('--available', (viewport?.height ?? innerHeight) + 'px')
+    size()
+    viewport?.addEventListener('resize', size)
+    return () => {
+      viewport?.removeEventListener('resize', size)
+      el.close()
+    }
+  }, [])
+
+  const climb = ({ climb: c, channel: profile }: Beta): Choice => ({
+    label: c.id,
+    run: () =>
+      profile === channel ? play(c) : location.assign('?channel=' + profile.key + '#climb/' + c.id),
+    content: (
+      <>
+        <img className="jump-photo" src={c.small} alt="" style={{ objectPosition: c.crop }} />
+        <span className="jump-text">
+          <strong>{marked(c.name, words)}</strong>
+          <small>
+            {profile !== channel && (
+              <>
+                <img src={profile.avatar} alt="" />
+                {profile.name} ·{' '}
+              </>
+            )}
+            {marked(locationName(c), words)}
+          </small>
+        </span>
+        {c.grade && (
+          <span className="jump-grade">
+            <Grade grade={c.grade} from={c.gradeFrom} />
+            {c.gradeFrom && <small>{c.gradeFrom}</small>}
+          </span>
+        )}
+      </>
+    ),
+  })
+  const actions = [
+    ...pages.map((page, i) => {
+      const Icon = [Compass, MapPinned, Columns2, Bookmark][i]
+      return { label: 'Go to ' + page, run: () => navigate(page), icon: <Icon /> }
+    }),
+    ...(random ? [{ label: 'Random climb', run: random, icon: <Shuffle /> }] : []),
+    ...channels
+      .filter((p) => p !== channel)
+      .map((profile) => ({
+        label: 'Switch to ' + profile.name,
+        run: () => location.assign(across(profile)),
+        icon: <img src={profile.avatar} alt="" />,
+      })),
+  ]
+    .filter(({ label }) => words.every((word) => normalize(label).includes(word)))
+    .map(({ label, run, icon }) => ({
+      label,
+      run,
+      content: (
+        <>
+          <span className="jump-icon">{icon}</span>
+          <span className="jump-text">{marked(label, words)}</span>
+        </>
+      ),
+    }))
+  const areaChoices = places.map(({ label, count, detail }) => ({
+    label,
+    run: () => navigate('Explore', label),
+    content: (
+      <>
+        <span className="jump-icon">
+          <MapPinned />
+        </span>
+        <span className="jump-text">
+          <strong>{marked(label, words)}</strong>
+          {detail && <small>{marked(detail, words)}</small>}
+        </span>
+        <small>
+          {count} {count === 1 ? 'climb' : 'climbs'}
+        </small>
+      </>
+    ),
+  }))
+  const groups = [
+    { title: 'Climbs · ' + channel.name, items: local.map(climb) },
+    { title: 'Areas', items: areaChoices, first: areaFirst },
+    { title: 'Climbs on other channels', items: other.map(climb) },
+    { title: 'Actions', items: actions, first: actionFirst },
+  ]
+    .filter((group) => group.items.length)
+    .sort((a, b) => Number(b.first ?? false) - Number(a.first ?? false))
+  const choices: Choice[] = groups.flatMap((group) => group.items)
+  const current = choices[index]
+  const choose = (item: Choice) => {
+    close()
+    item.run()
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      className="palette"
+      aria-label="Quick jump"
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close()
+      }}
+      onKeyDown={(e) => {
+        if (e.key === '/') e.stopPropagation()
+        if (e.key === 'Tab') {
+          e.preventDefault()
+          const input = dialog.current!.querySelector('input')!
+          const exit = dialog.current!.querySelector('button')!
+          if (e.target === input) exit.focus()
+          else input.focus()
+        }
+      }}
+    >
+      <div className="jump-field">
+        <Search size={21} />
+        <input
+          role="combobox"
+          aria-label="Search all channels"
+          aria-expanded="true"
+          aria-autocomplete="list"
+          aria-controls="jump-results"
+          aria-activedescendant={current ? 'jump-' + index : undefined}
+          placeholder="Search climbs, areas or actions"
+          spellCheck={false}
+          autoComplete="off"
+          enterKeyHint="go"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value)
+            select(0)
+            list.current!.scrollTop = 0
+          }}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing || !choices.length) return
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              choose(current)
+            } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault()
+              const next = (index + (e.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length
+              select(next)
+              if (!next) list.current!.scrollTop = 0
+              else document.getElementById('jump-' + next)?.scrollIntoView({ block: 'nearest' })
+            }
+          }}
+        />
+        <button onClick={close} aria-label="Close quick jump">
+          <kbd>Esc</kbd>
+          <X size={20} />
+        </button>
+      </div>
+      <div id="jump-results" ref={list} role="listbox" aria-label="Quick jump results">
+        {groups.map(({ title, items }) => (
+          <div role="group" aria-label={title} key={title}>
+            <h2 aria-hidden="true">{title}</h2>
+            {items.map((item) => {
+              const i = choices.indexOf(item)
+              return (
+                <div
+                  role="option"
+                  aria-selected={i === index}
+                  key={item.label}
+                  id={'jump-' + i}
+                  onMouseMove={() => select(i)}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => choose(item)}
+                >
+                  {item.content}
+                  <CornerDownLeft size={16} />
+                </div>
+              )
+            })}
+          </div>
+        ))}
+      </div>
+      {!choices.length && (
+        <div className="jump-empty" role="status">
+          <strong>No matches across channels</strong>
+          <p>Try a climb name, area or grade.</p>
+        </div>
+      )}
+      <div className="jump-help">
+        <kbd>
+          <ArrowUp />
+        </kbd>
+        <kbd>
+          <ArrowDown />
+        </kbd>{' '}
+        Move
+        <kbd>
+          <CornerDownLeft />
+        </kbd>{' '}
+        Open
+        <span>All channels</span>
+      </div>
+    </dialog>
+  )
+}

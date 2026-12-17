@@ -152,6 +152,15 @@ function App() {
   const [fullList, listOnly] = useState(false)
   const [toast, setToast] = useState<Message | null>(null)
   const say = (text: string) => setToast({ text })
+  const [jump, setJump] = useState<typeof import('./Palette')>()
+  async function togglePalette() {
+    try {
+      const palette = await import('./Palette')
+      setJump((open) => (open ? undefined : palette))
+    } catch {
+      say('Quick jump unavailable. Reload to try again.')
+    }
+  }
   const { here, locating, problem, locate: findMe, dismiss } = useHere()
   /** Needs the visitor's position, so it stays out of the address. */
   const [byDistance, setByDistance] = useState(false)
@@ -342,6 +351,11 @@ function App() {
   })
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        if (!e.repeat) togglePalette()
+        return
+      }
       const typing = e.target instanceof Element && e.target.matches('input, select, textarea')
       if (e.key === '/' && !linked() && !typing) {
         e.preventDefault()
@@ -351,6 +365,7 @@ function App() {
       }
     }
     const change = () => {
+      setJump(undefined)
       if (!rightChannel()) return
       const next = currentView()
       // Back from a nearby climb to the one before it, which is now the place to return to.
@@ -592,7 +607,24 @@ function App() {
   const name = isAreas ? 'area' : paired ? 'pair' : 'climb'
   return (
     <>
-      <Header {...{ page, navigate, along, across, random }} saved={saved.length} empty={!count} />
+      <Header
+        {...{ page, navigate, along, across, random }}
+        saved={saved.length}
+        empty={!count}
+        search={togglePalette}
+      />
+      {jump && (
+        <jump.Palette
+          close={() => setJump(undefined)}
+          play={(c) => play(c, false, false)}
+          navigate={(to, area) => {
+            watch(undefined)
+            navigate(to, area ? { ...along(to), scope: { kind: 'area', label: area } } : along(to))
+          }}
+          across={across}
+          random={count ? random : undefined}
+        />
+      )}
       <main className={(wide ? 'wide ' : '') + (fullList ? 'full-list' : '')}>
         <aside>
           <button

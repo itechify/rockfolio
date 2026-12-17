@@ -331,7 +331,7 @@ export const areas: Record<string, Area> = {
   Brione: { region: 'Switzerland', center: [8.79, 46.29], rock: 'Gneiss' },
 }
 /** What climbers type instead of the full name. */
-const nicknames: Record<string, string> = {
+export const nicknames: Record<string, string> = {
   'Joshua Tree': 'jtree josh',
   'Horse Pens 40': 'hp40 hp 40 horsepens',
   'Stone Fort': 'little rock city lrc chattanooga',

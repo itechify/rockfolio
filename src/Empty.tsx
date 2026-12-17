@@ -6,12 +6,22 @@ import { savedFrom } from './marks'
 import { isFiltered, type Page, type View } from './view'
 
 /** A line that leads to another channel. */
-export function OnChannel({ profile, href, text }: { profile: Channel; href: string; text: string }) {
+export function OnChannel({
+  profile,
+  href,
+  text,
+  preposition = 'by',
+}: {
+  profile: Channel
+  href: string
+  text: string
+  preposition?: 'on' | 'by'
+}) {
   return (
     <a className="elsewhere" href={href}>
       <img src={profile.avatar} alt="" />
       <span>
-        {text} by {profile.name}
+        {text} {preposition} {profile.name}
       </span>
       <ChevronRight size={16} />
     </a>
@@ -128,7 +138,7 @@ export function Empty({
             </button>
           )}
           {elsewhere.map(({ profile, count, href }) => (
-            <OnChannel key={profile.key} {...{ profile, href }} text={number(count)} />
+            <OnChannel key={profile.key} {...{ profile, href }} text={number(count)} preposition="on" />
           ))}
           <button onClick={reset}>Clear filters</button>
         </>
