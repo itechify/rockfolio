@@ -16,7 +16,7 @@ import { compromise, type Compromise } from './compromise'
 import { distanceLabel } from './geo'
 import { metric } from './here'
 import type { Marks } from './marks'
-import { weekendLabel, type Reply } from './replies'
+import { weekendLabel, type Draft, type Reply } from './replies'
 import { climbLink, pageLink, share, sharesNatively } from './share'
 import { Grade, GradeCredit } from './ui'
 import { blank, fold, walking, writeView } from './view'
@@ -29,11 +29,13 @@ const label = (c: Climb) =>
 
 function Picks({
   pick,
+  excluded,
   weekend,
   toggle,
   dismiss,
 }: {
   pick: Compromise['partners'][number]
+  excluded: boolean
   weekend: string
   toggle: () => void
   dismiss: () => void
@@ -66,14 +68,16 @@ function Picks({
             {c.name} {c.grade && <Grade grade={c.grade} from={c.gradeFrom} />}
             {c.gradeFrom && <GradeCredit from={c.gradeFrom} />}
           </span>
-          {shared.includes(c) ? (
+          {excluded ? (
+            <b>Left out</b>
+          ) : shared.includes(c) ? (
             <b>Both want this</b>
           ) : (
             !archived &&
             !missing.includes(c) && (
               <b>
                 <Check size={14} />
-                In plan
+                In day plan
               </b>
             )
           )}
@@ -85,7 +89,7 @@ function Picks({
           {selected ? (
             <>
               <Undo2 size={16} />
-              Included · Undo
+              {excluded ? 'Remove from picks' : 'Included · Undo'}
             </>
           ) : (
             <>
@@ -112,7 +116,7 @@ function Picks({
 }
 
 function Changes({ day }: { day: Compromise }) {
-  const { drives, meters, partial } = day
+  const { drives, meters, partial, driveMeters } = day
   return (
     <span className="plan-changes">
       <span>
@@ -134,12 +138,30 @@ function Changes({ day }: { day: Compromise }) {
             (drives > 0 ? ' extra' : ' fewer') +
             (Math.abs(drives) === 1 ? ' drive' : ' drives')}
       </span>
+      {driveMeters > 0 && (
+        <span>
+          {distanceLabel(driveMeters, metric)} in a straight line{day.stops.length > 2 && ' total'}
+        </span>
+      )}
     </span>
   )
 }
 
-function DayPlan({ day }: { day: Compromise }) {
-  const [copied, setCopied] = useState('')
+function DayPlan({
+  day,
+  areas,
+  only,
+  choose,
+  copied,
+  setCopied,
+}: {
+  day: Compromise
+  areas: string[]
+  only: string
+  choose: (area: string) => void
+  copied: string
+  setCopied: (url: string) => void
+}) {
   const list = day.climbs.map((c) => c.id)
   const url = pageLink(
     fold(writeView({ ...blank, page: 'Saved', list, sort: walking }, '')).replace('?', '&'),
@@ -150,86 +172,123 @@ function DayPlan({ day }: { day: Compromise }) {
   }
   return (
     <>
-      <h2>Day plan · {count(list.length)}</h2>
-      {list.length ? (
-        <>
-          <Changes day={day} />
-          <p>
-            Straight-line walk with returns to parking.{' '}
-            {day.shared
-              ? 'Compared with ' + day.shared + ' shared ' + (day.shared === 1 ? 'climb.' : 'climbs.')
-              : 'Starting from an empty plan.'}
-          </p>
-          {day.partial && (
-            <p>Partial estimate. Unmapped approaches and imprecise locations are left out.</p>
-          )}
-          <div className="plan-route">
-            {day.stops.map(({ parking, climbs, requests }, i) => (
-              <div key={climbs[0].id}>
-                <h3>
-                  {i ? <CarFront size={18} /> : <CircleParking size={18} />}
-                  <span>
-                    {i ? 'Drive to ' : 'Start in '}
-                    {climbs[0].area}
-                    {!!requests.length && <b>Extra stop for {requests.map(nameOf).join(', ')}</b>}
-                  </span>
-                </h3>
-                <p>{parking || 'Parking unknown'}</p>
-                {climbs.map((c) => (
-                  <div key={c.id}>{label(c)}</div>
-                ))}
-              </div>
-            ))}
-            {day.unknown.map((c) => (
-              <p key={c.id}>
-                {label(c)} · {c.point ? 'Area only' : 'Location unknown'}
+      <div className="plan-details">
+        <h2>Day plan · {count(list.length)}</h2>
+        {list.length ? (
+          <>
+            <Changes day={day} />
+            {day.longDrive && (
+              <p className="long-drive">
+                <strong>That’s a long drive for one day.</strong> Road distance will be longer.
               </p>
-            ))}
-          </div>
-        </>
-      ) : (
-        <p>No shared to-dos. Include a partner’s picks to start your day.</p>
-      )}
-      <h3>Warm-ups</h3>
-      <p>Below each partner’s band, or the easiest climb in their band if none are lower.</p>
-      {day.partners.map(({ reply, key, warmup }) => (
-        <div className="plan-warmup" key={key}>
-          <b>
-            {nameOf(reply)} {reply.band && <span>· {[...new Set(reply.band)].join('–')}</span>}
-          </b>
-          <div>
-            {warmup ? (
-              <>
-                <Check size={15} />
-                <span>
-                  {label(warmup.climb)} · {warmup.below ? 'Below band' : 'In band'}
-                </span>
-              </>
-            ) : reply.band ? (
-              'No warm-up in plan'
-            ) : (
-              'No band given'
             )}
+            {areas.length > 1 && (
+              <div className="plan-areas" role="group" aria-label="Areas in day plan">
+                {areas.map((area) => (
+                  <button
+                    key={area}
+                    className="secondary"
+                    aria-pressed={only === area}
+                    onClick={() => choose(only === area ? '' : area)}
+                  >
+                    {only === area && <Check size={15} />}Just {area}
+                  </button>
+                ))}
+                {only && (
+                  <button className="secondary" onClick={() => choose('')}>
+                    All areas
+                  </button>
+                )}
+              </div>
+            )}
+            {only &&
+              day.partners.map(({ reply, key, missing }) =>
+                missing.length && reply.area !== only ? (
+                  <p key={key}>
+                    <strong>{nameOf(reply)} misses out</strong> · {missing.map((c) => c.name).join(', ')}
+                  </p>
+                ) : null,
+              )}
+            <p>
+              Straight-line walk with returns to parking.{' '}
+              {day.shared
+                ? 'Compared with ' + day.shared + ' shared ' + (day.shared === 1 ? 'climb.' : 'climbs.')
+                : ''}
+            </p>
+            {day.partial && (
+              <p>Partial estimate. Unmapped approaches and imprecise locations are left out.</p>
+            )}
+            <div className="plan-route">
+              {day.stops.map(({ parking, driveMeters, climbs, requests }, i) => (
+                <div key={climbs[0].id}>
+                  <h3>
+                    {i ? <CarFront size={18} /> : <CircleParking size={18} />}
+                    <span>
+                      {i ? 'Drive to ' : 'Start in '}
+                      {climbs[0].area}
+                      {!!requests.length && <b>Extra stop for {requests.map(nameOf).join(', ')}</b>}
+                    </span>
+                  </h3>
+                  <p>{parking || 'Parking unknown'}</p>
+                  {driveMeters !== undefined && (
+                    <p>{distanceLabel(driveMeters, metric)} in a straight line</p>
+                  )}
+                  {climbs.map((c) => (
+                    <div key={c.id}>{label(c)}</div>
+                  ))}
+                </div>
+              ))}
+              {day.unknown.map((c) => (
+                <p key={c.id}>
+                  {label(c)} · {c.point ? 'Area only' : 'Location unknown'}
+                </p>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p>No shared to-dos. Include a partner’s picks to start your day.</p>
+        )}
+        <h3>Warm-ups</h3>
+        <p>Below each partner’s band, or the easiest climb in their band if none are lower.</p>
+        {day.partners.map(({ reply, key, warmup }) => (
+          <div className="plan-warmup" key={key}>
+            <b>
+              {nameOf(reply)} {reply.band && <span>· {[...new Set(reply.band)].join('–')}</span>}
+            </b>
+            <div>
+              {warmup ? (
+                <>
+                  <Check size={15} />
+                  <span>
+                    {label(warmup.climb)} · {warmup.below ? 'Below band' : 'In band'}
+                  </span>
+                </>
+              ) : reply.band ? (
+                'No warm-up in day plan'
+              ) : (
+                'No band given'
+              )}
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
       {list.length > 0 && (
-        <>
+        <div className="plan-share">
           <button className="primary" onClick={send}>
             {copied === url ? (
               <>
                 <Check size={17} />
-                Link copied
+                Day plan link copied
               </>
             ) : (
               <>
                 <Share2 size={17} />
-                {sharesNatively() ? 'Share day plan' : 'Copy day plan link'}
+                {sharesNatively() ? 'Share day plan' : 'Copy day plan'}
               </>
             )}
           </button>
           <p>Only climbs are shared. Names stay private.</p>
-        </>
+        </div>
       )}
     </>
   )
@@ -241,18 +300,27 @@ export function PartnerPlan({
   weekend,
   dismiss,
   hidden,
+  draft: { included, area },
+  editDraft,
+  copied,
+  setCopied,
 }: {
   replies: Reply[]
   marks: Marks
   weekend: string
   dismiss: (reply: Reply) => void
+  draft: Draft
+  editDraft: (draft: Draft) => void
+  copied: string
+  setCopied: (url: string) => void
   hidden: boolean
 }) {
-  const [included, include] = useState<string[]>([])
+  const choose = (area: string) => editDraft({ included, area })
+  const include = (keys: string[]) => editDraft({ included: keys, area: '' })
   const [review, setReview] = useState(false)
   const back = useRef<HTMLButtonElement>(null)
   const next = useRef<HTMLButtonElement>(null)
-  const day = useMemo(
+  const full = useMemo(
     () =>
       compromise(
         replies.filter((r) => r.stamp?.weekend === weekend),
@@ -262,10 +330,21 @@ export function PartnerPlan({
       ),
     [replies, weekend, included, marks],
   )
+  const areas = [...new Set(full.climbs.map((c) => c.area))]
+  const only = areas.length > 1 && areas.includes(area) ? area : ''
+  const day = only
+    ? compromise(
+        full.partners.map((p) => p.reply),
+        included,
+        climbs,
+        marks,
+        only,
+      )
+    : full
   const archived = replies.filter((r) => r.stamp?.weekend !== weekend)
   const picks = archived.length
-    ? [...compromise(archived, [], climbs, marks).partners, ...day.partners]
-    : day.partners
+    ? [...compromise(archived, [], climbs, marks).partners, ...full.partners]
+    : full.partners
   const active = day.partners.length > 0
   return (
     <div className="partner-plan" hidden={hidden} data-review={(active && review) || undefined}>
@@ -274,12 +353,19 @@ export function PartnerPlan({
           <Picks
             key={pick.key}
             {...{ pick, weekend }}
-            toggle={() =>
+            excluded={!!only && pick.reply.area !== only && pick.reply.stamp?.weekend === weekend}
+            toggle={() => {
               include(pick.selected ? included.filter((k) => k !== pick.key) : [...included, pick.key])
-            }
+            }}
             dismiss={() => dismiss(pick.reply)}
           />
         ))}
+        {(!!included.length || !!only) && (
+          <button className="tertiary" onClick={() => include([])}>
+            <Undo2 size={16} />
+            Reset day plan
+          </button>
+        )}
       </div>
       {active && (
         <>
@@ -309,7 +395,7 @@ export function PartnerPlan({
               <ArrowLeft size={16} />
               Edit picks
             </button>
-            <DayPlan day={day} />
+            <DayPlan {...{ day, areas, only, choose, copied, setCopied }} />
           </section>
           <span role="status" className="sr">
             {count(day.climbs.length)} in day plan

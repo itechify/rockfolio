@@ -5,7 +5,7 @@ import { scales } from '../src/circuit.ts'
 import { compromise, warmUp } from '../src/compromise.ts'
 import { distance, parkingNear } from '../src/geo.ts'
 import { noMarks } from '../src/marks.ts'
-import { encodeReply } from '../src/replies.ts'
+import { encodeReply, restoreDraft } from '../src/replies.ts'
 
 const [roof, migra, pearl, jenna] = ['o2rO_Xt-Yj0', 'qOQTDIcdLO8', 'QC47g2QT08c', '6GHqEHtsLhU'].map(
   (id) => climbs.find((c) => c.id === id),
@@ -80,5 +80,48 @@ test('area centers and missing parking never invent a drive or a round trip', ()
     assert.equal(day.meters, 0)
     assert.equal(day.drives, 0)
     assert.deepEqual(day.climbs, [c])
+  }
+})
+
+test('the drive between parking lots is distinct from the walk and the first approach', () => {
+  const combined = plan(sam, jo)
+  const gap = distance(parkingNear(pearl).at, parkingNear(roof).at)
+  assert.equal(Math.round(gap / 1609.344), 153)
+  assert.equal(combined.stops[0].driveMeters, undefined)
+  assert.equal(combined.stops[1].driveMeters, gap)
+  assert.equal(combined.driveMeters, gap)
+  assert.equal(combined.longDrive, true)
+  assert.equal(plan(sam).driveMeters, 0)
+  assert.equal(plan(sam).longDrive, false)
+})
+
+test('a single-area alternative drops even shared requests elsewhere and recalculates warm-ups', () => {
+  const included = [sam, jo].map(encodeReply)
+  for (const [kept, lost] of [
+    [sam, jo],
+    [jo, sam],
+  ]) {
+    const day = compromise([sam, jo], included, climbs, marks, kept.area)
+    assert.deepEqual(new Set(day.climbs), new Set(kept.problems))
+    assert.deepEqual(day.partners.find((p) => p.reply === lost).missing, lost.problems)
+    assert.equal(day.driveMeters, 0)
+    assert.equal(day.drives, 0)
+    assert.ok(day.partners.every((p) => !p.warmup || kept.problems.includes(p.warmup.climb)))
+  }
+})
+
+test('a draft keeps only the same sender and revision, even when partners share a name', () => {
+  const stamp = { id: 'sender-one', weekend: '2026-12-19', revision: 1 }
+  const first = { ...sam, stamp }
+  const other = { ...sam, stamp: { ...stamp, id: 'sender-two' } }
+  const draft = { included: [encodeReply(first)], area: sam.area }
+  const raw = JSON.stringify(draft)
+  const empty = { included: [], area: '' }
+  assert.deepEqual(restoreDraft(raw, [first, other]), draft)
+  assert.deepEqual(restoreDraft(raw, [other]), empty)
+  const revised = { ...first, stamp: { ...stamp, revision: 2 } }
+  assert.deepEqual(restoreDraft(raw, [other, revised]), empty)
+  for (const damaged of [null, '{', '1', '{"included":"no"}']) {
+    assert.deepEqual(restoreDraft(damaged, [first]), empty)
   }
 })

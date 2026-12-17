@@ -1,6 +1,7 @@
 import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowUpRight,
+  Check,
   Bookmark,
   CalendarDays,
   ChartColumn,
@@ -127,7 +128,7 @@ export default function WeekendShortlist({
   const [skipped, skip] = useState<string[]>([])
   const merged = mergeAreas(local, names, skipped)
   const trigger = useRef<HTMLButtonElement>(null)
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState('')
   useLayoutEffect(() => {
     const el = dialog.current!
     el.showModal()
@@ -147,16 +148,16 @@ export default function WeekendShortlist({
     columns.find((c) => c.pair.length === 2)?.pair[0].date ??
     columns.find((c) => c.pair.length)?.pair[0].date ??
     nextSaturday()
-  const { replies, invalid, dismiss } = useReplies(columns, plan, weekend, view.reply)
+  const { replies, invalid, dismiss, draft, editDraft } = useReplies(columns, plan, weekend, view.reply)
   const [compare, setCompare] = useState(false)
   const planning = !!replies.length && !compare
   const grades = [filters.grade, filters.q].filter(Boolean).map(gradeLabel).join(' & ')
   const [when, dates] = title.split(', ')
+  const url = pageLink(writeView(plan, '').replace('?', '&'))
+  const shortlistLabel = copied === url ? 'Shortlist link copied' : 'Share shortlist'
   async function send() {
-    const query = writeView(plan, '')
-    const url = pageLink(query.replace('?', '&'))
     if (!(await share(url, 'Weekend shortlist on Rockfolio'))) prompt('Copy this link', url)
-    else if (!sharesNatively()) setCopied(true)
+    else if (!sharesNatively()) setCopied(url)
   }
   const labels = [
     ['forecast', CloudSun, 'Forecast'],
@@ -184,15 +185,12 @@ export default function WeekendShortlist({
     >
       <div className="short-top">
         <h1 id="short-title">Weekend shortlist</h1>
-        <button
-          className={planning ? 'secondary short-share' : 'primary short-share'}
-          onClick={send}
-          aria-label={copied ? 'Link copied' : 'Share shortlist'}
-        >
-          <Share2 size={17} />
-          <span>{copied ? 'Link copied' : 'Share shortlist'}</span>
-          {planning && <span className="short-mobile-share">{copied ? 'Copied' : 'Shortlist'}</span>}
-        </button>
+        {!planning && (
+          <button className="primary short-share" onClick={send} aria-label={shortlistLabel}>
+            {copied === url ? <Check size={17} /> : <Share2 size={17} />}
+            <span>{shortlistLabel}</span>
+          </button>
+        )}
         <button className="short-close" onClick={close} aria-label="Close shortlist">
           <X size={22} />
         </button>
@@ -200,7 +198,7 @@ export default function WeekendShortlist({
           {planning ? (
             <>
               <Reply size={17} />
-              Your shared to-dos start the plan.
+              Your shared to-dos start the day plan.
             </>
           ) : (
             <>
@@ -215,6 +213,7 @@ export default function WeekendShortlist({
         <ReplyForm
           key={writeView(plan, '')}
           {...{ columns, plan, weekend }}
+          onCopy={setCopied}
           close={() => {
             reply(false)
             requestAnimationFrame(() => trigger.current?.focus())
@@ -238,7 +237,7 @@ export default function WeekendShortlist({
       {!!replies.length && (
         <PartnerPlan
           key={weekend + writeView(plan, '')}
-          {...{ replies, marks, weekend }}
+          {...{ replies, marks, weekend, draft, editDraft, copied, setCopied }}
           hidden={!planning}
           dismiss={(pick) => {
             dismiss(pick)
@@ -422,7 +421,7 @@ export default function WeekendShortlist({
                   disabled={choosing}
                   aria-label={'Remove ' + area + ' from shortlist'}
                   onClick={() => {
-                    setCopied(false)
+                    setCopied('')
                     remove(area)
                   }}
                 >
@@ -479,7 +478,7 @@ export default function WeekendShortlist({
         ) : (
           <span>{!weather.pending && 'Using typical monthly weather'}</span>
         )}
-        <span role="status">{copied ? 'Link copied' : 'Votes stay on this device'}</span>
+        <span role="status">{copied === url ? shortlistLabel : 'Votes stay on this device'}</span>
       </div>
     </dialog>
   )

@@ -1,6 +1,9 @@
 .short-compare > [hidden] {
   display: none;
 }
+.short-top:not(:has(.short-share)) :is(h1, .short-verdict, .short-date) {
+  grid-column: 1/3;
+}
 .short-switch {
   display: flex;
   gap: 24px;
@@ -102,9 +105,11 @@
   display: inline-block;
   vertical-align: middle;
 }
-.partner-plan .include-picks:enabled:hover,
-.review-plan:enabled:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .partner-plan .include-picks:enabled:hover,
+  .review-plan:enabled:hover {
+    color: var(--ink);
+  }
 }
 .pick-climb b {
   display: flex;
@@ -137,9 +142,54 @@
   border-radius: 12px;
 }
 .plan-review {
+  display: flex;
+  flex-direction: column;
   border-radius: 12px;
   background: var(--field);
+  overflow: hidden;
+}
+.plan-details {
+  overflow: auto;
   padding: 18px;
+  overscroll-behavior: contain;
+}
+.plan-share {
+  border-top: 1px solid var(--line);
+  padding: 12px 18px;
+}
+.plan-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.plan-areas .secondary {
+  background: white;
+  padding: 0 10px;
+}
+/* A tap on Review can leave a simulated hover over an unselected area. */
+@media (hover: none) {
+  .partner-plan .plan-areas .secondary {
+    color: var(--ink);
+    background: white;
+  }
+  .partner-plan .partner-picks .include-picks,
+  .partner-plan .review-plan.secondary {
+    color: var(--ink);
+    background: var(--field);
+  }
+  .partner-plan .plan-share .primary {
+    color: white;
+    background: var(--ink);
+  }
+}
+.partner-plan .plan-areas .secondary[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 9%, white);
+}
+.plan-review .long-drive {
+  border-left: 3px solid var(--accent);
+  padding-left: 8px;
+  margin-top: 10px;
 }
 .plan-review h2 {
   font: 800 21px/1.17 var(--head);
@@ -202,25 +252,18 @@
 }
 .plan-review .primary {
   width: 100%;
-  margin-top: 18px;
 }
 .plan-review .primary + p {
   text-align: center;
   margin-top: 8px;
 }
-.short-mobile-share,
 .review-plan,
 .plan-review .tertiary {
   display: none;
 }
 @media (max-width: 780px) {
-  .secondary.short-share {
-    width: auto;
-    padding: 0 8px;
-    gap: 6px;
-  }
-  .short-share .short-mobile-share {
-    display: inline;
+  .short-top:not(:has(.short-share)) .short-verdict {
+    grid-column: 1/-1;
   }
   .short-switch {
     margin-inline: 16px;
@@ -249,12 +292,24 @@
     font-size: 13px;
   }
   .plan-review {
-    padding: 0 16px 20px;
     border-radius: 0;
+  }
+  .plan-route h3 {
+    margin-top: 8px;
+  }
+  .plan-route > div > div {
+    padding-block: 2px;
+  }
+  .plan-details {
+    padding: 0 16px 16px;
+  }
+  .plan-share {
+    padding: 12px 16px;
   }
   .plan-review .tertiary {
     display: flex;
-    margin: 4px 0 6px -12px;
+    align-self: start;
+    margin: 4px 0 6px 4px;
   }
   .partner-plan[data-review] :is(.review-plan, .partner-picks),
   .partner-plan:not([data-review]) .plan-review {

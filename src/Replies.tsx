@@ -9,6 +9,8 @@ import {
   receiveReply,
   weekendLabel,
   type Choice,
+  type Draft,
+  restoreDraft,
   type Reply,
 } from './replies'
 import { sessionClimbs } from './session'
@@ -18,20 +20,37 @@ import './replies.css'
 
 const grades = scales(climbs)
 const bandText = (band: Band) => [...new Set(band)].join('–')
-function replyKey(plan: View, weekend: string) {
-  return (
-    'rockfolio:' +
-    channel.handle +
-    ':replies:' +
-    weekend +
-    ':' +
-    writeView({ ...plan, shortlist: plan.shortlist?.slice().sort() }, '')
-  )
+const prefix = 'rockfolio:' + channel.handle
+const draftPrefix = prefix + ':day-plan:'
+function comparisonKey(plan: View, weekend: string) {
+  return weekend + ':' + writeView({ ...plan, shortlist: plan.shortlist?.slice().sort() }, '')
 }
-
 export function useReplies(columns: Choice[], plan: View, weekend: string, raw?: string) {
   // Other weekends stay archived in their own keys. An old link still shows its dated pick.
-  const key = replyKey(plan, weekend)
+  const scope = comparisonKey(plan, weekend)
+  const key = prefix + ':replies:' + scope
+  const draftKey = draftPrefix + scope
+  const [draft, setDraft] = useState<Draft>({ included: [], area: '' })
+  function editDraft(next: Draft) {
+    setDraft(next)
+    try {
+      if (next.included.length || next.area) localStorage.setItem(draftKey, JSON.stringify(next))
+      else localStorage.removeItem(draftKey)
+    } catch {
+      /* This tab still holds the draft. */
+    }
+  }
+  function show(values: Reply[]) {
+    setStored(values)
+    try {
+      const raw = localStorage.getItem(draftKey)
+      const next = restoreDraft(raw, values)
+      if (raw && raw !== JSON.stringify(next)) editDraft(next)
+      else setDraft(next)
+    } catch {
+      /* Keep in-memory edits when storage is disabled. */
+    }
+  }
   const [stored, setStored] = useState<Reply[]>([])
   const incoming = raw ? decodeReply(raw, columns, grades) : undefined
   const archived = incoming && incoming.stamp?.weekend !== weekend ? incoming : undefined
@@ -48,7 +67,7 @@ export function useReplies(columns: Choice[], plan: View, weekend: string, raw?:
     return []
   }
   function save(next: Reply[]) {
-    setStored(next)
+    show(next)
     try {
       localStorage.setItem(key, JSON.stringify(next.map(encodeReply)))
     } catch {
@@ -57,11 +76,19 @@ export function useReplies(columns: Choice[], plan: View, weekend: string, raw?:
   }
   useEffect(() => {
     function refresh(event: StorageEvent) {
-      if (event.key === key || event.key === null) setStored(read())
+      if (event.key !== key && event.key !== draftKey && event.key !== null) return
+      show(read())
+    }
+    try {
+      for (const name of Object.keys(localStorage)) {
+        if (name.startsWith(draftPrefix) && name < draftPrefix + weekend) localStorage.removeItem(name)
+      }
+    } catch {
+      /* Storage is optional. */
     }
     const values = read()
     if (incoming && !archived) save(receiveReply(values, incoming))
-    else setStored(values)
+    else show(values)
     window.addEventListener('storage', refresh)
     return () => window.removeEventListener('storage', refresh)
   }, [key, raw])
@@ -69,7 +96,7 @@ export function useReplies(columns: Choice[], plan: View, weekend: string, raw?:
     if (reply !== archived) save(read().filter((r) => encodeReply(r) !== encodeReply(reply)))
   }
   const replies = archived ? [archived, ...stored] : stored
-  return { replies, invalid: !!raw && !incoming, dismiss }
+  return { replies, invalid: !!raw && !incoming, dismiss, draft, editDraft }
 }
 
 export function ReplyForm({
@@ -77,11 +104,13 @@ export function ReplyForm({
   plan,
   weekend,
   close,
+  onCopy,
 }: {
   columns: Choice[]
   plan: View
   weekend: string
   close: () => void
+  onCopy: (url: string) => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [area, pick] = useState(columns[0].area)
@@ -103,7 +132,7 @@ export function ReplyForm({
   }, [])
   async function send() {
     // A random ID per sender, plan and weekend lets two devices reply under the same name.
-    const key = replyKey(plan, weekend) + ':sender:' + name.trim()
+    const key = prefix + ':replies:' + comparisonKey(plan, weekend) + ':sender:' + name.trim()
     let previous = sent.current.get(key)
     try {
       previous ??= JSON.parse(localStorage.getItem(key) ?? 'null')
@@ -124,7 +153,10 @@ export function ReplyForm({
     const reply = encodeReply({ area, name, problems, band, stamp })
     const url = pageLink(fold(writeView({ ...plan, reply }, '')).replace('?', '&'))
     if (!(await share(url, 'My weekend pick on Rockfolio'))) prompt('Copy this link', url)
-    else if (!sharesNatively()) setCopied(draft)
+    else if (!sharesNatively()) {
+      onCopy(url)
+      setCopied(draft)
+    }
   }
   return (
     <dialog
@@ -239,7 +271,7 @@ export function ReplyForm({
         {copied === draft ? (
           <>
             <Check size={17} />
-            Link copied
+            Reply link copied
           </>
         ) : (
           <>

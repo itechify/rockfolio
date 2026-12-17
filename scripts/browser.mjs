@@ -629,6 +629,7 @@ try {
     await page.goto(await friend.evaluate(() => window.copied))
     await picks.getByText(/Jo picked/).waitFor()
     assert.equal(await picks.locator('strong').count(), 2)
+    await dialog.getByRole('button', { name: 'Compare areas' }).click()
     await dialog.getByRole('button', { name: 'Share shortlist' }).click()
     assert.equal(await page.evaluate(() => window.copied), link)
     await friend.close()
@@ -776,7 +777,7 @@ try {
         ])
         assert.equal(await columns.locator('.short-climb').count(), 0)
         await dialog.getByRole('button', { name: 'Share shortlist' }).click()
-        await dialog.getByRole('button', { name: 'Link copied' }).waitFor()
+        await dialog.getByRole('button', { name: 'Shortlist link copied' }).waitFor()
         assert.equal(
           await page.evaluate(() => window.copied),
           base + '?channel=betabyj&page=areas&shortlist=joshua-tree.tramway&grade=V4',
