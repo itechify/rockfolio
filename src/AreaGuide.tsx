@@ -32,6 +32,7 @@ function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
   const bars = yds ? routes : boulders
   const tallest = Math.max(...bars.map((b) => b.count))
   const sources = [...new Set(bars.flatMap((b) => b.sources))]
+  const credit = [...(bars.some((b) => b.own) ? ['the videos'] : []), ...sources]
   return (
     <section className="guide-chart" aria-label="Filter climbs by grade">
       <div className="guide-scales">
@@ -88,7 +89,7 @@ function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
           })}
         </div>
       )}
-      {!!sources.length && <p>Grades from {sources.join(', ')}</p>}
+      {!!sources.length && <p>Grades from {credit.join(', ').replace(/, ([^,]+)$/, ' and $1')}</p>}
     </section>
   )
 }

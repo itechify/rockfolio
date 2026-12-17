@@ -287,7 +287,7 @@ try {
       assert.equal(await loc('.highlight .pin-label').innerText(), 'Joshua Tree')
     }
     await loc('.area').filter({ hasText: 'Joshua Tree' }).click()
-    await loc('.week').waitFor()
+    await loc('.week').waitFor({ state: 'attached' })
     assert.equal(await loc('.week li').count(), 7)
     const trees = climbs.filter((c) => c.area === 'Joshua Tree')
     await expectCount(trees.length)
