@@ -1273,6 +1273,7 @@ function App() {
                   }}
                   {...{ anyGrade, grade, marks }}
                   session={!session.active && <StartSession items={results} start={startDay} />}
+                  quick={{ items: results, start: session.active ? undefined : session.start, weather }}
                   todo={planned}
                   choose={(grade) => update({ grade })}
                   fell={fell[inArea]}

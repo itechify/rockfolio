@@ -16,6 +16,7 @@ import { localOnly } from './local.mjs'
 import { checkNextMove } from './nextMove.mjs'
 import { checkWarmup } from './warmup.mjs'
 import { checkPlanning } from './planning.mjs'
+import { checkQuickSession } from './quickSession.mjs'
 import { checkStories } from './story.mjs'
 import { service, weather } from './weather.mjs'
 
@@ -293,15 +294,23 @@ try {
     if (phone) {
       const { y } = await sheet.locator('.update-art').first().boundingBox()
       const session = await page.context().newCDPSession(page)
-      for (const [type, x] of [
-        ['touchStart', 300],
-        ['touchMove', 100],
-        ['touchEnd', 0],
+      // A slow drag, independent of CDP latency. The pager changes halfway through
+      // the scroll, while momentum can still undo a click on Previous.
+      const end = Date.now() / 1000
+      for (const [type, x, timestamp] of [
+        ['touchStart', 300, end - 0.6],
+        ['touchMove', 100, end - 0.2],
+        ['touchEnd', 0, end],
       ])
         await session.send('Input.dispatchTouchEvent', {
           type,
+          timestamp,
           touchPoints: x ? [{ x, y: y + 40 }] : [],
         })
+      await page.waitForFunction(() => {
+        const [first, second] = document.querySelectorAll('.updates-strip .update-card')
+        return Math.abs(first.parentElement.scrollLeft - (second.offsetLeft - first.offsetLeft)) <= 1
+      })
       await sheet.getByText('2 of ' + whatsNew.length, { exact: true }).waitFor({ state: 'attached' })
       await sheet.getByRole('button', { name: 'Previous feature' }).click()
       await sheet.getByText('1 of ' + whatsNew.length, { exact: true }).waitFor({ state: 'attached' })
@@ -483,6 +492,7 @@ try {
     await guest.close()
   }
   await checkPlanning(browser, app.resolvedUrls.local[0])
+  await checkQuickSession(browser, app.resolvedUrls.local[0])
   // Friday's forecast must not be presented as an observation or a dry sandstone weekend.
   {
     const from = Date.parse('2026-12-17T12:00:00Z')
