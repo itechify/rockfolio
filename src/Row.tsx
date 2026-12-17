@@ -10,6 +10,15 @@ export type RowActions = {
   toggleSent: (c: Climb) => void
   hover: (id: string) => void
 }
+// New batches may arrive on scroll. Filtering a familiar climb out and back in should be instant.
+const seen = new Set<string>()
+function firstPaint(row: HTMLElement | null) {
+  const id = row?.dataset.id
+  if (!row || !id || seen.has(id)) return
+  seen.add(id)
+  row.dataset.arriving = ''
+}
+
 /** Memoized, since typing or moving between rows would otherwise draw every result again. */
 export const Row = memo(function Row({
   c,
@@ -44,6 +53,7 @@ export const Row = memo(function Row({
   const other = otherBeta(c)
   return (
     <article
+      ref={firstPaint}
       data-id={c.id}
       className={over ? 'over' : ''}
       onMouseEnter={() => actions.current.hover(c.id)}

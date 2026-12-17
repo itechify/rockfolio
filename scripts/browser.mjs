@@ -4,6 +4,7 @@ import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { channels, climbs as catalog, portfolios, otherBeta } from '../src/catalog.ts'
 import { blank, filterClimbs, sorts } from '../src/view.ts'
+import { localOnly } from './local.mjs'
 import { service, weather } from './weather.mjs'
 
 // In the order shown, since only the first rows are drawn at once.
@@ -16,6 +17,61 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     args: ['--enable-unsafe-swiftshader'],
   })
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const page = await browser.newPage({ reducedMotion })
+    await localOnly(page.context())
+    await page.goto(app.resolvedUrls.local[0])
+    await page.evaluate(() => {
+      window.bursts = 0
+      document.addEventListener('animationstart', (event) => {
+        if (event.animationName === 'send-burst') window.bursts++
+      })
+      window.morphs = []
+      const start = document.startViewTransition.bind(document)
+      document.startViewTransition = (update) => {
+        const change = start(update)
+        window.morphs.push(
+          change.ready.then(() =>
+            document
+              .getAnimations()
+              .some((a) => a.effect.pseudoElement === '::view-transition-group(climb)'),
+          ),
+        )
+        return change
+      }
+    })
+    const row = page.locator('.row').first()
+    const dialog = page.locator('dialog')
+    const finish = () =>
+      page.evaluate(async () => {
+        await document.activeViewTransition?.finished
+        await Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a.animationName === 'send-burst')
+            .map((a) => a.finished),
+        )
+      })
+    await row.press('Enter')
+    await dialog.locator('iframe').waitFor()
+    await finish()
+    assert.match(page.url(), /#climb\//)
+    assert.ok(await dialog.evaluate((el) => el.contains(document.activeElement)))
+    await dialog.locator('.sent').click()
+    await finish()
+    await dialog.locator('.sent').click()
+    await finish()
+    assert.equal(await page.evaluate(() => window.bursts), reducedMotion === 'reduce' ? 0 : 1)
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'detached' })
+    await finish()
+    assert.ok(await row.evaluate((el) => el === document.activeElement))
+    assert.deepEqual(
+      await page.evaluate(() => Promise.all(window.morphs)),
+      reducedMotion === 'reduce' ? [] : [true, true],
+    )
+    await page.close()
+  }
   for (const [width, height] of [
     [1366, 768],
     [390, 844],
@@ -27,6 +83,7 @@ try {
       permissions: ['geolocation', 'clipboard-read', 'clipboard-write'],
       acceptDownloads: true,
     })
+    await localOnly(page.context())
     const errors = []
     // Fixed weather: rain every day and everywhere except the first area requested.
     const wet = { weather_code: 61, precipitation_probability_max: 80, precipitation_sum: 0.2 }
@@ -230,6 +287,7 @@ try {
       assert.equal(await loc('.highlight .pin-label').innerText(), 'Joshua Tree')
     }
     await loc('.area').filter({ hasText: 'Joshua Tree' }).click()
+    await loc('.week').waitFor()
     assert.equal(await loc('.week li').count(), 7)
     const trees = climbs.filter((c) => c.area === 'Joshua Tree')
     await expectCount(trees.length)
@@ -414,6 +472,8 @@ try {
     await loc('dialog').waitFor()
     assert.equal(await loc('dialog h1').innerText(), "Yabba Dabba Don't")
     await btn('Close video').click()
+    await loc('dialog').waitFor({ state: 'detached' })
+    await page.waitForURL((url) => !url.hash)
     // A climb inside a session starts at its own moment and leads to the others.
     await page.getByRole('searchbox').fill('power windows')
     await loc('.row').filter({ hasText: 'Power Windows' }).click()

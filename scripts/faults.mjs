@@ -7,6 +7,7 @@ import { createServer } from 'vite'
 import { climbs as catalog, otherBeta, portfolios } from '../src/catalog.ts'
 import { parkingNear } from '../src/geo.ts'
 import { sorts } from '../src/view.ts'
+import { localOnly } from './local.mjs'
 import { service, weather } from './weather.mjs'
 
 // In the order shown, since only the first rows are drawn at once.
@@ -20,6 +21,7 @@ let browser
 /** Each check gets a browser profile of its own. */
 async function check(name, options, run) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, ...options })
+  await localOnly(context)
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
   const errors = []
@@ -661,6 +663,7 @@ try {
   await check('the list returns to a climb far down', {}, async ({ page, btn, focused }) => {
     await page.goto(base)
     await page.locator('.row').first().click()
+    await page.locator('dialog[open]').waitFor()
     await page.keyboard.press('ArrowLeft')
     await btn('Close video').click()
     const last = rowOf(page, climbs.at(-1)).locator('.row')

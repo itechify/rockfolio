@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { Bookmark, Check, ChevronDown, CircleCheck, Star } from 'lucide-react'
 import { rated, ratingName, type Climb } from './catalog'
 import { american, european } from './grades'
+import { celebrate } from './motion'
 import { bothGrades } from './here'
 
 /** The V grade that the filter lists a Fontainebleau one under, or a European one on request. */
@@ -161,7 +162,10 @@ export function SentButton({
       aria-label={large ? undefined : 'Sent ' + c.name}
       title={sent ? 'Mark as not sent' : 'Mark as sent'}
       aria-pressed={sent}
-      onClick={toggle}
+      onClick={(e) => {
+        if (!sent) celebrate(e.currentTarget)
+        toggle()
+      }}
     >
       <CircleCheck size={19} />
       {large && (sent ? 'Sent' : 'Mark sent')}
