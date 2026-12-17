@@ -13,6 +13,7 @@ import { planWalk } from '../src/geo.ts'
 import { localOnly } from './local.mjs'
 import { checkNextMove } from './nextMove.mjs'
 import { checkPlanning } from './planning.mjs'
+import { checkStories } from './story.mjs'
 import { service, weather } from './weather.mjs'
 
 // In the order shown, since only the first rows are drawn at once.
@@ -2593,6 +2594,7 @@ try {
     console.log(width + 'px passed')
     await page.close()
   }
+  await checkStories(browser, app.resolvedUrls.local[0])
   await groupSessions(browser, app.resolvedUrls.local[0])
   await checkMeetings(browser, app.resolvedUrls.local[0])
 } finally {

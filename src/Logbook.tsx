@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, CircleCheck, Share2, X } from 'lucide-react'
-import { channel, climbs } from './catalog'
+import { ChevronDown, ChevronRight, CircleCheck, Share2, X } from 'lucide-react'
+import { channel, climbs, type Climb } from './catalog'
 import { sentOn, today, type Marks } from './marks'
 import { logbook, type calendar } from './sendStats'
 import { dateLabel } from './ui'
@@ -84,6 +84,7 @@ export function Logbook({
   compact,
   select,
   say,
+  openStory,
 }: {
   sessions: Session[]
   review: (session: Session) => void
@@ -92,6 +93,7 @@ export function Logbook({
   viewing?: string
   compact: boolean
   select: (day: string) => void
+  openStory: (c: Climb) => void
   say: (text: string) => void
 }) {
   const now = today()
@@ -218,6 +220,13 @@ export function Logbook({
               <p>
                 <CircleCheck size={16} />
                 Hardest {label} <b>{climb.grade}</b> <strong>{climb.name}</strong>
+                <button
+                  className="tertiary"
+                  aria-label={'Send story for ' + climb.name}
+                  onClick={() => openStory(climb)}
+                >
+                  Story <ChevronRight size={16} />
+                </button>
               </p>
               {climb.gradeFrom && <small>Grade from {climb.gradeFrom}</small>}
             </div>

@@ -27,16 +27,10 @@ async function image(src: string) {
   )
 }
 
-type Day = { session: Session; stats: ReturnType<typeof sessionStats> }
-
-async function render(items: Climb[], period: string, day?: Day) {
-  const { records, areas, boulders, routes, ungraded } = progress(items)
-  const { charts, split, sources } = sendCharts(items)
-  const frames = [...new Map(items.map((c) => [c.thumb, c])).values()].slice(0, 4)
-  const [mark, avatar, photos] = await Promise.all([
+async function card() {
+  const [mark, avatar] = await Promise.all([
     image('./icon.svg'),
     image(channel.avatar),
-    Promise.all(frames.map(async (c) => ({ c, img: await image(c.thumb) }))),
     document.fonts.load('800 80px ' + head),
     document.fonts.load('650 32px ' + body),
     document.fonts.ready,
@@ -83,6 +77,19 @@ async function render(items: Climb[], period: string, day?: Day) {
   text('Rockfolio', 132, 94, 48)
   text(channel.name, avatar ? 934 : 1020, 89, 32, land, 'right')
   if (avatar) photo(avatar, 956, 44, 64, 64, 0.5, 32)
+  return { mark, canvas, ctx, text, box, photo }
+}
+
+type Day = { session: Session; stats: ReturnType<typeof sessionStats> }
+
+async function render(items: Climb[], period: string, day?: Day) {
+  const { records, areas, boulders, routes, ungraded } = progress(items)
+  const { charts, split, sources } = sendCharts(items)
+  const frames = [...new Map(items.map((c) => [c.thumb, c])).values()].slice(0, 4)
+  const [{ mark, canvas, ctx, text, box, photo }, photos] = await Promise.all([
+    card(),
+    Promise.all(frames.map(async (c) => ({ c, img: await image(c.thumb) }))),
+  ])
   text(day ? 'My session' : 'My season', 56, 228, 96, paper, 'left', 510)
   text(period, 1020, 223, 31, land, 'right', 425)
 
@@ -248,7 +255,53 @@ export async function shareSession(session: Session, stats: ReturnType<typeof se
   return shareCard(await render(items, period, { session, stats }), 'session')
 }
 
-async function shareCard(blob: Blob, kind: 'season' | 'session') {
+type StoryCard = Pick<Climb, 'name' | 'grade' | 'gradeFrom' | 'thumb' | 'small' | 'crop'> & {
+  summary: string
+  area: string
+  cues: [string, string][]
+}
+
+/** Receives only what the visitor chose to print. */
+export async function shareStory(story: StoryCard) {
+  const [{ mark, canvas, ctx, text, box, photo }, frame] = await Promise.all([
+    card(),
+    image(story.thumb).then((img) => img ?? image(story.small)),
+  ])
+  const height = 776 - story.cues.length * 54
+  if (frame) photo(frame, 60, 150, 960, height, parseFloat(story.crop.split(' ')[1]) / 100, 18)
+  else {
+    ctx.fillStyle = land
+    box(60, 150, 960, height, 18)
+    if (mark) ctx.drawImage(mark, 408, 150 + (height - 220) / 2, 264, 220)
+  }
+  const top = 150 + height
+  text(story.name, 60, top + 98, 78)
+  const grade = story.grade
+    ? story.grade + (story.gradeFrom ? ' from ' + story.gradeFrom : '')
+    : 'Ungraded'
+  text([grade, story.area].filter(Boolean).join('   ·   '), 60, top + 159, 36, land)
+  story.cues.forEach(([time, cue], i) => {
+    const y = top + 225 + i * 54
+    text(time, 60, y, 30, land, 'left', 230)
+    text(cue || 'Crux', 312, y, 32, paper, 'left', 708)
+  })
+  ctx.fillStyle = land
+  box(60, 1150, 960, 140, 18)
+  ctx.fillStyle = '#a7c99a'
+  box(100, 1184, 72, 72, 36)
+  ctx.strokeStyle = ink
+  ctx.lineWidth = 6
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(118, 1219)
+  ctx.lineTo(131, 1232)
+  ctx.lineTo(153, 1208)
+  ctx.stroke()
+  text(story.summary, 206, 1239, 58, ink, 'left', 770)
+  return shareCard(await png(canvas), 'story')
+}
+
+async function shareCard(blob: Blob, kind: 'season' | 'session' | 'story') {
   const filename = 'rockfolio-' + channel.key + '-' + kind + '.png'
   const files = [new File([blob], filename, { type: blob.type })]
   try {
