@@ -26,7 +26,8 @@ import type { Marks } from './marks'
 import { months } from './season'
 import { climbLink, directions, follow, pageLink, share, sharesNatively } from './share'
 import { nextSaturday } from './replies'
-import { Picks, ReplyForm, useReplies } from './Replies'
+import { PartnerPlan } from './PartnerPlan'
+import { ReplyForm, useReplies } from './Replies'
 import { DryAlternative } from './DryAlternative'
 import { mergeAreas, selectArea } from './areaSelection'
 import { compareAreas } from './shortlist'
@@ -147,13 +148,8 @@ export default function WeekendShortlist({
     columns.find((c) => c.pair.length)?.pair[0].date ??
     nextSaturday()
   const { replies, invalid, dismiss } = useReplies(columns, plan, weekend, view.reply)
-  const latest = replies[0]?.area
-  useLayoutEffect(() => {
-    if (latest)
-      dialog.current
-        ?.querySelector('.short-column[data-picked]')
-        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [latest, view.reply])
+  const [compare, setCompare] = useState(false)
+  const planning = !!replies.length && !compare
   const grades = [filters.grade, filters.q].filter(Boolean).map(gradeLabel).join(' & ')
   const [when, dates] = title.split(', ')
   async function send() {
@@ -189,19 +185,29 @@ export default function WeekendShortlist({
       <div className="short-top">
         <h1 id="short-title">Weekend shortlist</h1>
         <button
-          className="primary short-share"
+          className={planning ? 'secondary short-share' : 'primary short-share'}
           onClick={send}
           aria-label={copied ? 'Link copied' : 'Share shortlist'}
         >
           <Share2 size={17} />
           <span>{copied ? 'Link copied' : 'Share shortlist'}</span>
+          {planning && <span className="short-mobile-share">{copied ? 'Copied' : 'Shortlist'}</span>}
         </button>
         <button className="short-close" onClick={close} aria-label="Close shortlist">
           <X size={22} />
         </button>
         <p className="short-verdict" role="status">
-          <Sparkles size={17} />
-          {weather.pending ? 'Checking weekend forecasts…' : verdict}
+          {planning ? (
+            <>
+              <Reply size={17} />
+              Your shared to-dos start the plan.
+            </>
+          ) : (
+            <>
+              <Sparkles size={17} />
+              {weather.pending ? 'Checking weekend forecasts…' : verdict}
+            </>
+          )}
         </p>
         <p className="short-date">{title}</p>
       </div>
@@ -219,7 +225,28 @@ export default function WeekendShortlist({
       {omitted && (
         <p className="short-omitted">Search text is left out of this comparison and its link.</p>
       )}
-      {incoming && (
+      {!!replies.length && (
+        <div className="short-switch">
+          <button aria-pressed={planning} onClick={() => setCompare(false)}>
+            Partner picks · {replies.length}
+          </button>
+          <button aria-pressed={compare} onClick={() => setCompare(true)}>
+            Compare areas
+          </button>
+        </div>
+      )}
+      {!!replies.length && (
+        <PartnerPlan
+          key={weekend + writeView(plan, '')}
+          {...{ replies, marks, weekend }}
+          hidden={!planning}
+          dismiss={(pick) => {
+            dismiss(pick)
+            if (view.reply) clearReply()
+          }}
+        />
+      )}
+      {!planning && incoming && (
         <div className="short-save">
           <button
             aria-expanded={choosing}
@@ -268,7 +295,7 @@ export default function WeekendShortlist({
           )}
         </div>
       )}
-      <div className="short-grid" data-replies={replies.length || undefined}>
+      <div className="short-grid" hidden={planning}>
         <div className="short-labels">
           <div className="short-date">
             <CalendarDays size={23} />
@@ -276,12 +303,6 @@ export default function WeekendShortlist({
             {dates}
           </div>
           <div />
-          {!!replies.length && (
-            <div>
-              <Reply size={17} />
-              Partner picks
-            </div>
-          )}
           {labels.map(([key, Icon, label]) => (
             <div key={key}>
               <Icon size={17} />
@@ -303,7 +324,6 @@ export default function WeekendShortlist({
             warning,
             fell,
           } = column
-          const picks = replies.filter((r) => r.area === area)
           const chosen = votes.includes(area)
           const next: View = { ...filters, scope: { kind: 'area', label: area } }
           const link = {
@@ -393,12 +413,7 @@ export default function WeekendShortlist({
             ),
           }
           return (
-            <section
-              className="short-column"
-              data-picked={area === latest || undefined}
-              key={area}
-              aria-label={area}
-            >
+            <section className="short-column" key={area} aria-label={area}>
               <div className="short-photo">
                 <a {...link} tabIndex={-1} aria-hidden="true">
                   <img src={photo.small} alt="" style={{ objectPosition: photo.crop }} />
@@ -433,17 +448,6 @@ export default function WeekendShortlist({
                   <Hand size={16} fill={chosen ? 'currentColor' : 'none'} /> I’m in
                 </button>
               </div>
-              {!!replies.length && (
-                <Picks
-                  replies={picks}
-                  marks={marks}
-                  weekend={weekend}
-                  dismiss={(pick) => {
-                    dismiss(pick)
-                    if (view.reply) clearReply()
-                  }}
-                />
-              )}
               {labels.map(([key, Icon, label]) => {
                 const lead =
                   !(warning && (key === 'forecast' || key === 'recent')) &&
@@ -469,7 +473,7 @@ export default function WeekendShortlist({
           )
         })}
       </div>
-      <div className="short-foot">
+      <div className="short-foot" hidden={planning}>
         {weather.forecasts ? (
           <Credit since={weather.since} />
         ) : (

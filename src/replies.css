@@ -10,50 +10,6 @@
   color: #c73b14;
   background: color-mix(in srgb, var(--accent) 9%, white);
 }
-.short-grid[data-replies] {
-  grid-template-rows: auto auto auto repeat(8, auto);
-}
-.partner-picks {
-  border-bottom: 1px solid var(--line);
-}
-.partner-picks:not(:empty) {
-  background: color-mix(in srgb, var(--accent) 6%, white);
-  box-shadow: inset 3px 0 var(--accent);
-}
-.partner-picks > div {
-  padding: 10px 14px;
-}
-.partner-picks > div + div {
-  border-top: 1px solid var(--line);
-}
-.partner-picks strong {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #c73b14;
-}
-.partner-picks a {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 5px 0;
-}
-.partner-picks b {
-  font-size: 13px;
-}
-.partner-picks small {
-  display: block;
-  font-size: 13px;
-  color: var(--muted);
-}
-.partner-picks small a {
-  display: inline;
-  text-decoration: underline;
-}
-.partner-picks small a + a:before {
-  content: ' · ';
-}
 dialog.reply-form {
   width: 500px;
   padding: 12px 20px 20px;
@@ -252,31 +208,4 @@ dialog.reply-form {
   .short-recent:has(.dry-alternative) .short-field {
     width: auto;
   }
-  .short-grid[data-replies] {
-    grid-template-rows: auto;
-  }
-  .short-grid[data-replies] .short-column {
-    display: flex;
-    flex-direction: column;
-  }
-  .short-grid[data-replies] .partner-picks:empty {
-    display: none;
-  }
-}
-.pick-date {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--muted);
-  font-size: 13px;
-  margin: -8px -10px 0 0;
-}
-.pick-date button {
-  width: 44px;
-  height: 44px;
-}
-.partner-picks .archived,
-.partner-picks .archived strong {
-  color: var(--muted);
-  background: var(--field);
 }
