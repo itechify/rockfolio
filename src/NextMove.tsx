@@ -1,12 +1,21 @@
-import { type ReactNode, useId, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, type ReactNode, useId, useEffect, useRef, useState } from 'react'
 import { Check, LockKeyhole, Pencil, Play, Star } from 'lucide-react'
 import type { Climb } from './catalog'
 import { overlaps, cueLimit, nextMove, type Crux } from './crux'
 import { Editor, interval, time, type CueTools } from './Cruxes'
 import { today, writePractice, type Marks, type useMarks } from './marks'
+import type { Session } from './session'
+import { lastAttempts } from './sessionStops'
 import { dateLabel } from './ui'
 
 type Props = { c: Climb; marks: Marks; keep: ReturnType<typeof useMarks>['keep'] }
+export type VisitProps = Props & { finished: Session[] }
+const Visits = lazy(() =>
+  import('./Visits').catch(() => ({
+    default: () => <p role="alert">Visits unavailable. Reload to try again.</p>,
+  })),
+)
+
 export function focusProps({ c, marks, keep }: Props) {
   return {
     starred: nextMove(marks, c).move?.id,
@@ -30,9 +39,16 @@ export function Reminder({
   correction,
   replay,
   children,
+  visits,
   label = 'Next attempt',
-}: ReturnType<typeof nextMove> & { replay?: () => void; label?: string; children?: ReactNode }) {
-  if (!move && !correction) return null
+}: ReturnType<typeof nextMove> & {
+  replay?: () => void
+  label?: string
+  children?: ReactNode
+  visits?: VisitProps
+}) {
+  const tried = visits && lastAttempts(visits.finished, visits.c.id)
+  if (!move && !correction && !tried) return null
   return (
     <section className="next-move" aria-label={label}>
       {move && (
@@ -58,12 +74,18 @@ export function Reminder({
       )}
       {children}
       {correction && (
-        <p>
+        <p role="status">
           <small>
-            Last time, <time dateTime={correction.day}>{dateLabel(correction.day)}</time>
+            {correction.day === today() ? 'For today' : 'Last time'},{' '}
+            <time dateTime={correction.day}>{dateLabel(correction.day)}</time>
           </small>
           {correction.text}
         </p>
+      )}
+      {tried && visits && (
+        <Suspense fallback={null}>
+          <Visits key={visits.c.id} {...visits} />
+        </Suspense>
       )}
     </section>
   )
@@ -150,7 +172,17 @@ export function Correction({
   )
 }
 
-export function ViewerMove({ c, marks, keep, play, edit, editing, writeCrux, star }: Props & CueTools) {
+export function ViewerMove({
+  c,
+  marks,
+  finished,
+  keep,
+  play,
+  edit,
+  editing,
+  writeCrux,
+  star,
+}: VisitProps & CueTools) {
   const pencil = useRef<HTMLButtonElement>(null)
   const [prompt, show] = useState<Prompt>()
   const button = useRef<HTMLButtonElement>(null)
@@ -161,7 +193,11 @@ export function ViewerMove({ c, marks, keep, play, edit, editing, writeCrux, sta
   }, [focus.move?.id])
   return (
     <div className="viewer-move">
-      <Reminder {...focus} replay={play && move ? () => play(move) : undefined}>
+      <Reminder
+        {...focus}
+        visits={{ c, marks, finished, keep }}
+        replay={play && move ? () => play(move) : undefined}
+      >
         {move && (
           <>
             <div className="move-tools">

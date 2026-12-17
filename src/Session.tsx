@@ -641,6 +641,7 @@ export default function SessionScreen({
                       <Moves key={c.id} {...{ c, marks, finished, play, online }} />
                       <Reminder
                         {...focus}
+                        visits={{ c, marks, finished, keep }}
                         replay={online && focus.move ? () => play(c, focus.move?.id) : undefined}
                       />
                     </>

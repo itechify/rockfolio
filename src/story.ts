@@ -8,6 +8,20 @@ const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: '
 export const storyDate = (day: string) => (day ? date.format(new Date(day)) : 'Date unknown')
 export const tries = (n: number) => n + (n === 1 ? ' attempt' : ' attempts')
 
+export function attemptsByDay(id: string, sessions: Session[], include = (_day: string) => true) {
+  const ids = anglesOf(id) ?? [id]
+  const counts = new Map<string, number>()
+  for (const session of sessions) {
+    const day = today(new Date(session.started))
+    if (!include(day)) continue
+    for (const id of ids) {
+      const entry = session.entries[id]
+      if (entry?.attempts) counts.set(day, (counts.get(day) ?? 0) + entry.attempts)
+    }
+  }
+  return counts
+}
+
 /** Tries and sends span angles. Notes, video cues and practice history
  * belong to the selected angle. */
 export function sendStory(c: Climb, marks: Marks, sessions: Session[]) {
@@ -27,21 +41,13 @@ export function sendStory(c: Climb, marks: Marks, sessions: Session[]) {
     if (!corrections.has(event.day)) corrections.set(event.day, [])
     corrections.get(event.day)!.push(event.text)
   }
-  const attemptsByDay = new Map<string, number>()
-  for (const session of sessions) {
-    const day = today(new Date(session.started))
-    if (!inStory(day)) continue
-    for (const id of ids) {
-      const entry = session.entries[id]
-      if (entry?.attempts) attemptsByDay.set(day, (attemptsByDay.get(day) ?? 0) + entry.attempts)
-    }
-  }
-  const days = [...new Set([...attemptsByDay.keys(), ...corrections.keys(), ...dated])].sort()
+  const byDay = attemptsByDay(c.id, sessions, inStory)
+  const days = [...new Set([...byDay.keys(), ...corrections.keys(), ...dated])].sort()
   if (sends.has('')) days.push('')
   const timeline = days.map((day) => ({
     day,
     corrections: corrections.get(day) ?? [],
-    attempts: attemptsByDay.get(day) ?? 0,
+    attempts: byDay.get(day) ?? 0,
     milestone: !sends.has(day) ? '' : day && day !== dated[0] ? 'Repeat' : 'Sent',
   }))
   const attempts = timeline.reduce((sum, item) => sum + item.attempts, 0)

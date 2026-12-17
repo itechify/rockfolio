@@ -16,6 +16,7 @@ import { seenKey, whatsNew } from '../src/whatsNew.ts'
 import { planWalk } from '../src/geo.ts'
 import { localOnly } from './local.mjs'
 import { checkNextMove } from './nextMove.mjs'
+import { checkVisits } from './visits.mjs'
 import { checkWarmup } from './warmup.mjs'
 import { checkPlanning } from './planning.mjs'
 import { checkQuickSession } from './quickSession.mjs'
@@ -1289,6 +1290,7 @@ try {
     )
   await checkCorrections(browser, app.resolvedUrls.local[0])
   await checkNextMove(browser, app.resolvedUrls.local[0])
+  await checkVisits(browser, app.resolvedUrls.local[0])
   await checkWarmup(browser, app.resolvedUrls.local[0])
   // Take a cue to the boulder, find the next stops and plan a return.
   for (const [width, height] of [

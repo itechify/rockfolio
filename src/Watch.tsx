@@ -44,6 +44,7 @@ import { isDate, sendDays, sendId, siblingSend, today, type Marks, type useMarks
 import { connect, controlled } from './players'
 import { climbLink, directions, follow, share, sharesNatively, youtube } from './share'
 import { CruxTimeline, type CruxProps } from './Cruxes'
+import type { Session } from './session'
 import { Study } from './Study'
 import { SwipeBar, SwipePhoto, useSwipe } from './Swipe'
 import { Theater } from './Theater'
@@ -53,6 +54,7 @@ export function Watch({
   c,
   saved,
   pinned,
+  finished,
   pairWarmup,
   toggle,
   marks,
@@ -87,6 +89,7 @@ export function Watch({
     results: Climb[]
     onWalk: boolean
     pinned: boolean
+    finished: Session[]
     pairWarmup: (first: Climb, project: Climb) => void
     total: number
     position: number
@@ -302,6 +305,7 @@ export function Watch({
             {!sharedCover && (
               <Study
                 key={'study-' + c.id}
+                finished={finished}
                 {...{ c, frame, playable, mark, cruxes, writeCrux, setLooping, marks, keep, watch }}
               />
             )}

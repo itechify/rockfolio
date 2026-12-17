@@ -1,0 +1,138 @@
+.next-move .visit-link,
+.visits button {
+  -webkit-tap-highlight-color: transparent;
+}
+.next-move .visit-link {
+  width: calc(100% + 16px);
+  margin: -8px;
+  padding-inline: 8px;
+  color: var(--active);
+}
+.next-move .visit-link:not(:first-child) {
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.visit-link svg:last-child {
+  margin-left: auto;
+}
+dialog.visits {
+  --inset: 24px;
+  width: min(690px, 94vw);
+  font:
+    400 15px/1.25 'DM Sans Variable',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior: contain;
+  scroll-padding: 100px 0 16px;
+}
+dialog.visits:has(section:only-child) {
+  width: min(390px, 94vw);
+}
+.visit-title,
+.visit-days h3,
+.visit-days h3 span,
+.visit-move b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.visit-title {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: white;
+  justify-content: space-between;
+  padding: var(--inset) var(--inset) 8px;
+}
+.visit-title span,
+.visit-days h3 span,
+.visit-move b {
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--muted);
+}
+.visits .visit-title h2 {
+  margin-top: 4px;
+  font: 800 28px/1.17 var(--head);
+  letter-spacing: -0.03em;
+}
+.visit-title button {
+  width: 44px;
+  flex: none;
+  border-radius: 50%;
+}
+.visit-question {
+  padding-inline: var(--inset);
+}
+.visit-days {
+  margin: 16px var(--inset) var(--inset);
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: calc(2 * var(--inset));
+}
+.visit-days section + section {
+  border-left: 1px solid var(--line);
+  padding-left: var(--inset);
+  margin-left: calc(-1 * var(--inset));
+}
+.visit-days h3 {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.visit-days time {
+  font: 800 17px/1.28 var(--head);
+  letter-spacing: -0.025em;
+}
+.visit-days i {
+  height: 12px;
+  background: repeating-linear-gradient(90deg, var(--accent) 0 3px, transparent 3px 6px);
+  transform: skew(-12deg);
+}
+.visit-move {
+  margin-top: 16px;
+  font-weight: 650;
+}
+.visit-move b {
+  margin-bottom: 4px;
+}
+.visit-move b,
+.visit-correction b {
+  color: var(--active);
+}
+.visit-correction {
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--field);
+  border-radius: 12px;
+}
+.visit-correction p {
+  font-weight: 650;
+}
+.visit-correction button {
+  width: 100%;
+  margin-top: 12px;
+}
+.visit-note {
+  color: var(--muted);
+  margin-top: 12px;
+}
+@media (max-width: 650px) {
+  dialog.visits {
+    --inset: 16px;
+  }
+  .visit-days {
+    grid-auto-flow: row;
+    gap: 16px;
+  }
+  .visit-days section + section {
+    margin: 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding: 16px 0 0;
+  }
+}
