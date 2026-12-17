@@ -4,7 +4,7 @@ import type { View } from './view'
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // A second navigation can arrive before the browser has captured the first frame.
-// Skipping alone still runs the old update callback, so retire it as well.
+// Apply the first one at once, so nothing the visitor did is lost, and skip its animation.
 let cancel: (() => void) | undefined
 function transition(
   name: string,
@@ -37,6 +37,7 @@ function transition(
     cancel = undefined
     from.style.viewTransitionName = ''
     change.skipTransition()
+    flushSync(update)
   }
 }
 

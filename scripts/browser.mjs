@@ -744,6 +744,8 @@ try {
     await expectCount(4)
     assert.equal(await loc('.sort .toggle').innerText(), 'Walking order')
     await page.goBack()
+    // Back finishes once the page has turned.
+    await expectCount(portfolios.jaredsartini.filter((c) => c.area === 'Bishop').length)
     await btn('Clear filters').click()
     await page.getByRole('searchbox').fill('yabba dabba')
     await loc('.row').filter({ hasText: 'Yabba Dabba' }).click()

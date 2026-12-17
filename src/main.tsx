@@ -227,8 +227,13 @@ function App() {
   const toResults = () => heard.current?.focus({ preventScroll: true })
 
   // Filters rewrite the current history entry. Moving to another page or place adds one.
+  /** A view on its way in. Changes made before the page turns build on it, not on the old one. */
+  const coming = useRef<View | null>(null)
   function show(next: View, mode: 'push' | 'replace' = 'replace', resetMap = false) {
-    turnPage(view, next, () => {
+    const from = coming.current ?? view
+    coming.current = next
+    turnPage(from, next, () => {
+      if (coming.current === next) coming.current = null
       setView(next)
       centerOn(null)
       if (resetMap) recenter((x) => x + 1)
@@ -237,7 +242,7 @@ function App() {
     if (mode === 'replace' || url !== location.pathname + location.search + location.hash)
       remember(mode, url)
   }
-  const update = (patch: Partial<View>) => show({ ...view, ...patch })
+  const update = (patch: Partial<View>) => show({ ...(coming.current ?? view), ...patch })
   const reset = () => {
     show({ ...blank, page, sort, list: shared, done, dates, notes, show: part })
     toResults()
@@ -401,6 +406,7 @@ function App() {
   const change = useEffectEvent(() => {
     welcome.close()
     setJump(undefined)
+    coming.current = null
     if (!rightChannel()) return
     const next = currentView()
     const climb = linked()
