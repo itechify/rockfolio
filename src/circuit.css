@@ -308,10 +308,9 @@
   align-items: start;
 }
 .meet-here {
-  flex: none;
-  margin-left: auto;
   min-height: 44px;
-  padding: 0 8px;
+  margin-bottom: -8px;
+  padding: 0;
   gap: 5px;
   font-size: 13px;
   color: var(--muted);

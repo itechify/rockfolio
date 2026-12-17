@@ -339,17 +339,19 @@ export default function CircuitPanel({
                               </strong>
                             )}
                           </div>
+                          <button
+                            className="meet-here"
+                            aria-label={
+                              (copied === index + 1 ? 'Link copied' : 'Meet here') + ' · Stop ' + (index + 1)
+                            }
+                            onClick={() => meetAt(index + 1, title)}
+                            onBlur={() => setCopied(undefined)}
+                            aria-live="polite"
+                          >
+                            {copied === index + 1 ? <Check size={16} /> : <Share2 size={16} />}
+                            {copied === index + 1 ? 'Link copied' : 'Meet here'}
+                          </button>
                         </div>
-                        <button
-                          className="meet-here"
-                          aria-label={'Meet at stop ' + (index + 1) + ' · Share link'}
-                          onClick={() => meetAt(index + 1, title)}
-                          onBlur={() => setCopied(undefined)}
-                          aria-live="polite"
-                        >
-                          {copied === index + 1 ? <Check size={16} /> : <Share2 size={16} />}
-                          {copied === index + 1 ? 'Copied' : 'Meet here'}
-                        </button>
                       </div>
                       {options.map(
                         (list, i) =>

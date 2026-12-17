@@ -6,9 +6,6 @@
   border-bottom: 1px solid var(--line);
   padding: 12px 0;
 }
-.saved-trip:not(:empty) {
-  padding-block: 8px;
-}
 .prepare {
   flex-shrink: 0;
 }

@@ -1239,6 +1239,10 @@ iframe {
     /* Fit the action labels on a 740px phone. Reserve 226px for the compact map tools. */
     min-height: min(max(61%, 456px), 500px, 100% - 226px);
   }
+  /* Keep a saved photograph in reach below the list's actions. */
+  main:not(.full-list) aside:has(.saved-actions) {
+    min-height: min(max(61%, 456px), 100% - 226px);
+  }
   .full-list aside {
     height: 100%;
     border-radius: 0;
@@ -1697,6 +1701,20 @@ iframe {
 }
 .results > .list-tools {
   padding: 8px 0 12px;
+}
+/* Share, Manage and the offline download share one row above the saved list. */
+.saved-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.saved-actions > .list-tools {
+  padding: 0;
+}
+.saved-actions > .prepare {
+  margin: 0 -12px 0 auto;
 }
 .moves .popover p {
   padding: 8px 11px 10px;

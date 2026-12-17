@@ -797,13 +797,18 @@ function App() {
               {player && paired && !filtered && !waiting && (
                 <player.MostFilmed results={results} play={play} />
               )}
-              {tools && tracked && results.length > 0 && (
-                <tools.SavedTools {...{ count, say, bring }} list={shareList} marks={shareMarks}>
-                  {waypoints(channel.name, channel.key)}
-                  {exportSheet()}
-                  {waypoints(channel.name, channel.key, true)}
-                  {results.some((c) => noted[c.id]) && exportSheet(true)}
-                </tools.SavedTools>
+              {tracked && results.length > 0 && (
+                <div className="saved-actions">
+                  {tools && (
+                    <tools.SavedTools {...{ count, say, bring }} list={shareList} marks={shareMarks}>
+                      {waypoints(channel.name, channel.key)}
+                      {exportSheet()}
+                      {waypoints(channel.name, channel.key, true)}
+                      {results.some((c) => noted[c.id]) && exportSheet(true)}
+                    </tools.SavedTools>
+                  )}
+                  <Prepare items={results} compact />
+                </div>
               )}
               {tools && dayPlan && (
                 <tools.SharedDay key={dayPlan.join('.')} ids={dayPlan} />
@@ -823,11 +828,6 @@ function App() {
                   <Footprints size={18} />
                   Back to day plan · {returnPlan.length} {returnPlan.length === 1 ? 'climb' : 'climbs'}
                 </button>
-              )}
-              {tracked && results.length > 0 && (
-                <div className="trip-launch saved-trip">
-                  <Prepare items={results} />
-                </div>
               )}
               {tracked && <Storage />}
               {tools && incoming && (dayPlan || results.length > 0) && (
