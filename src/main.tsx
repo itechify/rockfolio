@@ -12,7 +12,6 @@ import {
 } from 'react'
 import {
   ArrowDownWideNarrow,
-  Bookmark,
   ChevronRight,
   Download,
   Footprints,
@@ -57,16 +56,16 @@ import { metric, number, useHere, useOnline } from './here'
 import { useWelcome } from './useWelcome'
 import { useNews } from './news'
 import {
-  gains,
+  dedupeSends,
   isSent,
-  joinMarks,
+  sentRows,
   sentOn,
   toggleSaved,
   toggleSent,
+  undoSent,
   useMarks,
   writeDate,
   writeNote,
-  type Marks,
 } from './marks'
 import { keepFirstView, keepPhotos, useKept, watchPhotos } from './offline'
 import { KeepArea } from './Offline'
@@ -105,7 +104,7 @@ import { rescue } from './rescue'
 import { Filters, grades } from './Filters'
 import { Header } from './Header'
 import { Toast, type Message } from './Toast'
-import { bringTicks, ImportMenu, Reminder, ShareMenu } from './Transfer'
+import { bringTicks, ImportMenu, ImportActions, Reminder, ShareMenu } from './Transfer'
 import { animateChart, morph, turnPage } from './motion'
 import { Watch } from './Watch'
 import './compare.css'
@@ -572,12 +571,9 @@ function App() {
     if (!tracked || part === 'all' || now) return
     const was = isSent(marks, c.id)
     const keyboard = !!document.activeElement?.matches(':focus-visible')
-    const undo = () =>
-      keep((marks) =>
-        isSent(marks, c.id) === was ? marks : writeDate(toggleSent(marks, c.id), c.id, date),
-      )
+    const undo = () => keep((current) => undoSent(current, marks, c.id))
     setToast({
-      text: was ? 'Moved ' + c.name + ' to To do' : 'Marked ' + c.name + ' sent',
+      text: was ? 'Removed send for ' + c.name : 'Marked ' + c.name + ' sent',
       undo,
       keyboard,
     })
@@ -630,17 +626,13 @@ function App() {
   }
   /** Saves stay in one browser, so this link carries all of them, which were sent and when, and any notes. */
   async function shareMarks() {
-    const sent = saved.filter((id) => isSent(marks, id))
+    const sent = marks.sent.filter((id) => saved.includes(id))
     const texts = { dates: marks.dates, notes: marks.notes }
     const own: View = { ...blank, page: 'Saved', list: saved, done: sent, ...texts }
     const link = pageLink(fold(writeView(own, '')).replace('?', '&'))
     if (!(await share(link, 'My climbs on Rockfolio'))) prompt('Copy this link', link)
     else if (!sharesNatively())
-      say('Link copied. Open or paste it on your other device and choose Save all.')
-  }
-  function saveShared() {
-    keep((marks) => joinMarks(marks, brought))
-    say(gained)
+      say('Link copied. Open or paste it on your other device to import your climbs.')
   }
   async function bring(file: File) {
     const { toast, part } = await bringTicks(file, keep)
@@ -749,10 +741,10 @@ function App() {
       {includeNotes ? 'Spreadsheet with my notes' : 'Spreadsheet'}
     </button>
   )
-  /** What a shared list would add to the visitor's own. */
-  const brought: Marks = { saved: shared ?? [], sent: done, notes, dates }
-  const gained = shared ? gains(marks, joinMarks(marks, brought)) : ''
-  const unsaved = brought.saved.filter((id) => !saved.includes(id)).length
+  const incoming = useMemo(
+    () => (shared ? dedupeSends({ saved: shared, sent: done, notes, dates }) : null),
+    [shared, done, notes, dates],
+  )
   function random() {
     const others = results.filter((c) => c !== now)
     play(others[Math.floor(Math.random() * others.length)] ?? results[0])
@@ -947,6 +939,7 @@ function App() {
                 sessions={session.finished}
                 review={session.open}
                 day={view.day}
+                viewing={now?.id}
                 compact={part === 'todo' || filtered}
                 select={(day) => show({ ...blank, page: 'Saved', show: 'sent', sort, day })}
               />
@@ -966,7 +959,7 @@ function App() {
                   [
                     ['all', 'All', parts.length],
                     ['todo', 'To do', parts.filter((c) => !isSent(marks, c.id)).length],
-                    ['sent', 'Sent', parts.filter((c) => isSent(marks, c.id)).length],
+                    ['sent', 'Sent', sentRows(parts, marks).length],
                   ] as const
                 ).map(([key, label, n]) => (
                   <button
@@ -987,14 +980,7 @@ function App() {
             )}
             {page === 'Saved' && results.length > 0 && (
               <div className="list-tools">
-                {shared && gained && (
-                  <button onClick={saveShared}>
-                    <Bookmark size={16} />
-                    {gained === unsaved + ' saved' && unsaved < shared.length
-                      ? 'Save ' + unsaved + ' more'
-                      : 'Save all'}
-                  </button>
-                )}
+                {incoming && <ImportActions {...{ incoming, results, marks, keep, setToast }} />}
                 {shared ? (
                   <button onClick={() => navigate('Saved')}>
                     <List size={16} />
@@ -1146,14 +1132,14 @@ function App() {
                     tabIndex={i === tabStop ? 0 : -1}
                     c={c}
                     saved={saved.includes(c.id)}
-                    sent={isSent(marks, c.id)}
+                    sent={isSent(incoming ?? marks, c.id)}
                     tracking={page === 'Saved' && !shared}
                     over={hover === c.id || hover === 'pin-' + c.id}
                     paired={paired}
                     spot={spotOf(c)}
                     away={walk ? legLabel(walk, c, metric) : awayLabel(here, c, metric)}
                     note={(page === 'Saved' && noted[c.id]) || ''}
-                    date={tracked ? sentOn(marks, c.id) : ''}
+                    date={page === 'Saved' ? sentOn(incoming ?? marks, c.id) : ''}
                     actions={actions}
                   />
                   {walk?.home && walk.legs.has(c.id) && !walk.legs.has(results[i + 1]?.id) && (
@@ -1271,8 +1257,8 @@ function App() {
             toggle={() => toggle(now)}
             sent={isSent(marks, now.id)}
             toggleSent={() => mark(now)}
-            date={marks.dates[now.id] ?? ''}
-            hiddenSend={!saved.includes(now.id) && marks.sent.includes(now.id)}
+            date={isSent(marks, now.id) ? sentOn(marks, now.id) : (marks.dates[now.id] ?? '')}
+            hiddenSend={!isSent(marks, now.id) && marks.sent.includes(now.id)}
             writeDate={(day) => keep((marks) => writeDate(marks, now.id, day))}
             note={marks.notes[now.id] ?? ''}
             write={(text) => keep((marks) => writeNote(marks, now.id, text))}

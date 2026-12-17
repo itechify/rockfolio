@@ -1,6 +1,6 @@
-import type { Climb } from './catalog.ts'
+import { problemOf, type Climb } from './catalog.ts'
 import { gradeOrder } from './view.ts'
-import type { Marks } from './marks.ts'
+import { dedupeSends, isSent, type Marks } from './marks.ts'
 
 /** Use UTC only as a calendar for arithmetic. Both endpoints are local date strings. */
 export function calendar(today: string, dates: string[]) {
@@ -27,11 +27,15 @@ const shade = (grade: string) => (grade.endsWith('+') ? 1 : grade.endsWith('-') 
 
 /** Keep YDS boulders separate from both routes and V-graded boulders. */
 export function progress(sent: Climb[]) {
+  const problems = new Set<string>()
   const areas = new Set<string>()
   const best = new Map<string, Climb>()
   let ungraded = 0
   let routes = 0
   for (const c of sent) {
+    const problem = problemOf(c.id)
+    if (problems.has(problem)) continue
+    problems.add(problem)
     if (c.area && c.area !== 'Area unknown' && c.area !== 'Multiple areas') areas.add(c.area)
     if (c.type === 'Route') routes++
     if (c.filters[0] === 'Ungraded') ungraded++
@@ -53,10 +57,11 @@ export function progress(sent: Climb[]) {
     const climb = best.get(label)
     return climb ? [{ label, climb }] : []
   })
-  return { areas: areas.size, records, ungraded, routes, boulders: sent.length - routes }
+  return { areas: areas.size, records, ungraded, routes, boulders: problems.size - routes }
 }
 
 export function logbook(climbs: Climb[], marks: Marks, today: string) {
+  marks = dedupeSends(marks)
   const saved = new Set(marks.saved)
   const done = new Set(marks.sent)
   const kept = climbs.filter((c) => saved.has(c.id))
@@ -66,7 +71,7 @@ export function logbook(climbs: Climb[], marks: Marks, today: string) {
   return {
     ...progress(sent),
     sent,
-    todo: kept.length - sent.length,
+    todo: kept.filter((c) => !isSent(marks, c.id)).length,
     thisYear: dates.filter((day) => day.startsWith(year) && day <= today).length,
     calendar: calendar(today, dates),
   }

@@ -14,7 +14,7 @@ import { areaInfo, regions, sandstone, type Climb, type Point } from './catalog'
 import { soaked } from './forecast'
 import { distance, distanceLabel } from './geo'
 import { metric } from './here'
-import { isSent, type Marks } from './marks'
+import { sentRows, type Marks } from './marks'
 import { Grade, GradeSources } from './ui'
 import { inSeason, seasonName, years } from './season'
 import { areaLink, follow } from './share'
@@ -118,7 +118,7 @@ export function AreaCard({
   const { range, classics } = areaInfo(items)
   const year = years[area]
   const seasonal = inSeason(area, month)
-  const sent = items.filter((c) => isSent(marks, c.id)).length
+  const sent = sentRows(items, marks).length
   const damp = sandstone(area) && soaked(fell)
   return (
     <a

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Bookmark, Check, ChevronDown, Droplets, Mountain } from 'lucide-react'
 import { areas, regions, sandstone, type Climb } from './catalog'
-import { isSent, type Marks } from './marks'
+import { sentRows, type Marks } from './marks'
 import { extendGrade, matchesGrade } from './view'
 import { featuredPhotos, gradeBuckets } from './area'
 import { land, years } from './season'
@@ -31,7 +31,7 @@ function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
   const yds = mixed ? showYds : !!ydsGrades.length
   const bars = yds ? ydsGrades : vGrades
   const selected = anyGrade.filter((c) => matchesGrade(c, grade))
-  const sent = selected.filter((c) => isSent(marks, c.id)).length
+  const sent = sentRows(selected, marks).length
   const tallest = Math.max(...bars.map((b) => b.count))
   const sources = [...new Set(bars.flatMap((b) => b.sources))]
   const credit = [...(bars.some((b) => b.own) ? ['the videos'] : []), ...sources]
@@ -144,7 +144,7 @@ export function AreaGuide({
   const need = land[area]?.need
   const rock = areas[area]?.rock
   const elevation = years[area]?.elevation
-  const sent = items.filter((c) => isSent(chart.marks, c.id)).length
+  const sent = sentRows(items, chart.marks).length
   function toggle() {
     setOpen(!open)
     try {

@@ -623,6 +623,23 @@ function publish() {
   state = snapshot()
   listeners.forEach((listener) => listener())
 }
+/** Only a problem page verifies an ascent. Shared guide pages can cover several variants,
+ * so compare the video names (not a common guide alias) as well. */
+export function problemKey({ guide, name, type, id }: Climb) {
+  const route = guide.match(/^https?:\/\/(?:www\.)?mountainproject\.com\/route\/(\d+)\b/)?.[1]
+  const beta = guide.match(/^https?:\/\/(?:www\.)?openbeta\.io\/climb\/([\da-f-]+)\b/i)?.[1]
+  const font = guide.match(/^https?:\/\/(?:www\.)?boolder\.com\/(?:[^/]+\/)+(\d+)-/)?.[1]
+  const key = route ? 'mp' + route : beta ? 'ob' + beta : font ? 'font' + font : ''
+  return key && name && !/^(unnamed|unknown)/i.test(name)
+    ? [key, type, bareName({ name })].join('|')
+    : id
+}
+// Index only siblings, within each channel as it loads. Video IDs (including chapter
+// suffixes) stay the keys in bookmarks, links and storage.
+const equivalents = new Map<string, string[]>()
+export const anglesOf = (id: string) => equivalents.get(id)
+export const problemOf = (id: string) => anglesOf(id)?.[0] ?? id
+
 function read(profile: Channel) {
   const { key } = profile
   if (!pending.has(key)) {
@@ -632,6 +649,11 @@ function read(profile: Channel) {
       load(key)
         .then(({ videos, partners }) => {
           portfolios[key] = parse[key](videos)
+          for (const [, group] of groupBy(portfolios[key], problemKey)) {
+            if (group.length < 2) continue
+            const ids = group.map((c) => c.id)
+            for (const id of ids) equivalents.set(id, ids)
+          }
           if (profile === channel && partners) {
             for (const [id, entries] of Object.entries(partners))
               found.set(
@@ -703,10 +725,11 @@ export const ratingName = (n: number | null) =>
   n === null ? 'Unrated' : ['No stars', '1 star', '2 stars', '3 stars', 'Classic'][n]
 export type Beta = { channel: Channel; climb: Partner }
 /** What two channels or a guide would agree on: "The Swedge" and "Swedge", or "Up Dog" and "Updog". */
-export const bareName = ({ name, aka }: { name: string; aka?: string }) =>
-  normalize((aka || name).replace(/\s*\((?:two betas|alt\. angle|2nd view)\)/i, ''))
+export function bareName({ name, aka }: { name: string; aka?: string }) {
+  return normalize((aka || name).replace(/\s*\((?:two betas|alt\. angle|2nd view)\)/i, ''))
     .replace(/^the /, '')
     .replace(/[\s-]/g, '')
+}
 function sameNames(c: Climb) {
   // Humber Park is the trailhead above Idyllwild, and the channels file its boulders differently.
   const area = c.area === 'Humber Park' ? 'Idyllwild' : c.area
