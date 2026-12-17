@@ -29,7 +29,17 @@ export function TripBadge({ area }: { area: string }) {
   )
 }
 
-export function Prepare({ items, preview, trip }: { items: Climb[]; preview?: boolean; trip?: Trip }) {
+export function Prepare({
+  items,
+  preview,
+  trip,
+  compact,
+}: {
+  items: Climb[]
+  preview?: boolean
+  trip?: Trip
+  compact?: boolean
+}) {
   const [open, setOpen] = useState<{ ui: typeof import('./TripDialog'); items: Climb[] }>()
   const [failed, fail] = useState(false)
   async function check() {
@@ -43,16 +53,20 @@ export function Prepare({ items, preview, trip }: { items: Climb[]; preview?: bo
     if (preview) void check()
   }, [preview])
   if (!items.length) return null
+  const label = failed ? 'Retry offline check' : 'Get ready offline'
   const action = trip?.ready && !trip.expired ? 'Review' : 'Resume'
   return (
     <>
       <button
-        className={trip ? 'review-trip' : 'prepare'}
+        className={trip ? 'review-trip' : compact ? 'tertiary prepare' : 'secondary prepare'}
+        title={compact ? label : undefined}
         onClick={check}
-        aria-label={trip ? action + ' ' + trip.names.join(', ') + ' offline trip' : undefined}
+        aria-label={
+          trip ? action + ' ' + trip.names.join(', ') + ' offline trip' : compact ? label : undefined
+        }
       >
-        <ArrowDownToLine size={17} />
-        {failed ? 'Retry offline check' : trip ? action : 'Get ready offline'}
+        <ArrowDownToLine size={18} />
+        {compact ? (failed ? 'Retry' : 'Offline') : failed || !trip ? label : action}
       </button>
       {open && <open.ui.TripDialog items={open.items} close={() => setOpen(undefined)} />}
     </>

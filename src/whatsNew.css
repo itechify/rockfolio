@@ -85,16 +85,14 @@ dialog.whats-new {
   flex: none;
   margin-left: auto;
   padding: 0 12px;
-  height: 44px;
-  font-size: 14px;
-  font-weight: 650;
-  color: #c73b14;
-  background: #f6f7f4;
+  min-height: 44px;
+  font: var(--action);
+  color: var(--ink);
+  background: var(--field);
   border-radius: 9px;
 }
 .update-card button:enabled:hover {
-  background: #c73b14;
-  color: white;
+  background: #eff0ec;
 }
 .updates-pager {
   display: none;
@@ -166,6 +164,10 @@ dialog.whats-new {
     margin: auto 0 0;
     color: white;
     background: var(--ink);
+  }
+  .update-card button:enabled:hover {
+    background: var(--active);
+    color: white;
   }
   .updates-pager {
     display: flex;

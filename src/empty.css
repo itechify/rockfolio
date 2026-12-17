@@ -54,8 +54,8 @@
   margin-top: 8px;
 }
 .rescue-grades button {
-  background: #f6f7f4;
-  border: 1px solid var(--line);
+  background: var(--field);
+  font: var(--action);
   border-radius: 9px;
   padding: 0 12px;
   gap: 4px;
@@ -65,7 +65,7 @@
   color: #c73b14;
 }
 .rescue-grades button:hover {
-  border-color: var(--accent);
+  background: #eff0ec;
 }
 .rescue .grade-sources {
   display: block;

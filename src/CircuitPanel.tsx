@@ -140,7 +140,7 @@ function Setup({
         )
       })}
       <button
-        className="circuit-primary"
+        className="primary circuit-primary"
         disabled={!group.some((b) => items.some((c) => matchesBand(c, b, grades)))}
       >
         Build circuit <ArrowRight size={18} />
@@ -327,7 +327,7 @@ export default function CircuitPanel({
       </div>
       {!setup && plan && plan.climbs.length > 0 && (
         <div className="circuit-actions">
-          <button className="circuit-primary" onClick={() => session.start(plan.climbs)}>
+          <button className="primary circuit-primary" onClick={() => session.start(plan.climbs)}>
             <Timer size={17} />
             {session.active ? 'Resume session' : 'Start session'}
           </button>

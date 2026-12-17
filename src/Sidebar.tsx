@@ -4,7 +4,7 @@ import { Map as MapIcon } from 'lucide-react'
 const Circuit = lazy(() =>
   import('./CircuitPanel').catch(() => ({
     default: () => (
-      <button className="session-pill" onClick={() => location.reload()}>
+      <button className="primary session-pill" onClick={() => location.reload()}>
         Group circuit unavailable · Reload
       </button>
     ),
@@ -16,12 +16,16 @@ export function Sidebar({
   listOnly,
   reveal,
   planner,
+  resume,
+  shortlist,
   children,
 }: {
   fullList: boolean
   listOnly: (value: boolean) => void
   reveal: () => void
   planner?: ComponentProps<typeof Circuit>
+  resume: ReactNode
+  shortlist: ReactNode
   children: ReactNode
 }) {
   return (
@@ -48,12 +52,16 @@ export function Sidebar({
       ) : (
         children
       )}
-      {fullList && (
-        <button className="show-map" onClick={reveal}>
-          <MapIcon size={16} />
-          Show map
-        </button>
-      )}
+      <div className="dock">
+        {resume}
+        {!planner && shortlist}
+        {fullList && (
+          <button className="secondary show-map" onClick={reveal}>
+            <MapIcon size={18} />
+            Show map
+          </button>
+        )}
+      </div>
     </aside>
   )
 }

@@ -4,7 +4,7 @@
   justify-content: space-between;
   align-items: center;
   border-bottom: 1px solid var(--line);
-  padding: 10px 0;
+  padding: 12px 0;
 }
 .trip-launch .session-start {
   border: 0;
@@ -20,19 +20,8 @@
 .trip-launch .session-start span {
   display: none;
 }
-.prepare,
-.session-list .prepare {
-  color: var(--muted);
-  background: #f6f7f4;
-  font:
-    650 14px/1.25 'DM Sans Variable',
-    sans-serif;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 9px;
+.prepare {
   flex-shrink: 0;
-  display: inline-flex;
-  justify-content: center;
 }
 .session-list .prepare {
   width: calc(100% - 16px);

@@ -32,15 +32,9 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
   width: 44px;
 }
 .short-share {
-  background: var(--ink);
-  color: white;
   padding: 0 16px;
   grid-column: 2;
   grid-row: 1/3;
-}
-.short-share:enabled:hover {
-  background: #c73b14;
-  color: white;
 }
 .short-close {
   grid-column: 3;
@@ -304,6 +298,14 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
 }
 .short-foot p {
   margin: 0;
+}
+@media (min-width: 781px) {
+  .short-grid:has(.short-column:nth-child(5)) .short-name {
+    flex-direction: column;
+    align-items: start;
+    justify-content: space-between;
+    gap: 8px;
+  }
 }
 @media (max-width: 1000px) {
   .short-grid:has(.short-column:nth-child(5)) {

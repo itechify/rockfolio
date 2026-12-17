@@ -167,7 +167,7 @@ export default function WeekendShortlist({
       <div className="short-top">
         <h1 id="short-title">Weekend shortlist</h1>
         <button
-          className="short-share"
+          className="primary short-share"
           onClick={send}
           aria-label={copied ? 'Link copied' : 'Share shortlist'}
         >

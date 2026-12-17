@@ -215,11 +215,16 @@ export function AreaGuide({
       {recovery}
       <div className="trip-launch guide-actions">
         {session}
-        <Prepare items={items} preview={previewTrip} />
+        <Prepare items={items} preview={previewTrip} compact />
         <ShortlistToggle area={area} />
-        <button className="plan-group" onClick={planGroup}>
-          <Users size={17} />
-          Plan for a group
+        <button
+          className="tertiary plan-group"
+          aria-label="Plan for a group"
+          title="Plan for a group"
+          onClick={planGroup}
+        >
+          <Users size={18} />
+          Group
         </button>
       </div>
       <TripBadge area={area} />
