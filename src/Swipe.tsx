@@ -26,10 +26,12 @@ export function useSwipe(
   const drag = useRef<Drag | null>(null)
   const card = useRef<HTMLDivElement>(null)
   const motion = useRef<Animation | null>(null)
+  const [swiping, setSwiping] = useState(() => matchMedia(phoneLayout).matches)
   const [hint, setHint] = useState(false)
   useLayoutEffect(() => {
     const phone = matchMedia(phoneLayout)
     function offer() {
+      setSwiping(phone.matches)
       if (!phone.matches || total < 2) return
       try {
         if (localStorage.getItem('rockfolio:swipe')) return
@@ -98,6 +100,7 @@ export function useSwipe(
   }
 
   return {
+    swiping,
     hint,
     dismiss: () => {
       setHint(false)
