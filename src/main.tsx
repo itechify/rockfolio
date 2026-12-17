@@ -48,7 +48,6 @@ import {
   scopeItems,
   scopeOf,
   sorts,
-  suggest,
   walking,
   writeView,
   type Page,
@@ -102,6 +101,7 @@ import { Compare, MostFilmed } from './Compare'
 import { CatalogStatus } from './CatalogStatus'
 import { useCatalogs } from './useCatalogs'
 import { Empty, OnChannel, SavedThere, type Elsewhere } from './Empty'
+import { rescue } from './rescue'
 import { Filters, grades } from './Filters'
 import { Header } from './Header'
 import { Toast, type Message } from './Toast'
@@ -172,7 +172,6 @@ function Stretch({ name, items }: { name: string; items: Climb[] }) {
   )
 }
 
-const matches = climbs.filter(otherBeta)
 /** Rows drawn at first. A phone shows three, and every one drawn delays the answer to a tap. */
 const first = 30
 const more = 60
@@ -373,12 +372,10 @@ function App() {
     return null
   }, [listed, center, !listed.length && scope?.label])
   framed.current = focus
-  const correction = useMemo(() => {
-    if (results.length || !typed) return ''
-    const ids = shared ?? saved
-    const pool = page === 'Saved' ? climbs.filter((c) => ids.includes(c.id)) : paired ? matches : climbs
-    return suggest(typed, pool)
-  }, [results, typed, page])
+  const suggestions = useMemo(
+    () => (results.length ? null : rescue(climbs, filter, marks, metric)),
+    [results, filterKey, onSaved],
+  )
 
   // Counted for one list, so that a new one starts short even after scrolling far down the last.
   const listKey = [filterKey, sort, byDistance].join()
@@ -677,19 +674,15 @@ function App() {
         ? []
         : channels.flatMap((profile) => {
             const to = abroad(profile)
+            if (scope?.kind === 'map') to.scope = scope
             if (profile === channel || (results.length > 0 && !to.scope)) return []
             if (to.rating !== rating || (!totalsOnly && !status?.ready.includes(profile))) return []
             const count = totalsOnly
               ? catalogInfo[profile.key].areas[scope.label]
               : filterClimbs(portfolios[profile.key], to).length
-            return count ? [{ profile, count, href: across(profile, { q: typed }) }] : []
+            return count ? [{ profile, count, href: across(profile, to) }] : []
           }),
     [results, filterKey, status, waiting],
-  )
-  const wider = useMemo(
-    () =>
-      results.length || !scope ? 0 : filterClimbs(climbs, { ...filter, scope: null }, marks).length,
-    [results, filterKey],
   )
   const listOrder = sort in sorts && (sort !== walking || onFoot) ? sort : blank.sort
   const order = nearest
@@ -768,20 +761,31 @@ function App() {
   const parts = tracked ? filterClimbs(climbs, { ...filter, show: 'all' }, marks) : []
   const sentCount = saved.filter((id) => isSent(marks, id)).length
   const count = isAreas ? byArea.length : results.length
-  const empty = !count && (
+  const empty = suggestions && (
     <Empty
       {...{
-        view,
+        view: filter,
         update,
         reset,
         toResults,
-        correction,
-        wider,
+        suggestions,
         elsewhere,
         status,
         navigate,
         say,
         bring,
+      }}
+      onMap={(c) => {
+        show(
+          {
+            ...filter,
+            page: isAreas ? 'Explore' : page,
+            scope: { kind: 'climb', id: c.id, label: c.name },
+          },
+          'push',
+        )
+        listOnly(false)
+        toResults()
       }}
       none={!saved.length}
     />
@@ -860,7 +864,9 @@ function App() {
                   {name}
                   {count === 1 && areaItems.length <= 1 ? '' : 's'}
                   {tracked && (part === 'todo' ? ' to do' : part === 'sent' ? ' sent' : '')}
-                  {correction && <span className="sr">. Did you mean {correction}?</span>}
+                  {suggestions?.correction && (
+                    <span className="sr">. Did you mean {suggestions.correction}?</span>
+                  )}
                 </>
               )}
             </h1>

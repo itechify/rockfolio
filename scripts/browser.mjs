@@ -520,6 +520,67 @@ try {
     )
     await page.close()
   }
+  // An empty place can lead to a pin, a neighbouring grade or a single filter change.
+  for (const [width, height] of [
+    [1366, 900],
+    [390, 844],
+  ]) {
+    const phone = width === 390
+    const page = await browser.newPage({
+      viewport: { width, height },
+      hasTouch: phone,
+      reducedMotion: phone ? 'reduce' : 'no-preference',
+    })
+    await localOnly(page.context())
+    await page.route(service, weather())
+    const base = app.resolvedUrls.local[0]
+    const empty = page.locator('.rescue')
+    const choose = async (button) => {
+      await button.waitFor()
+      await page.evaluate(() => document.fonts.ready)
+      assert.ok(
+        await button.evaluate((el) => {
+          const { left, right, bottom, height } = el.getBoundingClientRect()
+          return (
+            left >= 0 &&
+            right <= innerWidth &&
+            bottom <= innerHeight &&
+            height >= 44 &&
+            el.closest('.results').scrollWidth <= el.closest('.results').clientWidth
+          )
+        }),
+      )
+      if (phone) await button.tap()
+      else await button.click()
+    }
+    await page.goto(base + '?channel=boulderinggems&map=-116.4,34.1,-116.35,34.15')
+    const nearest = empty.locator('.rescue-climb').first()
+    await nearest.waitFor()
+    assert.equal(await empty.locator('.rescue-climb').count(), 2)
+    assert.equal(await nearest.locator('strong').innerText(), 'Dream Sequence')
+    assert.equal(await nearest.locator('.grade-credit').innerText(), 'OpenBeta')
+    assert.match(await nearest.innerText(), /7\.4 mi away · Joshua Tree/)
+    assert.equal(await nearest.locator('.rescue-map').innerText(), 'Show on map')
+    await choose(nearest)
+    await page.locator('.pin[data-id="AEA_mo2n-6I"]').waitFor({ state: 'attached' })
+    assert.equal(await page.locator('.row strong').innerText(), 'Dream Sequence')
+    assert.doesNotMatch(page.url(), /map=/)
+    await page.goBack()
+    await nearest.waitFor()
+    await page.goto(base + '?channel=betabyj&area=Tramway&grade=V6')
+    const chips = empty.locator('.rescue-grades button')
+    await chips.first().waitFor()
+    assert.deepEqual(await chips.allTextContents(), ['V5 · 5 climbs', 'V7 · 2 climbs'])
+    await choose(chips.last())
+    await page.locator('.summary h1').filter({ hasText: '2 of 20 climbs' }).waitFor()
+    assert.match(page.url(), /grade=V7&area=Tramway/)
+    await page.goto(base + '?channel=betabyj&area=Tramway&grade=V3&rating=0')
+    await choose(empty.getByRole('button', { name: 'Any rating 6 climbs' }))
+    await page.locator('.summary h1').filter({ hasText: '6 of 20 climbs' }).waitFor()
+    assert.match(page.url(), /grade=V3&area=Tramway/)
+    assert.doesNotMatch(page.url(), /rating=/)
+    await page.close()
+  }
   for (const [width, height] of [
     [1366, 768],
     [390, 844],
