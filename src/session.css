@@ -500,3 +500,11 @@ dialog.session {
 .session-actions button.session-repeat:nth-of-type(2) {
   font-size: 15px;
 }
+
+.session-cover .find-button {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: white;
+  box-shadow: var(--shadow);
+}

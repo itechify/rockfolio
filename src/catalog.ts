@@ -728,6 +728,11 @@ export const rated = climbs.some((c) => c.rating !== null)
 /** A longer video has one photograph, which may show any of its climbs. */
 export const photoAlt = (c: Climb) => (c.chapter ? 'From ' + c.title : 'Climbing ' + c.name)
 export const locationName = (c: Climb) => [c.area, c.region].filter(Boolean).join(', ')
+export function positionLabel(c: Climb) {
+  if (c.creatorPoint) return 'Position from the channel'
+  if (!c.point) return 'No map location'
+  return c.precise ? 'Position from a guide' : 'Approximate area'
+}
 /** "Power Windows V6 · Tramway, CA" */
 export const heading = (c: Climb) =>
   [c.name, c.grade].filter(Boolean).join(' ') + ' · ' + locationName(c)

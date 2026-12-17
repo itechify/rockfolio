@@ -26,6 +26,7 @@ import { type useHere, useOnline } from './here'
 import { sendDays, sendId, siblingSend, today, type Marks, type useMarks } from './marks'
 import { lastAttempts, movesFor, projects, saveProjects } from './sessionStops'
 import { celebrate } from './motion'
+import { FindButton } from './FindButton'
 import { MeetingStops } from './MeetingStops'
 import { elapsed, myStops, sessionStats, type Action, type Session } from './session'
 import { dateLabel, Grade, GradeCredit, OfflinePoster, Rating } from './ui'
@@ -501,6 +502,7 @@ export default function SessionScreen({
                     </span>
                   </button>
                 )}
+                <FindButton key={c.id} c={c} from="session" />
                 <button className="session-map" aria-haspopup="dialog" onClick={() => showTopo(true)}>
                   <MapIcon size={17} />
                   Pocket topo

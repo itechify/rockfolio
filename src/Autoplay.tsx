@@ -57,7 +57,11 @@ export function Autoplay({
       at = now
       stopped = player.getPlayerState() === YT.PlayerState.ENDED
       const ended = looped || stopped || (c.chapter && now >= c.start + c.length)
-      if (!ended || document.activeElement?.matches('input, textarea')) {
+      if (
+        !ended ||
+        dialog.querySelector('dialog[open]') ||
+        document.activeElement?.matches('input, textarea')
+      ) {
         busy()
         return setLeft(0)
       }

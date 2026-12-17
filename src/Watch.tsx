@@ -29,10 +29,12 @@ import {
   guideName,
   locationName,
   photoAlt,
+  positionLabel,
   type Climb,
   type Point,
 } from './catalog'
 import { ViewerWarmup } from './Warmup'
+import { FindButton } from './FindButton'
 import { Autoplay } from './Autoplay'
 import { awayLabel, distanceLabel, nearby, parkingNear } from './geo'
 import { heightLabel, heightOf, warmth } from './heights'
@@ -250,7 +252,10 @@ export function Watch({
               <img src={channel.avatar} alt="" />
               {channel.name}
             </a>
-            <h1 aria-live="polite">{c.name}</h1>
+            <div className="viewer-title">
+              <h1 aria-live="polite">{c.name}</h1>
+              <FindButton key={c.id} c={c} from="climb" />
+            </div>
             {!c.timed && (
               <p className="collection">
                 In {c.title} · start unknown. Playback starts at the beginning.
@@ -288,13 +293,7 @@ export function Watch({
                     // A sector without boulders of its own lends them its name.
                     c.sector !== c.crag && c.sector,
                     c.crag,
-                    c.creatorPoint
-                      ? 'Position from the channel'
-                      : c.point
-                        ? c.precise
-                          ? 'Position from a guide'
-                          : 'Approximate area'
-                        : 'No map location',
+                    positionLabel(c),
                   ]
                     .filter(Boolean)
                     .join(' · ')}
