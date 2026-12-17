@@ -1,4 +1,4 @@
-// npm run build && node scripts/interactions.mjs [--runs 3] [--rate 6] [--channel jaredsartini]
+// npm run build && node scripts/interactions.mjs [--runs 3] [--rate 6] [--channel jaredsartini] [--cpu] [--reduced]
 // Responsiveness on a slow phone: the longest event (an INP proxy) and main-thread blocking
 // for each interaction, from the production files. Lab numbers, so compare runs on one machine.
 import { existsSync } from 'node:fs'
@@ -19,6 +19,24 @@ const only = arg('channel')
 const profiled = arg('profile', '').split(',')
 // With --trace area,areas, sum the main thread's style, layout, paint and script time in those interactions.
 const traced = arg('trace', '').split(',')
+// With --cpu, also report the main thread's CPU time per interaction. Unlike wall time, other
+// processes competing for the machine barely change it.
+const cpu = process.argv.includes('--cpu')
+function cpuTime(events) {
+  // The busiest renderer is the page. Others are the blank page before it or other frames.
+  const mains = new Set(
+    events
+      .filter((e) => e.name === 'thread_name' && e.args?.name === 'CrRendererMain')
+      .map((e) => e.pid + ':' + e.tid),
+  )
+  const totals = new Map()
+  for (const e of events) {
+    const key = e.pid + ':' + e.tid
+    if (e.name === 'RunTask' && e.ph === 'X' && mains.has(key))
+      totals.set(key, (totals.get(key) ?? 0) + (e.tdur ?? 0) / 1000)
+  }
+  return Math.round(Math.max(0, ...totals.values()))
+}
 const server = await preview({
   configFile: false,
   build: { outDir: arg('dir', 'dist') },
@@ -79,7 +97,7 @@ async function measure(channel) {
     return Array.isArray(json) ? json : json.traceEvents
   }
   const t0 = Date.now()
-  if (traced.includes('load'))
+  if (traced.includes('load') || cpu)
     await cdp.send('Tracing.start', {
       transferMode: 'ReturnAsStream',
       traceConfig: {
@@ -97,7 +115,11 @@ async function measure(channel) {
   await page.waitForFunction(() => document.querySelector('.pin'), null, { timeout: 60000 })
   await page.waitForLoadState('networkidle')
   await page.waitForTimeout(1500)
-  if (traced.includes('load')) traceReport('load', await stopTrace())
+  if (traced.includes('load') || cpu) {
+    const events = await stopTrace()
+    if (traced.includes('load')) traceReport('load', events)
+    if (cpu) result.loadCpu = cpuTime(events)
+  }
   if (profiled.includes('load')) report('load', (await cdp.send('Profiler.stop')).profile)
   result.loadTbt = await page.evaluate(() =>
     window.tasks.reduce((n, t) => n + Math.max(0, t.duration - 50), 0),
@@ -115,7 +137,7 @@ async function measure(channel) {
       await cdp.send('Profiler.setSamplingInterval', { interval: 200 })
       await cdp.send('Profiler.start')
     }
-    const tracing = traced.includes(name)
+    const tracing = traced.includes(name) || cpu
     if (tracing)
       await cdp.send('Tracing.start', {
         transferMode: 'ReturnAsStream',
@@ -145,7 +167,11 @@ async function measure(channel) {
         tbt: Math.round(tasks.reduce((n, t) => n + Math.max(0, t.duration - 50), 0)),
       }
     }, mark)
-    if (tracing) traceReport(name, await stopTrace())
+    if (tracing) {
+      const events = await stopTrace()
+      if (traced.includes(name)) traceReport(name, events)
+      if (cpu) result[name + 'Cpu'] = cpuTime(events)
+    }
     if (profiling) report(name, (await cdp.send('Profiler.stop')).profile)
     result[name + 'Inp'] = inp
     result[name + 'Tbt'] = tbt
