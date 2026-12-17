@@ -285,9 +285,6 @@
   .area-guide .guide-toggle {
     padding: 4px 0 6px;
   }
-  .guide-info:has(.guide-marks) .guide-region {
-    display: none;
-  }
   .guide-access {
     margin: 3px 0;
   }
@@ -385,5 +382,18 @@
   .guide-quick.tertiary:enabled:hover {
     color: var(--ink);
     background: none;
+  }
+}
+.guide-crag {
+  width: 100%;
+  margin-top: 8px;
+}
+.guide-crag .guide-marks {
+  margin: 0 0 0 auto;
+}
+@media (hover: none) {
+  .guide-crag.secondary:enabled:hover {
+    background: var(--field);
+    color: var(--ink);
   }
 }

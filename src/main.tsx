@@ -732,6 +732,7 @@ function App() {
     toResults()
   }
   function locate(c: Climb) {
+    setCrag(undefined)
     const area: View['scope'] = { kind: 'area', label: c.area }
     // The list returns to this climb, with the rest of its area around it. In a list of saved climbs
     // that is the rest of the list.
@@ -856,6 +857,24 @@ function App() {
     () => (page === 'Explore' && inArea ? scopeItems(plan.scope!, climbs) : []),
     [page, inArea],
   )
+  const [crag, setCrag] = useState<typeof import('./MyCrag')>()
+  const visited = useMemo(() => {
+    if (!areaItems.length) return false
+    const ids = new Set(areaItems.map((c) => c.id))
+    return (
+      saved.some((id) => ids.has(id)) ||
+      session.finished.some((day) => day.ids.some((id) => ids.has(id) && day.entries[id]?.attempts))
+    )
+  }, [areaItems, saved, session.finished])
+  useEffect(() => setCrag(undefined), [areaItems, visited])
+  async function openCrag() {
+    try {
+      const ui = await import('./MyCrag')
+      if (!document.querySelector('dialog[open]')) setCrag(ui)
+    } catch {
+      say('My crag unavailable. Reload to try again.')
+    }
+  }
   const planned = todoIn(areaItems)
   const remaining = tracked && part !== 'sent' ? results.filter((c) => todo.has(c.id)) : []
   // The open area, and those on this device, which have to make do without the map's own roads.
@@ -1007,6 +1026,16 @@ function App() {
             marks={marks}
             sessions={session.active ? [session.active, ...session.finished] : session.finished}
             close={() => setStory(undefined)}
+          />
+        )}
+        {crag && visited && (
+          <crag.MyCrag
+            items={areaItems}
+            marks={marks}
+            finished={session.finished}
+            play={play}
+            start={session.active ? undefined : startDay}
+            close={() => setCrag(undefined)}
           />
         )}
         {help && <help.Shortcuts close={() => setHelp(undefined)} />}
@@ -1286,6 +1315,7 @@ function App() {
               {inArea && (
                 <AreaGuide
                   key={inArea}
+                  myCrag={visited ? openCrag : undefined}
                   outing={results}
                   previewTrip={welcome.demo === 'offline'}
                   items={areaItems}
