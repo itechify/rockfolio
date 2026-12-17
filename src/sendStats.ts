@@ -1,6 +1,6 @@
 import { problemOf, type Climb } from './catalog.ts'
 import { gradeOrder } from './view.ts'
-import { dedupeSends, isSent, type Marks } from './marks.ts'
+import { dedupeSends, isSent, sendDays, type Marks } from './marks.ts'
 
 /** Use UTC only as a calendar for arithmetic. Both endpoints are local date strings. */
 export function calendar(today: string, dates: string[]) {
@@ -65,11 +65,15 @@ export function logbook(climbs: Climb[], marks: Marks, today: string) {
   const saved = new Set(marks.saved)
   const done = new Set(marks.sent)
   const kept = climbs.filter((c) => saved.has(c.id))
-  const sent = kept.filter((c) => done.has(c.id))
-  const dates = sent.map((c) => marks.dates[c.id] || '')
+  const ascents = kept
+    .filter((c) => done.has(c.id))
+    .flatMap((climb) => sendDays(marks, climb.id).map((day) => ({ climb, day })))
+  const dates = ascents.map((a) => a.day)
+  const sent = ascents.map((a) => a.climb)
   const year = today.slice(0, 4)
   return {
     ...progress(sent),
+    ascents,
     sent,
     todo: kept.filter((c) => !isSent(marks, c.id)).length,
     thisYear: dates.filter((day) => day.startsWith(year) && day <= today).length,

@@ -1,7 +1,7 @@
 import { Check, CircleCheck } from 'lucide-react'
 import { progress, sendCharts } from './sendStats'
 import { groupBy, type Climb } from './catalog'
-import { sentOn, type Marks } from './marks'
+import { sendDays, sendId, type Marks } from './marks'
 import { gradeLabel } from './view'
 
 /** What the visitor has sent, as a green bar for each grade. Choosing one lists its climbs. */
@@ -22,15 +22,19 @@ export function Sends({
   choose: (grade: string, bucket: boolean) => void
 }) {
   if (!items.length) return null
-  const { charts, split, sources } = sendCharts(items, grades)
+  const ascents = items.flatMap((c) =>
+    sendDays(marks, sendId(marks, c.id) ?? '').map((day) => ({ c, day })),
+  )
+  const { charts, split, sources } = sendCharts(
+    ascents.map((a) => a.c),
+    grades,
+  )
   const { ungraded } = progress(items)
   // Without a date the year is empty, which sorts last.
-  const years = groupBy(items, (c) => sentOn(marks, c.id).slice(0, 4)).sort(([a], [b]) =>
-    b.localeCompare(a),
-  )
+  const years = groupBy(ascents, ({ day }) => day.slice(0, 4)).sort(([a], [b]) => b.localeCompare(a))
   return (
     <section className="sends" aria-label="Sent by grade">
-      {grade && <h2>All grades · {items.length} sent before grade filtering</h2>}
+      {grade && <h2>All grades · {ascents.length} sent before grade filtering</h2>}
       <p>
         <CircleCheck size={16} />
         {years[0][0]

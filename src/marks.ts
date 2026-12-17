@@ -32,29 +32,63 @@ export type Marks = {
   sent: string[]
   notes: Notes
   dates: Dates
+  /** Additional send days on the same video. The primary date stays editable. */
+  repeats?: Record<string, string[]>
   cruxes?: Cruxes
   practice?: Practice
 }
 export const VideoCruxes = createContext<Cruxes | undefined>(undefined)
 export const noMarks: Marks = { saved: [], sent: [], notes: {}, dates: {} }
 
-/** Keep one record for equivalent videos sent on the same day. Different dates are
- * repeats. Keep the original video for each send and every bookmark and note.
- * Read old shelves this way immediately, and persist on the next edit. */
+/** Includes sends hidden by removing the bookmark. An empty date is an undated ascent. */
+export function sendDays(marks: Marks, owner: string) {
+  return marks.sent.includes(owner) ? [marks.dates[owner] ?? '', ...(marks.repeats?.[owner] ?? [])] : []
+}
+
+function withDays(marks: Marks, owner: string, days: string[]): Marks {
+  const dates = { ...marks.dates }
+  const repeats = { ...marks.repeats }
+  if (days[0]) dates[owner] = days[0]
+  else delete dates[owner]
+  if (days.length > 1) repeats[owner] = days.slice(1)
+  else delete repeats[owner]
+  const sent = days.length
+    ? marks.sent.includes(owner)
+      ? marks.sent
+      : [...marks.sent, owner]
+    : marks.sent.filter((id) => id !== owner)
+  const result: Marks = { ...marks, dates, sent, repeats }
+  if (!Object.keys(repeats).length) delete result.repeats
+  return result
+}
+
+/** Roll back just this video, leaving newer edits in other tabs intact. */
+export function undoCorrection(current: Marks, before: Marks, after: Marks, owner: string) {
+  if (before === after) return current
+  if (JSON.stringify(sendDays(current, owner)) !== JSON.stringify(sendDays(after, owner))) return current
+  const next = withDays(current, owner, sendDays(before, owner))
+  if (!before.saved.includes(owner) && after.saved.includes(owner) && !current.notes[owner])
+    next.saved = current.saved.filter((id) => id !== owner)
+  return next
+}
+
+/** Keep one ascent per problem and day, without discarding other days on either angle. */
 export function dedupeSends(marks: Marks): Marks {
   const seen = new Set<string>()
-  const dates = { ...marks.dates }
-  const sent = [...new Set(marks.sent)].filter((id) => {
-    if (!anglesOf(id) || !marks.saved.includes(id)) return true
-    const key = problemOf(id) + ':' + (dates[id] ?? '')
-    if (!seen.has(key)) {
+  const sent = [...new Set(marks.sent)]
+  let next = sent.length === marks.sent.length ? marks : { ...marks, sent }
+  for (const id of sent) {
+    if (!marks.saved.includes(id) || (!anglesOf(id) && !marks.repeats?.[id])) continue
+    const days = sendDays(marks, id)
+    const unique = days.filter((day) => {
+      const key = problemOf(id) + ':' + day
+      if (seen.has(key)) return false
       seen.add(key)
       return true
-    }
-    delete dates[id]
-    return false
-  })
-  return sent.length === marks.sent.length ? marks : { ...marks, sent, dates }
+    })
+    if (unique.length !== days.length) next = withDays(next, id, unique)
+  }
+  return next
 }
 
 /** Prefer this angle's own ascent when there are repeats. */
@@ -83,7 +117,12 @@ export function toggleSaved(marks: Marks, id: string): Marks {
   if (!sibling || !marks.sent.includes(id)) return { ...marks, saved }
   const { [id]: day, ...dates } = marks.dates
   if (day) dates[sibling] = day
-  return { ...marks, saved, sent: marks.sent.map((key) => (key === id ? sibling : key)), dates }
+  const next = { ...marks, saved, sent: marks.sent.map((key) => (key === id ? sibling : key)), dates }
+  if (marks.repeats?.[id]) {
+    const { [id]: days, ...rest } = marks.repeats
+    next.repeats = { ...rest, [sibling]: days }
+  }
+  return next
 }
 /** The date on the visitor's own calendar. */
 export function today(now = new Date()) {
@@ -106,9 +145,21 @@ export function removeSend(marks: Marks, owner: string, day: string): Marks {
 }
 /** Session corrections also apply to an ascent hidden by removing its bookmark. */
 export function removeRecordedSend(marks: Marks, owner: string, day: string): Marks {
-  if (!marks.sent.includes(owner) || (marks.dates[owner] ?? '') !== day) return marks
-  const { [owner]: _, ...dates } = marks.dates
-  return { ...marks, sent: marks.sent.filter((id) => id !== owner), dates }
+  const days = sendDays(marks, owner)
+  if (!days.includes(day)) return marks
+  return withDays(
+    marks,
+    owner,
+    days.filter((d) => d !== day),
+  )
+}
+
+/** Record another day without replacing an older send, even on a hidden bookmark. */
+export function recordSend(marks: Marks, owner: string, day: string) {
+  const days = sendDays(marks, owner)
+  if (days.includes(day) || siblingSend(marks, owner, day)) return marks
+  const saved = marks.saved.includes(owner) ? marks.saved : [...marks.saved, owner]
+  return dedupeSends(withDays({ ...marks, saved }, owner, [day, ...days].sort().reverse()))
 }
 /** A sent climb belongs to the saved list as well. */
 export function toggleSent(marks: Marks, id: string, day = today()): Marks {
@@ -125,8 +176,9 @@ export function toggleSent(marks: Marks, id: string, day = today()): Marks {
 }
 /** Match the same visible ascents as dedupeSends, including an undated repeat. */
 export function siblingSend(marks: Marks, owner: string, day: string) {
+  if (marks.repeats?.[owner]?.includes(day)) return owner
   return anglesOf(owner)?.find(
-    (id) => id !== owner && sendId(marks, id) === id && (marks.dates[id] ?? '') === day,
+    (id) => id !== owner && sendId(marks, id) === id && sendDays(marks, id).includes(day),
   )
 }
 export function writeDate(marks: Marks, id: string, day: string): Marks {
@@ -136,9 +188,10 @@ export function writeDate(marks: Marks, id: string, day: string): Marks {
   return { ...marks, dates: day ? { ...dates, [id]: day } : dates }
 }
 /** Restore the exact ascent removed, even if a repeat still shows as sent. */
-export function undoSent(marks: Marks, before: Marks, id: string) {
+export function undoSent(marks: Marks, before: Marks, id: string, day?: string) {
   const owner = sendId(before, id)
   if (!owner) return marks.sent.includes(id) ? toggleSent(marks, id) : marks
+  if (before.repeats?.[owner]) return recordSend(marks, owner, day ?? before.dates[owner] ?? '')
   if (marks.sent.includes(owner)) return marks
   const date = before.dates[owner]
   return joinMarks(marks, {
@@ -210,7 +263,9 @@ export function gains(before: Marks, after: Marks) {
   )
   const dates = count(
     (id) =>
-      before.saved.includes(id) && before.sent.includes(id) && after.dates[id] !== before.dates[id],
+      before.saved.includes(id) &&
+      before.sent.includes(id) &&
+      (after.dates[id] !== before.dates[id] || sendDays(after, id).length > sendDays(before, id).length),
   )
   const notes = Object.keys(after.notes).filter((id) => after.notes[id] !== before.notes[id]).length
   const total = (m: Marks) => Object.values(m.cruxes ?? {}).reduce((n, list) => n + list.length, 0)
@@ -269,6 +324,12 @@ export function takeBack(marks: Marks, before: Marks, after: Marks): Marks {
     else delete cruxes[video]
   }
 
+  const repeats = { ...marks.repeats }
+  for (const id of Object.keys({ ...before.repeats, ...after.repeats })) {
+    if (JSON.stringify(repeats[id]) !== JSON.stringify(after.repeats?.[id])) continue
+    if (before.repeats?.[id]) repeats[id] = before.repeats[id]
+    else delete repeats[id]
+  }
   const notes = texts('notes')
   const dates = texts('dates')
   const saved = marks.saved.filter(
@@ -283,27 +344,38 @@ export function takeBack(marks: Marks, before: Marks, after: Marks): Marks {
   for (const id of saved) edited.delete(id.split('~')[0])
   for (const id of marks.saved) if (edited.delete(id.split('~')[0])) saved.push(id)
   return {
-    ...marks,
     saved,
     sent,
     notes,
     dates,
     ...(marks.cruxes && { cruxes }),
+    ...(Object.keys(repeats).length && { repeats }),
     ...(practice && { practice }),
   }
 }
 /** Marks from another device or app, added to the ones here. Nothing is taken away. */
-export const joinMarks = (own: Marks, brought: Marks): Marks =>
-  dedupeSends({
+export function joinMarks(own: Marks, brought: Marks): Marks {
+  const repeats = { ...own.repeats }
+  for (const [id, days] of Object.entries(brought.repeats ?? {})) {
+    // Preserve the local primary date when the same climb is already here.
+    repeats[id] = own.sent.includes(id)
+      ? [...new Set([...(own.repeats?.[id] ?? []), ...sendDays(brought, id)])].filter(
+          (day) => day !== (own.dates[id] ?? ''),
+        )
+      : days
+  }
+  return dedupeSends({
     saved: [...new Set([...own.saved, ...brought.saved])],
     sent: [...new Set([...own.sent, ...brought.sent])],
     notes: joinNotes(own.notes, brought.notes),
     dates: joinDates(own, brought.dates),
+    ...(Object.keys(repeats).length && { repeats }),
     ...((own.practice || brought.practice) && {
       practice: joinPractice(own.practice, brought.practice),
     }),
     ...((own.cruxes || brought.cruxes) && { cruxes: joinCruxes(own.cruxes, brought.cruxes) }),
   })
+}
 
 /** A filtered import includes only the displayed bookmarks and notes. If the
  * recorded angle is filtered out, bring its send on the matching video. */
@@ -315,7 +387,11 @@ export function importPreview(marks: Marks, saved = marks.saved) {
     if (owner && !owners.has(owner)) owners.set(owner, selected.has(owner) ? owner : id)
   }
   const dates: Dates = {}
-  for (const [owner, id] of owners) if (marks.dates[owner]) dates[id] = marks.dates[owner]
+  const repeats: NonNullable<Marks['repeats']> = {}
+  for (const [owner, id] of owners) {
+    if (marks.dates[owner]) dates[id] = marks.dates[owner]
+    if (marks.repeats?.[owner]) repeats[id] = marks.repeats[owner]
+  }
   const notes = pick(marks.notes, (id) => selected.has(id))
   // Cruxes belong to a video. Bring those of the displayed climbs.
   const videos = groupBy(
@@ -334,9 +410,10 @@ export function importPreview(marks: Marks, saved = marks.saved) {
     dates,
     notes,
     ...(cruxes && { cruxes }),
+    ...(Object.keys(repeats).length && { repeats }),
     ...(marks.practice && { practice: pick(marks.practice, (id) => selected.has(id)) }),
   })
-  const sends = brought.sent.length
+  const sends = brought.sent.reduce((sum, id) => sum + sendDays(brought, id).length, 0)
   const count = Object.keys(notes).length
   const marked = videos.reduce((n, { intervals }) => n + intervals.length, 0)
   const details = [
@@ -374,6 +451,7 @@ function shelf(of: Channel) {
     sent: key + ':sent',
     notes: key + ':notes',
     dates: key + ':dates',
+    repeats: key + ':repeats',
     cruxes: key + ':cruxes',
     practice: key + ':practice',
   }
@@ -395,6 +473,14 @@ function shelf(of: Channel) {
     const others = pick(storedTexts(key), (id) => !known.has(id))
     localStorage.setItem(key, JSON.stringify({ ...texts, ...others }))
   }
+  function readRepeats() {
+    const repeats: Record<string, string[]> = {}
+    for (const [id, days] of Object.entries(Object(stored(keys.repeats)))) {
+      if (Array.isArray(days))
+        repeats[id] = days.filter((day) => day === '' || (typeof day === 'string' && isDate(day)))
+    }
+    return repeats
+  }
   return {
     keys: Object.values(keys),
     read: (): Marks =>
@@ -406,6 +492,7 @@ function shelf(of: Channel) {
           (id) => lengths.get(id) ?? (known.has(id) ? Infinity : 0),
         ),
         sent: read(keys.sent),
+        repeats: pick(readRepeats(), (id) => known.has(id)),
         notes: pick(storedTexts(keys.notes), (id) => known.has(id)),
         dates: pick(storedTexts(keys.dates), (id) => known.has(id)),
       }),
@@ -414,6 +501,8 @@ function shelf(of: Channel) {
       writeIds(keys.sent, marks.sent)
       writeTexts(keys.notes, marks.notes)
       writeTexts(keys.dates, marks.dates)
+      const repeats = pick(readRepeats(), (id) => !known.has(id))
+      localStorage.setItem(keys.repeats, JSON.stringify({ ...repeats, ...marks.repeats }))
       const unknown = readPractice(stored(keys.practice), (id) => !known.has(id))
       localStorage.setItem(keys.practice, JSON.stringify({ ...unknown, ...marks.practice }))
       const newer = readCruxes(stored(keys.cruxes), (id) => (known.has(id) ? 0 : Infinity))

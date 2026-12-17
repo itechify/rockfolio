@@ -23,12 +23,12 @@ import { nextMove } from './crux'
 import { Correction, Reminder, type Prompt } from './NextMove'
 import { interval } from './Cruxes'
 import { type useHere, useOnline } from './here'
-import { type Marks, type useMarks } from './marks'
+import { sendDays, sendId, siblingSend, today, type Marks, type useMarks } from './marks'
 import { lastAttempts, movesFor, projects, saveProjects } from './sessionStops'
 import { celebrate } from './motion'
 import { MeetingStops } from './MeetingStops'
 import { elapsed, myStops, sessionStats, type Action, type Session } from './session'
-import { Grade, GradeCredit, OfflinePoster, Rating } from './ui'
+import { dateLabel, Grade, GradeCredit, OfflinePoster, Rating } from './ui'
 import { Prepare } from './Offline'
 import './session.css'
 
@@ -225,7 +225,15 @@ function Projects({ day, items: choices, keep, pin }: ProjectProps) {
   )
 }
 
-function Summary({ day, items, close, ...projectProps }: ProjectProps & { close: () => void }) {
+function Summary({
+  day,
+  items,
+  close,
+  correct,
+  ...projectProps
+}: ProjectProps & Pick<Props, 'close' | 'correct'>) {
+  const [editing, edit] = useState(false)
+  const [undo, setUndo] = useState<() => void>()
   const choices = projects(day, items, projectProps.marks)
   const stats = sessionStats(day, items)
   const { tried, sent, attempts, perSend, records } = stats
@@ -294,21 +302,69 @@ function Summary({ day, items, close, ...projectProps }: ProjectProps & { close:
             <GradeCredit from={c.gradeFrom} />
           </div>
         ))}
-        <Projects {...projectProps} day={day} items={choices} />
-        {tried
-          .filter((c) => !choices.includes(c) && !day.pin?.ids.includes(c.id))
-          .map((c) => (
-            <div className="session-result" key={c.id}>
-              <span>{c.name}</span>
-              <span>{attemptLabel(day.entries[c.id].attempts)}</span>
-              {day.entries[c.id].sent && (
-                <span className="sent-tag">
-                  <Check size={16} />
-                  Sent
-                </span>
-              )}
-            </div>
-          ))}
+        <div className="session-edit">
+          <button className="secondary" aria-expanded={editing} onClick={() => edit(!editing)}>
+            {editing ? 'Finish correcting' : 'Correct this session'}
+          </button>
+          {undo && (
+            <button
+              className="tertiary"
+              onClick={() => {
+                undo()
+                setUndo(undefined)
+              }}
+            >
+              <Undo2 size={16} /> Undo
+            </button>
+          )}
+        </div>
+        {editing ? (
+          <>
+            <p className="session-date">Changes update your logbook and share image.</p>
+            {items.map((c) => {
+              const entry = day.entries[c.id]
+              if (!entry) return null
+              const action = entry.sent ? 'Remove send' : 'Mark sent'
+              return (
+                <div className="session-result" key={c.id}>
+                  <span>
+                    {c.name}
+                    <small>{entry.attempts ? attemptLabel(entry.attempts) : 'Send removed'}</small>
+                  </span>
+                  <button
+                    className="secondary"
+                    aria-label={action + ' for ' + c.name}
+                    disabled={busy}
+                    onClick={() => {
+                      const revert = correct(c.id)
+                      setUndo(() => revert)
+                    }}
+                  >
+                    {entry.sent && <Check size={16} />} {action}
+                  </button>
+                </div>
+              )
+            })}
+          </>
+        ) : (
+          <>
+            <Projects {...projectProps} day={day} items={choices} />
+            {tried
+              .filter((c) => !choices.includes(c) && !day.pin?.ids.includes(c.id))
+              .map((c) => (
+                <div className="session-result" key={c.id}>
+                  <span>{c.name}</span>
+                  <span>{attemptLabel(day.entries[c.id].attempts)}</span>
+                  {day.entries[c.id].sent && (
+                    <span className="sent-tag">
+                      <Check size={16} />
+                      Sent
+                    </span>
+                  )}
+                </div>
+              ))}
+          </>
+        )}
       </div>
       <div className="session-actions">
         {failed && <p role="alert">Couldn’t make the image. Try again.</p>}
@@ -334,7 +390,7 @@ type Props = {
   finished: Session[]
   pin: (day: Session, pin?: Session['pin']) => void
   position: ReturnType<typeof useHere>
-  logged: boolean
+  correct: (id: string) => (() => void) | undefined
   send: (c: Climb) => void
 }
 
@@ -345,7 +401,7 @@ export default function SessionScreen({
   temporary,
   play,
   send,
-  logged,
+  correct,
   marks,
   keep,
   finished,
@@ -387,6 +443,10 @@ export default function SessionScreen({
   const c = byId.get(day.current)!
   const entry = day.entries[day.current]
   const sent = entry?.sent
+  const owner = sendId(marks, c.id) ?? c.id
+  const days = sendDays(marks, owner)
+  const logged = !sent && !!days.length
+  const already = logged && (days.includes(today()) || !!siblingSend(marks, owner, today()))
   const focus = nextMove(marks, c, prompt?.at)
   // A cue can change in the viewer while this session stays open underneath.
   useLayoutEffect(() => showPrompt(undefined), [day.current, focus.move?.id])
@@ -405,7 +465,7 @@ export default function SessionScreen({
         <div className="notice">Storage unavailable. Keep this tab open to retain your session.</div>
       )}
       {!active ? (
-        <Summary {...{ day, items, close, marks, keep, pin }} />
+        <Summary {...{ day, items, close, marks, keep, pin, correct }} />
       ) : (
         <>
           <div className="session-bar">
@@ -497,6 +557,12 @@ export default function SessionScreen({
                     {...focus}
                     replay={online && focus.move ? () => play(c, focus.move?.id) : undefined}
                   />
+                  {logged && (
+                    <button className="tertiary session-logged" onClick={() => play(c)}>
+                      <History size={16} />
+                      {days[0] ? 'Logged ' + dateLabel(days[0]) : 'Logged without a date'} · Review
+                    </button>
+                  )}
                   <div className="session-actions">
                     <button
                       ref={attempt}
@@ -510,7 +576,8 @@ export default function SessionScreen({
                       Attempt
                     </button>
                     <button
-                      disabled={!sent && logged}
+                      disabled={already}
+                      className={logged ? 'session-repeat' : undefined}
                       onClick={(e) => {
                         showPrompt(undefined)
                         send(c)
@@ -518,7 +585,13 @@ export default function SessionScreen({
                       }}
                     >
                       {sent ? <Undo2 size={20} /> : !logged && <CircleCheck size={22} />}
-                      {sent ? 'Undo send' : logged ? 'Already logged' : 'Sent'}
+                      {sent
+                        ? 'Undo send'
+                        : already
+                          ? 'Logged today'
+                          : logged
+                            ? 'Sent again today'
+                            : 'Sent'}
                     </button>
                     <button
                       disabled={!!sent}

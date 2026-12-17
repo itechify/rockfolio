@@ -1,6 +1,6 @@
 import { anglesOf, type Climb } from './catalog.ts'
 import { cueHistory, nextMove } from './crux.ts'
-import { isDate, today, type Marks } from './marks.ts'
+import { isDate, sendDays, today, type Marks } from './marks.ts'
 import type { Session } from './session.ts'
 import { movesFor } from './sessionStops.ts'
 
@@ -15,8 +15,7 @@ export function sendStory(c: Climb, marks: Marks, sessions: Session[]) {
   const sends = new Set<string>()
   for (const id of ids) {
     if (!marks.sent.includes(id) || !marks.saved.includes(id)) continue
-    const day = marks.dates[id]
-    sends.add(isDate(day) ? day : '')
+    for (const day of sendDays(marks, id)) sends.add(isDate(day) ? day : '')
   }
   const dated = [...sends].filter(Boolean).sort()
   const last = dated.at(-1)
