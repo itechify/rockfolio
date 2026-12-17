@@ -1,11 +1,11 @@
 import { anglesOf, problemOf, type Climb } from './catalog.ts'
-import { recordSend, removeRecordedSend, sendDays, today, type Marks } from './marks.ts'
+import { recordSend, removeRecordedSend, sendDays, today, isDate, type Marks } from './marks.ts'
 import type { Band } from './view.ts'
 import { progress } from './sendStats.ts'
 
 // Old sessions stored just true. They have no proof of ownership of a logbook send.
 type Ascent = { owner: string; day: string; implicit: boolean }
-type Entry = { attempts: number; sent?: true | Ascent; skipped?: boolean }
+type Entry = { attempts: number; sent?: true | Ascent; removedDay?: string; skipped?: boolean }
 /** One numbered stop can have several climbs. Distances are on foot, in meters. */
 export type CircuitStop = {
   anchor?: string
@@ -31,7 +31,7 @@ export type Session = {
   pin?: { name: string; ids: string[] }
 }
 export type Action =
-  | { type: 'attempt' | 'skip' | 'next' | 'clearLegacy' }
+  | { type: 'attempt' | 'undoAttempt' | 'skip' | 'next' | 'clearLegacy' }
   | { type: 'choose'; id: string }
   | { type: 'end'; time: number }
 
@@ -104,6 +104,10 @@ export function reduceSession(session: Session, action: Action): Session {
   if (action.type === 'next') return { ...session, current: next }
   if (session.group?.mine && !session.group.mine.includes(current)) return session
   if (entry.sent && !(action.type === 'clearLegacy' && entry.sent === true)) return session
+  if (action.type === 'undoAttempt') {
+    if (!entry.attempts) return session
+    return { ...session, entries: { ...entries, [current]: { ...entry, attempts: entry.attempts - 1 } } }
+  }
   const updated =
     action.type === 'skip'
       ? { ...entry, skipped: true }
@@ -169,37 +173,118 @@ export function finishedSession(session: Session, marks: Marks): Session {
     const sent = entry?.sent
     if (!sent || sent === true || sendDays(marks, sent.owner).includes(sent.day)) continue
     const owner = anglesOf(id)?.find((key) => sendDays(marks, key).includes(sent.day))
-    entries[id] = owner
-      ? { ...entry, sent: { ...sent, owner } }
-      : { ...entry, attempts: sent.implicit ? 0 : entry.attempts, sent: undefined }
+    entries[id] = owner ? { ...entry, sent: { ...sent, owner } } : withoutSend(entry)
   }
   return { ...session, entries }
 }
 
-/** An explicit correction can associate a previously attempted climb with this outing.
- * Leave legacy booleans alone in the logbook, since they identify no particular ascent. */
-export function correctSession(session: Session, marks: Marks, id: string) {
+function withoutSend(entry: Entry): Entry {
+  const { sent } = entry
+  if (!sent || sent === true) return { ...entry, sent: undefined }
+  return {
+    ...entry,
+    sent: undefined,
+    removedDay: sent.day,
+    attempts: sent.implicit ? 0 : entry.attempts,
+  }
+}
+
+function sendDay(session: Session, id: string) {
+  const { sent, removedDay } = session.entries[id]
+  return sent && sent !== true ? sent.day : (removedDay ?? today(new Date(session.started)))
+}
+
+/** Credits follow the problem across angles, including when a bookmark has moved. */
+export function otherCredits(session: Session, id: string, outings: Session[]) {
+  const date = sendDay(session, id)
+  const angles = anglesOf(id) ?? [id]
+  return outings.flatMap((outing) => {
+    if (outing.started === session.started) return []
+    const key = angles.find((key) => {
+      const sent = outing.entries[key]?.sent
+      return sent && sent !== true && sent.day === date
+    })
+    return key ? [{ outing, key }] : []
+  })
+}
+
+function replaceEntry(session: Session, id: string, entry: Entry): Session {
+  let pin = session.pin
+  if (pin && (entry.sent || !entry.attempts)) {
+    const ids = pin.ids.filter((key) => key !== id)
+    pin = ids.length ? { ...pin, ids } : undefined
+  }
+  return { ...session, pin, entries: { ...session.entries, [id]: entry } }
+}
+
+export function adjustAttempts(session: Session, marks: Marks, id: string, delta: -1 | 1) {
+  const entry = finishedSession(session, marks).entries[id]
+  if (session.ended === undefined || !entry) return session
+  const attempts = entry.attempts + delta
+  if (!Number.isSafeInteger(attempts) || attempts < (entry.sent ? 1 : 0)) return session
+  const sent = entry.sent && entry.sent !== true ? { ...entry.sent, implicit: false } : entry.sent
+  return replaceEntry(session, id, { ...entry, attempts, sent })
+}
+
+/** Restore only membership removed by this edit, preserving a newer list and its name. */
+export function undoSessionSend(current: Session, before: Session, id: string) {
+  const restored = replaceEntry(current, id, before.entries[id])
+  if (before.pin?.ids.includes(id)) {
+    const ids = current.ids.filter((key) => key === id || restored.pin?.ids.includes(key))
+    restored.pin = { name: restored.pin?.name ?? before.pin.name, ids }
+  }
+  return restored
+}
+
+/** Only move another outing's credit if the visitor explicitly chose those outings. */
+export function correctSession(
+  session: Session,
+  marks: Marks,
+  id: string,
+  outings: Session[] = [],
+  moveFrom: number[] = [],
+) {
   const entry = finishedSession(session, marks).entries[id]
   if (session.ended === undefined || !entry) return
   const sent = entry.sent
-  if (sent && sent !== true)
-    return { session, owner: sent.owner, marks: removeRecordedSend(marks, sent.owner, sent.day) }
   const original = session.entries[id].sent
-  const day = original && original !== true ? original.day : today(new Date(session.started))
-  const owner = original && original !== true ? original.owner : id
-  const updated = sent
-    ? { ...entry, sent: undefined }
+  const day = sendDay(session, id)
+  const credits = otherCredits(session, id, outings)
+  if (
+    !sent &&
+    (credits.length !== moveFrom.length ||
+      credits.some(({ outing }) => outing.ended === undefined || !moveFrom.includes(outing.started)))
+  )
+    return
+  const preferred = original && original !== true ? original.owner : id
+  const owner =
+    sent && sent !== true
+      ? sent.owner
+      : ((anglesOf(id) ?? [id]).find((key) => sendDays(marks, key).includes(day)) ?? preferred)
+  const updated: Entry = sent
+    ? withoutSend(entry)
     : {
         ...entry,
+        removedDay: undefined,
         attempts: Math.max(1, entry.attempts),
         sent: { owner, day, implicit: !entry.attempts },
       }
-  const ids = session.pin?.ids.filter((key) => key !== id)
-  const pin = session.pin && ids?.length ? { ...session.pin, ids } : undefined
   return {
     owner,
-    session: { ...session, pin, entries: { ...session.entries, [id]: updated } },
-    marks: sent ? marks : recordSend(marks, owner, day),
+    session: replaceEntry(session, id, updated),
+    moved: sent
+      ? []
+      : credits.map(({ outing, key }) => ({
+          outing,
+          key,
+          next: replaceEntry(outing, key, withoutSend(outing.entries[key])),
+        })),
+    // Legacy booleans identify no particular ascent. A shared ascent stays in the logbook.
+    marks: !sent
+      ? recordSend(marks, owner, day)
+      : sent === true || credits.length
+        ? marks
+        : removeRecordedSend(marks, owner, day),
   }
 }
 
@@ -305,11 +390,13 @@ export function restoreSession(value: unknown, known: Set<string>): Session | un
       entries[id] = {
         attempts: (prior?.attempts ?? 0) + e.attempts,
         sent: prior?.sent ?? (valid && e.attempts ? send : undefined),
+        removedDay: typeof e.removedDay === 'string' && isDate(e.removedDay) ? e.removedDay : undefined,
         skipped: prior?.skipped || e.skipped === true,
       }
     }
   }
-  if (s.ended !== undefined && !ids.some((id) => entries[id]?.attempts)) return
+  // Editing the last try down to zero must leave the outing available for further edits.
+  if (s.ended !== undefined && !ids.some((id) => entries[id])) return
   const name = typeof s.pin?.name === 'string' ? s.pin.name.trim().slice(0, 60) : ''
   const pinned = ids.filter(
     (id) =>

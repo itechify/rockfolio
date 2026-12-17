@@ -23,7 +23,7 @@
   background: white;
   box-shadow: 0 0 0 1px var(--line);
 }
-.meeting-route img {
+.meeting-route :is(img, .missing-photo) {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -101,7 +101,7 @@
   max-width: min(520px, 94vw);
   scroll-padding: 0;
 }
-.meeting-photo img {
+.meeting-photo img:not([hidden]) {
   display: block;
   width: 100%;
   max-height: 72dvh;
@@ -113,4 +113,7 @@
 }
 .session-cover div.session-photo img {
   object-fit: contain;
+}
+.meeting-enlarge:disabled {
+  opacity: 1;
 }

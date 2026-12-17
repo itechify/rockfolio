@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Timer, ChevronRight } from 'lucide-react'
 import { channel, climbs, groupBy, type Climb } from './catalog'
 import {
@@ -13,6 +13,9 @@ import { remainingProjects } from './sessionStops'
 import { remember } from './address'
 import {
   correctSession,
+  adjustAttempts,
+  otherCredits,
+  undoSessionSend,
   finishedSession,
   syncSend,
   samePlan,
@@ -30,6 +33,10 @@ import './sessionTools.css'
 
 const key = 'rockfolio:' + channel.handle + ':sessions'
 type Shelf = { active?: Session; finished: Session[] }
+
+function outings({ finished, active }: Shelf) {
+  return active ? [...finished, active] : finished
+}
 
 function read(): Shelf {
   try {
@@ -53,6 +60,7 @@ function read(): Shelf {
 
 export function useSession(keep: ReturnType<typeof useMarks>['keep'], marks: Marks) {
   const [shelf, setShelf] = useState(read)
+  const unstored = useRef<Shelf | null>(null)
   const [temporary, setTemporary] = useState(false)
   const [selected, select] = useState<number | undefined>(() => history.state?.session)
   const { active } = shelf
@@ -81,8 +89,10 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep'], marks: Mar
     setShelf(next)
     try {
       localStorage.setItem(key, JSON.stringify(next))
+      unstored.current = null
       setTemporary(false)
     } catch {
+      unstored.current = next
       setTemporary(true)
     }
   }
@@ -95,7 +105,7 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep'], marks: Mar
     items: Climb[],
     circuit?: { stops: NonNullable<Session['stops']>; finish?: number; group: Group; meet?: number },
   ) {
-    const latest = temporary ? shelf : read()
+    const latest = unstored.current ?? read()
     if (latest.active && latest.active.started !== circuit?.finish) {
       setShelf(latest)
       if (samePlan(latest.active, items)) {
@@ -123,7 +133,7 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep'], marks: Mar
     return day
   }
   function pin(item: Session, pin?: Session['pin']) {
-    const latest = temporary ? shelf : read()
+    const latest = unstored.current ?? read()
     save({
       ...latest,
       finished: latest.finished.map((day) => {
@@ -136,7 +146,7 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep'], marks: Mar
     })
   }
   function dispatch(action: Action) {
-    const latest = temporary ? shelf : read()
+    const latest = unstored.current ?? read()
     if (
       !latest.active ||
       latest.active.started !== selected ||
@@ -161,7 +171,7 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep'], marks: Mar
     keep((before) => {
       const after = change(before)
       if (!active || before === after) return after
-      const latest = temporary ? shelf : read()
+      const latest = unstored.current ?? read()
       if (latest.active?.started === active.started) {
         const day = syncSend(latest.active, video, before, after, credit)
         if (day !== latest.active) {
@@ -182,29 +192,39 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep'], marks: Mar
     else if (sent) edit(sent.owner, (marks) => removeRecordedSend(marks, sent.owner, sent.day))
     else edit(c.id, (marks) => recordSend(marks, c.id, today()), true)
   }
-  function correct(id: string) {
+  function adjust(id: string, delta: -1 | 1) {
+    const latest = unstored.current ?? read()
+    save({
+      ...latest,
+      finished: latest.finished.map((day) =>
+        day.started === selected ? adjustAttempts(day, marks, id, delta) : day,
+      ),
+    })
+  }
+  function correct(id: string, moveFrom?: number[]) {
     let undo: (() => void) | undefined
     keep((before) => {
-      const latest = temporary ? shelf : read()
+      const latest = unstored.current ?? read()
       const original = latest.finished.find((day) => day.started === selected)
       if (!original) return before
-      const result = correctSession(original, before, id)
+      const result = correctSession(original, before, id, outings(latest), moveFrom)
       if (!result) return before
-      const next = {
+      const changes = [{ outing: original, key: id, next: result.session }, ...result.moved]
+      save({
         ...latest,
-        finished: latest.finished.map((day) => (day === original ? result.session : day)),
-      }
-      save(next)
+        finished: latest.finished.map(
+          (day) => changes.find(({ outing }) => outing === day)?.next ?? day,
+        ),
+      })
       undo = () =>
         keep((current) => {
-          const stored = temporary ? next : read()
+          const stored = unstored.current ?? read()
           save({
             ...stored,
-            finished: stored.finished.map((day) =>
-              day.started === selected
-                ? { ...day, entries: { ...day.entries, [id]: original.entries[id] }, pin: original.pin }
-                : day,
-            ),
+            finished: stored.finished.map((day) => {
+              const change = changes.find(({ outing }) => outing.started === day.started)
+              return change ? undoSessionSend(day, change.outing, change.key) : day
+            }),
           })
           return undoCorrection(current, before, result.marks, result.owner)
         })
@@ -229,6 +249,8 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep'], marks: Mar
     pin,
     send,
     correct,
+    adjust,
+    credits: (day: Session, id: string) => otherCredits(day, id, outings(shelf)),
     edit,
     temporary,
     leave: () => select(undefined),

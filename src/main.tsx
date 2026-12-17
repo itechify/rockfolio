@@ -1024,6 +1024,8 @@ function App() {
               temporary={temporary || session.temporary}
               play={(c, move) => play(c, false, false, false, move)}
               correct={session.correct}
+              credits={session.credits}
+              adjust={session.adjust}
               send={session.send}
             />
           </Suspense>
