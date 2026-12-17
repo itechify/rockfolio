@@ -1,3 +1,4 @@
+import { checkCompromise } from './compromise.mjs'
 import { groupSessions } from './groupSessions.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -614,6 +615,7 @@ try {
     await friend.close()
     await page.close()
   }
+  await checkCompromise(browser, app.resolvedUrls.local[0])
   // Weekend comparisons travel as area names and filters. Marks and votes stay here.
   for (const width of [1366, 390]) {
     const settings = {

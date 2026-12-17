@@ -1,27 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, Reply as ReplyIcon, Share2, X } from 'lucide-react'
+import { Check, Share2, X } from 'lucide-react'
 import { channel, climbs, ratingName, type Climb } from './catalog'
 import { scales } from './circuit'
-import { type Marks } from './marks'
-import {
-  decodeReply,
-  encodeReply,
-  overlap,
-  receiveReply,
-  weekendLabel,
-  type Choice,
-  type Reply,
-} from './replies'
+import { decodeReply, encodeReply, receiveReply, weekendLabel, type Choice, type Reply } from './replies'
 import { sessionClimbs } from './session'
-import { climbLink, pageLink, share, sharesNatively } from './share'
+import { pageLink, share, sharesNatively } from './share'
 import { fold, gradeLabel, writeView, type Band, type View } from './view'
 import './replies.css'
 
 const grades = scales(climbs)
 const bandText = (band: Band) => [...new Set(band)].join('–')
-const label = (c: Climb) =>
-  [c.name, c.grade, c.gradeFrom && 'from ' + c.gradeFrom].filter(Boolean).join(' · ')
-
 function replyKey(plan: View, weekend: string) {
   return (
     'rockfolio:' +
@@ -74,65 +62,6 @@ export function useReplies(columns: Choice[], plan: View, weekend: string, raw?:
   }
   const replies = archived ? [archived, ...stored] : stored
   return { replies, invalid: !!raw && !incoming, dismiss }
-}
-
-export function Picks({
-  replies,
-  marks,
-  weekend,
-  dismiss,
-}: {
-  replies: Reply[]
-  marks: Marks
-  weekend: string
-  dismiss: (r: Reply) => void
-}) {
-  return (
-    <div className="partner-picks">
-      {replies.map((reply, i) => {
-        const { shared, warmups } = overlap(reply, climbs, marks)
-        return (
-          <div key={i} className={reply.stamp?.weekend !== weekend ? 'archived' : undefined}>
-            <div className="pick-date">
-              {reply.stamp
-                ? (reply.stamp.weekend < weekend ? 'Past · ' : '') + weekendLabel(reply.stamp.weekend)
-                : 'Weekend unknown'}
-              <button
-                aria-label={'Dismiss pick from ' + (reply.name || 'partner')}
-                onClick={() => dismiss(reply)}
-              >
-                <X size={17} />
-              </button>
-            </div>
-            <strong>
-              <ReplyIcon size={16} />
-              {reply.name || 'Partner'} picked {reply.area}
-              {reply.band && ' · ' + bandText(reply.band)}
-            </strong>
-            {reply.problems.map((c) => (
-              <a key={c.id} href={climbLink(c)} target="_blank" rel="noreferrer">
-                {label(c)}
-                {shared.includes(c) && <b>Both want this</b>}
-              </a>
-            ))}
-            {!!reply.problems.length && !shared.length && <small>No matches in your to-dos</small>}
-            {reply.band && (
-              <small>
-                Warm-ups ·{' '}
-                {warmups.length
-                  ? warmups.map((c) => (
-                      <a key={c.id} href={climbLink(c)} target="_blank" rel="noreferrer">
-                        {label(c)}
-                      </a>
-                    ))
-                  : 'No other climbs in this band'}
-              </small>
-            )}
-          </div>
-        )
-      })}
-    </div>
-  )
 }
 
 export function ReplyForm({
