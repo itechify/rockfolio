@@ -280,7 +280,7 @@ function DayPlan({
             ) : (
               <>
                 <Share2 size={17} />
-                {sharesNatively() ? 'Share day plan' : 'Copy day plan'}
+                {sharesNatively() ? 'Share day plan' : 'Copy day plan link'}
               </>
             )}
           </button>

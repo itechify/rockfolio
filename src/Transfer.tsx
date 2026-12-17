@@ -46,7 +46,7 @@ export async function pasteLink(say: (text: string) => void) {
     list = listIn(typed)
   }
   if (list) location.assign(location.pathname + list)
-  else say('There’s no list in that link. Where your saves are, choose Manage, then My other device.')
+  else say('That link has no saves. On the device that has them, choose Manage, then My other device.')
 }
 
 /**

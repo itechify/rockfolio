@@ -58,7 +58,7 @@ export function Welcome({ close, across }: { close: () => void; across: (profile
           </h2>
         </div>
         <p id="welcome-intro">
-          Explore {number(total)} climbs on video, find crags on the map and log your sends.
+          Explore {number(total)} climbs on video, find areas on the map and log your sends.
         </p>
         <button className="welcome-start primary" onClick={close}>
           <span>Just explore</span>

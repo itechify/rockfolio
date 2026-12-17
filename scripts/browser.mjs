@@ -371,7 +371,7 @@ try {
       assert.equal(page.url(), prior)
 
       await page.context().setOffline(true)
-      await btn('Show me Crux bookmarks').click()
+      await btn('Show me Cruxes').click()
       await btn('Add timed cue').waitFor()
       await tip.filter({ hasText: 'Save a timed cue now. Replay it when you reconnect.' }).waitFor()
       await page.context().setOffline(false)
@@ -766,7 +766,7 @@ try {
       assert.equal(new URL(friend.url()).searchParams.get('grade'), 'V3-V6')
       await button('Before you leave').click()
       await friend.locator('dialog.departure').waitFor()
-      await button('Close departure check').click()
+      await button('Close checklist').click()
       await button('Back to comparison').click()
       await vote.waitFor()
       assert.equal(await vote.getAttribute('aria-pressed'), 'true')

@@ -265,7 +265,7 @@ export function TripDialog({
           </button>
         ) : control ? (
           <button onClick={() => control.abort()}>
-            Cancel download · {check?.plan.files.filter((key) => check.pinned.has(key)).length} /{' '}
+            Pause download · {check?.plan.files.filter((key) => check.pinned.has(key)).length} /{' '}
             {check?.plan.files.length}
           </button>
         ) : (

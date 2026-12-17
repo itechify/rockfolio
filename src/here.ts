@@ -64,7 +64,7 @@ export function useHere() {
   function locate(then?: (point: Point) => void) {
     if (here) then?.(here)
     if (!('geolocation' in navigator)) {
-      setProblem('This browser cannot share your location.')
+      setProblem('This browser can’t share your location.')
       return
     }
     // With a position already shown, look for a newer one in the background.

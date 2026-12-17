@@ -17,9 +17,9 @@ import { Coach } from './Coach'
 import './whatsNew.css'
 
 const features = {
-  tour: ['Map tour', 'Fly between crags and preview climbs.'],
-  shortlist: ['Weekend shortlist', 'Compare grades and weather across crags.'],
-  crux: ['Crux bookmarks', 'Save a tricky move and replay it at half speed.'],
+  tour: ['Map tour', 'Fly between areas and preview climbs.'],
+  shortlist: ['Weekend shortlist', 'Compare grades and weather across areas.'],
+  crux: ['Cruxes', 'Save a tricky move and replay it at half speed.'],
   offline: ['Get ready offline', 'Keep maps and photos handy offline.'],
   session: ['Session mode', 'Track attempts and sends at the crag.'],
   search: ['Smarter search', 'Get a spelling hint when nothing matches.'],

@@ -273,7 +273,7 @@ export function SentButton({
       className={'sent ' + (sent ? 'marked' : '')}
       tabIndex={tabIndex}
       aria-label={large ? undefined : 'Sent ' + c.name}
-      title={label ?? (sent ? 'Mark as not sent' : 'Mark as sent')}
+      title={label ?? (sent ? 'Remove send' : 'Mark sent')}
       aria-pressed={sent}
       onClick={(e) => {
         if (!sent && !label) celebrate(e.currentTarget)

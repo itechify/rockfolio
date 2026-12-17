@@ -41,7 +41,7 @@ export function DepartureButton({
       <button className="departure-button" aria-haspopup="dialog" onClick={load}>
         <ClipboardCheck size={18} />
         <span>
-          {failed ? 'Retry departure check' : live ? 'Trip checks' : 'Before you leave'}
+          {failed ? 'Retry checks' : live ? 'Trip checks' : 'Before you leave'}
           <small>
             <TripBadge key={sheet ? 'open' : 'closed'} items={outing.items} compact={live} />
           </small>

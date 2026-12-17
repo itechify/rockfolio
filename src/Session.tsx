@@ -416,7 +416,7 @@ function Summary({
         )}
       </div>
       <div className="session-actions">
-        {failed && <p role="alert">Couldn’t make the image. Try again.</p>}
+        {failed && <p role="alert">Couldn’t make your image. Try again.</p>}
         <button onClick={share} disabled={busy}>
           <Share2 size={19} />
           {busy ? 'Making image…' : 'Share image'}
@@ -529,7 +529,7 @@ export default function SessionScreen({
       }}
     >
       {temporary && (
-        <div className="notice">Storage unavailable. Keep this tab open to retain your session.</div>
+        <div className="notice">Storage is unavailable. Keep this tab open to keep your session.</div>
       )}
       {!active ? (
         <Summary {...{ dayPlan, day, items, close, marks, keep, pin, correct, adjust, credits }} />

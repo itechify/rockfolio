@@ -906,7 +906,7 @@ function App() {
               </div>
             )}
             {temporary && (
-              <div className="notice">Saved for this session only. Storage is disabled.</div>
+              <div className="notice">Storage is unavailable. Saves last only while this tab is open.</div>
             )}
             <div
               ref={list}

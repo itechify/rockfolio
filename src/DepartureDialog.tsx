@@ -185,13 +185,13 @@ export function Departure({
     >
       <div className="departure-heading">
         <h2 id="departure-title">Before you leave</h2>
-        <button aria-label="Close departure check" onClick={exit}>
+        <button aria-label="Close checklist" onClick={exit}>
           <X size={21} />
         </button>
       </div>
       <div className="departure-place">
         <b>{place}</b>
-        <select aria-label="Outing date" value={date} onChange={(e) => select(e.target.value)}>
+        <select aria-label="Plan date" value={date} onChange={(e) => select(e.target.value)}>
           {Array.from({ length: 8 }, (_, i) => nextDate(first, i)).map((d) => (
             <option key={d} value={d}>
               {dateLabel(d)}
@@ -203,7 +203,7 @@ export function Departure({
         {summary}
       </p>
       {!online && (
-        <p className="departure-signal">Offline · Downloads, links and updates need signal.</p>
+        <p className="departure-signal">Offline · Downloads, links and updates need a signal.</p>
       )}
       <ul>
         <Row item={access}>
@@ -238,7 +238,7 @@ export function Departure({
               )}
               {message && <p role="alert">{message}</p>}
               {!canKeep ? (
-                <p>Downloads unavailable here.</p>
+                <p>Offline downloads aren’t available in this browser or preview.</p>
               ) : online && check && !check.catalog ? (
                 <p>Waiting for the offline catalog. Reload if it doesn’t finish.</p>
               ) : (

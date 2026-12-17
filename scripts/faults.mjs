@@ -249,7 +249,7 @@ try {
     await btn('Manage').click()
     await page.locator('.moves summary', { hasText: 'Import' }).click()
     await btn(/^Paste a link/).click()
-    await page.getByText('There’s no list in that link.').waitFor()
+    await page.getByText('That link has no saves.').waitFor()
   })
   check(
     'visitors in Europe see their grades too',

@@ -195,7 +195,7 @@ async function offlineVideo(base) {
     await context.setOffline(true)
     await tab.locator('.profile .toggle').tap()
     await tab.getByRole('button', { name: /What’s new/ }).tap()
-    await tab.getByRole('button', { name: 'Show me Crux bookmarks' }).tap()
+    await tab.getByRole('button', { name: 'Show me Cruxes' }).tap()
     await tab.locator('.coach', { hasText: 'Replay it when you reconnect.' }).waitFor()
     await tab.getByRole('button', { name: 'Add timed cue' }).tap()
     await tab.getByLabel('Start', { exact: true }).fill('4')
@@ -389,7 +389,7 @@ async function tripReadiness(base) {
     await ready.locator('.trip-storage > div', { hasText: '19 climbs' }).getByRole('button').tap()
     await ready.locator('.trip-storage summary', { hasText: 'Offline trips · 2' }).waitFor()
     await page.locator('dialog.trip').getByRole('button', { name: 'Done' }).tap()
-    await btn('Close departure check').tap()
+    await btn('Close checklist').tap()
     await page.locator('.session .departure-button').tap()
     await btn('Download details').tap()
     await ready.waitFor()
@@ -398,7 +398,7 @@ async function tripReadiness(base) {
     // must change both the checklist and the action without changing the trip ID.
     const photo = climbs.find((c) => c.area === 'Joshua Tree' && c.filters.includes('V4')).thumb
     await page.locator('dialog.trip').getByRole('button', { name: 'Done' }).tap()
-    await btn('Close departure check').tap()
+    await btn('Close checklist').tap()
     await page.evaluate(async (path) => {
       const trips = await caches.open('rockfolio-trips')
       const browsing = await caches.open('rockfolio-photos')
@@ -411,7 +411,7 @@ async function tripReadiness(base) {
     await cached.getByText(/Cached from browsing/).waitFor()
     assert.doesNotMatch(await cached.innerText(), /Reconnect/)
     await page.locator('dialog.trip').getByRole('button', { name: 'Done' }).tap()
-    await btn('Close departure check').tap()
+    await btn('Close checklist').tap()
     await page.evaluate(
       async (path) => (await caches.open('rockfolio-photos')).delete(path, { ignoreVary: true }),
       photo,
@@ -494,12 +494,12 @@ async function trip(base) {
     })
     // Pause in the middle, then lose signal on the second attempt.
     await download()
-    await btn(/Cancel download · [1-9]/).click()
+    await btn(/Pause download · [1-9]/).click()
     await btn('Resume download').waitFor()
     const part = await stored()
     assert.ok(part > 0 && part < 650, String(part))
     await btn('Resume download').click()
-    await btn(/Cancel download/).waitFor()
+    await btn(/Pause download/).waitFor()
     await context.setOffline(true)
     await btn('Resume download').waitFor()
     assert.ok((await stored()) >= part)
@@ -550,7 +550,7 @@ async function trip(base) {
     )
     assert.ok((await stored()) >= whole - 2)
     await tab.locator('dialog.trip').getByRole('button', { name: 'Done' }).click()
-    await btn('Close departure check').click()
+    await btn('Close checklist').click()
     await tab.locator('.area-guide .on-device', { hasText: 'Ready offline · ' + flats.length }).waitFor()
     // The trails of Joshua Tree were only looked at.
     const trails = ['./trails/horse-flats.json', './trails/joshua-tree.json']

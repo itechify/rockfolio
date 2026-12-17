@@ -91,7 +91,7 @@ export function Empty({
           <Bookmark />
           <h2>Save your next climb</h2>
           <p>
-            Bookmark climbs to keep them here. Mark your first send to start a calendar and share your
+            Save climbs to keep them here. Mark your first send to start a calendar and share your
             season.
           </p>
           <SavedThere />

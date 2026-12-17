@@ -134,7 +134,7 @@ export function Logbook({
       const { shareSeason } = await import('./seasonCard')
       await shareSeason(book.ascents, calendar.days[0].day, now)
     } catch {
-      say('Couldn’t make your season card. Try again.')
+      say('Couldn’t make your season image. Try again.')
     } finally {
       setBusy(false)
     }
@@ -193,7 +193,7 @@ export function Logbook({
                 <strong>All saves · {channel.name}</strong>
                 <button className="secondary" disabled={busy} onClick={share}>
                   <span>
-                    <Share2 size={15} /> {busy ? 'Making card…' : 'Season image'}
+                    <Share2 size={15} /> {busy ? 'Making image…' : 'Season image'}
                   </span>
                   <small>
                     {period} · {sends(calendar.total || sent.length)}

@@ -74,8 +74,8 @@ const groups = [
     Icon: Columns2,
     items: [
       ['Play or pause both', 'Space'],
-      ['Seek 2 seconds', '←', '→'],
-      ['Step 0.1 seconds', ',', '.'],
+      ['Seek 2 s', '←', '→'],
+      ['Step 0.1 s', ',', '.'],
       ['Toggle half speed', 'S'],
       ['Change pair', 'Shift', '+', '←', '→'],
     ],
