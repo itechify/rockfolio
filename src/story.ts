@@ -66,7 +66,7 @@ export function sendStory(c: Climb, marks: Marks, sessions: Session[]) {
     elapsed,
     summary,
     note: marks.notes[c.id],
-    move: move && cues.includes(move) ? move : undefined,
+    move,
     cues: cues.filter((cue) => cue !== move),
   }
 }

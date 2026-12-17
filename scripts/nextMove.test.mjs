@@ -14,7 +14,15 @@ import {
 import { encodeReply } from '../src/replies.ts'
 import { gpx } from '../src/share.ts'
 import { spreadsheet } from '../src/sheet.ts'
-import { blank, fold, readView, writeView } from '../src/view.ts'
+import {
+  blank,
+  filterClimbs,
+  fold,
+  readView,
+  savedMatch,
+  searchableMarks,
+  writeView,
+} from '../src/view.ts'
 
 const c = climbs[0]
 const heel = { id: 'heel', start: 2, end: 4, cue: 'High heel' }
@@ -137,4 +145,36 @@ test('public crux, partner reply, GPX and spreadsheet omit private focus and cor
     Buffer.concat(spreadsheet([c], later, { includeNotes: true })).toString(),
   ])
     assert.doesNotMatch(output, /practice|High heel|Twist left|Pull inward/)
+})
+
+test('an old star only coaches a chapter while the cue overlaps it', () => {
+  const chapter = { ...c, start: 4, length: 1 }
+  const rest = writePractice(later, c.id, event(6, undefined, 'Rest'))
+  assert.deepEqual(nextMove(rest, chapter), { move: undefined, correction: event(6, undefined, 'Rest') })
+  assert.equal(nextMove(writePractice(rest, c.id, event(7, toe)), chapter).move, undefined)
+  const crossing = { ...heel, end: 4.5 }
+  assert.deepEqual(nextMove(writeCrux(rest, c, crossing), chapter), {
+    move: crossing,
+    correction: event(5, heel, 'Twist left'),
+  })
+})
+
+test('Saved searches every correction and just the cues in the selected chapter', () => {
+  const left = { ...c, start: 0, length: 5 }
+  const right = { ...c, id: c.id + '~2', start: 5, length: 10 }
+  const marks = { ...later, saved: [left.id, right.id], notes: { [left.id]: 'Secret note 437' } }
+  const matches = (q, patch = {}) =>
+    filterClimbs([left, right], { ...blank, page: 'Saved', q, ...patch }, marks)
+  assert.deepEqual(matches('engage toe'), [right])
+  assert.deepEqual(matches('pull inward'), [left])
+  assert.deepEqual(matches('twist 437'), [left])
+  assert.equal(savedMatch('engage', marks)(right), 'Cue · Engage toe')
+  assert.equal(savedMatch('inward', marks)(left), 'Correction · Pull inward')
+  assert.equal(savedMatch('437', marks)(left), 'Note · Secret note 437')
+  const protectedMarks = searchableMarks(marks, new Set([left.videoId]))
+  for (const q of ['engage', 'inward', '437']) {
+    assert.deepEqual(filterClimbs([left, right], { ...blank, page: 'Saved', q }, protectedMarks), [])
+    assert.deepEqual(matches(q, { list: marks.saved }), [])
+    assert.deepEqual(matches(q, { page: 'Explore' }), [])
+  }
 })

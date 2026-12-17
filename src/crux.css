@@ -151,16 +151,16 @@
   padding-left: 0;
   margin-right: auto;
 }
-.crux-tools button:last-child:enabled:hover {
-  background: var(--active);
-  color: white;
-}
 .crux-tools button:last-child {
   background: var(--ink);
   color: white;
   padding-inline: 16px;
 }
 @media (hover: hover) {
+  .crux-tools button:last-child:enabled:hover {
+    background: var(--active);
+    color: white;
+  }
   .crux button:enabled:hover {
     background: var(--line);
     color: var(--ink);
@@ -184,9 +184,28 @@
   }
 }
 
-.study .crux-chip .star-crux[aria-pressed='true'] {
-  background: var(--field);
+.crux-chip b {
+  display: block;
+  margin-bottom: 4px;
+}
+.crux-chip span {
+  flex: 1;
+}
+.move-tools {
+  display: flex;
+  flex-wrap: wrap;
+  margin-inline: -12px;
+}
+.move-tools button {
+  gap: 8px;
+}
+.move-tools button:last-child svg {
   color: var(--active);
+}
+.viewer-move .crux button {
+  padding-inline: 10px;
+  border-radius: 9px;
+  font: var(--action);
 }
 .next-move {
   margin-top: 12px;
@@ -230,7 +249,7 @@
   line-height: 1.4;
   font-size: 15px;
 }
-.focus-move + p {
+.next-move > :not(p) + p {
   border-top: 1px solid var(--line);
   padding-top: 8px;
   margin-top: 8px;

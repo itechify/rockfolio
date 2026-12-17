@@ -1,18 +1,18 @@
-import { useId, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useId, useEffect, useRef, useState } from 'react'
 import { Check, LockKeyhole, Pencil, Play, Star } from 'lucide-react'
 import type { Climb } from './catalog'
-import { cueLimit, nextMove, type Crux } from './crux'
-import { interval } from './Cruxes'
+import { overlaps, cueLimit, nextMove, type Crux } from './crux'
+import { Editor, interval, time, type CueTools } from './Cruxes'
 import { today, writePractice, type Marks, type useMarks } from './marks'
 import { dateLabel } from './ui'
 
 type Props = { c: Climb; marks: Marks; keep: ReturnType<typeof useMarks>['keep'] }
-export type FocusProps = { starred?: string; star: (move: Crux) => void }
-export function focusProps({ c, marks, keep }: Props): FocusProps {
+export function focusProps({ c, marks, keep }: Props) {
   return {
     starred: nextMove(marks, c).move?.id,
-    star: (item) =>
+    star: (item: Crux) =>
       keep((current) => {
+        if (!overlaps(c, item)) return current
         const clear = nextMove(current, c).move?.id === item.id
         return writePractice(current, c.id, {
           kind: 'star',
@@ -29,8 +29,9 @@ export function Reminder({
   move,
   correction,
   replay,
+  children,
   label = 'Next attempt',
-}: ReturnType<typeof nextMove> & { replay?: () => void; label?: string }) {
+}: ReturnType<typeof nextMove> & { replay?: () => void; label?: string; children?: ReactNode }) {
   if (!move && !correction) return null
   return (
     <section className="next-move" aria-label={label}>
@@ -55,6 +56,7 @@ export function Reminder({
           )}
         </div>
       )}
+      {children}
       {correction && (
         <p>
           <small>
@@ -148,16 +150,55 @@ export function Correction({
   )
 }
 
-export function ViewerMove({ c, marks, keep }: Props) {
+export function ViewerMove({ c, marks, keep, play, edit, editing, writeCrux, star }: Props & CueTools) {
+  const pencil = useRef<HTMLButtonElement>(null)
   const [prompt, show] = useState<Prompt>()
   const button = useRef<HTMLButtonElement>(null)
   const focus = nextMove(marks, c, prompt?.at)
+  const { move } = focus
   useEffect(() => {
     if (prompt && prompt.move !== focus.move?.id) show(undefined)
   }, [focus.move?.id])
   return (
     <div className="viewer-move">
-      <Reminder {...focus} />
+      <Reminder {...focus} replay={play && move ? () => play(move) : undefined}>
+        {move && (
+          <>
+            <div className="move-tools">
+              <button
+                className="tertiary"
+                ref={pencil}
+                aria-expanded={editing === move.id}
+                aria-label={'Edit crux at ' + time(move.start)}
+                onClick={() => edit(editing === move.id ? '' : move.id)}
+              >
+                <Pencil size={15} /> Edit
+              </button>
+              <button
+                className="tertiary"
+                aria-label={'Unstar crux at ' + time(move.start)}
+                onClick={() => star(move)}
+              >
+                <Star size={15} fill="currentColor" /> Unstar
+              </button>
+            </div>
+            {editing === move.id && (
+              <div className="crux">
+                <Editor
+                  item={move}
+                  c={c}
+                  keyboard={false}
+                  change={writeCrux}
+                  close={() => {
+                    pencil.current?.focus()
+                    edit('')
+                  }}
+                />
+              </div>
+            )}
+          </>
+        )}
+      </Reminder>
       {!prompt && (
         <button
           ref={button}

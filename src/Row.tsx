@@ -175,7 +175,7 @@ export const Row = memo(function Row({
             ) : (
               <span className="discipline">{c.type}</span>
             )}{' '}
-            <Rating value={c.rating} /> {!scout.still.has(c.videoId) && <CruxHint video={c.videoId} />}
+            <Rating value={c.rating} /> {!scout.still.has(c.videoId) && <CruxHint c={c} />}
             {sent && (!tracking || date) && (
               <span className="sent-tag">
                 <CircleCheck size={15} />

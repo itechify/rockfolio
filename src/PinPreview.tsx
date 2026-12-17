@@ -115,7 +115,7 @@ function Card({ pin, paired, width, height, select }: Props) {
             </>
           )}
         </p>
-        {single && !hidden && <CruxHint video={first.videoId} />}
+        {single && !scout.still.has(first.videoId) && <CruxHint c={first} />}
         {classics > 0 && (
           <small>🌟 {single ? 'Classic' : classics + (classics === 1 ? ' Classic' : ' Classics')}</small>
         )}

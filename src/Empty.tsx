@@ -223,7 +223,11 @@ export function Empty({
                 <h2>
                   {status?.missing.length ? 'No matches on ' + channel.name : 'No matching climbs'}
                 </h2>
-                <p>Try a different area, name or grade.</p>
+                <p>
+                  {tracked && view.q
+                    ? 'Try a climb name, note, correction or timed cue.'
+                    : 'Try a different area, name or grade.'}
+                </p>
                 <button onClick={reset}>Clear filters</button>
               </>
             )

@@ -6,7 +6,8 @@ import { linkedCrux } from './address'
 import { duration, type Climb } from './catalog'
 import { capture, type Crux, type Range } from './crux'
 import { CruxList, TimedCue, interval, type CruxProps } from './Cruxes'
-import type { FocusProps } from './NextMove'
+import { ViewerMove, focusProps } from './NextMove'
+import type { Marks, useMarks } from './marks'
 import { connect } from './players'
 
 const span = 5
@@ -22,17 +23,21 @@ export function Study({
   mark,
   cruxes,
   writeCrux,
-  starred,
-  star,
+  marks,
+  keep,
+  watch,
   setLooping,
-}: CruxProps &
-  FocusProps & {
-    c: Climb
-    frame: RefObject<HTMLIFrameElement | null>
-    playable: boolean
-    mark: RefObject<HTMLButtonElement | null>
-    setLooping: (on: boolean) => void
-  }) {
+}: CruxProps & {
+  watch: (climb: Climb) => void
+  marks: Marks
+  keep: ReturnType<typeof useMarks>['keep']
+  c: Climb
+  frame: RefObject<HTMLIFrameElement | null>
+  playable: boolean
+  mark: RefObject<HTMLButtonElement | null>
+  setLooping: (on: boolean) => void
+}) {
+  const { starred, star } = focusProps({ c, marks, keep })
   const exit = useRef<HTMLButtonElement>(null)
   const jumped = useRef(0)
   const [range, setRange] = useState<(Range & { crux?: string }) | null>(null)
@@ -168,74 +173,80 @@ export function Study({
     if (remove) stop()
     else if (item.start !== range.start || item.end !== range.end) replay(item, item.id)
   }
+  const play = playable ? (item: Crux) => replay(item, item.id) : undefined
+  function select(id: string) {
+    setKeyboard(false)
+    edit(id)
+  }
   const looped = range
     ? duration(Math.floor(range.start)) + '–' + duration(Math.ceil(range.end))
     : undefined
   return (
-    <div className="study" role="group" aria-label="Study a move">
-      {range?.crux ? (
-        <button ref={exit} className="crux-stop" onClick={stop} aria-label="Exit loop">
-          <Repeat size={16} /> Looping {interval(range)} · ½× <X size={17} />
+    <>
+      <ViewerMove {...{ c, marks, keep, star, editing, edit: select, play }} writeCrux={change} />
+      <div className="study" role="group" aria-label="Study a move">
+        {range?.crux ? (
+          <button ref={exit} className="crux-stop" onClick={stop} aria-label="Exit loop">
+            <Repeat size={16} /> Looping {interval(range)} · ½× <X size={17} />
+          </button>
+        ) : (
+          playable && (
+            <>
+              <button
+                aria-pressed={!!range}
+                aria-label={looped && 'Repeat ' + looped}
+                title={looped && 'Stop repeating'}
+                onClick={repeat}
+              >
+                <Repeat size={16} />
+                {looped || 'Repeat last 5 s'}
+              </button>
+              <button
+                aria-pressed={slow}
+                onClick={() =>
+                  control((p) => {
+                    p.setPlaybackRate(slow ? 1 : 0.5)
+                    setSlow(!slow)
+                  })
+                }
+              >
+                <Turtle size={16} />
+                Half speed
+              </button>
+            </>
+          )
+        )}
+        <button
+          className="mark-crux"
+          data-cue-mode={!playable ? 'offline' : manual ? 'manual' : 'video'}
+          ref={mark}
+          aria-keyshortcuts="m"
+          onClick={(e) => add(e.detail === 0)}
+        >
+          <Flag size={16} /> {shared ? 'Save this crux' : manual ? 'Add timed cue' : 'Mark crux'}
         </button>
-      ) : (
-        playable && (
-          <>
-            <button
-              aria-pressed={!!range}
-              aria-label={looped && 'Repeat ' + looped}
-              title={looped && 'Stop repeating'}
-              onClick={repeat}
-            >
-              <Repeat size={16} />
-              {looped || 'Repeat last 5 s'}
-            </button>
-            <button
-              aria-pressed={slow}
-              onClick={() =>
-                control((p) => {
-                  p.setPlaybackRate(slow ? 1 : 0.5)
-                  setSlow(!slow)
-                })
-              }
-            >
-              <Turtle size={16} />
-              Half speed
-            </button>
-          </>
-        )
-      )}
-      <button
-        className="mark-crux"
-        data-cue-mode={!playable ? 'offline' : manual ? 'manual' : 'video'}
-        ref={mark}
-        aria-keyshortcuts="m"
-        onClick={(e) => add(e.detail === 0)}
-      >
-        <Flag size={16} /> {shared ? 'Save this crux' : manual ? 'Add timed cue' : 'Mark crux'}
-      </button>
-      {failed && <p role="status">YouTube’s controls didn’t answer. Use those in the video.</p>}
-      {draft && (
-        <TimedCue
-          {...{ c, cue, keyboard }}
-          waiting={draft === 'waiting'}
-          save={(move) => save(move, false)}
-          cancel={() => {
-            setDraft(undefined)
-            mark.current?.focus()
-          }}
+        {failed && <p role="status">YouTube’s controls didn’t answer. Use those in the video.</p>}
+        {draft && (
+          <TimedCue
+            {...{ c, cue, keyboard }}
+            waiting={draft === 'waiting'}
+            save={(move) => save(move, false)}
+            cancel={() => {
+              setDraft(undefined)
+              mark.current?.focus()
+            }}
+          />
+        )}
+        <CruxList
+          {...{ c, editing, star, watch }}
+          cruxes={cruxes.filter((item) => item.id !== starred)}
+          keyboard={keyboard}
+          edit={select}
+          writeCrux={change}
+          play={play}
+          active={range?.crux}
         />
-      )}
-      <CruxList
-        {...{ c, cruxes, editing, starred, star }}
-        keyboard={keyboard}
-        edit={(id) => {
-          setKeyboard(false)
-          edit(id)
-        }}
-        writeCrux={change}
-        play={playable ? (item) => replay(item, item.id) : undefined}
-        active={range?.crux}
-      />
-    </div>
+      </div>
+    </>
   )
 }

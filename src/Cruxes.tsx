@@ -1,8 +1,28 @@
 import { useContext, useEffect, useRef, useState, type RefObject } from 'react'
-import { Check, Link2, Minus, Pencil, Play, Plus, Share2, Star, Trash2 } from 'lucide-react'
-import { duration, type Climb } from './catalog'
-import { cruxCount, cruxHash, cueLimit, nudge, timedRange, type Crux, type Range } from './crux'
-import type { FocusProps } from './NextMove'
+import {
+  Check,
+  ChevronRight,
+  Link2,
+  Minus,
+  Pencil,
+  Play,
+  Plus,
+  Share2,
+  Star,
+  Trash2,
+} from 'lucide-react'
+import { chaptersOf, climbs, duration, type Climb } from './catalog'
+import {
+  chapterCues,
+  overlaps,
+  cruxCount,
+  cruxHash,
+  cueLimit,
+  nudge,
+  timedRange,
+  type Crux,
+  type Range,
+} from './crux'
 import { VideoCruxes } from './marks'
 import { pageLink, share, sharesNatively } from './share'
 import './crux.css'
@@ -15,8 +35,8 @@ export type CruxProps = {
 export const time = (s: number) => duration(Math.floor(s)) + (s % 1 ? '.5' : '')
 export const interval = ({ start, end }: Range) => time(start) + '–' + time(end)
 
-export function CruxHint({ video }: { video: string }) {
-  const count = useContext(VideoCruxes)?.[video]?.length
+export function CruxHint({ c }: { c: Climb }) {
+  const count = chapterCues(c, useContext(VideoCruxes)).length
   return count ? <small className="crux-hint">{cruxCount(count)}</small> : null
 }
 
@@ -112,60 +132,83 @@ export function TimedCue({
   )
 }
 
+export type CueTools = Pick<CruxProps, 'writeCrux'> & {
+  star: (item: Crux) => void
+  play?: (item: Crux) => void
+  editing: string
+  edit: (id: string) => void
+}
+
 export function CruxList({
   c,
   cruxes,
   writeCrux,
-  starred,
+  watch,
   star,
   play,
   editing,
   keyboard,
   edit,
   active,
-}: CruxProps &
-  FocusProps & {
-    c: Climb
-    play?: (item: Crux) => void
-    keyboard: boolean
-    editing: string
-    edit: (id: string) => void
-    active?: string
-  }) {
+}: CueTools & {
+  cruxes: Crux[]
+  c: Climb
+  watch: (climb: Climb) => void
+  keyboard: boolean
+  active?: string
+}) {
   const pencil = useRef<HTMLButtonElement>(null)
+  const chapters = chaptersOf(c)
   return [...cruxes]
     .sort((a, b) => a.start - b.start)
     .map((item) => {
       const { id, start, cue } = item
+      const here = overlaps(c, item)
+      const owner = here
+        ? undefined
+        : (chapters.find((other) => other.timed && overlaps(other, item)) ??
+          climbs.find((other) => other.videoId === c.videoId && overlaps(other, item)))
       const open = editing === id
       return (
         <div className="crux" key={id}>
           <div className="crux-chip">
-            <button
-              disabled={!play}
-              onClick={() => play?.(item)}
-              aria-pressed={active === id}
-              title={'Replay ' + interval(item) + ' at half speed'}
-            >
-              <Play size={14} fill="currentColor" />
-              <span>
-                {time(start)}
-                {cue.trim() && ' · ' + cue}
-              </span>
-            </button>
-            <button
-              className="star-crux"
-              aria-pressed={starred === id}
-              aria-label={'Star crux at ' + time(start) + ' for next attempt'}
-              title={starred === id ? 'Unstar this move' : 'Star for next attempt'}
-              onClick={() => star(item)}
-            >
-              <Star size={17} fill={starred === id ? 'currentColor' : 'none'} />
-            </button>
+            {owner ? (
+              <button onClick={() => watch(owner)}>
+                <span>
+                  <b>{owner.name}</b>
+                  {time(start)}
+                  {cue.trim() && ' · ' + cue}
+                </span>
+                <ChevronRight size={17} />
+              </button>
+            ) : (
+              <button
+                disabled={!play}
+                onClick={() => play?.(item)}
+                aria-pressed={active === id}
+                title={'Replay ' + interval(item) + ' at half speed'}
+              >
+                <Play size={14} fill="currentColor" />
+                <span>
+                  {!here && <b>Outside the listed climbs</b>}
+                  {time(start)}
+                  {cue.trim() && ' · ' + cue}
+                </span>
+              </button>
+            )}
+            {here && (
+              <button
+                aria-label={'Star crux at ' + time(start) + ' for next attempt'}
+                title="Star for next attempt"
+                onClick={() => star(item)}
+              >
+                <Star size={17} />
+              </button>
+            )}
             <button
               ref={open ? pencil : undefined}
               aria-expanded={open}
-              aria-label={'Edit crux at ' + time(start)}
+              aria-label={'Edit crux at ' + time(start) + (owner ? ' for ' + owner.name : '')}
               onClick={() => edit(open ? '' : id)}
             >
               <Pencil size={15} />
@@ -186,7 +229,7 @@ export function CruxList({
     })
 }
 
-function Editor({
+export function Editor({
   keyboard,
   item,
   c,

@@ -1,11 +1,11 @@
-import { type ReactNode, useMemo, useState } from 'react'
-import { Bookmark, Check, CirclePlay, Plus, Timer } from 'lucide-react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
+import { Bookmark, Check, CirclePlay, BookOpen, Plus, Timer } from 'lucide-react'
 import { channel, climbs, type Climb } from './catalog'
 import { metric } from './here'
 import { type Marks, toggleSaved, type useMarks } from './marks'
 import type { Session } from './session'
 import { Grade } from './ui'
-import { projectWarmup, warmupDistance } from './warmup'
+import { projectWarmup, warmupDistance, withWarmup } from './warmup'
 import './warmup.css'
 
 // rockfolio:<handle>:warmups counts direct saves and lists started with a warm-up.
@@ -50,12 +50,64 @@ function Warmup({
   )
 }
 
+// Only a direct warm-up save offers this shortcut. Keep it in this tab, separate from bookmarks.
+const pairKey = 'rockfolio:' + channel.handle + ':warmupPair'
+export function useWarmupPair(saved: string[]) {
+  const [pair, setPair] = useState(() => {
+    try {
+      const ids = sessionStorage.getItem(pairKey)?.split('.')
+      if (ids?.length === 2) return ids
+    } catch {
+      // The shortcut still works until the page reloads.
+    }
+  })
+  useEffect(() => {
+    if (!pair) return
+    const kept = pair.every((id) => saved.includes(id))
+    if (!kept) setPair(undefined)
+    try {
+      if (kept) sessionStorage.setItem(pairKey, pair.join('.'))
+      else sessionStorage.removeItem(pairKey)
+    } catch {
+      // Storage may be disabled.
+    }
+  }, [pair, saved])
+  return { pair, pairWith: (first: Climb, project: Climb) => setPair([first.id, project.id]) }
+}
+
+export function SavedWarmup({
+  pair,
+  items,
+  start,
+}: {
+  pair: string[]
+  items: Climb[]
+  start: (items: Climb[]) => void
+}) {
+  const [first, project] = pair.map((id) => items.find((c) => c.id === id))
+  if (!first || !project || first === project || first.area !== project.area) return null
+  return (
+    <div className="session-start warmup-start">
+      <span>
+        {first.name} → {project.name}
+      </span>
+      <button className="secondary" onClick={() => start(withWarmup(first, [project]))}>
+        <Timer size={16} /> Start with warm-up
+      </button>
+    </div>
+  )
+}
+
 export function ViewerWarmup({
   c,
   marks,
   keep,
   watch,
+  online,
+  pairWarmup,
 }: {
+  online: boolean
+  pairWarmup: (first: Climb, project: Climb) => void
   c: Climb
   marks: Marks
   keep: ReturnType<typeof useMarks>['keep']
@@ -69,13 +121,26 @@ export function ViewerWarmup({
     keep((current) => {
       if (current.saved.includes(climb.id) || current.sent.includes(climb.id)) return current
       accepted()
+      if (current.saved.includes(c.id)) pairWarmup(climb, c)
       return toggleSaved(current, climb.id)
     })
   }
   return (
     <Warmup pick={pick}>
-      <button className="secondary" onClick={() => watch(climb)} aria-label={'Play ' + climb.name}>
-        <CirclePlay size={17} /> Play
+      <button
+        className="secondary"
+        onClick={() => watch(climb)}
+        aria-label={(online ? 'Play ' : 'Climb details for ') + climb.name}
+      >
+        {online ? (
+          <>
+            <CirclePlay size={17} /> Play
+          </>
+        ) : (
+          <>
+            <BookOpen size={17} /> Climb details
+          </>
+        )}
       </button>
       <button className="tertiary" disabled={saved} onClick={add}>
         {saved ? <Check size={17} /> : <Bookmark size={17} />}
@@ -110,7 +175,7 @@ export function PinnedStart({
         {items.length > 0 && (
           <button
             onClick={() => {
-              const day = start(first ? [first, ...items] : items)
+              const day = start(withWarmup(first, items))
               if (day && first) accepted()
               setAdded(undefined)
             }}

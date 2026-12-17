@@ -1,7 +1,14 @@
 // Public filters live in the address. A Saved search can match private notes, so it
 // stays in the browser history entry, out of requests and copied links.
 import { groupBy, mapRegion, normalize, slug, type Climb } from './catalog.ts'
-import { readPractice, type Practice, transferred, type Cruxes } from './crux.ts'
+import {
+  chapterCues,
+  cueHistory,
+  readPractice,
+  type Practice,
+  transferred,
+  type Cruxes,
+} from './crux.ts'
 import { europeanTest } from './grades.ts'
 import { clusters, unplaced, type Box } from './geo.ts'
 import {
@@ -152,6 +159,46 @@ export function searchTest(q: string) {
   return (c: Climb) => tests.every((test) => test(c))
 }
 
+/** Suppress matches as well as snippets for every chapter of a protected video. */
+export function searchableMarks(marks: Marks, hidden: Set<string>) {
+  if (!hidden.size) return marks
+  const visible = (id: string) => !hidden.has(id.split('~')[0])
+  return {
+    ...marks,
+    notes: Object.fromEntries(Object.entries(marks.notes).filter(([id]) => visible(id))),
+    practice: Object.fromEntries(Object.entries(marks.practice ?? {}).filter(([id]) => visible(id))),
+    cruxes: Object.fromEntries(Object.entries(marks.cruxes ?? {}).filter(([id]) => visible(id))),
+  }
+}
+
+/** Return the private field that explains a match, or an empty string for a catalog match.
+ * As in Explore, a grade word always tests the climb's grade. */
+export function savedMatch(q: string, marks: Marks) {
+  const tests = normalize(q).split(/\s+/).filter(Boolean).map(wordTest)
+  return (c: Climb) => {
+    let missing = tests.filter((test) => !test(c))
+    if (!missing.length) return ''
+    const fields = [
+      ['Note', marks.notes[c.id]],
+      ...cueHistory(marks, c.id)
+        .filter((e) => e.kind === 'correction')
+        .reverse()
+        .map((e) => ['Correction', e.text]),
+      ...chapterCues(c, marks.cruxes).map((item) => ['Cue', item.cue]),
+    ]
+    const matched = []
+    for (const [label, text] of fields) {
+      if (!text) continue
+      const field = { ...c, search: normalize(text) }
+      const left = missing.filter((test) => !test(field))
+      if (left.length === missing.length) continue
+      matched.push(label + ' · ' + text)
+      if (!left.length) return matched.join(' · ')
+      missing = left
+    }
+  }
+}
+
 /** Edits needed to turn one word into another, giving up once past the limit. */
 function distance(a: string, b: string, limit: number) {
   if (Math.abs(a.length - b.length) > limit) return limit + 1
@@ -260,9 +307,12 @@ export function filterClimbs(list: Climb[], view: View, marks: Marks = noMarks, 
   const part = view.page === 'Saved' && !view.list ? view.show : 'all'
   const test = searchTest(view.q)
   const bucket = only && !view.list && view.bucket && view.grade
-  const notes = view.page !== 'Saved' ? {} : view.list ? view.notes : marks.notes
-  const matches = (c: Climb) =>
-    test(notes[c.id] ? { ...c, search: c.search + ' ' + normalize(notes[c.id]) } : c)
+  const personal = only && !view.list && view.q ? savedMatch(view.q, marks) : null
+  const matches = (c: Climb) => {
+    if (personal) return personal(c) !== undefined
+    const note = only && view.list && view.notes[c.id]
+    return test(note ? { ...c, search: c.search + ' ' + normalize(note) } : c)
+  }
   const matchesView = (view.scope ? scopeItems(view.scope, list) : list).filter(
     (c) =>
       (!only || only.has(c.id)) &&
