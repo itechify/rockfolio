@@ -49,7 +49,7 @@ type Card = {
   /** The address search engines should list, when this page repeats another. */
   canonical?: string
   data?: object
-  /** The first row's photograph, when the page knows which climb leads its list. */
+  /** The photograph shown first: the climb's own, or the one leading an area's list. */
   photo?: string
 }
 /**
@@ -83,13 +83,17 @@ function appPage(template: string, card: Card) {
     [/<!-- card -->.*<!-- \/card -->/s, meta],
     ['<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <base href="${up}" />`],
     [/<title>.*?<\/title>/, `<title>${html(title)} · Rockfolio</title>`],
-    [
-      '</head>',
-      (photo ? `  <link rel="preload" as="image" href="${photo}" />\n  ` : '  ') +
-        `${start}\n  </head>`,
-    ],
+    ['</head>', `  ${start}\n  </head>`],
     [/<div id="root">.*?<\/div>\s*<\/div>/s, `<div id="root"><div class="page">${body}</div></div>`],
   ]
+  if (photo) {
+    // Ahead of the app's modules, but after the stylesheet the page is drawn with.
+    const [sheet] = template.match(/ *<link rel="stylesheet"[^>]*>\n/) ?? ['<link rel="stylesheet"']
+    parts.push([
+      sheet,
+      sheet + `    <link rel="preload" as="image" fetchpriority="high" href="${photo}" />\n`,
+    ])
+  }
   return parts.reduce((page, [from, to]) => {
     const next = page.replace(from, () => to)
     if (next === page) throw new Error('index.html no longer has ' + from)
@@ -118,6 +122,7 @@ export function climbPage(template: string, c: Climb, channel: Channel) {
     image: c.thumb.slice(2),
     alt: photoAlt(c),
     app: '?channel=' + channel.key + '#climb/' + c.id,
+    photo: c.small,
     body:
       `<img src="${c.small}" alt="${html(photoAlt(c))}" /><h1>${html(heading(c))}</h1>` +
       `<p>${html(summary)}</p><p>${link(youtube(c), 'Watch on YouTube')}` +
