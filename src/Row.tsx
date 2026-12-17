@@ -1,12 +1,25 @@
 import { memo, type RefObject } from 'react'
 import { useScout } from './scout'
-import { BookOpen, CircleCheck, Columns2, EyeOff, MapPin, Play } from 'lucide-react'
+import { __iconData as BookOpen } from 'lucide-react/icons/book-open'
+import { __iconData as CircleCheck } from 'lucide-react/icons/circle-check'
+import { __iconData as Columns2 } from 'lucide-react/icons/columns-2'
+import { __iconData as EyeOff } from 'lucide-react/icons/eye-off'
+import { __iconData as MapPin } from 'lucide-react/icons/map-pin'
+import { __iconData as Play } from 'lucide-react/icons/play'
 import { duration, locationName, otherBeta, type Climb } from './catalog'
 import { playback } from './features'
 import { Photo } from './Photo'
 import { Flipbook } from './Flipbook'
 import { climbLink, compareLink, follow } from './share'
 import { CruxHint, dateLabel, Grade, GradeCredit, Rating, SaveButton, SentButton } from './ui'
+import { icon } from './icons'
+
+const scoutOnly = icon(EyeOff, 12)
+const play = icon(Play, 10, { fill: 'white' })
+const pin = icon(MapPin, 14)
+const sentTag = icon(CircleCheck, 15)
+const story = icon(BookOpen, 16)
+const compare = icon(Columns2, 18)
 
 export type RowActions = {
   play: (c: Climb, replace?: boolean, pair?: boolean) => void
@@ -150,12 +163,10 @@ export const Row = memo(function Row({
           ) : (
             <span className="duration" aria-hidden="true">
               {hidden ? (
-                <>
-                  <EyeOff size={12} /> Scout only
-                </>
+                <>{scoutOnly} Scout only</>
               ) : (
                 <>
-                  <Play size={10} fill="white" />
+                  {play}
                   {duration(c.length)}
                 </>
               )}
@@ -165,7 +176,7 @@ export const Row = memo(function Row({
         <span className="info">
           <strong>{c.name}</strong>{' '}
           <span className="place">
-            <MapPin size={14} />
+            {pin}
             {spot || locationName(c)}
             {away && ' · ' + away}
           </span>{' '}
@@ -181,7 +192,7 @@ export const Row = memo(function Row({
             <Rating value={c.rating} /> {!scout.still.has(c.videoId) && <CruxHint c={c} />}
             {sent && (!tracking || date) && (
               <span className="sent-tag">
-                <CircleCheck size={15} />
+                {sentTag}
                 Sent{date && ' ' + dateLabel(date)}
               </span>
             )}
@@ -196,7 +207,7 @@ export const Row = memo(function Row({
           aria-label={'Send story for ' + c.name}
           onClick={() => actions.current.openStory(c)}
         >
-          <BookOpen size={16} /> Story
+          {story} Story
         </button>
       )}
       <SaveButton tabIndex={tabIndex} c={c} saved={saved} toggle={() => actions.current.toggle(c)} />
@@ -211,7 +222,7 @@ export const Row = memo(function Row({
           aria-label={'Compare beta for ' + c.name}
           onClick={() => actions.current.play(c, false, true)}
         >
-          <Columns2 size={18} />
+          {compare}
         </button>
       )}
     </article>

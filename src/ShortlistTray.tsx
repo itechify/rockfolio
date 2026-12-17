@@ -10,13 +10,16 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react'
-import { ArrowLeft, ListCheck, ListPlus, X } from 'lucide-react'
+import { ArrowLeft, X } from 'lucide-react'
+import { __iconData as ListCheck } from 'lucide-react/icons/list-check'
+import { __iconData as ListPlus } from 'lucide-react/icons/list-plus'
 import { channel, climbs, type Climb } from './catalog'
 import type { useForecast } from './forecast'
 import type { Marks } from './marks'
 import { sameAreas, selectArea } from './areaSelection'
 import { alternatives } from './alternatives'
 import { blank, comparisonFilters, type View } from './view'
+import { icon } from './icons'
 import type { Message } from './Toast'
 import './shortlistTray.css'
 
@@ -146,10 +149,13 @@ export function useShortlist(
 
 export const Shortlist = createContext<ReturnType<typeof useShortlist>>(null!)
 
+// Every area card has a toggle.
+const listed = icon(ListCheck, 20)
+const unlisted = icon(ListPlus, 20)
+const trayIcon = icon(ListPlus, 17)
 export function ShortlistToggle({ area }: { area: string }) {
   const { areas, toggle } = useContext(Shortlist)
   const chosen = areas.includes(area)
-  const Icon = chosen ? ListCheck : ListPlus
   const full = areas.length === 4 && !chosen
   const title = full
     ? 'Remove an area to shortlist another'
@@ -163,7 +169,7 @@ export function ShortlistToggle({ area }: { area: string }) {
       aria-pressed={chosen}
       onClick={() => toggle(area)}
     >
-      <Icon size={20} />
+      {chosen ? listed : unlisted}
       <span>Shortlist</span>
     </button>
   )
@@ -214,7 +220,7 @@ export function ShortlistTray({
               }
               onClick={areas.length === 1 ? guideAreas : open}
             >
-              <ListPlus size={17} /> {areas.length} {areas.length === 1 ? 'area' : 'areas'}
+              {trayIcon} {areas.length} {areas.length === 1 ? 'area' : 'areas'}
             </button>
           )
         ) : (
