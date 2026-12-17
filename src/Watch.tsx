@@ -44,7 +44,6 @@ import { isDate, sendDays, sendId, siblingSend, today, type Marks, type useMarks
 import { connect, controlled } from './players'
 import { climbLink, directions, follow, share, sharesNatively, youtube } from './share'
 import { CruxTimeline, type CruxProps } from './Cruxes'
-import { ViewerMove, focusProps } from './NextMove'
 import { Study } from './Study'
 import { SwipeBar, SwipePhoto, useSwipe } from './Swipe'
 import { Theater } from './Theater'
@@ -54,6 +53,7 @@ export function Watch({
   c,
   saved,
   pinned,
+  pairWarmup,
   toggle,
   marks,
   toggleSent,
@@ -87,6 +87,7 @@ export function Watch({
     results: Climb[]
     onWalk: boolean
     pinned: boolean
+    pairWarmup: (first: Climb, project: Climb) => void
     total: number
     position: number
     previous?: Climb
@@ -299,14 +300,10 @@ export function Watch({
               </button>
             )}
             {!sharedCover && (
-              <>
-                <ViewerMove key={'move-' + c.id} {...{ c, marks, keep }} />
-                <Study
-                  key={c.id}
-                  {...focusProps({ c, marks, keep })}
-                  {...{ c, frame, playable, mark, cruxes, writeCrux, setLooping }}
-                />
-              </>
+              <Study
+                key={'study-' + c.id}
+                {...{ c, frame, playable, mark, cruxes, writeCrux, setLooping, marks, keep, watch }}
+              />
             )}
             <button className="location" onClick={locate} disabled={!c.point}>
               <MapPin size={18} />
@@ -369,7 +366,9 @@ export function Watch({
                     onChange={(e) => write(e.target.value)}
                   />
                 </label>
-                {(saved || pinned) && <ViewerWarmup {...{ c, marks, keep, watch }} />}
+                {(saved || pinned) && (
+                  <ViewerWarmup {...{ c, marks, keep, watch, online, pairWarmup }} />
+                )}
                 <a href={youtube(c)} target="_blank" rel="noreferrer">
                   <CirclePlay size={17} />
                   <span>

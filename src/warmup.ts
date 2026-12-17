@@ -35,6 +35,11 @@ export function warmupDistance(meters: number, metric: boolean) {
   )
 }
 
+/** An explicitly chosen warm-up stays ahead of the project list, even on a shorter walk back. */
+export function withWarmup(first: Climb | undefined, items: Climb[]) {
+  return first ? [first, ...items] : items
+}
+
 /** Pass just the project's channel. Other channels may have different grades or no ratings. */
 export function projectWarmup(project: Climb, catalog: Climb[], marks: Marks, planned: string[] = []) {
   const target = steps(project)

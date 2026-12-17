@@ -3,7 +3,7 @@ import { localOnly } from './local.mjs'
 import { service, weather } from './weather.mjs'
 
 /** Check both sides of the production worker. The page request alone doesn't show what the host sees. */
-export async function savedSearch(browser, base) {
+export async function savedSearch(browser, base, capture = async () => {}) {
   for (const [width, height] of [
     [1366, 900],
     [390, 844],
@@ -38,7 +38,11 @@ export async function savedSearch(browser, base) {
       assert.ok(await search.evaluate((el) => el === document.activeElement))
       assert.equal(await saved.innerText(), 'Saved')
       assert.equal(new URL(page.url()).searchParams.get('q'), 'jugs')
-      if (width === 360) continue
+      if (width === 360) {
+        await privateMoves(page, base, capture)
+        assert.doesNotMatch(JSON.stringify(requests), /Move(\+|%20)right|toe(\+|%20)in/i)
+        continue
+      }
 
       const jared = base + '?channel=jaredsartini'
       await page.goto(jared + '&q=Angel+Dyno')
@@ -112,4 +116,99 @@ export async function savedSearch(browser, base) {
       await context.close()
     }
   }
+}
+
+async function privateMoves(page, base, capture) {
+  const context = page.context()
+  const key = 'rockfolio:@BoulderingGems'
+  const video = '3mgid6CCQ4I'
+  const left = video + '~2'
+  const right = video + '~3'
+  const saved = base + '?channel=boulderinggems&page=saved'
+  const cue = 'Right only – toe in'
+  const correction = 'Move right first'
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const row = (id) => page.locator('article[data-id="' + id + '"] .row')
+  const search = page.getByRole('searchbox')
+  await page.goto(saved)
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated')
+  await page.evaluate(
+    ({ key, left, right }) => {
+      localStorage.setItem(key, JSON.stringify([left, right]))
+    },
+    { key, left, right },
+  )
+  await page.reload()
+  await row(right).waitFor()
+  await context.setOffline(true)
+  await row(right).tap()
+  await button('Add timed cue').tap()
+  await page.getByLabel('Crux cue').fill(cue)
+  await page.getByLabel('Start', { exact: true }).fill('68')
+  await page.getByLabel('End', { exact: true }).fill('72')
+  await button('Save cue').tap()
+  await button('Close video').tap()
+  await page.waitForURL(saved)
+  await row(left).tap()
+  const owner = page.locator('.crux-chip button', { hasText: 'Bachar Problem Right' })
+  await owner.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  assert.equal(await button('Star crux at 1:08 for next attempt').count(), 0)
+  assert.equal(await page.locator('.crux-timeline span').count(), 1)
+  await capture(page, page.viewportSize().width, 'chapter')
+  await owner.tap()
+  await page.getByRole('heading', { name: 'Bachar Problem Right', exact: true }).waitFor()
+  await button('Star crux at 1:08 for next attempt').tap()
+  await button('Add correction').tap()
+  await page.getByLabel('What to change next time?').fill(correction)
+  await button('Done with correction').tap()
+  await button('Close video').tap()
+  await page.waitForURL(saved)
+  // Prior versions let Left star a move wholly in Right. Validate that stored star on read.
+  await page.evaluate(
+    ({ key, left, right }) => {
+      const events = JSON.parse(localStorage.getItem(key + ':practice'))
+      events[left] = events[right].filter((event) => event.kind === 'star')
+      localStorage.setItem(key + ':practice', JSON.stringify(events))
+    },
+    { key, left, right },
+  )
+  await page.reload()
+  await search.fill('Bachar Problem Left')
+  await page.locator('.summary h1', { hasText: '1 saved climb' }).waitFor()
+  await button('Start session').tap()
+  const session = page.locator('dialog.session')
+  await session.getByRole('heading', { name: 'Bachar Problem Left' }).waitFor()
+  assert.equal(await session.locator('.next-move, .session-moves').count(), 0)
+  await button('Sent').tap()
+  await button('End session').tap()
+  await button('Done').tap()
+  await button('Send story for Bachar Problem Left').tap()
+  const story = page.locator('dialog.send-story')
+  await story.waitFor()
+  assert.doesNotMatch(await story.innerText(), /Right only|1:08/)
+  await page.keyboard.press('Escape')
+  await story.waitFor({ state: 'detached' })
+  await context.setOffline(false)
+  await search.fill(correction)
+  await row(right)
+    .getByText('Correction · ' + correction)
+    .waitFor()
+  await row(right).scrollIntoViewIfNeeded()
+  await capture(page, page.viewportSize().width, 'correction')
+  await search.fill(cue)
+  await row(right)
+    .getByText('Cue · ' + cue)
+    .waitFor()
+  assert.equal(await row(left).count(), 0)
+  assert.equal(page.url(), saved)
+  await button('Share').tap()
+  await page.getByRole('button', { name: /^Share 1 climb/ }).tap()
+  await page.locator('.toast', { hasText: 'copied' }).waitFor()
+  const link = await page.evaluate(() => navigator.clipboard.readText())
+  assert.doesNotMatch(link, /toe|right|practice|crux|move/i)
+  await page.goto(link)
+  await row(right).waitFor()
+  assert.equal(await row(right).locator('.crux-hint').count(), 0)
+  await search.fill(correction)
+  await page.locator('.summary h1', { hasText: '0 shared climbs' }).waitFor()
 }

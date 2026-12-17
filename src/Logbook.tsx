@@ -167,7 +167,7 @@ export function Logbook({
     </details>
   )
   // With no bookmarks, Empty owns the first-send introduction.
-  if (!marks.saved.length) return history
+  if (!marks.saved.length || (compact && !sent.length)) return history
   if (!sent.length)
     return (
       <>

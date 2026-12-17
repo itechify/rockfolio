@@ -46,6 +46,8 @@ import {
   filterClimbs,
   fold,
   isFiltered,
+  savedMatch,
+  searchableMarks,
   scopeItems,
   scopeOf,
   sorts,
@@ -116,6 +118,8 @@ import { Header } from './Header'
 import { Toast, type Message } from './Toast'
 import { bringTicks, ImportMenu, ImportActions, Reminder, ShareMenu } from './Transfer'
 import { animateChart, morph, turnPage } from './motion'
+import { chapterCues } from './crux'
+import { SavedWarmup, useWarmupPair } from './Warmup'
 import { Watch } from './Watch'
 import './compare.css'
 import './motion.css'
@@ -200,6 +204,7 @@ function App() {
   const { marks, keep, temporary } = useMarks()
   const { saved } = marks
   const session = useSession(keep, marks)
+  const warmup = useWarmupPair(saved)
   const news = useNews()
   const [now, watch] = useState(linked)
   const scout = useScout()
@@ -341,15 +346,17 @@ function App() {
   const typed = deferred.page === page ? deferred.q : q
   const filter = { ...view, q: typed }
   const filterKey = identity({ ...filter, shortlist: undefined, sort: blank.sort })
-  const onSaved = page === 'Saved' ? marks : null
+  const searchable = useMemo(() => searchableMarks(marks, scout.still), [marks, scout])
+  const onSaved = page === 'Saved' ? searchable : null
+  const match = onSaved && !shared && typed ? savedMatch(typed, searchable) : null
   const isAreas = page === 'Areas'
   const eligible = (c: Climb) => !paired || !!otherBeta(c)
   // Sorting, saving and marking leave this list alone, so none of them moves the map.
   const listed = useSame(
-    useMemo(() => filterClimbs(climbs, filter, marks).filter(eligible), [filterKey, onSaved]),
+    useMemo(() => filterClimbs(climbs, filter, searchable).filter(eligible), [filterKey, onSaved]),
   )
   const anyGrade = useMemo(
-    () => (grade ? filterClimbs(climbs, filter, marks, 'grade').filter(eligible) : listed),
+    () => (grade ? filterClimbs(climbs, filter, searchable, 'grade').filter(eligible) : listed),
     [filterKey, onSaved, listed],
   )
   const tracked = page === 'Saved' && !shared
@@ -369,7 +376,7 @@ function App() {
   const ordered = useMemo(() => {
     if (nearest) return nearestOrder(listed, here)
     if (mostCruxes) {
-      const count = (c: Climb) => marks.cruxes?.[c.videoId]?.length ?? 0
+      const count = (c: Climb) => chapterCues(c, searchable.cruxes).length
       return [...listed].sort((a, b) => count(b) - count(a) || a.rank - b.rank)
     }
     if (logged)
@@ -441,7 +448,7 @@ function App() {
   }, [listed, center, scope?.kind, !listed.length && scope?.label])
   framed.current = focus
   const suggestions = useMemo(
-    () => (results.length ? null : rescue(climbs, filter, marks, metric)),
+    () => (results.length ? null : rescue(climbs, filter, searchable, metric)),
     [results, filterKey, onSaved],
   )
 
@@ -904,7 +911,7 @@ function App() {
     play(others[Math.floor(Math.random() * others.length)] ?? results[0])
   }
   /** The saved climbs that the other filters leave, whichever part is open. */
-  const parts = tracked ? filterClimbs(climbs, { ...filter, show: 'all' }, marks) : []
+  const parts = tracked ? filterClimbs(climbs, { ...filter, show: 'all' }, searchable) : []
   const sentCount = saved.filter((id) => isSent(marks, id)).length
   const count = isAreas ? byArea.length : results.length
   const empty = suggestions && (
@@ -970,7 +977,7 @@ function App() {
       : undefined
   const name = isAreas ? 'area' : paired ? 'pair' : 'climb'
   return (
-    <VideoCruxes value={marks.cruxes}>
+    <VideoCruxes value={shared && !cruxes ? undefined : searchable.cruxes}>
       <Shortlist value={shortlist}>
         <Header
           {...{ page, navigate, along, across, random }}
@@ -1220,6 +1227,9 @@ function App() {
                   ))}
                 </div>
               )}
+              {!session.active && warmup.pair && (
+                <SavedWarmup pair={warmup.pair} items={remaining} start={session.start} />
+              )}
               {remaining.length > 0 && (
                 <div className="trip-launch">
                   {!session.active && <StartSession saved items={remaining} start={startDay} />}
@@ -1392,7 +1402,7 @@ function App() {
                       paired={paired}
                       spot={spotOf(c)}
                       away={walk ? legLabel(walk, c, metric) : awayLabel(here, c, metric)}
-                      note={(page === 'Saved' && noted[c.id]) || ''}
+                      note={(page === 'Saved' && (match?.(c) || noted[c.id])) || ''}
                       date={page === 'Saved' ? view.day || sentOn(incoming ?? marks, c.id) : ''}
                       actions={actions}
                     />
@@ -1519,6 +1529,7 @@ function App() {
               }
               previous={adjacent(queue, -1)}
               next={adjacent(queue, 1)}
+              pairWarmup={warmup.pairWith}
               pinned={session.finished.some((day) => day.pin?.ids.includes(now.id))}
               saved={saved.includes(now.id)}
               toggle={() => toggle(now)}

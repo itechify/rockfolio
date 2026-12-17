@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { gradeFilters, portfolios } from '../src/catalog.ts'
 import { noMarks } from '../src/marks.ts'
-import { projectWarmup, warmupDistance } from '../src/warmup.ts'
+import { projectWarmup, warmupDistance, withWarmup } from '../src/warmup.ts'
 
 test('Beta by J keeps the V grade and finds a warm-up on the project boulder', () => {
   const list = portfolios.betabyj
@@ -19,6 +19,9 @@ test('BoulderingGems keeps the guide credit and counts YDS steps across a number
   const list = portfolios.boulderinggems
   const project = list.find((c) => c.id === 'J-44OzmCRF0')
   const pick = projectWarmup(project, list, noMarks)
+  const items = [project]
+  assert.deepEqual(withWarmup(pick.climb, items), [pick.climb, project])
+  assert.deepEqual(withWarmup(undefined, items), [project])
   assert.equal(project.grade, '5.12b')
   assert.equal(pick.climb.type, 'Route')
   assert.equal(pick.climb.grade, '5.11d')

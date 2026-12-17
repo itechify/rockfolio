@@ -112,14 +112,24 @@ export function cueHistory(marks: { practice?: Practice }, id: string): readonly
   return marks.practice?.[id] ?? []
 }
 
+type Chapter = { start: number; length: number }
+
+export function overlaps(c: Chapter, move: Range) {
+  return move.end > c.start && move.start < c.start + c.length
+}
+
+export function chapterCues(c: Chapter & { videoId: string }, cruxes?: Cruxes) {
+  return cruxes?.[c.videoId]?.filter((move) => overlaps(c, move)) ?? []
+}
+
 export function nextMove(
   marks: { practice?: Practice; cruxes?: Cruxes },
-  c: { id: string; videoId: string },
+  c: Chapter & { id: string; videoId: string },
   editing?: number,
 ) {
   const events = [...cueHistory(marks, c.id)].reverse()
   const star = events.find((event) => event.kind === 'star')
-  const move = marks.cruxes?.[c.videoId]?.find((item) => item.id === star?.move)
+  const move = marks.cruxes?.[c.videoId]?.find((item) => item.id === star?.move && overlaps(c, item))
   const lastFor = (id: string) =>
     events.find((event) => event.kind === 'correction' && event.at !== editing && event.move === id)
   const correction = (move && lastFor(move.id)) ?? lastFor('')

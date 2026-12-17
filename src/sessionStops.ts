@@ -1,4 +1,5 @@
 import { anglesOf, problemOf, type Climb } from './catalog.ts'
+import { chapterCues } from './crux.ts'
 import type { Finder } from './geo.ts'
 import { isSent, type Marks } from './marks.ts'
 import { sessionClimbs, type Session } from './session.ts'
@@ -46,9 +47,7 @@ export function lastAttempts(finished: Session[], id: string) {
 }
 
 export function movesFor(c: Climb, marks: Marks) {
-  return (marks.cruxes?.[c.videoId] ?? [])
-    .filter((move) => move.end > c.start && move.start < c.start + c.length)
-    .sort((a, b) => a.start - b.start)
+  return chapterCues(c, marks.cruxes).sort((a, b) => a.start - b.start)
 }
 
 export function remainingProjects(ids: string[], marks: Marks) {
