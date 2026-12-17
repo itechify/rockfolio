@@ -137,6 +137,11 @@ try {
     await page.goto(base)
     await page.locator('.region-btn').click()
     await page.getByRole('button', { name: 'Europe', exact: true }).click()
+    await page.locator('.profile .toggle').click()
+    const profile = (name) => page.locator('.channels a', { hasText: name }).getAttribute('href')
+    assert.match(await profile('Alex Di Stefano'), /region=Europe/)
+    assert.doesNotMatch(await profile('Jared Sartini'), /region=/)
+    await page.keyboard.press('Escape')
     await v4()
     await tab('Areas').click()
     await page.locator('.area').first().waitFor()
@@ -374,6 +379,55 @@ try {
     assert.equal(await page.locator('.shortlist-tray').count(), 0)
     await page.close()
   }
+  // Undo follows the visitor, but stays above the actual map controls as the sheet changes.
+  {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: 'reduce',
+    })
+    await localOnly(page.context())
+    await page.route(service, weather())
+    const btn = (name) => page.getByRole('button', { name, exact: true })
+    const tab = (name) => page.locator('nav a', { hasText: name }).tap()
+    const toast = page.locator('.toast')
+    const clear = async () => {
+      const row = await page.locator('.map-layers').boundingBox()
+      const box = await toast.boundingBox()
+      assert.ok(box.y > 0 && box.y + box.height < row.y)
+      await btn('3D terrain').tap({ trial: true })
+    }
+    for (const session of [false, true]) {
+      await page.goto(app.resolvedUrls.local[0] + '?area=Tramway')
+      await page.locator('.grip').tap()
+      if (session) {
+        await btn('Start session').tap()
+        await btn('Minimize session').tap()
+        await page.locator('.session-pill').waitFor()
+      }
+      const save = page.locator('article', { hasText: 'White Flight' }).locator('.save')
+      if (!session) await save.tap()
+      await tab('Saved')
+      await save.tap()
+      await toast.waitFor()
+      await tab('Explore')
+      await clear()
+      if (!session) {
+        await btn('Tour').tap({ trial: true })
+        await btn('Undo').tap()
+      } else {
+        assert.equal(await btn('Tour').count(), 0)
+        await tab('Areas')
+        await btn('Shortlist Tramway').tap()
+        await page.locator('.shortlist-tray').waitFor()
+        await clear()
+        await btn('Dismiss notification').tap()
+      }
+      await toast.waitFor({ state: 'detached' })
+    }
+    await page.close()
+  }
   // The tour owns the camera temporarily, even when the elevation service is unavailable.
   for (const [width, height] of [
     [1366, 900],
@@ -420,7 +474,16 @@ try {
     } else {
       await page.keyboard.press('Space')
       await btn('Play tour').waitFor()
-      await btn('Next stop').click()
+      await page.keyboard.press('?')
+      const help = page.locator('dialog.shortcuts')
+      await help.getByText('Play or pause tour').waitFor()
+      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press('Escape')
+      await help.waitFor({ state: 'detached' })
+      await heading('Tramway').waitFor()
+      await btn('Play tour').waitFor()
+      await btn('Next stop').focus()
+      await page.keyboard.press('Space')
     }
     await heading('Humber Park').waitFor()
     await page.keyboard.press('ArrowLeft')
@@ -431,7 +494,24 @@ try {
       await page.locator('.maplibregl-canvas').tap({ position: { x: 70, y: 100 } })
       await btn('Play tour').waitFor()
       await btn('Exit tour').tap()
-    } else await page.keyboard.press('Escape')
+    } else {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await btn('Previous stop').click()
+      await btn('Play tour').click()
+      const picks = card.locator('.tour-picks a')
+      const live = await card.locator('[aria-live]').elementHandle()
+      await picks.nth(1).focus()
+      await btn('Play tour').waitFor()
+      await page.keyboard.press('ArrowRight')
+      await heading('Humber Park').waitFor()
+      assert.ok(await picks.nth(1).evaluate((el) => el === document.activeElement))
+      assert.ok(await live.evaluate((el) => el.isConnected && el.textContent.includes('Humber Park')))
+      await page.keyboard.press('ArrowLeft')
+      await picks.nth(2).focus()
+      await page.keyboard.press('ArrowRight')
+      await card.locator('h2:focus').waitFor()
+      await page.keyboard.press('Escape')
+    }
     await card.waitFor({ state: 'detached' })
     // Compare the projected pins after ResizeObserver has put the index back.
     await page.waitForFunction(
@@ -705,6 +785,19 @@ try {
     if (phone) await press(btn('Mark crux'))
     else await page.keyboard.press('m')
     const cue = page.getByLabel('Crux cue')
+    if (!phone) {
+      await page.keyboard.type('keep hips in')
+      await btn('Done').waitFor()
+      assert.equal(await cue.inputValue(), 'keep hips in')
+      assert.equal(page.url(), url)
+      await page.keyboard.press('Enter')
+      await page.locator('.crux-chip button:focus').waitFor()
+      assert.equal(await cue.count(), 0)
+      await btn('Edit crux at 0:16').click()
+    } else {
+      await btn('Done').waitFor()
+      assert.ok(await cue.evaluate((el) => el !== document.activeElement))
+    }
     await cue.fill('Right heel before the bump')
     await press(btn('start earlier by 0.5 seconds'))
     await press(btn('end later by 0.5 seconds'))
@@ -713,6 +806,7 @@ try {
     const link = await page.evaluate(() => navigator.clipboard.readText())
     assert.equal(link, url + '/crux/15.5/20.5')
     await press(btn('Done'))
+    await page.locator('.crux-chip button:focus').waitFor()
     const chip = btn('0:15.5 · Right heel before the bump')
     await press(chip)
     const loop = page.getByText('Looping 0:15.5–0:20.5 · ½×')
@@ -758,6 +852,32 @@ try {
     await cue.fill('Match feet')
     await press(btn('Done'))
     await btn('0:15.5 · Match feet').waitFor()
+    const stored = () => page.evaluate(() => localStorage.getItem('rockfolio:@BetaByJ:cruxes'))
+    const before = await stored()
+    await press(btn('Add timed cue'))
+    assert.equal(await btn('Share crux').count(), 0)
+    await cue.fill('High foot')
+    await press(btn('Cancel'))
+    assert.equal(await stored(), before)
+    if (phone) await press(btn('Add timed cue'))
+    else await page.keyboard.press('m')
+    assert.equal(await cue.evaluate((el) => el === document.activeElement), !phone)
+    await cue.fill('High foot')
+    await page.getByLabel('Start', { exact: true }).fill('0:10.5')
+    const end = page.getByLabel('End', { exact: true })
+    await end.fill('0:09')
+    assert.ok(await btn('Save cue').isDisabled())
+    await end.fill('0:13')
+    assert.equal(await stored(), before)
+    await press(btn('Save cue'))
+    await btn('0:10.5 · High foot').waitFor()
+    assert.notEqual(await stored(), before)
+    await press(btn('Close video'))
+    await row.waitFor()
+    await page.evaluate((id) => (location.hash = '#climb/' + id + '/crux/2/5'), c.id)
+    await press(btn('Save this crux'))
+    await btn('Edit crux at 0:02').waitFor()
+    assert.equal(await page.locator('.crux-step output').last().innerText(), '0:05')
     assert.deepEqual(errors, [])
     await page.close()
   }
@@ -956,6 +1076,18 @@ try {
       if (phone) await button.tap()
       else await button.click()
     }
+    await page.goto(base + '?channel=betabyj&region=Europe&q=Midnight+Lightning')
+    if (phone) await page.locator('.grip').tap()
+    const alex = empty.locator('a', { hasText: 'Alex Di Stefano' })
+    assert.match(await alex.innerText(), /Outside Europe · 2 climbs on Alex Di Stefano/)
+    assert.doesNotMatch(await alex.getAttribute('href'), /region=/)
+    // Alex has 33 matches worldwide, only one in Europe.
+    await page.getByRole('searchbox').fill('V9')
+    await alex.filter({ hasText: '1 climb on Alex Di Stefano' }).waitFor()
+    assert.doesNotMatch(await alex.innerText(), /Outside/)
+    await alex.click()
+    await page.locator('.summary h1', { hasText: /^1 climb$/ }).waitFor()
+    assert.equal(new URL(page.url()).searchParams.get('region'), 'Europe')
     await page.goto(base + '?channel=boulderinggems&map=-116.4,34.1,-116.35,34.15')
     const nearest = empty.locator('.rescue-climb').first()
     await nearest.waitFor()

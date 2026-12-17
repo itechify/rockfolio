@@ -1776,8 +1776,15 @@ iframe {
 .located svg {
   color: #1d74c9;
 }
+.map-layers,
+.tour {
+  anchor-name: --map-controls;
+}
 .toast {
   position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   z-index: 20;
   left: 50%;
   bottom: 28px;
@@ -2101,12 +2108,25 @@ article .sent.marked {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+.toast:has(button) {
+  padding: 2px 4px 2px 16px;
+}
+.toast span {
+  overflow-wrap: anywhere;
+}
 .toast button {
-  margin: -6px -8px -6px 12px;
-  padding: 6px 8px;
-  border-radius: 7px;
+  padding: 0 8px;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 9px;
   color: #ffb596;
   font-weight: 700;
+}
+.toast button:last-child {
+  color: white;
+}
+main:not(.full-list) + [role='status'] .toast {
+  bottom: calc(anchor(--map-controls top, 66px) + 12px);
 }
 .toast button:not(:disabled):hover {
   color: white;
@@ -2122,24 +2142,24 @@ article .sent.marked {
   article .sent {
     bottom: 5px;
   }
-  /* Clear of the button that swaps the map and the list. */
-  main + [role='status'] .toast {
-    bottom: 70px;
+  main.full-list + [role='status'] .toast {
+    bottom: calc(82px + env(safe-area-inset-bottom));
   }
-  /* Above the sheet, where it would hide what little of the list there is. */
-  main:not(.wide, .full-list) + [role='status'] .toast {
-    bottom: calc(max(260px, (100dvh - var(--header)) * 0.53) + 12px);
-    /* Between the map’s buttons. */
-    inset-inline: 58px 64px;
+  /* Keep the zoom column clear too. The anchor follows changes to the sheet and session pill. */
+  main:not(.full-list) + [role='status'] .toast {
+    inset-inline: 12px 68px;
     width: fit-content;
     max-width: none;
     margin-inline: auto;
     transform: none;
   }
-}
-@media (max-height: 630px) and (max-width: 780px) {
-  main:not(.wide, .full-list) + [role='status'] .toast {
-    bottom: calc(max(260px, (100dvh - var(--header)) * 0.63) + 12px);
+  @supports not (bottom: anchor(--map-controls top)) {
+    main:not(.full-list, .wide) + [role='status'] .toast {
+      bottom: calc(max(260px, (100dvh - var(--header)) * 0.63) + 72px);
+    }
+    main.wide + [role='status'] .toast {
+      bottom: 126px;
+    }
   }
 }
 

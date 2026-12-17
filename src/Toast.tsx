@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { X } from 'lucide-react'
 
 export type Message = {
   text: string
@@ -23,30 +24,38 @@ export function Toast({
     const timer = setTimeout(() => setToast(null), held ? 2 ** 31 - 1 : toast.undo ? 20000 : 3500)
     return () => clearTimeout(timer)
   }, [toast, held])
+  function dismiss() {
+    hold(false)
+    setToast(null)
+    toResults()
+  }
   return (
     <div role="status">
       {toast && (
         <div
           key={toast.text}
           className="toast"
+          onFocus={(e) => hold(e.target.matches(':focus-visible'))}
+          onBlur={() => hold(false)}
           onPointerEnter={(e) => hold(e.pointerType === 'mouse')}
           onPointerLeave={() => hold(false)}
         >
-          {toast.text}
+          <span>{toast.text}</span>
           {toast.undo && (
-            <button
-              autoFocus={toast.keyboard}
-              onFocus={(e) => hold(e.currentTarget.matches(':focus-visible'))}
-              onBlur={() => hold(false)}
-              onClick={() => {
-                toast.undo!()
-                hold(false)
-                setToast(null)
-                toResults()
-              }}
-            >
-              Undo
-            </button>
+            <>
+              <button
+                autoFocus={toast.keyboard}
+                onClick={() => {
+                  toast.undo!()
+                  dismiss()
+                }}
+              >
+                Undo
+              </button>
+              <button aria-label="Dismiss notification" onClick={dismiss}>
+                <X size={18} />
+              </button>
+            </>
           )}
         </div>
       )}

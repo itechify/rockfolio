@@ -27,6 +27,17 @@ function valid({ start, end }: Range, seconds: number) {
   )
 }
 
+// Allow plain seconds too, so a numeric phone keyboard can enter any video time.
+export function timedRange(from: string, to: string, seconds: number): Range | undefined {
+  function parse(text: string) {
+    const match = /^(?:(\d+):([0-5]\d)|([0-9]+))(\.5)?$/.exec(text.trim())
+    if (!match) return NaN
+    return Number(match[1] ?? 0) * 60 + Number(match[2] ?? match[3]) + (match[4] ? 0.5 : 0)
+  }
+  const range = { start: parse(from), end: parse(to) }
+  if (valid(range, seconds)) return range
+}
+
 export function cruxHash(id: string, { start, end }: Range) {
   return '#climb/' + id + '/crux/' + start + '/' + end
 }

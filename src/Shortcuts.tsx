@@ -8,6 +8,7 @@ import {
   List,
   Map,
   Play,
+  Route,
   Search,
   X,
 } from 'lucide-react'
@@ -80,6 +81,15 @@ const groups = [
     ],
   },
   {
+    name: 'Tour',
+    Icon: Route,
+    items: [
+      ['Play or pause tour', 'Space'],
+      ['Previous or next stop', '←', '→'],
+      ['Exit tour', 'Esc'],
+    ],
+  },
+  {
     name: 'Map',
     Icon: Map,
     items: [
@@ -125,7 +135,7 @@ export function Shortcuts({ close }: { close: () => void }) {
         </div>
         <div className="shortcut-groups">
           {groups.map(({ name, Icon, items }) => (
-            <section key={name} className={name === 'Map' ? 'map-keys' : undefined}>
+            <section key={name}>
               <h3>
                 <Icon size={18} />
                 {name}

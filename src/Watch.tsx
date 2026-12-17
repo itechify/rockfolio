@@ -180,7 +180,11 @@ export function Watch({
       onKeyDown={(e) => {
         if ((e.target as Element).matches('input, textarea')) return
         if (e.altKey || e.ctrlKey || e.metaKey) return
-        if (e.key === 'm' && !e.repeat) mark.current?.click()
+        if (e.key === 'm') {
+          e.preventDefault()
+          if (!e.repeat) mark.current?.click()
+          return
+        }
         if (total < 2) return
         if ((e.target as Element).closest('.filmstrip') && ['ArrowLeft', 'ArrowRight'].includes(e.key))
           return

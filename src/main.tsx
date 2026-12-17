@@ -662,7 +662,12 @@ function App() {
       // Some channels don't rate climbs.
       rating: rating !== null && theirs.ratings.includes(rating) ? rating : -1,
       page: page === 'Areas' ? 'Areas' : 'Explore',
-      scope: scope?.kind === 'area' && Object.hasOwn(theirs.areas, scope.label) ? scope : null,
+      scope:
+        (scope?.kind === 'area' && Object.hasOwn(theirs.areas, scope.label)) ||
+        (scope?.kind === 'region' &&
+          (scope.label === 'World' || theirs.mapRegions.includes(scope.label)))
+          ? scope
+          : null,
     }
   }
   // Use the current input even if the deferred list is still catching up. Saved searches
@@ -689,10 +694,15 @@ function App() {
             if (scope?.kind === 'map') to.scope = scope
             if (profile === channel || (results.length > 0 && !to.scope)) return []
             if (to.rating !== rating || (!totalsOnly && !status?.ready.includes(profile))) return []
-            const count = totalsOnly
+            let count = totalsOnly
               ? catalogInfo[profile.key].areas[scope.label]
               : filterClimbs(portfolios[profile.key], to).length
-            return count ? [{ profile, count, href: across(profile, typed, to) }] : []
+            if (!count && to.scope?.kind === 'region') {
+              to.scope = null
+              count = filterClimbs(portfolios[profile.key], to).length
+            }
+            const outside = scope?.kind === 'region' && !to.scope ? scope.label : undefined
+            return count ? [{ profile, count, outside, href: across(profile, typed, to) }] : []
           }),
     [results, filterKey, status, waiting],
   )
@@ -1218,7 +1228,7 @@ function App() {
                 home={home}
                 fullList={fullList}
                 tourActions={
-                  page === 'Explore' && !now && !jump && !welcome.Welcome && !fullList
+                  page === 'Explore' && !session.active && !now && !jump && !welcome.Welcome && !fullList
                     ? {
                         play,
                         openArea: (label) => {

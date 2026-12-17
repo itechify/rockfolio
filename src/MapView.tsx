@@ -23,8 +23,8 @@ import { useOnline } from './here'
 import { MapPins } from './MapPins'
 import { PlaceCard, type Place } from './PlaceCard'
 import { mapStyle, relief } from './style'
-import { catalogInfo, channel, climbs, type Climb, type Point } from './catalog'
-import { distance, mapRegion, waysOf, type Box, type Cluster, type Walk } from './geo'
+import { catalogInfo, channel, mapRegion, type Climb, type Point } from './catalog'
+import { distance, waysOf, type Box, type Cluster, type Walk } from './geo'
 import type { TourActions } from './Tour'
 import './tour-button.css'
 
@@ -66,7 +66,7 @@ const places = [
   'Caribbean',
   'Europe',
   'World',
-].filter((p) => p === 'World' || climbs.some((c) => c.point && mapRegion(c) === p))
+].filter((p) => p === 'World' || catalogInfo[channel.key].mapRegions.includes(p))
 function inRegion(c: Climb, place: string) {
   return c.point && (place === 'World' || mapRegion(c) === place)
 }
