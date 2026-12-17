@@ -1,7 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import {
   Fragment,
-  startTransition,
   useState,
   useDeferredValue,
   useEffect,
@@ -9,7 +8,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  lazy,
   Suspense,
 } from 'react'
 import { useScout } from './scout'
@@ -23,13 +21,10 @@ import {
   Sparkles,
 } from 'lucide-react'
 import {
-  type Channel,
   type Climb,
   climbs,
   heading,
   channel,
-  channels,
-  portfolios,
   catalogInfo,
   otherBeta,
   rated,
@@ -62,14 +57,9 @@ import { useNews } from './news'
 import {
   dedupeSends,
   isSent,
-  removeSend,
   sendId,
-  siblingSend,
   sentRows,
   sentOn,
-  toggleSaved,
-  toggleSent,
-  undoSent,
   useMarks,
   writeDate,
   writeNote,
@@ -84,81 +74,30 @@ import { inSeason } from './season'
 import { useForecast, weekendRain } from './forecast'
 import { download, follow, gpx, pageLink, share, sharesNatively } from './share'
 import { dateLabel, Dropdown, Options } from './ui'
-import { rowIndex, shortcut } from './keys'
+import { shortcut } from './keys'
 import { Row, type RowActions } from './Row'
 import { PinnedProjects, SessionPill, StartSession, useSession } from './useSession'
 import { Drive, Home, WalkNote } from './WalkNote'
-import {
-  address,
-  currentView,
-  hidden,
-  identity,
-  linked,
-  nameChannel,
-  pairLink,
-  remember,
-  rightChannel,
-  savedQuery,
-} from './address'
+import { address, currentView, identity, linked, nameChannel, pairLink, rightChannel } from './address'
 import { CatalogStatus } from './CatalogStatus'
-import { useCatalogs } from './useCatalogs'
-import { Empty, OnChannel, SavedThere, type Elsewhere } from './Empty'
+import { Empty, OnChannel, SavedThere } from './Empty'
 import { rescue } from './rescue'
 import { Filters, grades } from './Filters'
 import { Header } from './Header'
 import { Toast, type Message } from './Toast'
-import { animateChart, morph, turnPage } from './motion'
+import { animateChart, turnPage } from './motion'
 import { chapterCues } from './crux'
 import { SavedWarmup, useWarmupPair } from './Warmup'
-import { places, playback, preparePage, savedTools } from './features'
+import { places, playback, savedTools } from './features'
+import { useNavigation } from './useNavigation'
+import { useSheets } from './useSheets'
+import { useRows } from './useRows'
+import { useElsewhere } from './useElsewhere'
+import { useMarking } from './useMarking'
+import { usePlayer } from './usePlayer'
+import { MapView, SessionScreen } from './screens'
 import './compare.css'
 import './motion.css'
-
-const SessionScreen = lazy(async () => {
-  try {
-    return await import('./Session')
-  } catch {
-    return {
-      default: () => (
-        <button className="primary session-pill" onClick={() => location.reload()}>
-          Session unavailable · Reload
-        </button>
-      ),
-    }
-  }
-})
-
-const MapView = lazy(async () => {
-  // Give the foreground download a head start over installing the complete offline shell.
-  // Still install it if the map stalls or fails.
-  let started = false
-  const install = () => {
-    if (started) return
-    started = true
-    if (import.meta.env.PROD && 'serviceWorker' in navigator)
-      navigator.serviceWorker.register('./sw.js').catch(() => {
-        /* The site works without offline support. */
-      })
-  }
-  const timer = window.setTimeout(install, 8000)
-  try {
-    const { MapView } = await import('./MapView')
-    return { default: MapView }
-  } catch {
-    return { default: NoMap }
-  } finally {
-    clearTimeout(timer)
-    install()
-  }
-})
-/** The list, search and videos work without the map, so a lost download leaves them alone. */
-const NoMap = () => (
-  <section className="map" aria-label="Climbing map">
-    <div className="map-error">
-      Map unavailable <button onClick={() => location.reload()}>Reload</button>
-    </div>
-  </section>
-)
 
 /** Heads one part of a walk. */
 function Stretch({ name, items }: { name: string; items: Climb[] }) {
@@ -175,9 +114,6 @@ function Stretch({ name, items }: { name: string; items: Climb[] }) {
   )
 }
 
-/** Rows drawn at first. A phone shows three, and every one drawn delays the answer to a tap. */
-const first = 30
-const more = 60
 /** Keep the previous array while its items are the same. */
 function useSame<T>(next: T[]) {
   const kept = useRef(next)
@@ -186,8 +122,8 @@ function useSame<T>(next: T[]) {
   return kept.current
 }
 function App() {
-  const [home, recenter] = useState(0)
-  const [view, setView] = useState(currentView)
+  const { view, show, update, orderOf, cancel, restore, home, recenter, center, centerOn } =
+    useNavigation()
   const { page, q, grade, rating, type, sort, scope, list: shared, show: part } = view
   const { done, dates, repeats, notes, cruxes, practice } = view
   const [hover, setHover] = useState('')
@@ -216,57 +152,19 @@ function App() {
   const say = (text: string) => setToast({ text })
   const welcome = useWelcome(say)
   const [mapReady, setMapReady] = useState(false)
-  const [help, setHelp] = useState<typeof import('./Shortcuts')>()
-  async function shortcuts() {
-    try {
-      const sheet = await import('./Shortcuts')
-      if (!linked() && !document.querySelector('dialog[open]')) setHelp(sheet)
-    } catch {
-      say('Keyboard shortcuts unavailable. Reload to try again.')
-    }
-  }
-  const [story, setStory] = useState<{ c: Climb; Sheet: typeof import('./SendStory').SendStory }>()
-  async function openStory(c: Climb) {
-    try {
-      const { SendStory } = await import('./SendStory')
-      if (!document.querySelector('dialog[open]')) setStory({ c, Sheet: SendStory })
-    } catch {
-      say('Send story unavailable. Reload to try again.')
-    }
-  }
-  const [jump, setJump] = useState<{ Palette: typeof import('./Palette').Palette; query?: string }>()
-  async function togglePalette(fromField = false) {
+  const sheets = useSheets(say)
+  const { help, story, jump, crag, shortcuts, openStory } = sheets
+  function togglePalette(fromField = false) {
     welcome.close()
-    try {
-      const palette = await import('./Palette')
-      setJump((open) =>
-        open
-          ? undefined
-          : { Palette: palette.Palette, query: fromField && page !== 'Saved' ? q : undefined },
-      )
-    } catch {
-      say('Quick jump unavailable. Reload to try again.')
-    }
+    void sheets.togglePalette(fromField && page !== 'Saved' ? q : undefined)
   }
-  // Fetched while idle, so the first letters typed after the shortcut reach the box.
-  useEffect(() => {
-    const early = () => void import('./Palette').catch(() => {})
-    const idle = globalThis.requestIdleCallback ?? ((go: () => void) => setTimeout(go, 2000))
-    idle(early)
-  }, [])
   const position = useHere()
   const { here, locating, problem, locate: findMe, dismiss } = position
   /** Needs the visitor's position, so it stays out of the address. */
   const [byDistance, setByDistance] = useState(false)
   const nearest = byDistance && !!here
-  /** The order chosen on each page, to come back to. A walk belongs to the place it was planned for. */
-  const orders = useRef<Partial<Record<Page, string>>>({})
-  orders.current[page] = sort === walking ? blank.sort : sort
-  const orderOf = (to: Page) => orders.current[to] ?? blank.sort
   const weather = useForecast(page === 'Areas' || scope?.kind === 'area')
   const { forecasts, fell, since } = weather
-  /** Frame this climb alone, though the list holds its whole area. */
-  const [center, centerOn] = useState<Climb | null>(null)
   const dayPlan = view.plan ? shared : null
   const [finding, setFinding] = useState(false)
   const showTools = !dayPlan || finding
@@ -278,52 +176,13 @@ function App() {
       input.current.focus()
     }
   }, [wide, view.circuit, showTools])
-  const list = useRef<HTMLDivElement>(null)
-  const stepped = useRef<Climb | null>(null)
   /** Counts sort choices, so that a slow position fix can't replace a later one. */
   const chosen = useRef(0)
   const heard = useRef<HTMLHeadingElement>(null)
   /** Where focus goes when the control that had it is about to disappear. */
   const toResults = () => heard.current?.focus({ preventScroll: true })
 
-  // Filters rewrite the current history entry. Moving to another page or place adds one.
-  /** A view on its way in. Changes made before the page turns build on it, not on the old one. */
-  const coming = useRef<View | null>(null)
-  function show(next: View, mode: 'push' | 'replace' = 'replace', resetMap = false) {
-    const from = coming.current ?? view
-    const pageReady = preparePage(next.page)
-    const areaReady = next.scope?.kind === 'area' && places.wait()
-    coming.current = next
-    const turn = () =>
-      turnPage(from, next, () => {
-        if (coming.current === next) coming.current = null
-        setView(next)
-        centerOn(null)
-        if (resetMap) recenter((x) => x + 1)
-      })
-    // Keep the current page interactive while the new view downloads. A second
-    // navigation or Back can supersede this one before the transition starts.
-    if (pageReady || areaReady) {
-      void Promise.all([pageReady, areaReady]).then(() => {
-        if (coming.current === next) turn()
-      })
-    } else turn()
-    const url = address(next)
-    if (
-      mode === 'replace' ||
-      url !== location.pathname + location.search + location.hash ||
-      savedQuery(next) !== savedQuery(from)
-    )
-      remember(mode, url, {
-        savedQuery: savedQuery(next),
-        fromTray: !!next.shortlist && (mode === 'push' || history.state?.fromTray),
-        fromComparison:
-          next.scope?.kind === 'area' &&
-          (mode === 'push' ? !!from.shortlist : history.state?.fromComparison),
-      })
-  }
   const shortlist = useShortlist(view, show, setToast, weather)
-  const update = (patch: Partial<View>) => show({ ...(coming.current ?? view), ...patch })
   const reset = () => {
     show({
       ...blank,
@@ -423,21 +282,6 @@ function App() {
     [view.circuit, listed, finder, type],
   )
   const results = group?.climbs ?? walk?.list ?? ordered
-  // Marking the open climb can take it off the list. Stepping goes on from where it was.
-  const place = useRef(0)
-  if (now && results.includes(now)) place.current = results.indexOf(now)
-  // A jump outside the list plays alone. Remember that choice per history entry so
-  // Back restores its queue, and removing a save during playback still allows stepping.
-  const onWalk =
-    !!now &&
-    !!session.active &&
-    history.state?.walk === session.active.started &&
-    session.walk.includes(now)
-  const queue = onWalk ? session.walk : now && history.state?.standalone ? [now] : results
-  const pairs = useMemo(
-    () => (partners.length ? queue.filter(otherBeta) : []),
-    [queue, !!partners.length],
-  )
   const driest = sort === 'Driest weekend' && !!forecasts
   const seasonal = sort === 'In season'
   const month = new Date().getMonth()
@@ -480,24 +324,18 @@ function App() {
 
   // Counted for one list, so that a new one starts short even after scrolling far down the last.
   const listKey = [filterKey, sort, byDistance].join()
-  const [cursor, setCursor] = useState<Climb>()
-  const cursorIndex = cursor ? results.indexOf(cursor) : -1
-  const [drawn, setDrawn] = useState({ listKey, rows: first })
-  // Render the visible rows first. React can interrupt the rest of the initial
-  // batch for a keystroke, while keyboard navigation still advances by 30.
-  const filled = useDeferredValue(!waiting, false)
-  const limit = drawn.listKey === listKey ? drawn.rows : first
-  const tabStop = cursorIndex < 0 || cursorIndex >= limit ? 0 : cursorIndex
-  const draw = (rows: number) => setDrawn({ listKey, rows: Math.max(limit, rows) })
-  /** A climb to move to as soon as its row is drawn. */
-  const wanted = useRef('')
-  const steady = useRef(false)
-  useEffect(() => {
-    wanted.current = ''
-    setCursor(undefined)
-    if (drawn.rows !== first) setDrawn({ listKey, rows: first })
-    list.current?.scrollTo(0, 0)
-  }, [listKey])
+  const rows = useRows(listKey, results, waiting, now, isAreas)
+  const { list, stepped, cursor, cursorIndex } = rows
+  const { play, close, returnToPhoto, onWalk, queue, pairs } = usePlayer({
+    now,
+    watch,
+    setComparing,
+    view,
+    results,
+    session,
+    stepped,
+    pairing: partners.length > 0,
+  })
   useEffect(() => {
     const name = now ? heading(now) : scope?.label
     document.title = [name, channel.name, 'Rockfolio'].filter(Boolean).join(' · ')
@@ -513,49 +351,23 @@ function App() {
     if (problem) say(problem)
     dismiss()
   }, [problem])
-  // After stepping through videos, return to the last one instead of where the list was left.
-  useEffect(() => {
-    if (now || !stepped.current) return
-    const index = results.indexOf(stepped.current)
-    const { id } = stepped.current
-    stepped.current = null
-    if (index < 0 || isAreas) return
-    draw(index + 20)
-    wanted.current = id
-    steady.current = false
-  }, [now])
-  useEffect(() => {
-    if (!wanted.current) return
-    const row = list.current?.querySelector<HTMLElement>('[data-id="' + wanted.current + '"] .row')
-    if (!row) return
-    wanted.current = ''
-    if (!steady.current) row.scrollIntoView({ block: 'center' })
-    row.focus({ preventScroll: true })
-  })
-  // Deep links, comparisons and a climb reached by stepping have no originating photo.
-  const origin = useRef<{ climb: Climb; photo: HTMLElement | null } | null>(null)
-  function returnToPhoto(update: () => void) {
-    morph(origin.current?.climb === now ? origin.current?.photo : null, false, update)
-  }
   const change = useEffectEvent(() => {
     welcome.close()
-    setJump(undefined)
-    setHelp(undefined)
-    setStory(undefined)
-    coming.current = null
+    sheets.dismiss()
+    cancel()
     if (!rightChannel()) return
     const next = currentView()
     const climb = linked()
     // Back from a nearby climb to the one before it, which is now the place to return to.
     if (stepped.current) stepped.current = climb ?? stepped.current
-    const restore = () => {
-      setView((prev) => (identity(prev) === identity(next) ? prev : next))
+    const arrive = () => {
+      restore(next)
       watch(climb)
       setComparing(pairLink())
     }
-    if (now && !climb) returnToPhoto(restore)
-    else if (!now && !climb) turnPage(view, next, restore)
-    else restore()
+    if (now && !climb) returnToPhoto(arrive)
+    else if (!now && !climb) turnPage(view, next, arrive)
+    else arrive()
   })
   const keys = useEffectEvent((e: KeyboardEvent) => {
     const target = e.target
@@ -569,18 +381,8 @@ function App() {
     if (action === 'next' || action === 'previous') {
       if (view.circuit || isAreas || waiting || !results.length) return
       e.preventDefault()
-      const next = rowIndex(row ? cursorIndex : -1, results.length, action)
-      const id = results[next].id
       expand(false)
-      if (wide || next >= limit) {
-        wanted.current = id
-        steady.current = false
-        if (next >= limit) draw(limit + more)
-      } else {
-        const link = list.current?.querySelector<HTMLElement>(`[data-id="${id}"] .row`)
-        link?.focus({ preventScroll: true })
-        link?.scrollIntoView({ block: 'nearest' })
-      }
+      rows.move(action, !!row, wide)
       return
     }
     e.preventDefault()
@@ -611,132 +413,7 @@ function App() {
       window.removeEventListener('hashchange', change)
     }
   }, [])
-  /** Which way the last pair was reached, so that focus stays on Previous or Next. */
-  const arrived = useRef(0)
-  /** How many entries back the list is. Zero when a link opened the first climb. */
-  const depth = () => Number(history.state?.video ?? 0)
-  function play(c: Climb, replace = false, pair = paired, fromPin = false, move?: string) {
-    const loading = playback.wait()
-    if (!replace) arrived.current = 0
-    const hash = (pair ? '#compare/' : '#climb/') + c.id
-    if (replace) remember('replace', hash, { ...history.state, move })
-    else
-      remember('push', hash, {
-        video: now ? depth() && depth() + 1 : 1,
-        hidden: hidden(),
-        savedQuery: savedQuery(view),
-        standalone: !results.includes(c),
-        move,
-        walk: session.shown?.started ?? history.state?.walk,
-      })
-    const open = () => {
-      setComparing(pair)
-      watch(c)
-    }
-    if (now || pair) return open()
-    const photo =
-      document.querySelector<HTMLElement>('.session-photo img') ??
-      document.querySelector<HTMLElement>(
-        fromPin
-          ? `.pin[data-id="${c.id}"] > img`
-          : `article[data-id="${c.id}"] .thumbnail:not(.split) img`,
-      )
-    const source = { climb: c, photo }
-    origin.current = source
-    if (!loading || !photo) return morph(photo, true, open)
-    // Wait before capturing the photo so the transition has a player to land on.
-    const url = location.href
-    void loading.then(() => {
-      if (origin.current === source && location.href === url) morph(photo, true, open)
-    })
-  }
-  function adjacent(items: Climb[], n: number) {
-    const index = items.indexOf(now!)
-    const at = index < 0 ? place.current - (n > 0 ? 1 : 0) : index
-    return items[(at + n + items.length) % items.length]
-  }
-  function step(items: Climb[], n: number, pair: boolean) {
-    const next = adjacent(items, n)
-    if (!next) return
-    if (!onWalk) stepped.current = next
-    play(next, true, pair)
-  }
-  function close() {
-    returnToPhoto(() => {
-      if (depth()) history.go(-depth())
-      else remember('replace', address(view), { savedQuery: savedQuery(view) })
-      watch(undefined)
-    })
-  }
-  function toggle(c: Climb) {
-    session.edit(c.id, (marks) => toggleSaved(marks, c.id))
-    // The row disappears from this page, so offer a way back.
-    if (page === 'Saved' && !shared && !now && saved.includes(c.id)) {
-      const keyboard = !!document.activeElement?.matches(':focus-visible')
-      // Other marks can change before Undo, so it brings back this climb only.
-      const undo = () => keep((marks) => (marks.saved.includes(c.id) ? marks : toggleSaved(marks, c.id)))
-      setToast({ text: 'Removed ' + c.name, undo, keyboard })
-      toResults()
-    }
-  }
-  /** The last mark taken off and its date, which comes back if that was a slip of the finger. */
-  const slip = useRef<{ id: string; date: string; time: number; session?: number }>({
-    id: '',
-    date: '',
-    time: 0,
-  })
-  function mark(c: Climb, owner = sendId(marks, c.id), mergeDay?: string, removedDay?: string) {
-    const date = owner ? (removedDay ?? ((!now && view.day) || marks.dates[owner] || '')) : ''
-    const { id, time } = slip.current
-    const back = !date && id === c.id && Date.now() - time < 60000 ? slip.current.date : undefined
-    let changed = false
-    const removed = session.edit(
-      owner ?? c.id,
-      (current) => {
-        if (owner && mergeDay !== undefined && !siblingSend(current, owner, mergeDay)) return current
-        const next = owner
-          ? removeSend(current, owner, date)
-          : isSent(current, c.id)
-            ? current
-            : toggleSent(current, c.id, back)
-        changed = next !== current
-        return next
-      },
-      !owner && (back === undefined || slip.current.session === session.active?.started),
-    )
-    if (!changed) return
-    slip.current = {
-      id: c.id,
-      date,
-      time: Date.now(),
-      session: removed ? session.active?.started : undefined,
-    }
-    const undo = () => {
-      session.edit(owner ?? c.id, (current) => undoSent(current, marks, owner ?? c.id, date), removed)
-    }
-    // The video has its own Undo, leaving an import toast intact underneath.
-    if (now) return undo
-    // The row moves to the other part of the list, so say so and offer a way back.
-    const corrected =
-      owner &&
-      session.finished.some((day) =>
-        Object.values(day.entries).some(
-          ({ sent }) => sent && sent !== true && sent.owner === owner && sent.day === date,
-        ),
-      )
-    if (!tracked || (part === 'all' && !corrected && !marks.repeats?.[owner ?? ''])) return
-    const keyboard = !!document.activeElement?.matches(':focus-visible')
-    setToast({
-      text: corrected
-        ? 'Removed ' + c.name + ' send from session and logbook'
-        : owner
-          ? 'Removed send for ' + c.name
-          : 'Marked ' + c.name + ' sent',
-      undo,
-      keyboard,
-    })
-    toResults()
-  }
+  const { toggle, mark } = useMarking({ marks, keep, session, view, now, setToast, toResults })
   function select(group: Pick<Cluster, 'label' | 'items'>, zoom: number) {
     setHover('')
     if (view.circuit?.length) {
@@ -767,7 +444,7 @@ function App() {
     toResults()
   }
   function locate(c: Climb) {
-    setCrag(undefined)
+    sheets.closeCrag()
     const area: View['scope'] = { kind: 'area', label: c.area }
     // The list returns to this climb, with the rest of its area around it. In a list of saved climbs
     // that is the rest of the list.
@@ -821,60 +498,8 @@ function App() {
     if (part) navigate('Saved', { show: part })
   }
   const actions = useRef<RowActions>(null!)
-  actions.current = { play, toggle, toggleSent: mark, hover: setHover, focus: setCursor, openStory }
-  /** The same search on another channel, in the same area if that channel has been there. */
-  const abroad = (profile: Channel): View => {
-    const theirs = catalogInfo[profile.key]
-    return {
-      ...blank,
-      ...{ q: typed, grade, type },
-      // Some channels don't rate climbs.
-      rating: rating !== null && theirs.ratings.includes(rating) ? rating : -1,
-      page: page === 'Areas' ? 'Areas' : 'Explore',
-      scope:
-        (scope?.kind === 'area' && Object.hasOwn(theirs.areas, scope.label)) ||
-        (scope?.kind === 'region' &&
-          (scope.label === 'World' || theirs.mapRegions.includes(scope.label)))
-          ? scope
-          : null,
-    }
-  }
-  // Use the current input even if the deferred list is still catching up. Saved searches
-  // may contain private notes and must never appear on another channel's links.
-  const across = (
-    profile: Channel,
-    query = page === 'Explore' || isAreas ? q : '',
-    extra: Partial<View> = {},
-  ) =>
-    '?channel=' +
-    profile.key +
-    writeView({ ...abroad(profile), ...extra, q: query }, '').replace('?', '&')
-  const checkOthers =
-    page !== 'Saved' && !paired && (!results.length || (!isAreas && scope?.kind === 'area'))
-  const totalsOnly =
-    scope?.kind === 'area' && results.length > 0 && !isFiltered({ ...filter, scope: null })
-  const status = useCatalogs(checkOthers && !waiting && !totalsOnly)
-  const elsewhere = useMemo<Elsewhere>(
-    () =>
-      !checkOthers || waiting
-        ? []
-        : channels.flatMap((profile) => {
-            const to = abroad(profile)
-            if (scope?.kind === 'map') to.scope = scope
-            if (profile === channel || (results.length > 0 && !to.scope)) return []
-            if (to.rating !== rating || (!totalsOnly && !status?.ready.includes(profile))) return []
-            let count = totalsOnly
-              ? catalogInfo[profile.key].areas[scope.label]
-              : filterClimbs(portfolios[profile.key], to).length
-            if (!count && to.scope?.kind === 'region') {
-              to.scope = null
-              count = filterClimbs(portfolios[profile.key], to).length
-            }
-            const outside = scope?.kind === 'region' && !to.scope ? scope.label : undefined
-            return count ? [{ profile, count, outside, href: across(profile, typed, to) }] : []
-          }),
-    [results, filterKey, status, waiting],
-  )
+  actions.current = { play, toggle, toggleSent: mark, hover: setHover, focus: rows.setCursor, openStory }
+  const { across, elsewhere, status } = useElsewhere(view, typed, filterKey, results, waiting)
   const listOrder = sort in sorts && (sort !== walking || onFoot) ? sort : blank.sort
   const order = nearest
     ? 'Nearest'
@@ -897,7 +522,6 @@ function App() {
     () => (page === 'Explore' && inArea ? scopeItems(plan.scope!, climbs) : []),
     [page, inArea],
   )
-  const [crag, setCrag] = useState<typeof import('./MyCrag')>()
   const visited = useMemo(() => {
     if (!areaItems.length) return false
     const ids = new Set(areaItems.map((c) => c.id))
@@ -906,15 +530,7 @@ function App() {
       session.finished.some((day) => day.ids.some((id) => ids.has(id) && day.entries[id]?.attempts))
     )
   }, [areaItems, saved, session.finished])
-  useEffect(() => setCrag(undefined), [areaItems, visited])
-  async function openCrag() {
-    try {
-      const ui = await import('./MyCrag')
-      if (!document.querySelector('dialog[open]')) setCrag(ui)
-    } catch {
-      say('My crag unavailable. Reload to try again.')
-    }
-  }
+  useEffect(() => sheets.closeCrag(), [areaItems, visited])
   const planned = todoIn(areaItems)
   const remaining = useMemo(
     () => (tracked && part !== 'sent' ? results.filter((c) => todo.has(c.id)) : []),
@@ -1075,7 +691,7 @@ function App() {
             c={story.c}
             marks={marks}
             sessions={session.active ? [session.active, ...session.finished] : session.finished}
-            close={() => setStory(undefined)}
+            close={sheets.closeStory}
           />
         )}
         {crag && visited && (
@@ -1085,10 +701,10 @@ function App() {
             finished={session.finished}
             play={play}
             start={session.active ? undefined : startDay}
-            close={() => setCrag(undefined)}
+            close={sheets.closeCrag}
           />
         )}
-        {help && <help.Shortcuts close={() => setHelp(undefined)} />}
+        {help && <help.Shortcuts close={sheets.closeHelp} />}
         {jump && (
           <jump.Palette
             query={jump.query}
@@ -1096,7 +712,7 @@ function App() {
               update({ q })
               requestAnimationFrame(() => input.current?.focus())
             }}
-            close={() => setJump(undefined)}
+            close={sheets.closePalette}
             play={(c) => play(c, false, false)}
             navigate={(to, area) => {
               watch(undefined)
@@ -1143,7 +759,7 @@ function App() {
             {...{ fullList, listOnly }}
             reveal={() => {
               listOnly(false)
-              recenter((x) => x + 1)
+              recenter()
               input.current?.blur()
             }}
             planner={
@@ -1296,12 +912,7 @@ function App() {
               onLoadCapture={(e) => {
                 if (e.target instanceof HTMLImageElement) e.target.classList.add('loaded')
               }}
-              onScroll={(e) => {
-                const el = e.currentTarget
-                // Draw the next batch in slices, so the scroll keeps moving while the rows arrive.
-                if (limit < results.length && el.scrollHeight - el.scrollTop - el.clientHeight < 1500)
-                  startTransition(() => draw(limit + more))
-              }}
+              onScroll={rows.onScroll}
             >
               {(player === null || tools === null || guide === null) && (
                 <button className="secondary" onClick={() => location.reload()}>
@@ -1417,7 +1028,7 @@ function App() {
               {guide && inArea && (
                 <guide.AreaGuide
                   key={inArea}
-                  myCrag={visited ? openCrag : undefined}
+                  myCrag={visited ? sheets.openCrag : undefined}
                   outing={results}
                   previewTrip={welcome.demo === 'offline'}
                   items={areaItems}
@@ -1513,7 +1124,7 @@ function App() {
                   }}
                 />
               ) : (
-                results.slice(0, waiting ? 0 : filled ? limit : 10).map((c, i) => (
+                rows.shown.map((c, i) => (
                   <Fragment key={c.id}>
                     {walk && stretch(c) !== stretch(results[i - 1]) && (
                       <Stretch
@@ -1524,11 +1135,11 @@ function App() {
                     {walk?.legs.get(c.id)?.drive && <Drive leg={walk.legs.get(c.id)!} />}
                     <Row
                       priority={i < 3}
-                      tabIndex={i === tabStop ? 0 : -1}
+                      tabIndex={i === rows.tabStop ? 0 : -1}
                       c={c}
                       saved={saved.includes(c.id)}
                       sent={isSent(incoming ?? marks, c.id)}
-                      tracking={page === 'Saved' && !shared}
+                      tracking={tracked}
                       over={hover === c.id || hover === 'pin-' + c.id}
                       paired={paired}
                       spot={spotOf(c)}
@@ -1545,16 +1156,8 @@ function App() {
               )}
               {guide && isAreas && forecasts && count > 0 && <guide.Credit since={since} />}
               {tracked && count > 0 && <SavedThere />}
-              {!isAreas && !waiting && limit < results.length && (
-                <button
-                  className="more"
-                  onClick={() => {
-                    draw(limit + more)
-                    // The first new row takes this button's place.
-                    wanted.current = results[limit].id
-                    steady.current = true
-                  }}
-                >
+              {!isAreas && !waiting && rows.partial && (
+                <button className="more" onClick={rows.showMore}>
                   Show more climbs
                 </button>
               )}
@@ -1641,26 +1244,15 @@ function App() {
               c={now}
               close={close}
               solo={() => play(now, true, false)}
-              arrived={arrived.current}
-              step={(n) => {
-                arrived.current = n
-                step(pairs, n, true)
-              }}
+              {...pairs}
               ready={start}
-              total={pairs.length}
             />
           ) : (
             <player.Watch
               c={now}
               close={close}
               onWalk={onWalk}
-              results={queue}
-              total={queue.length + (queue.includes(now) ? 0 : 1)}
-              position={
-                queue === results ? Math.min(place.current, results.length) + 1 : queue.indexOf(now) + 1
-              }
-              previous={adjacent(queue, -1)}
-              next={adjacent(queue, 1)}
+              {...queue(now)}
               pairWarmup={warmup.pairWith}
               finished={session.finished}
               pinned={session.finished.some((day) => day.pin?.ids.includes(now.id))}
@@ -1685,7 +1277,6 @@ function App() {
               }}
               comparePair={() => play(now, true, true)}
               solo={() => play(now, true, false)}
-              step={(n) => step(queue, n, false)}
               ready={start}
             />
           ))}
