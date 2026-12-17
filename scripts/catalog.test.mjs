@@ -332,6 +332,9 @@ test('area previews show both ends of split grades and include V-Easy', () => {
     type: 'Boulder',
     rating: 4,
   }))
-  assert.deepEqual(areaInfo(boulders), { range: 'V-Easy–V6', classics: 4 })
+  assert.deepEqual(areaInfo(boulders), { range: 'V-Easy–V6', routes: '', classics: 4 })
   assert.equal(areaInfo([{ filters: ['5.9'], type: 'Route' }]).range, '')
+  // Routes get a range of their own, on their own scale.
+  const routes = [['5.10a'], ['5.9'], ['5.12b']].map((filters) => ({ filters, type: 'Route' }))
+  assert.equal(areaInfo(routes).routes, '5.9–5.12b')
 })

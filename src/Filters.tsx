@@ -69,8 +69,8 @@ export function Filters({
           value={q}
           ref={input}
           onChange={(e) => {
-            // One climb is not a place to search in.
-            update({ q: e.target.value, scope: scope?.kind === 'climb' ? null : scope })
+            // One climb is not a place to search in. Leave any other scope to the view on its way in.
+            update({ q: e.target.value, ...(scope?.kind === 'climb' && { scope: null }) })
           }}
           onFocus={expand}
           onKeyDown={(e) => {

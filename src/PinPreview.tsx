@@ -56,9 +56,7 @@ function Card({ pin, paired, width, height, select }: Props) {
     if (!photos.some((p) => p.videoId === c.videoId)) photos.push(c)
     if (photos.length === 3) break
   }
-  const { range, classics } = areaInfo(items)
-  const routes = graded.filter((c) => c.type === 'Route')
-  const routeRange = routes.length ? [...new Set([routes.at(-1)!.grade, routes[0].grade])].join('–') : ''
+  const { range, routes: routeRange, classics } = areaInfo(items)
   return (
     <button
       ref={ref}

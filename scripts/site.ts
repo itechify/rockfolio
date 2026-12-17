@@ -149,13 +149,14 @@ export function pairPage(template: string, c: Climb, channel: Channel, others: C
   })
 }
 export function areaPage(template: string, area: string, items: Climb[], channel: Channel) {
-  const { range } = areaInfo(items)
+  const { range: boulders, routes } = areaInfo(items)
+  const range = [boulders, routes].filter(Boolean).join(' and ')
   const count = items.length + (items.length === 1 ? ' climb' : ' climbs')
   const season = years[area] && bestTime(seasonName(years[area]))
   const { manager, page, need = '' } = land[area] ?? {}
   const { rock } = areas[area]
   const summary =
-    `${count}${rock ? ' on ' + rock.toLowerCase() : ''} filmed by ${channel.name}${range ? ', ' + range.replace('–', ' to ') : ''}. ` +
+    `${count}${rock ? ' on ' + rock.toLowerCase() : ''} filmed by ${channel.name}${range ? ', ' + range.replaceAll('–', ' to ') : ''}. ` +
     `${season ? season + '. ' : ''}Find them on the map and watch the beta.`
   const parking = (lots[area] ?? []).flatMap(({ name, at, park }) =>
     name ? [link(directions(park ?? at), name)] : [],

@@ -797,5 +797,10 @@ export function areaInfo(items: Climb[]) {
   const range = grades.length
     ? (low === -1 ? 'V-Easy' : 'V' + low) + (low === high ? '' : '–V' + high)
     : ''
-  return { range, classics }
+  // Routes, and boulders graded like routes, on their own scale.
+  const yds = [...new Set(items.flatMap((c) => c.filters).filter((g) => g.startsWith('5.')))].sort(
+    (a, b) => difficulty(a)! - difficulty(b)!,
+  )
+  const routes = yds.length ? [...new Set([yds[0], yds.at(-1)!])].join('–') : ''
+  return { range, routes, classics }
 }
