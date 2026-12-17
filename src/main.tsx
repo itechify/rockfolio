@@ -161,6 +161,12 @@ function App() {
       say('Quick jump unavailable. Reload to try again.')
     }
   }
+  // Fetched while idle, so the first letters typed after the shortcut reach the box.
+  useEffect(() => {
+    const early = () => void import('./Palette').catch(() => {})
+    const idle = globalThis.requestIdleCallback ?? ((go: () => void) => setTimeout(go, 2000))
+    idle(early)
+  }, [])
   const { here, locating, problem, locate: findMe, dismiss } = useHere()
   /** Needs the visitor's position, so it stays out of the address. */
   const [byDistance, setByDistance] = useState(false)
