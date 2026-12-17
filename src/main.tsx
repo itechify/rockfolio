@@ -9,7 +9,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  lazy,
   Suspense,
 } from 'react'
 import { useScout } from './scout'
@@ -111,54 +110,9 @@ import { animateChart, morph, turnPage } from './motion'
 import { chapterCues } from './crux'
 import { SavedWarmup, useWarmupPair } from './Warmup'
 import { places, playback, preparePage, savedTools } from './features'
+import { MapView, SessionScreen } from './screens'
 import './compare.css'
 import './motion.css'
-
-const SessionScreen = lazy(async () => {
-  try {
-    return await import('./Session')
-  } catch {
-    return {
-      default: () => (
-        <button className="primary session-pill" onClick={() => location.reload()}>
-          Session unavailable · Reload
-        </button>
-      ),
-    }
-  }
-})
-
-const MapView = lazy(async () => {
-  // Give the foreground download a head start over installing the complete offline shell.
-  // Still install it if the map stalls or fails.
-  let started = false
-  const install = () => {
-    if (started) return
-    started = true
-    if (import.meta.env.PROD && 'serviceWorker' in navigator)
-      navigator.serviceWorker.register('./sw.js').catch(() => {
-        /* The site works without offline support. */
-      })
-  }
-  const timer = window.setTimeout(install, 8000)
-  try {
-    const { MapView } = await import('./MapView')
-    return { default: MapView }
-  } catch {
-    return { default: NoMap }
-  } finally {
-    clearTimeout(timer)
-    install()
-  }
-})
-/** The list, search and videos work without the map, so a lost download leaves them alone. */
-const NoMap = () => (
-  <section className="map" aria-label="Climbing map">
-    <div className="map-error">
-      Map unavailable <button onClick={() => location.reload()}>Reload</button>
-    </div>
-  </section>
-)
 
 /** Heads one part of a walk. */
 function Stretch({ name, items }: { name: string; items: Climb[] }) {
