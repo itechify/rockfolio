@@ -262,6 +262,118 @@ try {
     ])
     await page.close()
   }
+  // Weekend comparisons travel as area names and filters. Marks and votes stay here.
+  for (const width of [1366, 390]) {
+    const settings = {
+      viewport: { width, height: width === 390 ? 844 : 900 },
+      hasTouch: width === 390,
+      reducedMotion: 'reduce',
+    }
+    const names = ['Joshua Tree', 'Bishop', 'Tramway']
+    const setup = async () => {
+      const page = await browser.newPage(settings)
+      await localOnly(page.context())
+      const from = Date.parse('2026-12-16T12:00:00Z')
+      await page.clock.setFixedTime(new Date(from))
+      await page.route(service, weather({ from }))
+      return page
+    }
+    const page = await setup()
+    const base = app.resolvedUrls.local[0]
+    await page.addInitScript(() => {
+      localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(['o2rO_Xt-Yj0']))
+      Object.defineProperty(navigator, 'clipboard', {
+        value: {
+          writeText: async (url) => {
+            window.copied = url
+          },
+        },
+      })
+    })
+    await page.goto(base + '?channel=betabyj&page=areas&grade=V3-V6')
+    if (width === 390) await page.locator('.grip').tap()
+    const cards = page.locator('.area-choice')
+    await page.getByText('Weekend forecasts available').waitFor({ state: 'attached' })
+    const values = []
+    for (const name of names) {
+      const card = cards.filter({ has: page.getByText(name, { exact: true }) })
+      const text = await card.innerText()
+      values.push([text.match(/\d+ climbs/)[0], text.match(/(In|Off) season/)[0]])
+      assert.match(text, /55°/)
+      const toggle = card.getByRole('button', { name: 'Shortlist ' + name, exact: true })
+      if (width === 390) await toggle.tap()
+      else await toggle.click()
+    }
+    if (width === 390) {
+      const fourth = page.getByRole('button', { name: 'Shortlist Red Rock' })
+      await fourth.tap()
+      const tray = await page.locator('.shortlist-tray').boundingBox()
+      const map = await page.locator('.show-map').boundingBox()
+      assert.ok(tray.x + tray.width <= map.x && map.x + map.width <= width)
+      assert.ok(await page.getByRole('button', { name: 'Shortlist Squamish' }).isDisabled())
+      await fourth.tap()
+    }
+    await page.getByRole('button', { name: 'Compare 3 areas' }).click()
+    const dialog = page.locator('.short-compare')
+    const columns = dialog.locator('.short-column')
+    await dialog.waitFor()
+    assert.deepEqual(await columns.locator('h2').allTextContents(), names)
+    assert.match(
+      await dialog.locator('.short-verdict').innerText(),
+      /Joshua Tree is the best bet .*1 of your to-dos/,
+    )
+    assert.match(await dialog.innerText(), /Dec 19–20/)
+    for (const [i, [count, season]] of values.entries()) {
+      const col = columns.nth(i)
+      assert.equal(await col.locator('.short-climbs strong').innerText(), count)
+      assert.ok((await col.locator('.short-season').innerText()).includes(season))
+      assert.deepEqual(await col.locator('.short-day strong').allTextContents(), ['55°', '55°'])
+      assert.equal(await col.locator('.short-todo > div').innerText(), i === 0 ? '1 to do' : '0 to do')
+    }
+    await columns.first().locator('.short-name button').click()
+    await dialog.getByRole('button', { name: 'Share shortlist' }).click()
+    const link = await page.evaluate(() => window.copied)
+    assert.match(link, /channel=betabyj.*grade=V3-V6/)
+    assert.deepEqual([...new URL(link).searchParams.keys()], ['channel', 'page', 'shortlist', 'grade'])
+    assert.equal(new URL(link).hash, '')
+    const friend = await setup()
+    await friend.goto(link)
+    await friend.locator('.short-compare').waitFor()
+    assert.deepEqual(await friend.locator('.short-column h2').allTextContents(), names)
+    assert.deepEqual(
+      await friend.locator('.short-todo > div').allTextContents(),
+      names.map(() => '0 to do'),
+    )
+    assert.equal(await friend.locator('.short-name [aria-pressed=true]').count(), 0)
+    if (width === 390) {
+      // Give the grid enough vertical overflow to scroll the photo fully out of view.
+      await friend.setViewportSize({ width, height: 700 })
+      await friend.evaluate(() => document.fonts.ready)
+      const grid = friend.locator('.short-grid')
+      await grid.evaluate((el) =>
+        el.scrollTo({ left: el.scrollWidth, top: el.scrollHeight, behavior: 'instant' }),
+      )
+      const heading = friend.locator('.short-name').last()
+      await heading.waitFor()
+      const bounds = await heading.boundingBox()
+      assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width)
+      assert.ok(Math.abs(bounds.y - (await grid.boundingBox()).y) < 1)
+    }
+    await friend.close()
+    await dialog.getByRole('button', { name: 'Remove Bishop from shortlist' }).click()
+    assert.deepEqual(await columns.locator('h2').allTextContents(), ['Joshua Tree', 'Tramway'])
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'detached' })
+    await page.reload()
+    await page.getByRole('button', { name: 'Compare 2 areas' }).waitFor()
+    await page.goto(base + '?channel=betabyj&area=Bishop')
+    await page.getByRole('button', { name: 'Shortlist Bishop' }).click()
+    await page.getByRole('button', { name: 'Compare 3 areas' }).waitFor()
+    await page.goto(base + '?channel=jaredsartini&page=areas')
+    await page.locator('.area').first().waitFor()
+    assert.equal(await page.locator('.shortlist-tray').count(), 0)
+    await page.close()
+  }
   // The tour owns the camera temporarily, even when the elevation service is unavailable.
   for (const [width, height] of [
     [1366, 900],

@@ -7,6 +7,7 @@ import { featuredPhotos, gradeBuckets } from './area'
 import { land, years } from './season'
 import { heightLabel } from './heights'
 import { soaked } from './forecast'
+import { ShortlistToggle } from './ShortlistTray'
 import './area.css'
 
 type ChartProps = {
@@ -206,9 +207,12 @@ export function AreaGuide({
           Guide <ChevronDown size={18} />
         </span>
       </button>
-      {session}
       {need && <p className="guide-access">{need}</p>}
       {recovery}
+      <div className="guide-actions">
+        {session}
+        <ShortlistToggle area={area} />
+      </div>
       <div id="guide-details" hidden={!open}>
         {chart.anyGrade.length > 0 && <GradeChart {...chart} />}
         <details className="guide-plan">

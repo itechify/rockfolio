@@ -1,0 +1,87 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { climbs, portfolios } from '../src/catalog.ts'
+import { noMarks } from '../src/marks.ts'
+import { blank, readView, writeView, filterClimbs } from '../src/view.ts'
+import { bestBets } from '../src/bestBets.ts'
+import { compareAreas } from '../src/shortlist.ts'
+import { gradeBuckets } from '../src/area.ts'
+
+const pair = (rain) => [
+  { date: '2026-12-19', rain: 0 },
+  { date: '2026-12-20', rain },
+]
+const names = ['Joshua Tree', 'Bishop', 'Red Rock']
+const weather = {
+  forecasts: { 'Joshua Tree': pair(60), Bishop: pair(20), 'Red Rock': pair(0) },
+  fell: { 'Joshua Tree': 0, Bishop: 1, 'Red Rock': 4 },
+}
+const compare = (view = blank, marks = noMarks, conditions = weather) =>
+  compareAreas(names, climbs, view, marks, conditions, 11)
+
+test('a shared shortlist keeps filters and selection order, and only resolves known, distinct areas', () => {
+  const view = { ...blank, page: 'Areas', shortlist: names, grade: 'V3-V6' }
+  const query = writeView(view, '?channel=betabyj')
+  assert.equal(query, '?channel=betabyj&page=areas&shortlist=joshua-tree.bishop.red-rock&grade=V3-V6')
+  assert.deepEqual(readView(query, '', climbs), view)
+  assert.equal(writeView(blank, query), '?channel=betabyj')
+  const read = (text) => readView('?page=areas&shortlist=' + text, '', climbs).shortlist
+  assert.equal(read('unknown.bishop.bishop'), undefined)
+  assert.deepEqual(read('bishop.bishop.unknown.joshua-tree.tramway.red-rock.squamish'), [
+    'Bishop',
+    'Joshua Tree',
+    'Tramway',
+    'Red Rock',
+  ])
+})
+
+test('the verdict follows Best bets including wet sandstone exclusions and the wetter day', () => {
+  const { columns, best, title, verdict, winner } = compare()
+  assert.equal(title, 'this weekend, Dec 19–20')
+  assert.equal(winner, bestBets(columns, 11)[0].area)
+  assert.match(verdict, /^Bishop is the best bet .*20%/)
+  assert.equal(columns[2].warning, true)
+  assert.equal(columns[1].warning, false)
+  assert.deepEqual([...best.forecast], ['Red Rock'])
+  assert.deepEqual([...best.recent], ['Joshua Tree'])
+  assert.match(columns[0].access.need, /pass/)
+  assert.ok(columns[0].approach.lot.meters > 0)
+})
+
+test('grade buckets, classics and unsent saves are drawn from the same matching climbs as the cards', () => {
+  const view = { ...blank, grade: 'V3-V6' }
+  const matches = filterClimbs(climbs, view).filter((c) => c.area === 'Bishop')
+  const marks = { ...noMarks, saved: matches.map((c) => c.id), sent: [matches[0].id] }
+  const { columns, best, verdict } = compare(view, marks)
+  const bishop = columns[1]
+  assert.equal(bishop.todo, matches.length - 1)
+  assert.deepEqual([...best.todo], ['Bishop'])
+  assert.equal(bishop.items.length, matches.length)
+  assert.deepEqual(bishop.buckets, gradeBuckets(matches, marks))
+  assert.equal(bishop.classics.length, matches.filter((c) => c.rating === 4).length)
+  assert.ok(verdict.includes(bishop.todo + ' of your to-dos'))
+})
+
+test('partial forecasts and missing data do not win as zero rain', () => {
+  const days = [{ date: '2026-12-13', rain: 0 }, pair(0)[0]]
+  const { columns, best, winner, verdict } = compare(blank, noMarks, {
+    forecasts: { Bishop: days },
+    fell: {},
+  })
+  assert.equal(columns[1].pair.length, 1)
+  assert.equal(columns[1].chance, undefined)
+  assert.equal(winner, bestBets(columns, 11)[0].area)
+  assert.match(verdict, /on average/)
+  assert.equal(best.forecast.size + best.recent.size + best.todo.size, 0)
+  const empty = compare({ ...blank, grade: 'V99' })
+  assert.equal(empty.winner, undefined)
+  assert.match(empty.verdict, /No climbs/)
+})
+
+test('unrated catalogs retain grade provenance and have no classics', () => {
+  const {
+    columns: [area],
+  } = compareAreas(['Joshua Tree', 'Bishop'], portfolios.boulderinggems, blank, noMarks, weather, 11)
+  assert.equal(area.classics.length, 0)
+  assert.ok(area.buckets.some((b) => b.sources.length))
+})

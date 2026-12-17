@@ -71,6 +71,7 @@ import { keepFirstView, keepPhotos, useKept, watchPhotos } from './offline'
 import { KeepArea } from './Offline'
 import { About } from './About'
 import { AreaGuide } from './AreaGuide'
+import { Shortlist, ShortlistTray, useShortlist } from './ShortlistTray'
 import { AreaList } from './AreaList'
 import { heightLabel, sharedHeight, warmth } from './heights'
 import { inSeason } from './season'
@@ -263,8 +264,13 @@ function App() {
     })
     const url = address(next)
     if (mode === 'replace' || url !== location.pathname + location.search + location.hash)
-      remember(mode, url)
+      remember(
+        mode,
+        url,
+        next.shortlist && (mode === 'push' || history.state?.fromTray) ? { fromTray: true } : null,
+      )
   }
+  const shortlist = useShortlist(view, show)
   const update = (patch: Partial<View>) => show({ ...(coming.current ?? view), ...patch })
   const reset = () => {
     show({ ...blank, page, sort, list: shared, done, dates, notes, show: part })
@@ -285,7 +291,7 @@ function App() {
   // Keep typing responsive on a large catalog. The list and map catch up between keystrokes.
   const typed = useDeferredValue(q)
   const filter = { ...view, q: typed }
-  const filterKey = identity({ ...filter, sort: blank.sort })
+  const filterKey = identity({ ...filter, shortlist: undefined, sort: blank.sort })
   const onSaved = page === 'Saved' ? marks : null
   const isAreas = page === 'Areas'
   const eligible = (c: Climb) => !paired || !!otherBeta(c)
@@ -792,7 +798,7 @@ function App() {
   const startDay = (items: Climb[]) => session.start(planWalk(items, here).list)
   const name = isAreas ? 'area' : paired ? 'pair' : 'climb'
   return (
-    <>
+    <Shortlist value={shortlist}>
       <Header
         {...{ page, navigate, along, across, random }}
         saved={saved.length}
@@ -1171,6 +1177,9 @@ function App() {
               </button>
             )}
           </div>
+          {(isAreas || areaItems.length > 0 || view.shortlist) && (
+            <ShortlistTray {...{ view, weather, byArea, marks, month }} />
+          )}
           {fullList && (
             <button
               className="show-map"
@@ -1287,7 +1296,7 @@ function App() {
           />
         ))}
       <Toast {...{ toast, setToast, toResults }} />
-    </>
+    </Shortlist>
   )
 }
 

@@ -5,6 +5,7 @@ import type { Marks } from './marks'
 import { bestBets, type AreaSummary } from './bestBets'
 import { areaLink, follow } from './share'
 import { AreaCard } from './AreaCard'
+import { ShortlistToggle } from './ShortlistTray'
 import './areas.css'
 
 type Navigation = {
@@ -130,13 +131,15 @@ export function AreaList({
     <>
       <BestBets {...{ groups, month, pending, since, hover, open }} />
       {groups.map((group) => (
-        <AreaCard
-          key={group.area}
-          {...group}
-          {...{ month, marks, here, hover }}
-          kept={kept[group.area] === 1}
-          open={() => open(group.area)}
-        />
+        <div className="area-choice" key={group.area}>
+          <AreaCard
+            {...group}
+            {...{ month, marks, here, hover }}
+            kept={kept[group.area] === 1}
+            open={() => open(group.area)}
+          />
+          <ShortlistToggle area={group.area} />
+        </div>
       ))}
     </>
   )
