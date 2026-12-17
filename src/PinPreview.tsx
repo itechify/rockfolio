@@ -1,12 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useScout } from './scout'
-import { CruxHint } from './Cruxes'
 import { Flipbook } from './Flipbook'
 import { EyeOff, Play } from 'lucide-react'
 import { areaInfo } from './catalog'
 import type { Cluster } from './geo'
 import { cardPosition } from './mapGeometry'
-import { Grade, GradeSources, gradeText } from './ui'
+import { CruxHint, Grade, GradeSources, gradeText } from './ui'
 import './mapcards.css'
 
 type Props = {

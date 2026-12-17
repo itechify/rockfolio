@@ -2,11 +2,11 @@ import { memo, type RefObject } from 'react'
 import { useScout } from './scout'
 import { BookOpen, CircleCheck, Columns2, EyeOff, MapPin, Play } from 'lucide-react'
 import { duration, locationName, otherBeta, type Climb } from './catalog'
-import { CruxHint } from './Cruxes'
+import { playback } from './features'
 import { Photo } from './Photo'
 import { Flipbook } from './Flipbook'
 import { climbLink, compareLink, follow } from './share'
-import { dateLabel, Grade, GradeCredit, Rating, SaveButton, SentButton } from './ui'
+import { CruxHint, dateLabel, Grade, GradeCredit, Rating, SaveButton, SentButton } from './ui'
 
 export type RowActions = {
   play: (c: Climb, replace?: boolean, pair?: boolean) => void
@@ -112,9 +112,12 @@ export const Row = memo(function Row({
   return (
     <article
       ref={firstPaint}
+      onPointerEnter={playback.preload}
+      onPointerDown={playback.preload}
       data-id={c.id}
       className={over ? 'over' : ''}
       onFocus={(e) => {
+        void playback.preload()
         actions.current.focus(c)
         if (e.target.matches(':focus-visible')) actions.current.hover(c.id)
       }}

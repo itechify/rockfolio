@@ -8,6 +8,7 @@ import { createServer, get } from 'node:http'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { chromium } from 'playwright'
 import sharp from 'sharp'
 import { build, preview } from 'vite'
@@ -30,6 +31,63 @@ async function waitForCache(tab, files) {
       }
     }
   }, files)
+}
+
+/** Cold phone, no installed shell. Budget the bytes actually needed by the list,
+ * including CSS, so splitting another eagerly loaded file cannot hide a regression. */
+async function startupBudget(base) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: 'block',
+  })
+  try {
+    await localOnly(context, { firstVisit: true })
+    const page = await context.newPage()
+    const client = await context.newCDPSession(page)
+    await client.send('Network.enable')
+    await client.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 150,
+      downloadThroughput: 200000,
+      uploadThroughput: 93750,
+    })
+    await client.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+    // Measure inside the page from navigation, independently of Playwright polling
+    // and of the welcome dialog that can appear over the already drawn rows.
+    await page.addInitScript(() => {
+      requestAnimationFrame(function check() {
+        const row = document.querySelector('.results .row')
+        const box = row?.getBoundingClientRect()
+        if (box?.height && box.top < innerHeight && box.bottom > 0) performance.mark('first-row')
+        else requestAnimationFrame(check)
+      })
+    })
+    await page.goto(base)
+    await page.waitForFunction(() => performance.getEntriesByName('first-row').length)
+    const { ms, files } = await page.evaluate(() => {
+      const ms = performance.getEntriesByName('first-row')[0].startTime
+      const files = performance
+        .getEntriesByType('resource')
+        .filter((r) => r.responseEnd <= ms && r.name.startsWith(location.origin + '/assets/'))
+        .map((r) => new URL(r.name).pathname.slice(1))
+        .filter((file) => /\.(js|css)$/.test(file))
+      return { ms, files: [...new Set(files)] }
+    })
+    const bytes = (file) => gzipSync(readFileSync(join(outDir, file))).length
+    const atlas = files.find((f) => /^assets\/atlas-.*\.js$/.test(f))
+    assert.ok(atlas, 'Missing atlas entry in ' + files.join(', '))
+    const main = bytes(atlas)
+    const total = files.reduce((sum, file) => sum + bytes(file), 0)
+    console.log('Cold phone', { main, total, rowsMs: Math.round(ms) })
+    assert.ok(main <= 90000, 'Atlas JS exceeds 90 kB gzip: ' + main)
+    assert.ok(total <= 235000, 'Initial JS and CSS exceed 235 kB gzip: ' + files.join(', '))
+    // Leave room for CPU contention on shared runners.
+    assert.ok(ms < 4500, 'First row took ' + Math.round(ms) + ' ms')
+  } finally {
+    await context.close()
+  }
 }
 
 /** Let the map draw before installation finishes, without a second online visit. */
@@ -706,6 +764,7 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     args: ['--enable-unsafe-swiftshader'],
   })
+  await startupBudget(base)
   await photoIndex(browser, base)
   await offlinePhotos(browser, base)
   await accessibility(browser, base)

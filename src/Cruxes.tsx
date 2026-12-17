@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
   Check,
   ChevronRight,
@@ -12,18 +12,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { chaptersOf, climbs, duration, type Climb } from './catalog'
-import {
-  chapterCues,
-  overlaps,
-  cruxCount,
-  cruxHash,
-  cueLimit,
-  nudge,
-  timedRange,
-  type Crux,
-  type Range,
-} from './crux'
-import { VideoCruxes } from './marks'
+import { overlaps, cruxHash, cueLimit, nudge, timedRange, type Crux, type Range } from './crux'
 import { pageLink, share, sharesNatively } from './share'
 import './crux.css'
 
@@ -34,11 +23,6 @@ export type CruxProps = {
 
 export const time = (s: number) => duration(Math.floor(s)) + (s % 1 ? '.5' : '')
 export const interval = ({ start, end }: Range) => time(start) + '–' + time(end)
-
-export function CruxHint({ c }: { c: Climb }) {
-  const count = chapterCues(c, useContext(VideoCruxes)).length
-  return count ? <small className="crux-hint">{cruxCount(count)}</small> : null
-}
 
 export function CruxTimeline({ seconds, cruxes }: { seconds: number; cruxes: Crux[] }) {
   if (!cruxes.length) return null

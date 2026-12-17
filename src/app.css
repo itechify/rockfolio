@@ -2955,3 +2955,11 @@ body:has(.page) {
 .find-button svg {
   color: var(--active);
 }
+
+.crux-hint,
+.peek .crux-hint {
+  color: #c73b14;
+  font-weight: 750;
+  font-size: 13px;
+  white-space: nowrap;
+}

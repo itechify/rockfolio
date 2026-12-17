@@ -1,7 +1,7 @@
 import { ArrowRight, Bookmark, ChevronRight, CircleCheck, ListFilter, MapPin } from 'lucide-react'
 import { channel, channels, type Channel, type Climb } from './catalog'
 import { CatalogStatus, type Catalogs } from './CatalogStatus'
-import { ImportMenu, type Bring } from './Transfer'
+import type { ReactNode } from 'react'
 import { number } from './here'
 import { Grade, GradeCredit, GradeSources } from './ui'
 import { ranked, type Rescue } from './rescue'
@@ -57,8 +57,7 @@ export function Empty({
   reset,
   toResults,
   navigate,
-  say,
-  bring,
+  imports,
   suggestions,
   onMap,
   elsewhere,
@@ -75,7 +74,8 @@ export function Empty({
   onMap: (climb: Climb) => void
   elsewhere: Elsewhere
   status: Catalogs
-} & Bring) {
+  imports: ReactNode
+}) {
   const { page, show: part, list: shared } = view
   const tracked = page === 'Saved' && !shared
   const here = view.scope ? ' here' : ''
@@ -98,7 +98,7 @@ export function Empty({
           </p>
           <SavedThere />
           <button onClick={() => navigate('Explore')}>Explore climbs</button>
-          <ImportMenu {...{ say, bring }} />
+          {imports}
         </>
       ) : tracked && part !== 'all' && !isFiltered({ ...view, scope: null }) ? (
         <>
@@ -125,7 +125,7 @@ export function Empty({
           >
             Show all saved climbs{here}
           </button>
-          {part === 'sent' && <ImportMenu {...{ say, bring }} />}
+          {part === 'sent' && imports}
         </>
       ) : (
         <>

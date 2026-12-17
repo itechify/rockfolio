@@ -265,9 +265,14 @@ export function publish(): Plugin {
           .filter((f) => /-latin-wght-normal-.*\.woff2$/.test(f))
           .map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="./${f}" />`)
         if (fonts.length !== 2) throw new Error('Expected the two Latin fonts')
+        // These modules are needed on every landing page. Discover them alongside
+        // the stylesheet instead of waiting for startup to execute its import().
+        const modules = built
+          .filter((f) => /^assets\/(atlas|react|catalog)-.*\.js$/.test(f))
+          .map((f) => `<link rel="modulepreload" href="./${f}" />`)
         const template = String(index.source).replace(
           /(?= *<title>)/,
-          () => '    ' + fonts.join('\n    ') + '\n',
+          () => '    ' + [...fonts, ...modules].join('\n    ') + '\n',
         )
         // The ordinary landing page can start both requests while the main module is
         // still arriving. Leave filtered lists and video links to choose their own photo.

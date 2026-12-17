@@ -16,7 +16,8 @@ export default defineConfig({
             { name: 'startup', test: /\/src\/start\.ts$/, priority: 4 },
             { name: 'catalog', test: /\/src\/catalog\.ts$/, priority: 3 },
             { name: 'react', test: /\/node_modules\/react(-dom)?\//, priority: 2 },
-            { name: 'atlas', test: /\/src\/main\.tsx$/, priority: 1 },
+            // Icons shared between lazy views would otherwise each cost a request.
+            { name: 'atlas', test: /\/src\/main\.tsx$|\/node_modules\/lucide-react\//, priority: 1 },
           ],
         },
       },

@@ -1,4 +1,6 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { VideoCruxes } from './marks'
+import { chapterCues, cruxCount } from './crux'
+import { useContext, useRef, useState, type ReactNode } from 'react'
 import { BookOpen, Bookmark, Check, ChevronDown, CircleCheck, Star } from 'lucide-react'
 import { rated, ratingName, type Climb } from './catalog'
 import { american, european } from './grades'
@@ -229,4 +231,9 @@ export function SentButton({
       {large && (label ?? (sent ? 'Sent' : 'Mark sent'))}
     </button>
   )
+}
+
+export function CruxHint({ c }: { c: Climb }) {
+  const count = chapterCues(c, useContext(VideoCruxes)).length
+  return count ? <small className="crux-hint">{cruxCount(count)}</small> : null
 }

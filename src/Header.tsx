@@ -20,6 +20,7 @@ import { bothGrades, number, otherUnits, switchGrades, switchUnits } from './her
 import { follow } from './share'
 import { Dropdown } from './ui'
 import { blank, pages, type Page, type View } from './view'
+import { preparePage, playback } from './features'
 import './quickJump.css'
 
 export const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
@@ -68,6 +69,9 @@ export function Header({
           return (
             <a
               key={p}
+              onPointerEnter={() => preparePage(p)}
+              onPointerDown={() => preparePage(p)}
+              onFocus={() => preparePage(p)}
               href={address({ ...blank, page: p, ...along(p) })}
               onClick={follow(() => navigate(p, along(p)))}
               aria-current={page === p ? 'page' : undefined}
@@ -103,6 +107,9 @@ export function Header({
         </button>
         <button
           className="random"
+          onPointerEnter={playback.preload}
+          onPointerDown={playback.preload}
+          onFocus={playback.preload}
           onClick={random}
           disabled={empty}
           title="Random climb"

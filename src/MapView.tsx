@@ -453,7 +453,7 @@ export function MapView({
             <path d={way} />
           </svg>
         )}
-        {!touring && m && (
+        {!hidden && !touring && m && (
           <MapPins
             map={m}
             revision={revision}
