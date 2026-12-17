@@ -5,6 +5,7 @@ import {
   Columns2,
   Compass,
   ExternalLink,
+  Info,
   MapPinned,
   Ruler,
   Search,
@@ -18,7 +19,7 @@ import { Dropdown } from './ui'
 import { blank, pages, type Page, type View } from './view'
 import './quickJump.css'
 
-const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
+export const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
 const classics = climbs.filter((c) => c.rating === 4).length
 export function Header({
   page,
@@ -29,6 +30,7 @@ export function Header({
   across,
   random,
   search,
+  about,
 }: {
   page: Page
   /** How many climbs are saved. */
@@ -42,6 +44,7 @@ export function Header({
   across: (profile: Channel) => string
   random: () => void
   search: () => void
+  about: () => void
 }) {
   return (
     <header>
@@ -121,6 +124,9 @@ export function Header({
             )
           })}
         </div>
+        <button onClick={about} aria-haspopup="dialog">
+          About Rockfolio <Info size={15} />
+        </button>
         <a href={channel.url} target="_blank" rel="noreferrer">
           YouTube channel <ExternalLink size={15} />
         </a>

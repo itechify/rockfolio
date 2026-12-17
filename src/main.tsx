@@ -54,6 +54,7 @@ import {
   type View,
 } from './view'
 import { metric, number, useHere, useOnline } from './here'
+import { useWelcome } from './useWelcome'
 import { useNews } from './news'
 import {
   gains,
@@ -166,8 +167,10 @@ function App() {
   const [fullList, listOnly] = useState(false)
   const [toast, setToast] = useState<Message | null>(null)
   const say = (text: string) => setToast({ text })
+  const welcome = useWelcome(say)
   const [jump, setJump] = useState<typeof import('./Palette')>()
   async function togglePalette() {
+    welcome.close()
     try {
       const palette = await import('./Palette')
       setJump((open) => (open ? undefined : palette))
@@ -377,6 +380,7 @@ function App() {
     morph(origin.current?.climb === now ? origin.current?.photo : null, false, update)
   }
   const change = useEffectEvent(() => {
+    welcome.close()
     setJump(undefined)
     if (!rightChannel()) return
     const next = currentView()
@@ -664,7 +668,9 @@ function App() {
         saved={saved.length}
         empty={!count}
         search={togglePalette}
+        about={welcome.open}
       />
+      {welcome.Welcome && <welcome.Welcome close={welcome.close} across={across} />}
       {jump && (
         <jump.Palette
           close={() => setJump(undefined)}

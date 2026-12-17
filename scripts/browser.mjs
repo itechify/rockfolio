@@ -18,6 +18,57 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     args: ['--enable-unsafe-swiftshader'],
   })
+  // Start with a genuinely empty profile, including the first visit through a shared climb.
+  {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: 'reduce',
+    })
+    await localOnly(page.context(), { firstVisit: true })
+    const base = app.resolvedUrls.local[0]
+    const dialog = page.getByRole('dialog', { name: 'Rockfolio' })
+    let downloads = 0
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/src/Welcome.tsx') downloads++
+    })
+    const menu = page.locator('.profile .toggle')
+    const gems = menu.filter({ hasText: 'BoulderingGems' })
+    const focused = (item) => item.evaluate((el) => el === document.activeElement)
+    await page.goto(base)
+    await dialog.waitFor()
+    assert.equal(await dialog.getByRole('link').count(), channels.length)
+    assert.ok(await page.locator('.row').first().isVisible())
+    await page.keyboard.press('Shift+Tab')
+    assert.ok(await focused(dialog.getByRole('link').last()))
+    await page.keyboard.press('Tab')
+    assert.ok(await focused(dialog.getByRole('button', { name: 'Just explore' })))
+    await dialog.getByRole('link', { name: /BoulderingGems/ }).click()
+    await gems.waitFor()
+    assert.equal(await page.evaluate(() => localStorage.getItem('rockfolio:channel')), 'boulderinggems')
+    await page.reload()
+    await gems.waitFor()
+    assert.equal(await dialog.count(), 0)
+    await page.goto(base)
+    await gems.waitFor()
+    assert.equal(await dialog.count(), 0)
+    assert.equal(downloads, 1)
+    await menu.click()
+    await page.getByRole('button', { name: 'About Rockfolio' }).click()
+    await dialog.waitFor()
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'detached' })
+    assert.ok(await focused(menu))
+    downloads = 0
+    await page.evaluate(() => localStorage.clear())
+    await page.goto(base + '?channel=betabyj#climb/' + climbs[0].id)
+    await page.getByRole('button', { name: 'Close video' }).waitFor()
+    assert.equal(await dialog.count(), 0)
+    await page.keyboard.press('Escape')
+    await page.locator('.row').first().waitFor()
+    assert.equal(await dialog.count(), 0)
+    assert.equal(downloads, 0)
+    await page.close()
+  }
   for (const reducedMotion of ['no-preference', 'reduce']) {
     const page = await browser.newPage({ reducedMotion })
     await localOnly(page.context())

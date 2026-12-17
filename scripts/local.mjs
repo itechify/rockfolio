@@ -5,7 +5,11 @@ const tile = await sharp({ create: { width: 256, height: 256, channels: 3, backg
   .png()
   .toBuffer()
 
-export async function localOnly(context) {
+export async function localOnly(context, { firstVisit = false } = {}) {
+  if (!firstVisit)
+    await context.addInitScript(() => {
+      if (window === window.top) localStorage.setItem('rockfolio:welcome', '1')
+    })
   await context.route(/^https:/, (route) => {
     const url = new URL(route.request().url())
     const headers = { 'access-control-allow-origin': '*' }
