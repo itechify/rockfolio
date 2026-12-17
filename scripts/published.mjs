@@ -730,6 +730,10 @@ try {
     .waitFor()
   await tab.goto(base + 'climb/' + guest.id + '/')
   await tab.locator('dialog h1').filter({ hasText: guest.name }).waitFor()
+  // A query link opens the lazy comparison on the cached shell, even on another channel.
+  await tab.goto(base + '?channel=jaredsartini&page=areas&shortlist=bishop.joshua-tree')
+  await tab.locator('.short-compare').waitFor()
+  assert.deepEqual(await tab.locator('.short-column h2').allTextContents(), ['Bishop', 'Joshua Tree'])
   await tab.goto(base + 'area/jaredsartini/moes-valley/')
   await tab.locator('.reset button').filter({ hasText: "Moe's Valley" }).waitFor()
   await context.close()

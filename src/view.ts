@@ -28,6 +28,7 @@ export type Scope =
   | { kind: 'climb'; label: string; id: string }
 export type View = {
   page: Page
+  shortlist?: string[]
   q: string
   grade: string
   /** A sends chart counts a split climb only at its first grade. */
@@ -257,6 +258,7 @@ export const isFiltered = (v: View) => !!(v.grade || v.type || v.q || v.rating !
 
 const keys = [
   'page',
+  'shortlist',
   'q',
   'grade',
   'bucket',
@@ -288,6 +290,7 @@ export function writeView(view: View, query: string) {
   const set = (key: string, value: string) => value && params.set(key, value)
   const { scope } = view
   if (view.page === 'Areas' || view.page === 'Saved') set('page', view.page.toLowerCase())
+  if (view.shortlist) set('shortlist', view.shortlist.map(slug).join('.'))
   set('q', view.q.trim())
   set('grade', view.grade)
   if (view.bucket && view.grade && view.page === 'Saved' && !view.list) set('bucket', '1')
@@ -377,6 +380,15 @@ export function readView(query: string, hash: string, list: Climb[]): View {
   const ids = new Set(list.map((c) => c.id))
   const listed = (key: string) => [...new Set(get(key).split('.'))].filter((id) => ids.has(id))
   const shared = listed('list')
+  const shortlist: string[] = []
+  if (get('shortlist') && !shared.length && (page === 'Areas' || page === 'Explore')) {
+    const names = new Map([...new Set(list.map((c) => c.area))].map((area) => [slug(area), area]))
+    for (const key of new Set(get('shortlist').split('.'))) {
+      const area = names.get(key)
+      if (area) shortlist.push(area)
+      if (shortlist.length === 4) break
+    }
+  }
   const days = get('dates')
     .split('.')
     .map((day) => day.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3'))
@@ -385,6 +397,7 @@ export function readView(query: string, hash: string, list: Climb[]): View {
     .map((id, i) => [id, days[i] ?? ''])
   return {
     page: shared.length ? 'Saved' : page,
+    ...(shortlist.length >= 2 && { shortlist }),
     q: get('q'),
     grade: gradeRange(grade) || list.some((c) => c.filters.includes(grade)) ? grade : '',
     ...(page === 'Saved' &&

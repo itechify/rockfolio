@@ -32,7 +32,7 @@ const describe = (days: Day[], day: Day) =>
     day.rain == null ? 'Chance of precipitation unknown' : day.rain + '% chance of precipitation',
     'wind ' + day.wind + (metric ? ' km/h' : ' mph'),
   ].join(', ')
-function SkyIcon({ code, size }: { code: number; size: number }) {
+export function SkyIcon({ code, size }: { code: number; size: number }) {
   const Icon = icons[sky(code)]
   return <Icon size={size} role="img" aria-label={sky(code)} />
 }

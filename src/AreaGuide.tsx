@@ -8,6 +8,7 @@ import { land, years } from './season'
 import { heightLabel } from './heights'
 import { soaked } from './forecast'
 import { Prepare, TripBadge } from './Offline'
+import { ShortlistToggle } from './ShortlistTray'
 import './area.css'
 
 type ChartProps = {
@@ -208,9 +209,10 @@ export function AreaGuide({
         </span>
       </button>
       {recovery}
-      <div className="trip-launch">
+      <div className="trip-launch guide-actions">
         {session}
         <Prepare items={items} />
+        <ShortlistToggle area={area} />
       </div>
       <TripBadge area={area} />
       {need && <p className="guide-access">{need}</p>}

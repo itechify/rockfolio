@@ -73,6 +73,7 @@ import { keepFirstView, keepPhotos, useKept, watchPhotos } from './offline'
 import { Prepare, Storage } from './Offline'
 import { About } from './About'
 import { AreaGuide } from './AreaGuide'
+import { Shortlist, ShortlistTray, useShortlist } from './ShortlistTray'
 import { AreaList } from './AreaList'
 import { heightLabel, sharedHeight, warmth } from './heights'
 import { inSeason } from './season'
@@ -265,8 +266,13 @@ function App() {
     })
     const url = address(next)
     if (mode === 'replace' || url !== location.pathname + location.search + location.hash)
-      remember(mode, url)
+      remember(
+        mode,
+        url,
+        next.shortlist && (mode === 'push' || history.state?.fromTray) ? { fromTray: true } : null,
+      )
   }
+  const shortlist = useShortlist(view, show)
   const update = (patch: Partial<View>) => show({ ...(coming.current ?? view), ...patch })
   const reset = () => {
     show({ ...blank, page, sort, list: shared, done, dates, notes, cruxes, show: part })
@@ -287,7 +293,7 @@ function App() {
   // Keep typing responsive on a large catalog. The list and map catch up between keystrokes.
   const typed = useDeferredValue(q)
   const filter = { ...view, q: typed }
-  const filterKey = identity({ ...filter, sort: blank.sort })
+  const filterKey = identity({ ...filter, shortlist: undefined, sort: blank.sort })
   const onSaved = page === 'Saved' ? marks : null
   const isAreas = page === 'Areas'
   const eligible = (c: Climb) => !paired || !!otherBeta(c)
@@ -803,504 +809,512 @@ function App() {
   const name = isAreas ? 'area' : paired ? 'pair' : 'climb'
   return (
     <VideoCruxes value={marks.cruxes}>
-      <Header
-        {...{ page, navigate, along, across, random }}
-        saved={saved.length}
-        empty={!count}
-        search={togglePalette}
-        shortcuts={shortcuts}
-        about={welcome.open}
-      />
-      {welcome.Welcome && <welcome.Welcome close={welcome.close} across={across} />}
-      {help && <help.Shortcuts close={() => setHelp(undefined)} />}
-      {jump && (
-        <jump.Palette
-          close={() => setJump(undefined)}
-          play={(c) => play(c, false, false)}
-          navigate={(to, area) => {
-            watch(undefined)
-            navigate(to, area ? { scope: { kind: 'area', label: area } } : along(to))
-          }}
-          across={across}
-          random={count ? random : undefined}
+      <Shortlist value={shortlist}>
+        <Header
+          {...{ page, navigate, along, across, random }}
+          saved={saved.length}
+          empty={!count}
+          search={togglePalette}
+          shortcuts={shortcuts}
+          about={welcome.open}
         />
-      )}
-      {session.active && !session.shown && (
-        <SessionPill active={session.active} resume={() => session.open(session.active!)} />
-      )}
-      {session.shown && (
-        <Suspense fallback={null}>
-          <SessionScreen
-            day={session.shown}
-            dispatch={session.dispatch}
-            close={session.close}
-            temporary={temporary || session.temporary}
+        {welcome.Welcome && <welcome.Welcome close={welcome.close} across={across} />}
+        {help && <help.Shortcuts close={() => setHelp(undefined)} />}
+        {jump && (
+          <jump.Palette
+            close={() => setJump(undefined)}
             play={(c) => play(c, false, false)}
-            send={(c) => keep((m) => (isSent(m, c.id) ? m : toggleSent(m, c.id)))}
-          />
-        </Suspense>
-      )}
-      <main className={(wide ? 'wide ' : '') + (fullList ? 'full-list' : '')}>
-        <aside>
-          <button
-            className="grip"
-            aria-label="Toggle climb list"
-            aria-expanded={fullList}
-            onTouchStart={(e) => {
-              e.currentTarget.dataset.start = String(e.touches[0].clientY)
+            navigate={(to, area) => {
+              watch(undefined)
+              navigate(to, area ? { scope: { kind: 'area', label: area } } : along(to))
             }}
-            onTouchEnd={(e) => {
-              const move = e.changedTouches[0].clientY - Number(e.currentTarget.dataset.start)
-              if (Math.abs(move) > 25) listOnly(move < 0)
-            }}
-            onClick={() => listOnly(!fullList)}
-          >
-            <span />
-          </button>
-          <Filters
-            {...{ view, update, reset, toResults, input, anyGrade }}
-            expand={() => listOnly(true)}
+            across={across}
+            random={count ? random : undefined}
           />
-          <div className="summary">
-            <h1 ref={heard} tabIndex={-1} aria-live="polite" aria-atomic="true">
-              {!count && status?.loading ? (
-                channel.name
-              ) : (
-                <>
-                  {number(count)}
-                  {areaItems.length > count && ' of ' + number(areaItems.length)}{' '}
-                  {shared ? 'shared ' : tracked && part === 'all' ? 'saved ' : ''}
-                  {name}
-                  {count === 1 && areaItems.length <= 1 ? '' : 's'}
-                  {tracked && (part === 'todo' ? ' to do' : part === 'sent' ? ' sent' : '')}
-                  {suggestions?.correction && (
-                    <span className="sr">. Did you mean {suggestions.correction}?</span>
-                  )}
-                </>
-              )}
-            </h1>
-            {areaItems.length > 0 && count > 0 && (
-              <button
-                className="show-climbs"
-                onClick={() => {
-                  const row = list.current?.querySelector<HTMLAnchorElement>('.row')
-                  row?.focus({ preventScroll: true })
-                  row?.scrollIntoView({ block: 'start' })
-                }}
-              >
-                Show climbs
-              </button>
-            )}
-            <Dropdown
-              kind="sort"
-              name={'Sort: ' + (locating ? 'Locating…' : order)}
-              label={
-                <>
-                  <ArrowDownWideNarrow size={17} />
-                  {locating ? 'Locating…' : order}
-                </>
-              }
+        )}
+        {session.active && !session.shown && (
+          <SessionPill active={session.active} resume={() => session.open(session.active!)} />
+        )}
+        {session.shown && (
+          <Suspense fallback={null}>
+            <SessionScreen
+              day={session.shown}
+              dispatch={session.dispatch}
+              close={session.close}
+              temporary={temporary || session.temporary}
+              play={(c) => play(c, false, false)}
+              send={(c) => keep((m) => (isSent(m, c.id) ? m : toggleSent(m, c.id)))}
+            />
+          </Suspense>
+        )}
+        <main className={(wide ? 'wide ' : '') + (fullList ? 'full-list' : '')}>
+          <aside>
+            <button
+              className="grip"
+              aria-label="Toggle climb list"
+              aria-expanded={fullList}
+              onTouchStart={(e) => {
+                e.currentTarget.dataset.start = String(e.touches[0].clientY)
+              }}
+              onTouchEnd={(e) => {
+                const move = e.changedTouches[0].clientY - Number(e.currentTarget.dataset.start)
+                if (Math.abs(move) > 25) listOnly(move < 0)
+              }}
+              onClick={() => listOnly(!fullList)}
             >
-              <Options
-                values={[
-                  ...(isAreas
-                    ? [
-                        'Most climbs',
-                        ...(todo.size ? ['Most to do'] : []),
-                        'In season',
-                        ...(forecasts ? ['Driest weekend'] : []),
-                      ]
-                    : Object.keys(sorts).filter(
-                        (name) => (name !== walking || walkable) && (name !== 'Highest rated' || rated),
-                      )),
-                  ...(datable ? ['Last sent'] : []),
-                  ...(tracked ? ['Most cruxes'] : []),
-                  'Nearest',
-                ]}
-                selected={order}
-                choose={(next) => {
-                  const turn = ++chosen.current
-                  if (next === 'Nearest')
-                    return findMe(() => turn === chosen.current && setByDistance(true))
-                  setByDistance(false)
-                  update({ sort: next === 'Most climbs' ? blank.sort : next })
-                }}
-              />
-            </Dropdown>
-          </div>
-          <button
-            className="skip"
-            onClick={() => {
-              listOnly(false)
-              requestAnimationFrame(() => document.querySelector<HTMLElement>('.map')?.focus())
-            }}
-          >
-            Skip to map
-          </button>
-          {temporary && <div className="notice">Saved for this session only. Storage is disabled.</div>}
-          <div
-            ref={list}
-            className="results"
-            onLoadCapture={(e) => {
-              if (e.target instanceof HTMLImageElement) e.target.classList.add('loaded')
-            }}
-            onScroll={(e) => {
-              const el = e.currentTarget
-              if (limit < results.length && el.scrollHeight - el.scrollTop - el.clientHeight < 1500)
-                draw(limit + more)
-            }}
-          >
-            {paired && !filtered && !waiting && <MostFilmed results={results} play={play} />}
-            {tracked && (saved.length > 0 || view.day || session.finished.length > 0) && (
-              <Logbook
-                {...{ marks, say }}
-                sessions={session.finished}
-                review={session.open}
-                day={view.day}
-                viewing={now?.id}
-                compact={part === 'todo' || filtered}
-                select={(day) => show({ ...blank, page: 'Saved', show: 'sent', sort, day })}
-              />
-            )}
-            {tracked && (filtered || view.day) && (sentCount > 0 || part !== 'all') && (
-              <div className="parts-label">
-                {view.day
-                  ? 'All saved climbs'
-                  : view.bucket
-                    ? 'First grade · ' + grade
-                    : 'Matching climbs'}
-              </div>
-            )}
-            {tracked && (sentCount > 0 || part !== 'all') && (
-              <div className="parts" role="group" aria-label="Saved climbs to show">
-                {(
-                  [
-                    ['all', 'All', parts.length],
-                    ['todo', 'To do', parts.filter((c) => !isSent(marks, c.id)).length],
-                    ['sent', 'Sent', sentRows(parts, marks).length],
-                  ] as const
-                ).map(([key, label, n]) => (
-                  <button
-                    key={key}
-                    aria-pressed={part === key}
-                    onClick={() => {
-                      update({ show: key, day: '' })
-                      if (key === 'sent' && part !== key) animateChart()
-                    }}
-                  >
-                    {label} <small>{n}</small>
-                  </button>
-                ))}
-              </div>
-            )}
-            {remaining.length > 0 && (
-              <div className="trip-launch">
-                {!session.active && <StartSession saved items={remaining} start={startDay} />}
-                <Prepare items={remaining} />
-              </div>
-            )}
-            {tracked && <Storage />}
-            {page === 'Saved' && results.length > 0 && (
-              <div className="list-tools">
-                {incoming && <ImportActions {...{ incoming, results, marks, keep, setToast }} />}
-                {shared ? (
-                  <button onClick={() => navigate('Saved')}>
-                    <List size={16} />
-                    My saved climbs
-                  </button>
+              <span />
+            </button>
+            <Filters
+              {...{ view, update, reset, toResults, input, anyGrade }}
+              expand={() => listOnly(true)}
+            />
+            <div className="summary">
+              <h1 ref={heard} tabIndex={-1} aria-live="polite" aria-atomic="true">
+                {!count && status?.loading ? (
+                  channel.name
                 ) : (
                   <>
-                    <ShareMenu count={count} list={shareList} marks={shareMarks} />
-                    <ImportMenu {...{ say, bring }} />
+                    {number(count)}
+                    {areaItems.length > count && ' of ' + number(areaItems.length)}{' '}
+                    {shared ? 'shared ' : tracked && part === 'all' ? 'saved ' : ''}
+                    {name}
+                    {count === 1 && areaItems.length <= 1 ? '' : 's'}
+                    {tracked && (part === 'todo' ? ' to do' : part === 'sent' ? ' sent' : '')}
+                    {suggestions?.correction && (
+                      <span className="sr">. Did you mean {suggestions.correction}?</span>
+                    )}
                   </>
                 )}
-                {shared ? (
-                  waypoints(channel.name, channel.key)
-                ) : (
-                  <Dropdown
-                    kind="export"
-                    name="Export"
-                    label={
-                      <>
-                        <Download size={16} />
-                        Export
-                      </>
-                    }
-                  >
-                    {waypoints(channel.name, channel.key)}
-                    {exportSheet()}
-                    {waypoints(channel.name, channel.key, true)}
-                    {results.some((c) => noted[c.id]) && exportSheet(true)}
-                  </Dropdown>
-                )}
-              </div>
-            )}
-            {tracked && saved.length > 0 && <Reminder send={shareMarks} />}
-            {inArea && (
-              <AreaGuide
-                key={inArea}
-                items={areaItems}
-                recovery={empty}
-                {...{ anyGrade, grade, marks }}
-                session={!session.active && <StartSession items={results} start={startDay} />}
-                todo={planned}
-                choose={(grade) => update({ grade })}
-                fell={fell[inArea]}
+              </h1>
+              {areaItems.length > 0 && count > 0 && (
+                <button
+                  className="show-climbs"
+                  onClick={() => {
+                    const row = list.current?.querySelector<HTMLAnchorElement>('.row')
+                    row?.focus({ preventScroll: true })
+                    row?.scrollIntoView({ block: 'start' })
+                  }}
+                >
+                  Show climbs
+                </button>
+              )}
+              <Dropdown
+                kind="sort"
+                name={'Sort: ' + (locating ? 'Locating…' : order)}
+                label={
+                  <>
+                    <ArrowDownWideNarrow size={17} />
+                    {locating ? 'Locating…' : order}
+                  </>
+                }
               >
-                {week?.[0] && (
-                  <Week
-                    area={inArea}
-                    days={week}
-                    fell={fell[inArea]}
-                    sandstone={sandstone(inArea)}
-                    since={since}
-                  />
-                )}
-                {count > 0 && <About area={inArea} guide={areaItems.length > 0} />}
-                {!tracked && count > 0 && (
-                  <div className="list-tools">{waypoints(inArea, slug(inArea))}</div>
-                )}
-                {count > 0 && <CatalogStatus status={status} />}
-                {count > 0 &&
-                  elsewhere.map(({ profile, count, href }) => (
-                    <OnChannel
-                      key={profile.key}
-                      {...{ profile, href }}
-                      text={number(count) + ' more ' + (count === 1 ? 'climb' : 'climbs') + ' here'}
-                    />
-                  ))}
-              </AreaGuide>
-            )}
-            {news.count > 0 && page === 'Explore' && !filtered && (
-              <button
-                className="elsewhere"
-                onClick={() => {
-                  setByDistance(false)
-                  update({ sort: 'Newest' })
-                  news.seen()
-                  toResults()
-                }}
-              >
-                <Sparkles size={20} />
-                <span>
-                  {number(news.count)} new {news.count === 1 ? 'climb' : 'climbs'} since{' '}
-                  {dateLabel(news.since)}
-                </span>
-                <ChevronRight size={16} />
-              </button>
-            )}
-            {tracked && part === 'sent' && !view.day && (
-              <Sends
-                {...{ grades, marks, grade }}
-                items={anyGrade}
-                bucket={view.bucket}
-                choose={(grade, bucket) => update({ grade, bucket })}
-              />
-            )}
-            {planned > 0 && (
-              <a
-                className="elsewhere"
-                href={address(plan)}
-                onClick={follow(() => {
-                  setByDistance(false)
-                  navigate('Saved', plan)
-                  toResults()
-                })}
-              >
-                <Footprints size={20} />
-                <span>
-                  {planned} saved {planned === 1 ? 'climb' : 'climbs'} to do here, in walking order
-                </span>
-                <ChevronRight size={16} />
-              </a>
-            )}
-            {walk && <WalkNote walk={walk} />}
-            {!areaItems.length && empty}
-            {isAreas ? (
-              <AreaList
-                {...{ byArea, month, weather, todoIn, marks, kept, here }}
-                hover={setHover}
-                open={(area) => {
-                  show(
-                    {
-                      ...view,
-                      page: 'Explore',
-                      sort: orderOf('Explore'),
-                      scope: { kind: 'area', label: area },
-                    },
-                    'push',
-                    true,
-                  )
-                  listOnly(false)
-                  setHover('')
-                  toResults()
-                }}
-              />
-            ) : (
-              results.slice(0, waiting ? 0 : limit).map((c, i) => (
-                <Fragment key={c.id}>
-                  {walk && stretch(c) !== stretch(results[i - 1]) && (
-                    <Stretch
-                      name={stretch(c)}
-                      items={results.filter((r) => stretch(r) === stretch(c))}
-                    />
-                  )}
-                  {walk?.legs.get(c.id)?.drive && <Drive leg={walk.legs.get(c.id)!} />}
-                  <Row
-                    priority={i < 3}
-                    tabIndex={i === tabStop ? 0 : -1}
-                    c={c}
-                    saved={saved.includes(c.id)}
-                    sent={isSent(incoming ?? marks, c.id)}
-                    tracking={page === 'Saved' && !shared}
-                    over={hover === c.id || hover === 'pin-' + c.id}
-                    paired={paired}
-                    spot={spotOf(c)}
-                    away={walk ? legLabel(walk, c, metric) : awayLabel(here, c, metric)}
-                    note={(page === 'Saved' && noted[c.id]) || ''}
-                    date={page === 'Saved' ? sentOn(incoming ?? marks, c.id) : ''}
-                    actions={actions}
-                  />
-                  {walk?.home && walk.legs.has(c.id) && !walk.legs.has(results[i + 1]?.id) && (
-                    <Home meters={walk.home.meters} />
-                  )}
-                </Fragment>
-              ))
-            )}
-            {isAreas && forecasts && count > 0 && <Credit since={since} />}
-            {tracked && count > 0 && <SavedThere />}
-            {!isAreas && !waiting && limit < results.length && (
-              <button
-                className="more"
-                onClick={() => {
-                  draw(limit + more)
-                  // The first new row takes this button's place.
-                  wanted.current = results[limit].id
-                  steady.current = true
-                }}
-              >
-                Show more climbs
-              </button>
-            )}
-          </div>
-          {fullList && (
+                <Options
+                  values={[
+                    ...(isAreas
+                      ? [
+                          'Most climbs',
+                          ...(todo.size ? ['Most to do'] : []),
+                          'In season',
+                          ...(forecasts ? ['Driest weekend'] : []),
+                        ]
+                      : Object.keys(sorts).filter(
+                          (name) =>
+                            (name !== walking || walkable) && (name !== 'Highest rated' || rated),
+                        )),
+                    ...(datable ? ['Last sent'] : []),
+                    ...(tracked ? ['Most cruxes'] : []),
+                    'Nearest',
+                  ]}
+                  selected={order}
+                  choose={(next) => {
+                    const turn = ++chosen.current
+                    if (next === 'Nearest')
+                      return findMe(() => turn === chosen.current && setByDistance(true))
+                    setByDistance(false)
+                    update({ sort: next === 'Most climbs' ? blank.sort : next })
+                  }}
+                />
+              </Dropdown>
+            </div>
             <button
-              className="show-map"
+              className="skip"
               onClick={() => {
                 listOnly(false)
-                recenter((x) => x + 1)
-                input.current?.blur()
+                requestAnimationFrame(() => document.querySelector<HTMLElement>('.map')?.focus())
               }}
             >
-              <MapIcon size={16} />
-              Show map
+              Skip to map
+            </button>
+            {temporary && (
+              <div className="notice">Saved for this session only. Storage is disabled.</div>
+            )}
+            <div
+              ref={list}
+              className="results"
+              onLoadCapture={(e) => {
+                if (e.target instanceof HTMLImageElement) e.target.classList.add('loaded')
+              }}
+              onScroll={(e) => {
+                const el = e.currentTarget
+                if (limit < results.length && el.scrollHeight - el.scrollTop - el.clientHeight < 1500)
+                  draw(limit + more)
+              }}
+            >
+              {paired && !filtered && !waiting && <MostFilmed results={results} play={play} />}
+              {tracked && (saved.length > 0 || view.day || session.finished.length > 0) && (
+                <Logbook
+                  {...{ marks, say }}
+                  sessions={session.finished}
+                  review={session.open}
+                  day={view.day}
+                  viewing={now?.id}
+                  compact={part === 'todo' || filtered}
+                  select={(day) => show({ ...blank, page: 'Saved', show: 'sent', sort, day })}
+                />
+              )}
+              {tracked && (filtered || view.day) && (sentCount > 0 || part !== 'all') && (
+                <div className="parts-label">
+                  {view.day
+                    ? 'All saved climbs'
+                    : view.bucket
+                      ? 'First grade · ' + grade
+                      : 'Matching climbs'}
+                </div>
+              )}
+              {tracked && (sentCount > 0 || part !== 'all') && (
+                <div className="parts" role="group" aria-label="Saved climbs to show">
+                  {(
+                    [
+                      ['all', 'All', parts.length],
+                      ['todo', 'To do', parts.filter((c) => !isSent(marks, c.id)).length],
+                      ['sent', 'Sent', sentRows(parts, marks).length],
+                    ] as const
+                  ).map(([key, label, n]) => (
+                    <button
+                      key={key}
+                      aria-pressed={part === key}
+                      onClick={() => {
+                        update({ show: key, day: '' })
+                        if (key === 'sent' && part !== key) animateChart()
+                      }}
+                    >
+                      {label} <small>{n}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {remaining.length > 0 && (
+                <div className="trip-launch">
+                  {!session.active && <StartSession saved items={remaining} start={startDay} />}
+                  <Prepare items={remaining} />
+                </div>
+              )}
+              {tracked && <Storage />}
+              {page === 'Saved' && results.length > 0 && (
+                <div className="list-tools">
+                  {incoming && <ImportActions {...{ incoming, results, marks, keep, setToast }} />}
+                  {shared ? (
+                    <button onClick={() => navigate('Saved')}>
+                      <List size={16} />
+                      My saved climbs
+                    </button>
+                  ) : (
+                    <>
+                      <ShareMenu count={count} list={shareList} marks={shareMarks} />
+                      <ImportMenu {...{ say, bring }} />
+                    </>
+                  )}
+                  {shared ? (
+                    waypoints(channel.name, channel.key)
+                  ) : (
+                    <Dropdown
+                      kind="export"
+                      name="Export"
+                      label={
+                        <>
+                          <Download size={16} />
+                          Export
+                        </>
+                      }
+                    >
+                      {waypoints(channel.name, channel.key)}
+                      {exportSheet()}
+                      {waypoints(channel.name, channel.key, true)}
+                      {results.some((c) => noted[c.id]) && exportSheet(true)}
+                    </Dropdown>
+                  )}
+                </div>
+              )}
+              {tracked && saved.length > 0 && <Reminder send={shareMarks} />}
+              {inArea && (
+                <AreaGuide
+                  key={inArea}
+                  items={areaItems}
+                  recovery={empty}
+                  {...{ anyGrade, grade, marks }}
+                  session={!session.active && <StartSession items={results} start={startDay} />}
+                  todo={planned}
+                  choose={(grade) => update({ grade })}
+                  fell={fell[inArea]}
+                >
+                  {week?.[0] && (
+                    <Week
+                      area={inArea}
+                      days={week}
+                      fell={fell[inArea]}
+                      sandstone={sandstone(inArea)}
+                      since={since}
+                    />
+                  )}
+                  {count > 0 && <About area={inArea} guide={areaItems.length > 0} />}
+                  {!tracked && count > 0 && (
+                    <div className="list-tools">{waypoints(inArea, slug(inArea))}</div>
+                  )}
+                  {count > 0 && <CatalogStatus status={status} />}
+                  {count > 0 &&
+                    elsewhere.map(({ profile, count, href }) => (
+                      <OnChannel
+                        key={profile.key}
+                        {...{ profile, href }}
+                        text={number(count) + ' more ' + (count === 1 ? 'climb' : 'climbs') + ' here'}
+                      />
+                    ))}
+                </AreaGuide>
+              )}
+              {news.count > 0 && page === 'Explore' && !filtered && (
+                <button
+                  className="elsewhere"
+                  onClick={() => {
+                    setByDistance(false)
+                    update({ sort: 'Newest' })
+                    news.seen()
+                    toResults()
+                  }}
+                >
+                  <Sparkles size={20} />
+                  <span>
+                    {number(news.count)} new {news.count === 1 ? 'climb' : 'climbs'} since{' '}
+                    {dateLabel(news.since)}
+                  </span>
+                  <ChevronRight size={16} />
+                </button>
+              )}
+              {tracked && part === 'sent' && !view.day && (
+                <Sends
+                  {...{ grades, marks, grade }}
+                  items={anyGrade}
+                  bucket={view.bucket}
+                  choose={(grade, bucket) => update({ grade, bucket })}
+                />
+              )}
+              {planned > 0 && (
+                <a
+                  className="elsewhere"
+                  href={address(plan)}
+                  onClick={follow(() => {
+                    setByDistance(false)
+                    navigate('Saved', plan)
+                    toResults()
+                  })}
+                >
+                  <Footprints size={20} />
+                  <span>
+                    {planned} saved {planned === 1 ? 'climb' : 'climbs'} to do here, in walking order
+                  </span>
+                  <ChevronRight size={16} />
+                </a>
+              )}
+              {walk && <WalkNote walk={walk} />}
+              {!areaItems.length && empty}
+              {isAreas ? (
+                <AreaList
+                  {...{ byArea, month, weather, todoIn, marks, kept, here }}
+                  hover={setHover}
+                  open={(area) => {
+                    show(
+                      {
+                        ...view,
+                        page: 'Explore',
+                        sort: orderOf('Explore'),
+                        scope: { kind: 'area', label: area },
+                      },
+                      'push',
+                      true,
+                    )
+                    listOnly(false)
+                    setHover('')
+                    toResults()
+                  }}
+                />
+              ) : (
+                results.slice(0, waiting ? 0 : limit).map((c, i) => (
+                  <Fragment key={c.id}>
+                    {walk && stretch(c) !== stretch(results[i - 1]) && (
+                      <Stretch
+                        name={stretch(c)}
+                        items={results.filter((r) => stretch(r) === stretch(c))}
+                      />
+                    )}
+                    {walk?.legs.get(c.id)?.drive && <Drive leg={walk.legs.get(c.id)!} />}
+                    <Row
+                      priority={i < 3}
+                      tabIndex={i === tabStop ? 0 : -1}
+                      c={c}
+                      saved={saved.includes(c.id)}
+                      sent={isSent(incoming ?? marks, c.id)}
+                      tracking={page === 'Saved' && !shared}
+                      over={hover === c.id || hover === 'pin-' + c.id}
+                      paired={paired}
+                      spot={spotOf(c)}
+                      away={walk ? legLabel(walk, c, metric) : awayLabel(here, c, metric)}
+                      note={(page === 'Saved' && noted[c.id]) || ''}
+                      date={page === 'Saved' ? sentOn(incoming ?? marks, c.id) : ''}
+                      actions={actions}
+                    />
+                    {walk?.home && walk.legs.has(c.id) && !walk.legs.has(results[i + 1]?.id) && (
+                      <Home meters={walk.home.meters} />
+                    )}
+                  </Fragment>
+                ))
+              )}
+              {isAreas && forecasts && count > 0 && <Credit since={since} />}
+              {tracked && count > 0 && <SavedThere />}
+              {!isAreas && !waiting && limit < results.length && (
+                <button
+                  className="more"
+                  onClick={() => {
+                    draw(limit + more)
+                    // The first new row takes this button's place.
+                    wanted.current = results[limit].id
+                    steady.current = true
+                  }}
+                >
+                  Show more climbs
+                </button>
+              )}
+            </div>
+            {(isAreas || areaItems.length > 0 || view.shortlist) && (
+              <ShortlistTray {...{ view, weather, byArea, marks, month }} />
+            )}
+            {fullList && (
+              <button
+                className="show-map"
+                onClick={() => {
+                  listOnly(false)
+                  recenter((x) => x + 1)
+                  input.current?.blur()
+                }}
+              >
+                <MapIcon size={16} />
+                Show map
+              </button>
+            )}
+          </aside>
+          <Suspense fallback={<section className="map" aria-label="Loading map" />}>
+            {waiting ? (
+              <section className="map" aria-label="Loading map" />
+            ) : (
+              <MapView
+                home={home}
+                fullList={fullList}
+                tourActions={
+                  page === 'Explore' && !now && !jump && !welcome.Welcome && !fullList
+                    ? {
+                        play,
+                        openArea: (label) => {
+                          navigate('Explore', { scope: { kind: 'area', label } })
+                          toResults()
+                        },
+                      }
+                    : undefined
+                }
+                selectedRegion={scope?.kind === 'region' ? scope.label : undefined}
+                chooseRegion={
+                  page === 'Explore' || isAreas
+                    ? (label) => show({ ...view, scope: { kind: 'region', label } }, 'push', true)
+                    : undefined
+                }
+                items={results}
+                paired={paired}
+                searchView={(box) => {
+                  show({ ...view, scope: { kind: 'map', label: 'Map view', box } }, 'push')
+                  expand(false)
+                  setHover('')
+                }}
+                box={scope?.kind === 'map' ? scope.box : null}
+                here={here}
+                findMe={findMe}
+                locating={locating}
+                focus={focus}
+                grounds={grounds}
+                walk={walk}
+                hovered={hover}
+                setHover={setHover}
+                select={select}
+                wide={wide}
+                expand={() => {
+                  listOnly(false)
+                  expand(!wide)
+                }}
+                say={say}
+              />
+            )}
+          </Suspense>
+          {wide && (
+            <button className="show-list" onClick={() => expand(false)}>
+              <List size={17} />
+              Show list
             </button>
           )}
-        </aside>
-        <Suspense fallback={<section className="map" aria-label="Loading map" />}>
-          {waiting ? (
-            <section className="map" aria-label="Loading map" />
-          ) : (
-            <MapView
-              home={home}
-              fullList={fullList}
-              tourActions={
-                page === 'Explore' && !now && !jump && !welcome.Welcome && !fullList
-                  ? {
-                      play,
-                      openArea: (label) => {
-                        navigate('Explore', { scope: { kind: 'area', label } })
-                        toResults()
-                      },
-                    }
-                  : undefined
-              }
-              selectedRegion={scope?.kind === 'region' ? scope.label : undefined}
-              chooseRegion={
-                page === 'Explore' || isAreas
-                  ? (label) => show({ ...view, scope: { kind: 'region', label } }, 'push', true)
-                  : undefined
-              }
-              items={results}
-              paired={paired}
-              searchView={(box) => {
-                show({ ...view, scope: { kind: 'map', label: 'Map view', box } }, 'push')
-                expand(false)
-                setHover('')
+        </main>
+        {now &&
+          (comparing && otherBeta(now) ? (
+            <Compare
+              key={now.id}
+              c={now}
+              close={close}
+              solo={() => play(now, true, false)}
+              arrived={arrived.current}
+              step={(n) => {
+                arrived.current = n
+                step(pairs, n, true)
               }}
-              box={scope?.kind === 'map' ? scope.box : null}
-              here={here}
-              findMe={findMe}
-              locating={locating}
-              focus={focus}
-              grounds={grounds}
-              walk={walk}
-              hovered={hover}
-              setHover={setHover}
-              select={select}
-              wide={wide}
-              expand={() => {
-                listOnly(false)
-                expand(!wide)
-              }}
-              say={say}
+              ready={start}
+              total={pairs.length}
             />
-          )}
-        </Suspense>
-        {wide && (
-          <button className="show-list" onClick={() => expand(false)}>
-            <List size={17} />
-            Show list
-          </button>
-        )}
-      </main>
-      {now &&
-        (comparing && otherBeta(now) ? (
-          <Compare
-            key={now.id}
-            c={now}
-            close={close}
-            solo={() => play(now, true, false)}
-            arrived={arrived.current}
-            step={(n) => {
-              arrived.current = n
-              step(pairs, n, true)
-            }}
-            ready={start}
-            total={pairs.length}
-          />
-        ) : (
-          <Watch
-            c={now}
-            close={close}
-            results={queue}
-            total={queue.length + (queue.includes(now) ? 0 : 1)}
-            position={queue === results ? Math.min(place.current, results.length) + 1 : 1}
-            previous={adjacent(queue, -1)}
-            next={adjacent(queue, 1)}
-            saved={saved.includes(now.id)}
-            toggle={() => toggle(now)}
-            sent={isSent(marks, now.id)}
-            toggleSent={() => mark(now)}
-            date={isSent(marks, now.id) ? sentOn(marks, now.id) : (marks.dates[now.id] ?? '')}
-            hiddenSend={!isSent(marks, now.id) && marks.sent.includes(now.id)}
-            writeDate={(day) => keep((marks) => writeDate(marks, now.id, day))}
-            cruxes={marks.cruxes?.[now.videoId] ?? []}
-            writeCrux={(item, remove) => keep((marks) => writeCrux(marks, now, item, remove))}
-            note={marks.notes[now.id] ?? ''}
-            write={(text) => keep((marks) => writeNote(marks, now.id, text))}
-            locate={() => locate(now)}
-            here={here}
-            watch={(c) => {
-              stepped.current = c
-              play(c, false, false)
-            }}
-            comparePair={() => play(now, true, true)}
-            step={(n) => step(queue, n, false)}
-            ready={start}
-          />
-        ))}
-      <Toast {...{ toast, setToast, toResults }} />
+          ) : (
+            <Watch
+              c={now}
+              close={close}
+              results={queue}
+              total={queue.length + (queue.includes(now) ? 0 : 1)}
+              position={queue === results ? Math.min(place.current, results.length) + 1 : 1}
+              previous={adjacent(queue, -1)}
+              next={adjacent(queue, 1)}
+              saved={saved.includes(now.id)}
+              toggle={() => toggle(now)}
+              sent={isSent(marks, now.id)}
+              toggleSent={() => mark(now)}
+              date={isSent(marks, now.id) ? sentOn(marks, now.id) : (marks.dates[now.id] ?? '')}
+              hiddenSend={!isSent(marks, now.id) && marks.sent.includes(now.id)}
+              writeDate={(day) => keep((marks) => writeDate(marks, now.id, day))}
+              cruxes={marks.cruxes?.[now.videoId] ?? []}
+              writeCrux={(item, remove) => keep((marks) => writeCrux(marks, now, item, remove))}
+              note={marks.notes[now.id] ?? ''}
+              write={(text) => keep((marks) => writeNote(marks, now.id, text))}
+              locate={() => locate(now)}
+              here={here}
+              watch={(c) => {
+                stepped.current = c
+                play(c, false, false)
+              }}
+              comparePair={() => play(now, true, true)}
+              step={(n) => step(queue, n, false)}
+              ready={start}
+            />
+          ))}
+        <Toast {...{ toast, setToast, toResults }} />
+      </Shortlist>
     </VideoCruxes>
   )
 }
