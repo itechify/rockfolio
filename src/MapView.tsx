@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Map as GLMap, AttributionControl, LngLatBounds, type GeoJSONSource } from 'maplibre-gl'
 import {
   Maximize,
@@ -18,11 +18,11 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { groundOf, placeScale, placeSign, type Ground } from './ground'
 import { useOnline } from './here'
-import { gradeText } from './ui'
+import { MapPins } from './MapPins'
 import { PlaceCard, type Place } from './PlaceCard'
 import { mapStyle, relief } from './style'
-import { channel, climbs, areaInfo, otherBeta, type Climb, type Point } from './catalog'
-import { arrange, clusters, distance, mapRegion, waysOf, type Box, type Cluster, type Walk } from './geo'
+import { channel, climbs, type Climb, type Point } from './catalog'
+import { distance, mapRegion, waysOf, type Box, type Cluster, type Walk } from './geo'
 
 type Props = {
   home: number
@@ -68,14 +68,25 @@ function fit(map: GLMap, items: Climb[], from?: Point) {
   for (const item of items) if (item.point) bounds.extend(item.point)
   if (bounds.isEmpty()) return
   const { clientHeight: h, clientWidth: w } = map.getContainer()
+  if (!w || !h) return
+  // The flex layout already excludes the index. Only the sheet's rounded lip overlaps the map.
+  const overlap = Math.max(
+    0,
+    -parseFloat(getComputedStyle(map.getContainer().parentElement!).marginBottom),
+  )
   const inset = Math.min(110, w * 0.21, h * 0.24)
   // Labels hang below their pins, so keep the lowest ones clear of the buttons on small maps.
-  const below = w < 650 ? Math.min(inset + 34, h * 0.34) : inset
-  map.fitBounds(bounds, {
+  const below = Math.min(inset + 30 + overlap, h * 0.4)
+  const camera = map.cameraForBounds(bounds, {
     padding: { top: inset, right: inset, bottom: below, left: inset },
     maxZoom: items.some((i) => i.precise) ? 16 : 12,
-    duration: 650,
   })
+  if (camera?.zoom === undefined) return
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) map.jumpTo(camera)
+  else {
+    const levels = Math.abs(camera.zoom - map.getZoom())
+    map.flyTo({ ...camera, duration: Math.min(850, 480 + levels * 45) })
+  }
 }
 function southwest(map: GLMap, instant = false) {
   const { clientHeight: h, clientWidth: w } = map.getContainer()
@@ -126,8 +137,9 @@ export function MapView({
 }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<GLMap | null>(null)
+  const initial = useRef(true)
   const searched = useRef('')
-  const [, tick] = useState(0)
+  const [revision, tick] = useState(0)
   const [loaded, setLoaded] = useState(false)
   const [tilted, setTilted] = useState(false)
   const [satellite, setSatellite] = useState(false)
@@ -143,6 +155,14 @@ export function MapView({
   const regionButton = useRef<HTMLButtonElement>(null)
   const [error, setError] = useState(false)
   const [reload, setReload] = useState(0)
+  // These overlays move with the camera. MapPins tracks its own projection outside React.
+  const [, redrawExtras] = useState(0)
+  const moveExtras = useEffectEvent(() => {
+    if (walk || here || place) redrawExtras((k) => k + 1)
+  })
+  const dismissPin = useEffectEvent(() => {
+    if (hovered.startsWith('pin-')) setHover('')
+  })
   useEffect(() => {
     let m: GLMap
     try {
@@ -168,12 +188,14 @@ export function MapView({
     m.touchZoomRotate.disableRotation()
     m.addControl(new AttributionControl({ compact: true }), 'bottom-right')
     southwest(m, true)
+    initial.current = true
     m.on('styleimagemissing', ({ id }) => {
       const sign = placeSign(id)
       if (sign && !m.hasImage(id)) m.addImage(id, sign, { pixelRatio: placeScale })
     })
     const draw = () => tick((k) => k + 1)
-    m.on('move', draw)
+    m.on('move', moveExtras)
+    m.on('moveend', draw)
     m.on('idle', draw)
     // In 3D the camera has to rise with the ground. The library misses ground that loads after a move.
     const rise = () => {
@@ -184,7 +206,11 @@ export function MapView({
     m.on('moveend', rise)
     m.on('sourcedata', ({ sourceId }) => sourceId === relief.source && rise())
     m.on('resize', draw)
-    m.on('movestart', (e) => 'rise' in e || setMenu(false))
+    m.on('movestart', (e) => {
+      m.getContainer().setAttribute('data-moving', '')
+      dismissPin()
+      if (!('rise' in e)) setMenu(false)
+    })
     // Signs are small, so a finger only has to land close to one.
     const signAt = ({ x, y }: { x: number; y: number }, reach: number) => {
       if (!m.getLayer('ground-places')) return
@@ -205,6 +231,7 @@ export function MapView({
     })
     m.on('dragstart', () => setRegion('Regions'))
     m.on('moveend', (event) => {
+      m.getContainer().removeAttribute('data-moving')
       if (event.originalEvent) setMoved(true)
     })
     m.once('style.load', () => setLoaded(true))
@@ -247,6 +274,8 @@ export function MapView({
     setPlace(null)
     // The list can take its place back in the same moment, which leaves less of the map.
     map.current.resize()
+    const first = initial.current
+    initial.current = false
     if (box) {
       if (box.join() !== searched.current)
         map.current.fitBounds([box[0], box[1], box[2], box[3]], { duration: 0 })
@@ -257,7 +286,7 @@ export function MapView({
       fit(map.current, focus, focus.length === walk?.list.length ? parked : undefined)
       setRegion('Regions')
     } else {
-      southwest(map.current)
+      if (!first) southwest(map.current)
       setRegion('Southwest')
     }
   }, [focus, reload, home, box?.join()])
@@ -277,24 +306,6 @@ export function MapView({
   const m = map.current
   const zoom = m?.getZoom() ?? 6
   const small = (container.current?.clientWidth ?? 800) < 650
-  // Hovering a climb names it on its pin. Hovering a pin or an area keeps the place name.
-  const target = hovered.replace(/^(?:pin|area)-/, '')
-  const pins = m
-    ? arrange(
-        clusters(items, zoom).filter((pin) => {
-          const { x, y } = m.project(pin.point)
-          return (
-            x > -130 &&
-            x < m.getContainer().clientWidth + 130 &&
-            y > -130 &&
-            y < m.getContainer().clientHeight + 130
-          )
-        }),
-        (p) => m.project(p),
-        zoom,
-        small,
-      )
-    : []
   const ways = useMemo(() => walk && waysOf(walk), [walk])
   const way = ways && m && zoom > 9 ? path(ways.walks, m) : ''
   const driven = ways && m && zoom > 9 ? path(ways.drives, m) : ''
@@ -359,75 +370,13 @@ export function MapView({
             <path d={way} />
           </svg>
         )}
-        {/* Drawn first, so that no line crosses another pin's photograph or name. */}
-        {pins.map(({ x, y, left, top, items: [first] }) => {
-          const dist = Math.hypot(y - top, x - left)
-          const turn = Math.atan2(y - top, x - left)
-          return (
-            dist > 30 && (
-              <span
-                key={first.id}
-                className="leader"
-                style={{
-                  width: dist,
-                  transform: 'translate(' + left + 'px,' + top + 'px) rotate(' + turn + 'rad)',
-                }}
-              />
-            )
-          )
-        })}
-        {pins.map(({ left, top, ...group }) => {
-          const active = group.items.find((c) => c.id === target)
-          const item = active ?? group.items[0]
-          const second = paired ? otherBeta(item)?.climb : null
-          return (
-            <div
-              key={group.items[0].id}
-              style={{ transform: 'translate(' + left + 'px,' + top + 'px)', zIndex: active ? 3 : 1 }}
-              className={'marker ' + (active ? 'highlight' : '')}
-            >
-              <button
-                data-id={group.items[0].id}
-                className={'pin' + (second ? ' dual' : '') + (group.vague ? ' vague' : '')}
-                onClick={() => {
-                  setMenu(false)
-                  setHover('')
-                  select(group, zoom)
-                }}
-                onFocus={(e) => {
-                  if (e.currentTarget.matches(':focus-visible')) setHover('pin-' + item.id)
-                }}
-                onBlur={() => setHover('')}
-                onMouseEnter={() => setHover('pin-' + item.id)}
-                onMouseLeave={() => setHover('')}
-              >
-                {second ? (
-                  <span className="pin-photos">
-                    <img src={item.small} alt="" style={{ objectPosition: item.crop }} />
-                    <img src={second.small} alt="" style={{ objectPosition: second.crop }} />
-                  </span>
-                ) : (
-                  <img src={item.small} alt="" style={{ objectPosition: item.crop }} />
-                )}
-                <span className="pin-label">
-                  {target === hovered ? (active?.name ?? group.label) : group.label}
-                </span>{' '}
-                <span className="count">
-                  {group.items.length}
-                  <span className="sr">{group.items.length === 1 ? ' climb' : ' climbs'}</span>
-                </span>
-              </button>
-              {active && hovered.startsWith('pin-') && !small && m && (
-                <Preview
-                  group={group}
-                  above={top > 265}
-                  offset={Math.max(142 - left, Math.min(0, m.getContainer().clientWidth - 142 - left))}
-                  paired={paired}
-                />
-              )}
-            </div>
-          )
-        })}
+        {m && (
+          <MapPins
+            map={m}
+            revision={revision}
+            {...{ small, items, paired, hovered, setHover, select }}
+          />
+        )}
         {place && m && (
           <PlaceCard
             key={place.at.join()}
@@ -600,48 +549,5 @@ export function MapView({
       )}
       {satellite && !online && <div className="no-pins">Satellite images need a connection</div>}
     </section>
-  )
-}
-
-function Preview({
-  group,
-  above,
-  offset,
-  paired,
-}: {
-  group: Cluster
-  above: boolean
-  offset: number
-  paired: boolean
-}) {
-  const { items, label } = group
-  const photos: Climb[] = []
-  for (const item of items) {
-    if (!photos.some((p) => p.videoId === item.videoId)) photos.push(item)
-    if (photos.length === 3) break
-  }
-  const { range, classics } = areaInfo(items)
-  const single = items.length === 1
-  const count = items.length + (paired ? ' pairs' : ' climbs')
-  const summary = single ? [gradeText(items[0].grade), items[0].area] : [count, gradeText(range)]
-  return (
-    <div
-      className={'peek ' + (above ? 'above' : 'below')}
-      style={{ marginLeft: offset }}
-      aria-hidden="true"
-    >
-      <div>
-        {photos.map((c) => (
-          <img key={c.id} src={c.small} alt="" style={{ objectPosition: c.crop }} />
-        ))}
-      </div>
-      <strong>{single ? items[0].name : label}</strong>
-      <p>
-        {summary.filter(Boolean).join(' · ')}
-        {classics > 0 && (
-          <span>🌟 {single ? 'Classic' : classics + (classics === 1 ? ' Classic' : ' Classics')}</span>
-        )}
-      </p>
-    </div>
   )
 }
