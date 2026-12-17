@@ -99,12 +99,12 @@ export function weekend(days: Day[]) {
   const sunday = days[at + 1]
   return sunday?.date === nextDay(days[at].date) ? [days[at], sunday] : [days[at]]
 }
-const monthDay = (date: string) =>
-  new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  })
+const monthDayFormat = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+})
+const monthDay = (date: string) => monthDayFormat.format(new Date(date + 'T12:00:00Z'))
 /** Which weekend the forecast describes, with its dates, such as "next weekend, Dec 26–27". */
 export function weekendTitle(days?: Day[]) {
   const dates = days && weekendDates(days)

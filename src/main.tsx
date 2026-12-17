@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import {
   Fragment,
+  startTransition,
   useState,
   useDeferredValue,
   useEffect,
@@ -1297,8 +1298,9 @@ function App() {
               }}
               onScroll={(e) => {
                 const el = e.currentTarget
+                // Draw the next batch in slices, so the scroll keeps moving while the rows arrive.
                 if (limit < results.length && el.scrollHeight - el.scrollTop - el.clientHeight < 1500)
-                  draw(limit + more)
+                  startTransition(() => draw(limit + more))
               }}
             >
               {(player === null || tools === null || guide === null) && (

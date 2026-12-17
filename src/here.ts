@@ -42,9 +42,19 @@ const inEurope = Intl.DateTimeFormat().resolvedOptions().timeZone?.startsWith('E
 /** Give European grades beside the channel's own. */
 export const bothGrades = chosenGrades ? chosenGrades === 'both' : inEurope
 export const switchGrades = () => choose(gradesKey, chosenGrades ? null : inEurope ? 'plain' : 'both')
-/** Written as in the visitor's country. */
-export const number = (n: number, digits = 0) =>
-  n.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })
+const formats = new Map<number, Intl.NumberFormat>()
+/** Written as in the visitor's country. One formatter per precision, since lists write hundreds. */
+export function number(n: number, digits = 0) {
+  let format = formats.get(digits)
+  if (!format) {
+    format = new Intl.NumberFormat(undefined, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    })
+    formats.set(digits, format)
+  }
+  return format.format(n)
+}
 /** The visitor's position, asked for only when a control needs it. It stays in this tab. */
 export function useHere() {
   const [here, setHere] = useState<Point | null>(null)

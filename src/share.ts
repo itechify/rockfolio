@@ -12,7 +12,18 @@ import {
 import type { Notes } from './marks.ts'
 
 /** Published climbs and areas have pages of their own. Development only has the app. */
-const published = (path: string) => new URL(path, location.origin + location.pathname).href
+const links = new Map<string, string>()
+function published(path: string) {
+  // Every row and area card asks again on each draw. A published page moves to the app's own address.
+  const base = location.origin + location.pathname
+  const key = base + ' ' + path
+  let link = links.get(key)
+  if (link === undefined) {
+    link = new URL(path, base).href
+    links.set(key, link)
+  }
+  return link
+}
 export const climbLink = (c: Climb) =>
   import.meta.env.PROD ? published('climb/' + c.id + '/') : pageLink('#climb/' + c.id)
 export const compareLink = (c: Climb) =>

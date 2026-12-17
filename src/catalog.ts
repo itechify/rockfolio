@@ -449,6 +449,16 @@ export function difficulty(grade: string) {
 }
 /** Below any upload's place in the channel, so that hand-picked climbs open the list. */
 const picked = -1000
+/** Thousands of climbs share a few dozen grades. Read each once while the catalog loads. */
+const readGrades = new Map<string, { filters: string[]; difficulty: number | null }>()
+function readGrade(grade: string) {
+  let read = readGrades.get(grade)
+  if (!read) {
+    read = { filters: gradeFilters(grade), difficulty: difficulty(grade) }
+    readGrades.set(grade, read)
+  }
+  return read
+}
 function makeClimb(
   video: Video,
   parsed: Parsed,
@@ -465,7 +475,9 @@ function makeClimb(
 ) {
   const grade = parsed.grade || details.grade || ''
   const rating = parsed.rating ?? details.rating ?? null
-  const filters = gradeFilters(grade)
+  const read = readGrade(grade)
+  // Each climb keeps a list of its own.
+  const filters = [...read.filters]
   const area = details.area ?? parsed.area
   const type = details.type ?? parsed.type
   const first = parsed.first || !!details.first
@@ -505,7 +517,7 @@ function makeClimb(
     sector,
     grade,
     rating,
-    difficulty: difficulty(grade),
+    difficulty: read.difficulty,
     filters,
     position,
     id: video.id + (part ? '~' + (part + 1) : ''),
