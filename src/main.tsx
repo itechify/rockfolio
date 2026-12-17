@@ -16,7 +16,6 @@ import {
   Download,
   Footprints,
   List,
-  Map as MapIcon,
   MapPinned,
   Sheet,
   Sparkles,
@@ -37,6 +36,7 @@ import {
   slug,
 } from './catalog'
 import { awayLabel, legLabel, nearestOrder, planWalk, waysOf, type Cluster } from './geo'
+import { circuit } from './circuit'
 import { trailFinder } from './trails'
 import { useTrails } from './useTrails'
 import {
@@ -72,6 +72,7 @@ import {
 import { keepFirstView, keepPhotos, useKept, watchPhotos } from './offline'
 import { Prepare, Storage } from './Offline'
 import { About } from './About'
+import { Sidebar } from './Sidebar'
 import { AreaGuide } from './AreaGuide'
 import { Shortlist, ShortlistTray, useShortlist } from './ShortlistTray'
 import { AreaList } from './AreaList'
@@ -340,7 +341,7 @@ function App() {
     return oneArea ? c.sector || 'Elsewhere in ' + c.area : c.area
   }
   // A day reaches few areas. A longer list is for looking at, and would load them all.
-  const toured = planning ? groupBy(ordered, (c) => c.area).map(([area]) => area) : []
+  const toured = planning || view.circuit ? groupBy(ordered, (c) => c.area).map(([area]) => area) : []
   const trails = useTrails(toured.length < 7 ? toured : [])
   // Remembers the ways it has found, so that marking a climb plans the rest again in no time.
   const finder = useMemo(() => trailFinder(trails), [trails])
@@ -348,7 +349,11 @@ function App() {
     () => (planning ? planWalk(ordered, here, finder) : null),
     [planning, ordered, here, finder],
   )
-  const results = walk?.list ?? ordered
+  const group = useMemo(
+    () => (view.circuit?.length ? circuit(listed, view.circuit, grades, finder) : null),
+    [view.circuit, listed, finder],
+  )
+  const results = group?.climbs ?? walk?.list ?? ordered
   // Marking the open climb can take it off the list. Stepping goes on from where it was.
   const place = useRef(0)
   if (now && results.includes(now)) place.current = results.indexOf(now)
@@ -472,7 +477,7 @@ function App() {
     const action = shortcut(e, !!list.current?.contains(target), !!row)
     if (!action) return
     if (action === 'next' || action === 'previous') {
-      if (isAreas || waiting || !results.length) return
+      if (view.circuit || isAreas || waiting || !results.length) return
       e.preventDefault()
       const next = rowIndex(row ? cursorIndex : -1, results.length, action)
       const id = results[next].id
@@ -492,6 +497,7 @@ function App() {
     if (action === 'jump') return void togglePalette()
     if (action === 'help') return void shortcuts()
     if (action === 'search') {
+      if (view.circuit) update({ circuit: undefined })
       expand(false)
       listOnly(true)
       if (wide) requestAnimationFrame(() => input.current?.focus())
@@ -593,6 +599,15 @@ function App() {
   }
   function select(group: Pick<Cluster, 'label' | 'items'>, zoom: number) {
     setHover('')
+    if (view.circuit?.length) {
+      expand(false)
+      requestAnimationFrame(() => {
+        const stop = document.getElementById('stop-' + group.items[0].id)
+        stop?.focus({ preventScroll: true })
+        stop?.scrollIntoView({ block: 'start' })
+      })
+      return
+    }
     // Choosing a pin again once it is the whole list starts its first video.
     if (group.items.length === 1 || (scope && results.length === group.items.length)) {
       play(group.items[0], false, paired, true)
@@ -602,6 +617,7 @@ function App() {
       {
         ...view,
         ...(isAreas && { page: 'Explore', sort: orderOf('Explore') }),
+        circuit: undefined,
         scope: scopeOf(group.label, group.items, listed, zoom),
       },
       'push',
@@ -848,22 +864,35 @@ function App() {
           </Suspense>
         )}
         <main className={(wide ? 'wide ' : '') + (fullList ? 'full-list' : '')}>
-          <aside>
-            <button
-              className="grip"
-              aria-label="Toggle climb list"
-              aria-expanded={fullList}
-              onTouchStart={(e) => {
-                e.currentTarget.dataset.start = String(e.touches[0].clientY)
-              }}
-              onTouchEnd={(e) => {
-                const move = e.changedTouches[0].clientY - Number(e.currentTarget.dataset.start)
-                if (Math.abs(move) > 25) listOnly(move < 0)
-              }}
-              onClick={() => listOnly(!fullList)}
-            >
-              <span />
-            </button>
+          <Sidebar
+            {...{ fullList, listOnly }}
+            reveal={() => {
+              listOnly(false)
+              recenter((x) => x + 1)
+              input.current?.blur()
+            }}
+            planner={
+              view.circuit && areaItems.length
+                ? {
+                    items: areaItems,
+                    bands: view.circuit,
+                    plan: group,
+                    marks,
+                    keep,
+                    say,
+                    play,
+                    session,
+                    hover,
+                    setHover,
+                    build: (circuit) => {
+                      update({ circuit })
+                      listOnly(false)
+                      setHover('')
+                    },
+                  }
+                : undefined
+            }
+          >
             <Filters
               {...{ view, update, reset, toResults, input, anyGrade }}
               expand={() => listOnly(true)}
@@ -1051,6 +1080,11 @@ function App() {
                   key={inArea}
                   items={areaItems}
                   recovery={empty}
+                  planGroup={() => {
+                    show({ ...blank, scope, circuit: [] }, 'push')
+                    listOnly(true)
+                    setHover('')
+                  }}
                   {...{ anyGrade, grade, marks }}
                   session={!session.active && <StartSession items={results} start={startDay} />}
                   todo={planned}
@@ -1196,20 +1230,7 @@ function App() {
             {(isAreas || areaItems.length > 0 || view.shortlist) && (
               <ShortlistTray {...{ view, weather, byArea, marks, month }} />
             )}
-            {fullList && (
-              <button
-                className="show-map"
-                onClick={() => {
-                  listOnly(false)
-                  recenter((x) => x + 1)
-                  input.current?.blur()
-                }}
-              >
-                <MapIcon size={16} />
-                Show map
-              </button>
-            )}
-          </aside>
+          </Sidebar>
           <Suspense fallback={<section className="map" aria-label="Loading map" />}>
             {waiting ? (
               <section className="map" aria-label="Loading map" />
@@ -1218,7 +1239,7 @@ function App() {
                 home={home}
                 fullList={fullList}
                 tourActions={
-                  page === 'Explore' && !now && !jump && !welcome.Welcome && !fullList
+                  page === 'Explore' && !view.circuit && !now && !jump && !welcome.Welcome && !fullList
                     ? {
                         play,
                         openArea: (label) => {
@@ -1231,13 +1252,22 @@ function App() {
                 selectedRegion={scope?.kind === 'region' ? scope.label : undefined}
                 chooseRegion={
                   page === 'Explore' || isAreas
-                    ? (label) => show({ ...view, scope: { kind: 'region', label } }, 'push', true)
+                    ? (label) =>
+                        show(
+                          { ...view, circuit: undefined, scope: { kind: 'region', label } },
+                          'push',
+                          true,
+                        )
                     : undefined
                 }
-                items={results}
+                items={group?.walk.list ?? results}
+                stops={group?.names}
                 paired={paired}
                 searchView={(box) => {
-                  show({ ...view, scope: { kind: 'map', label: 'Map view', box } }, 'push')
+                  show(
+                    { ...view, circuit: undefined, scope: { kind: 'map', label: 'Map view', box } },
+                    'push',
+                  )
                   expand(false)
                   setHover('')
                 }}
@@ -1245,9 +1275,9 @@ function App() {
                 here={here}
                 findMe={findMe}
                 locating={locating}
-                focus={focus}
+                focus={group?.walk.list ?? focus}
                 grounds={grounds}
-                walk={walk}
+                walk={group?.walk ?? walk}
                 hovered={hover}
                 setHover={setHover}
                 select={select}

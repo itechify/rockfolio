@@ -50,6 +50,7 @@ type Props = {
   grounds: string[]
   /** A list in walking order, to draw the way from climb to climb. */
   walk: Walk | null
+  stops?: string[]
   wide: boolean
   expand: () => void
   say: (text: string) => void
@@ -154,6 +155,7 @@ export function MapView({
   focus,
   grounds,
   walk,
+  stops,
   wide,
   expand,
   say,
@@ -356,8 +358,8 @@ export function MapView({
   const zoom = m?.getZoom() ?? 6
   const small = (container.current?.clientWidth ?? 800) < 650
   const ways = useMemo(() => walk && waysOf(walk), [walk])
-  const way = ways && m && zoom > 9 ? path(ways.walks, m) : ''
-  const driven = ways && m && zoom > 9 ? path(ways.drives, m) : ''
+  const way = ways && m && (stops || zoom > 9) ? path(ways.walks, m) : ''
+  const driven = ways && m && (stops || zoom > 9) ? path(ways.drives, m) : ''
   function jump(place: string) {
     setMenu(false)
     regionButton.current?.focus()
@@ -427,7 +429,7 @@ export function MapView({
           <MapPins
             map={m}
             revision={revision}
-            {...{ small, items, paired, hovered, setHover, select }}
+            {...{ small, items, stops, paired, hovered, setHover, select }}
           />
         )}
         {place && m && (
