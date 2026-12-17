@@ -195,7 +195,7 @@ function App() {
   const [hover, setHover] = useState('')
   const { marks, keep, temporary } = useMarks()
   const { saved } = marks
-  const session = useSession()
+  const session = useSession(keep)
   const news = useNews()
   const [now, watch] = useState(linked)
   const [comparing, setComparing] = useState(pairLink)
@@ -361,7 +361,12 @@ function App() {
   if (now && results.includes(now)) place.current = results.indexOf(now)
   // A jump outside the list plays alone. Remember that choice per history entry so
   // Back restores its queue, and removing a save during playback still allows stepping.
-  const queue = now && history.state?.standalone ? [now] : results
+  const onWalk =
+    !!now &&
+    !!session.active &&
+    history.state?.walk === session.active.started &&
+    session.walk.includes(now)
+  const queue = onWalk ? session.walk : now && history.state?.standalone ? [now] : results
   const pairs = useMemo(() => queue.filter(otherBeta), [queue])
   // Keep each area's grade chart stable on pin hover.
   const grouped = useMemo(() => groupBy(results, (c) => c.area), [results])
@@ -534,6 +539,7 @@ function App() {
         video: now ? depth() && depth() + 1 : 1,
         hidden: hidden(),
         standalone: !results.includes(c),
+        walk: session.shown?.started ?? history.state?.walk,
       })
     const open = () => {
       setComparing(pair)
@@ -558,7 +564,7 @@ function App() {
   function step(items: Climb[], n: number, pair: boolean) {
     const next = adjacent(items, n)
     if (!next) return
-    stepped.current = next
+    if (!onWalk) stepped.current = next
     play(next, true, pair)
   }
   function close() {
@@ -569,7 +575,7 @@ function App() {
     })
   }
   function toggle(c: Climb) {
-    keep((marks) => toggleSaved(marks, c.id))
+    session.edit(c.id, (marks) => toggleSaved(marks, c.id))
     // The row disappears from this page, so offer a way back.
     if (page === 'Saved' && !shared && !now && saved.includes(c.id)) {
       const keyboard = !!document.activeElement?.matches(':focus-visible')
@@ -580,24 +586,39 @@ function App() {
     }
   }
   /** The last mark taken off and its date, which comes back if that was a slip of the finger. */
-  const slip = useRef({ id: '', date: '', time: 0 })
+  const slip = useRef<{ id: string; date: string; time: number; session?: number }>({
+    id: '',
+    date: '',
+    time: 0,
+  })
   function mark(c: Climb, owner = sendId(marks, c.id)) {
     const date = owner ? (marks.dates[owner] ?? '') : ''
     const { id, time } = slip.current
     const back = !date && id === c.id && Date.now() - time < 60000 ? slip.current.date : undefined
     let changed = false
-    keep((current) => {
-      const next = owner
-        ? removeSend(current, owner, date)
-        : isSent(current, c.id)
-          ? current
-          : toggleSent(current, c.id, back)
-      changed = next !== current
-      return next
-    })
+    const removed = session.edit(
+      owner ?? c.id,
+      (current) => {
+        const next = owner
+          ? removeSend(current, owner, date)
+          : isSent(current, c.id)
+            ? current
+            : toggleSent(current, c.id, back)
+        changed = next !== current
+        return next
+      },
+      !owner && (back === undefined || slip.current.session === session.active?.started),
+    )
     if (!changed) return
-    slip.current = { id: c.id, date, time: Date.now() }
-    const undo = () => keep((current) => undoSent(current, marks, owner ?? c.id))
+    slip.current = {
+      id: c.id,
+      date,
+      time: Date.now(),
+      session: removed ? session.active?.started : undefined,
+    }
+    const undo = () => {
+      session.edit(owner ?? c.id, (current) => undoSent(current, marks, owner ?? c.id), removed)
+    }
     // The video has its own Undo, leaving an import toast intact underneath.
     if (now) return undo
     // The row moves to the other part of the list, so say so and offer a way back.
@@ -891,7 +912,8 @@ function App() {
               close={session.close}
               temporary={temporary || session.temporary}
               play={(c) => play(c, false, false)}
-              send={(c) => keep((m) => (isSent(m, c.id) ? m : toggleSent(m, c.id)))}
+              logged={isSent(marks, session.shown.current) || marks.sent.includes(session.shown.current)}
+              send={session.send}
             />
           </Suspense>
         )}
@@ -1357,9 +1379,12 @@ function App() {
             <Watch
               c={now}
               close={close}
+              onWalk={onWalk}
               results={queue}
               total={queue.length + (queue.includes(now) ? 0 : 1)}
-              position={queue === results ? Math.min(place.current, results.length) + 1 : 1}
+              position={
+                queue === results ? Math.min(place.current, results.length) + 1 : queue.indexOf(now) + 1
+              }
               previous={adjacent(queue, -1)}
               next={adjacent(queue, 1)}
               saved={saved.includes(now.id)}
@@ -1367,7 +1392,7 @@ function App() {
               marks={marks}
               toggleSent={(owner) => mark(now, owner)}
               writeDate={(owner, day) =>
-                keep((current) =>
+                session.edit(owner, (current) =>
                   sendId(current, now.id) === owner ? writeDate(current, owner, day) : current,
                 )
               }
@@ -1378,7 +1403,7 @@ function App() {
               locate={() => locate(now)}
               here={here}
               watch={(c) => {
-                stepped.current = c
+                if (!onWalk) stepped.current = c
                 play(c, false, false)
               }}
               comparePair={() => play(now, true, true)}

@@ -11,6 +11,7 @@ import {
   Share2,
   SkipForward,
   Timer,
+  Undo2,
   X,
 } from 'lucide-react'
 import { channel, climbs, type Climb } from './catalog'
@@ -161,10 +162,11 @@ type Props = {
   dispatch: (action: Action) => Session | undefined
   temporary: boolean
   play: (c: Climb) => void
+  logged: boolean
   send: (c: Climb) => void
 }
 
-export default function SessionScreen({ day, close, dispatch, temporary, play, send }: Props) {
+export default function SessionScreen({ day, close, dispatch, temporary, play, send, logged }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const current = useRef<HTMLButtonElement>(null)
   const active = day.ended === undefined
@@ -185,6 +187,7 @@ export default function SessionScreen({ day, close, dispatch, temporary, play, s
   const items = day.ids.map((id) => byId.get(id)!)
   const c = byId.get(day.current)!
   const entry = day.entries[day.current]
+  const sent = entry?.sent
   const count = items.filter((item) => day.entries[item.id]?.sent).length
   return (
     <dialog
@@ -237,23 +240,21 @@ export default function SessionScreen({ day, close, dispatch, temporary, play, s
                 <span aria-live="polite">{attemptLabel(entry?.attempts ?? 0)}</span>
               </div>
               <div className="session-actions">
-                <button disabled={entry?.sent} onClick={() => dispatch({ type: 'attempt' })}>
+                <button disabled={!!sent} onClick={() => dispatch({ type: 'attempt' })}>
                   <Plus size={22} />
                   Attempt
                 </button>
                 <button
-                  disabled={entry?.sent}
+                  disabled={!sent && logged}
                   onClick={(e) => {
-                    if (dispatch({ type: 'sent' })) {
-                      send(c)
-                      celebrate(e.currentTarget)
-                    }
+                    send(c)
+                    if (!sent) celebrate(e.currentTarget)
                   }}
                 >
-                  <CircleCheck size={22} />
-                  Sent
+                  {sent ? <Undo2 size={20} /> : !logged && <CircleCheck size={22} />}
+                  {sent ? 'Undo send' : logged ? 'Already logged' : 'Sent'}
                 </button>
-                <button disabled={entry?.sent} onClick={() => dispatch({ type: 'skip' })}>
+                <button disabled={!!sent} onClick={() => dispatch({ type: 'skip' })}>
                   <SkipForward size={17} />
                   Skip
                 </button>

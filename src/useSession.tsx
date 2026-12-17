@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Timer, ChevronRight } from 'lucide-react'
 import { channel, climbs, groupBy, type Climb } from './catalog'
+import { isSent, removeRecordedSend, toggleSent, type useMarks, type Marks } from './marks'
 import { remember } from './address'
 import {
+  syncSend,
   sessionClimbs,
   startSession,
   restoreSession,
@@ -35,7 +37,7 @@ function read(): Shelf {
   return { finished: [] }
 }
 
-export function useSession() {
+export function useSession(keep: ReturnType<typeof useMarks>['keep']) {
   const [shelf, setShelf] = useState(read)
   const [temporary, setTemporary] = useState(false)
   const [selected, select] = useState<number | undefined>(() => history.state?.session)
@@ -92,17 +94,56 @@ export function useSession() {
       return
     }
     const day = reduceSession(latest.active, action)
-    save(day.ended === undefined ? { ...latest, active: day } : { finished: [day, ...latest.finished] })
+    if (day.ended === undefined) save({ ...latest, active: day })
+    else if (day.ids.length) save({ finished: [day, ...latest.finished] })
+    else {
+      save({ finished: latest.finished })
+      history.back()
+    }
     return day
   }
+  // The viewer can be previewing a different stop, or the session can be minimized.
+  // Only credit Undo when it restores an ascent removed from this same session.
+  function edit(video: string, change: (marks: Marks) => Marks, credit = false) {
+    let removed = false
+    keep((before) => {
+      const after = change(before)
+      if (!active || before === after) return after
+      const latest = temporary ? shelf : read()
+      if (latest.active?.started === active.started) {
+        const day = syncSend(latest.active, video, before, after, credit)
+        if (day !== latest.active) {
+          removed = before.sent.includes(video) && !after.sent.includes(video)
+          save({ ...latest, active: day })
+        }
+      }
+      return after
+    })
+    return removed
+  }
+  function send(c: Climb) {
+    if (!active || active.started !== selected || active.current !== c.id) return
+    const sent = active.entries[c.id]?.sent
+    if (sent === true) dispatch({ type: 'clearLegacy' })
+    else if (sent) edit(sent.owner, (marks) => removeRecordedSend(marks, sent.owner, sent.day))
+    else edit(c.id, (marks) => (isSent(marks, c.id) ? marks : toggleSent(marks, c.id)), true)
+  }
+  const walk = useMemo(() => {
+    if (!active) return []
+    const byId = new Map(climbs.map((c) => [c.id, c]))
+    return active.ids.map((id) => byId.get(id)!)
+  }, [active])
   const shown = active?.started === selected ? active : finished.find((day) => day.started === selected)
   return {
     active,
+    walk,
     finished,
     shown,
     start,
     open,
     dispatch,
+    send,
+    edit,
     temporary,
     leave: () => select(undefined),
     close: () => history.back(),
@@ -110,15 +151,10 @@ export function useSession() {
 }
 
 export function SessionPill({ active, resume }: { active: Session; resume: () => void }) {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 10000)
-    return () => clearInterval(timer)
-  }, [])
   return (
     <button className="session-pill" onClick={resume}>
       <Timer size={17} />
-      Session in progress · {Math.max(0, Math.floor((now - active.started) / 60000))} min{' '}
+      <span>Resume {active.area}</span> · {active.ids.indexOf(active.current) + 1}/{active.ids.length}
       <ChevronRight size={16} />
     </button>
   )

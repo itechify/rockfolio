@@ -32,9 +32,15 @@
 .session-pill {
   display: flex;
   margin: 4px auto;
+  max-width: calc(100% - 24px);
+  white-space: nowrap;
   min-height: 36px;
   border-radius: 18px;
   font-variant-numeric: tabular-nums;
+}
+.session-pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .session-pill ~ main {
   height: calc(100dvh - var(--header) - 44px);

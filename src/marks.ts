@@ -82,7 +82,12 @@ export function isDate(text: string) {
 export const sentOn = (marks: Marks, id: string) => marks.dates[sendId(marks, id) ?? ''] || ''
 /** Never fall through to another angle when the displayed ascent has changed or gone. */
 export function removeSend(marks: Marks, owner: string, day: string): Marks {
-  if (sendId(marks, owner) !== owner || (marks.dates[owner] ?? '') !== day) return marks
+  if (sendId(marks, owner) !== owner) return marks
+  return removeRecordedSend(marks, owner, day)
+}
+/** Session corrections also apply to an ascent hidden by removing its bookmark. */
+export function removeRecordedSend(marks: Marks, owner: string, day: string): Marks {
+  if (!marks.sent.includes(owner) || (marks.dates[owner] ?? '') !== day) return marks
   const { [owner]: _, ...dates } = marks.dates
   return { ...marks, sent: marks.sent.filter((id) => id !== owner), dates }
 }

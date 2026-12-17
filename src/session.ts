@@ -1,7 +1,10 @@
 import { problemOf, type Climb } from './catalog.ts'
+import { today, type Marks } from './marks.ts'
 import { progress } from './sendStats.ts'
 
-type Entry = { attempts: number; sent?: boolean; skipped?: boolean }
+// Old sessions stored just true. They have no proof of ownership of a logbook send.
+type Ascent = { owner: string; day: string; implicit: boolean }
+type Entry = { attempts: number; sent?: true | Ascent; skipped?: boolean }
 export type Session = {
   started: number
   ended?: number
@@ -11,7 +14,7 @@ export type Session = {
   entries: Record<string, Entry>
 }
 export type Action =
-  | { type: 'attempt' | 'sent' | 'skip' | 'next' }
+  | { type: 'attempt' | 'skip' | 'next' | 'clearLegacy' }
   | { type: 'choose'; id: string }
   | { type: 'end'; time: number }
 
@@ -53,19 +56,58 @@ export function reduceSession(session: Session, action: Action): Session {
   const entry = entries[current] ?? { attempts: 0 }
   const next = ids[(ids.indexOf(current) + 1) % ids.length]
   if (action.type === 'next') return { ...session, current: next }
-  if (entry.sent) return session
-  // Attempt counts tries, including the successful one. A direct send is a first try.
+  if (entry.sent && !(action.type === 'clearLegacy' && entry.sent === true)) return session
   const updated =
-    action.type === 'attempt'
-      ? { attempts: entry.attempts + 1 }
-      : action.type === 'sent'
-        ? { attempts: Math.max(1, entry.attempts), sent: true }
-        : { ...entry, skipped: true }
+    action.type === 'skip'
+      ? { ...entry, skipped: true }
+      : { attempts: entry.attempts + Number(action.type === 'attempt') }
   return {
     ...session,
     current: action.type === 'skip' ? next : current,
     entries: { ...entries, [current]: updated },
   }
+}
+
+/**
+ * Only an explicit new mark can add a send. Follow that exact ascent through
+ * corrections, even when it belongs to another angle or a later stop on the walk.
+ */
+export function syncSend(session: Session, video: string, before: Marks, after: Marks, credit: boolean) {
+  if (session.ended !== undefined || before === after) return session
+  const id = session.ids.find((stop) => problemOf(stop) === problemOf(video))
+  if (!id) return session
+  const entry = session.entries[id] ?? { attempts: 0 }
+  const { sent } = entry
+  if (sent === true) return session
+  const entries = { ...session.entries }
+  const start = today(new Date(session.started))
+  if (sent) {
+    // Unbookmarking a video can move its send to another saved angle.
+    const owner = after.sent.includes(sent.owner)
+      ? sent.owner
+      : after.sent.find(
+          (key) =>
+            problemOf(key) === problemOf(id) &&
+            !before.sent.includes(key) &&
+            after.dates[key] === sent.day,
+        )
+    const day = owner && after.dates[owner]
+    if (owner === sent.owner && day === sent.day) return session
+    if (owner && day && day >= start) entries[id] = { ...entry, sent: { ...sent, owner, day } }
+    else if (sent.implicit && !entry.skipped) delete entries[id]
+    else entries[id] = { attempts: sent.implicit ? 0 : entry.attempts, skipped: entry.skipped }
+  } else {
+    const day = after.dates[video]
+    if (!credit || before.sent.includes(video) || !after.sent.includes(video) || !day || day < start)
+      return session
+    // The successful try is implicit only when no attempts were tapped.
+    entries[id] = {
+      ...entry,
+      attempts: Math.max(1, entry.attempts),
+      sent: { owner: video, day, implicit: !entry.attempts },
+    }
+  }
+  return { ...session, entries }
 }
 
 export function sessionStats(session: Session, items: Climb[]) {
@@ -109,12 +151,22 @@ export function restoreSession(value: unknown, known: Set<string>): Session | un
     const e = s.entries[video]
     const id = first.get(problemOf(video))!
     const prior = entries[id]
-    if (e && Number.isSafeInteger(e.attempts) && e.attempts >= 0)
+    if (e && Number.isSafeInteger(e.attempts) && e.attempts >= 0) {
+      const send = e.sent
+      const valid =
+        send === true ||
+        (send &&
+          known.has(send.owner) &&
+          problemOf(send.owner) === problemOf(id) &&
+          typeof send.day === 'string' &&
+          typeof send.implicit === 'boolean')
       entries[id] = {
         attempts: (prior?.attempts ?? 0) + e.attempts,
-        sent: prior?.sent || e.sent === true,
+        sent: prior?.sent ?? (valid && e.attempts ? send : undefined),
         skipped: prior?.skipped || e.skipped === true,
       }
+    }
   }
+  if (s.ended !== undefined && !ids.some((id) => entries[id]?.attempts)) return
   return { ...s, ids, entries, current: first.get(problemOf(s.current)) ?? ids[0] ?? '' }
 }

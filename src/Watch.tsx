@@ -68,6 +68,7 @@ export function Watch({
   close,
   step,
   results,
+  onWalk,
   total,
   position,
   previous,
@@ -84,6 +85,7 @@ export function Watch({
     close: () => void
     step: (by: number) => void
     results: Climb[]
+    onWalk: boolean
     total: number
     position: number
     previous?: Climb
@@ -192,7 +194,12 @@ export function Watch({
       >
         {position > 1 && previous && <SwipePhoto c={previous} previous />}
         {total > 1 && next && <SwipePhoto c={next} />}
-        <button className="close" onClick={close} aria-label="Close video">
+        <button
+          className="close"
+          onClick={close}
+          aria-label="Close video"
+          title={onWalk ? 'Return to current climb' : undefined}
+        >
           <X />
         </button>
         <div className="stage">
@@ -464,8 +471,12 @@ export function Watch({
               }}
             />
           )}
-          <button disabled={total < 2} onClick={() => step(1)} aria-label="Next climb">
-            Next
+          <button
+            disabled={total < 2}
+            onClick={() => step(1)}
+            aria-label={onWalk ? 'Next on walk' : 'Next climb'}
+          >
+            {onWalk ? 'Next on walk' : 'Next'}
             <ChevronRight size={17} />
           </button>
         </div>

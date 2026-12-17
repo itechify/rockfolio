@@ -123,9 +123,10 @@ dialog.session {
   background: #c73b14;
 }
 .session-actions button:nth-of-type(2):disabled {
+  font-size: 15px;
   opacity: 1;
-  color: var(--ink);
-  background: #a7c99a;
+  color: var(--muted);
+  background: #f6f7f4;
 }
 .session-actions button:enabled:hover {
   color: white;
