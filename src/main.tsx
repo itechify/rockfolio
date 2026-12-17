@@ -21,13 +21,10 @@ import {
   Sparkles,
 } from 'lucide-react'
 import {
-  type Channel,
   type Climb,
   climbs,
   heading,
   channel,
-  channels,
-  portfolios,
   catalogInfo,
   otherBeta,
   rated,
@@ -99,8 +96,7 @@ import {
   savedQuery,
 } from './address'
 import { CatalogStatus } from './CatalogStatus'
-import { useCatalogs } from './useCatalogs'
-import { Empty, OnChannel, SavedThere, type Elsewhere } from './Empty'
+import { Empty, OnChannel, SavedThere } from './Empty'
 import { rescue } from './rescue'
 import { Filters, grades } from './Filters'
 import { Header } from './Header'
@@ -112,6 +108,7 @@ import { places, playback, savedTools } from './features'
 import { useNavigation } from './useNavigation'
 import { useSheets } from './useSheets'
 import { useRows } from './useRows'
+import { useElsewhere } from './useElsewhere'
 import { MapView, SessionScreen } from './screens'
 import './compare.css'
 import './motion.css'
@@ -651,59 +648,7 @@ function App() {
   }
   const actions = useRef<RowActions>(null!)
   actions.current = { play, toggle, toggleSent: mark, hover: setHover, focus: rows.setCursor, openStory }
-  /** The same search on another channel, in the same area if that channel has been there. */
-  const abroad = (profile: Channel): View => {
-    const theirs = catalogInfo[profile.key]
-    return {
-      ...blank,
-      ...{ q: typed, grade, type },
-      // Some channels don't rate climbs.
-      rating: rating !== null && theirs.ratings.includes(rating) ? rating : -1,
-      page: page === 'Areas' ? 'Areas' : 'Explore',
-      scope:
-        (scope?.kind === 'area' && Object.hasOwn(theirs.areas, scope.label)) ||
-        (scope?.kind === 'region' &&
-          (scope.label === 'World' || theirs.mapRegions.includes(scope.label)))
-          ? scope
-          : null,
-    }
-  }
-  // Use the current input even if the deferred list is still catching up. Saved searches
-  // may contain private notes and must never appear on another channel's links.
-  const across = (
-    profile: Channel,
-    query = page === 'Explore' || isAreas ? q : '',
-    extra: Partial<View> = {},
-  ) =>
-    '?channel=' +
-    profile.key +
-    writeView({ ...abroad(profile), ...extra, q: query }, '').replace('?', '&')
-  const checkOthers =
-    page !== 'Saved' && !paired && (!results.length || (!isAreas && scope?.kind === 'area'))
-  const totalsOnly =
-    scope?.kind === 'area' && results.length > 0 && !isFiltered({ ...filter, scope: null })
-  const status = useCatalogs(checkOthers && !waiting && !totalsOnly)
-  const elsewhere = useMemo<Elsewhere>(
-    () =>
-      !checkOthers || waiting
-        ? []
-        : channels.flatMap((profile) => {
-            const to = abroad(profile)
-            if (scope?.kind === 'map') to.scope = scope
-            if (profile === channel || (results.length > 0 && !to.scope)) return []
-            if (to.rating !== rating || (!totalsOnly && !status?.ready.includes(profile))) return []
-            let count = totalsOnly
-              ? catalogInfo[profile.key].areas[scope.label]
-              : filterClimbs(portfolios[profile.key], to).length
-            if (!count && to.scope?.kind === 'region') {
-              to.scope = null
-              count = filterClimbs(portfolios[profile.key], to).length
-            }
-            const outside = scope?.kind === 'region' && !to.scope ? scope.label : undefined
-            return count ? [{ profile, count, outside, href: across(profile, typed, to) }] : []
-          }),
-    [results, filterKey, status, waiting],
-  )
+  const { across, elsewhere, status } = useElsewhere(view, typed, filterKey, results, waiting)
   const listOrder = sort in sorts && (sort !== walking || onFoot) ? sort : blank.sort
   const order = nearest
     ? 'Nearest'
