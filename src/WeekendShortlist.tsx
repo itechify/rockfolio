@@ -10,6 +10,7 @@ import {
   Footprints,
   Hand,
   Play,
+  Reply,
   Info,
   ListPlus,
   Share2,
@@ -24,6 +25,8 @@ import { metric } from './here'
 import type { Marks } from './marks'
 import { months } from './season'
 import { climbLink, directions, follow, pageLink, share, sharesNatively } from './share'
+import { Picks, ReplyForm, useReplies } from './Replies'
+import { DryAlternative } from './DryAlternative'
 import { compareAreas } from './shortlist'
 import { Shortlist, useLocalAreas } from './ShortlistTray'
 import { Grade, GradeCredit, GradeSources } from './ui'
@@ -133,10 +136,20 @@ export default function WeekendShortlist({
     weather,
     month,
   )
+  const [replying, reply] = useState(false)
+  const plan: View = { ...filters, page: 'Areas', shortlist: names }
+  const { replies, invalid } = useReplies(columns, plan, view.reply)
+  const latest = replies[0]?.area
+  useLayoutEffect(() => {
+    if (latest)
+      dialog.current
+        ?.querySelector('.short-column[data-picked]')
+        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [latest, view.reply])
   const grades = [filters.grade, filters.q].filter(Boolean).map(gradeLabel).join(' & ')
   const [when, dates] = title.split(', ')
   async function send() {
-    const query = writeView({ ...filters, page: 'Areas', shortlist: names }, '')
+    const query = writeView(plan, '')
     const url = pageLink(query.replace('?', '&'))
     if (!(await share(url, 'Weekend shortlist on Rockfolio'))) prompt('Copy this link', url)
     else if (!sharesNatively()) setCopied(true)
@@ -183,6 +196,10 @@ export default function WeekendShortlist({
         </p>
         <p className="short-date">{title}</p>
       </div>
+      {replying && (
+        <ReplyForm key={writeView(plan, '')} {...{ columns, plan }} close={() => reply(false)} />
+      )}
+      {invalid && <p className="short-omitted">This reply doesn’t match the comparison.</p>}
       {omitted && (
         <p className="short-omitted">Search text is left out of this comparison and its link.</p>
       )}
@@ -191,6 +208,12 @@ export default function WeekendShortlist({
           <button aria-expanded={choosing} onClick={() => choose(!choosing)}>
             <ListPlus size={18} /> {choosing ? 'Cancel' : 'Save to my shortlist'}
           </button>
+          {!choosing && (
+            <button className="reply-open" onClick={() => reply(true)}>
+              <Reply size={17} />
+              Reply with my pick
+            </button>
+          )}
           {choosing && (
             <>
               <button disabled={merged.length > 4} onClick={() => save(merged)}>
@@ -206,7 +229,7 @@ export default function WeekendShortlist({
           )}
         </div>
       )}
-      <div className="short-grid">
+      <div className="short-grid" data-replies={replies.length || undefined}>
         <div className="short-labels">
           <div className="short-date">
             <CalendarDays size={23} />
@@ -214,6 +237,12 @@ export default function WeekendShortlist({
             {dates}
           </div>
           <div />
+          {!!replies.length && (
+            <div>
+              <Reply size={17} />
+              Partner picks
+            </div>
+          )}
           {labels.map(([key, Icon, label]) => (
             <div key={key}>
               <Icon size={17} />
@@ -235,6 +264,7 @@ export default function WeekendShortlist({
             warning,
             fell,
           } = column
+          const picks = replies.filter((r) => r.area === area)
           const chosen = votes.includes(area)
           const next: View = { ...filters, scope: { kind: 'area', label: area } }
           const link = {
@@ -248,16 +278,19 @@ export default function WeekendShortlist({
             forecast: <Forecast column={column} pending={weather.pending} />,
             recent: (
               <>
-                {fell == null
-                  ? 'No recent data'
-                  : fell > 0
-                    ? amount(fell) + ' of rain or snow'
-                    : 'No rain or snow'}
+                {weather.partial?.has(area)
+                  ? 'Rain or snow · Some readings missing'
+                  : fell == null
+                    ? 'No recent data'
+                    : fell > 0
+                      ? amount(fell) + ' of rain or snow'
+                      : 'No rain or snow'}
                 {warning && (
                   <small className="damp">
                     Wet sandstone breaks. Wait at least 72 hours, longer in cold or shade.
                   </small>
                 )}
+                <DryAlternative area={area} />
               </>
             ),
             season: (
@@ -316,7 +349,12 @@ export default function WeekendShortlist({
             ),
           }
           return (
-            <section className="short-column" key={area} aria-label={area}>
+            <section
+              className="short-column"
+              data-picked={area === latest || undefined}
+              key={area}
+              aria-label={area}
+            >
               <div className="short-photo">
                 <a {...link} tabIndex={-1} aria-hidden="true">
                   <img src={photo.small} alt="" style={{ objectPosition: photo.crop }} />
@@ -350,6 +388,7 @@ export default function WeekendShortlist({
                   <Hand size={16} fill={chosen ? 'currentColor' : 'none'} /> I’m in
                 </button>
               </div>
+              {!!replies.length && <Picks replies={picks} marks={marks} />}
               {labels.map(([key, Icon, label]) => {
                 const lead = key !== 'access' && (key !== 'classics' || rated) && best[key].has(area)
                 return (

@@ -160,3 +160,41 @@
 .area-credit.held {
   visibility: visible;
 }
+
+.area-choice:has(.dry-alternative) .area {
+  padding-bottom: 6px;
+  border: 0;
+}
+.area-choice:has(.dry-alternative) {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+a.dry-alternative {
+  display: flex;
+  min-height: 44px;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  text-align: left;
+  justify-content: start;
+  background: #f6f7f4;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.dry-alternative svg:last-child {
+  margin-left: auto;
+  color: #c73b14;
+}
+.dry-alternative small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.dry-alternative:hover strong {
+  color: #c73b14;
+}
+.short-cell .dry-alternative {
+  margin-top: 8px;
+}

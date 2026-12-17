@@ -4,6 +4,7 @@ import {
   Suspense,
   useContext,
   useRef,
+  useMemo,
   useState,
   type Dispatch,
   type SetStateAction,
@@ -12,7 +13,8 @@ import { ArrowLeft, ListCheck, ListPlus, X } from 'lucide-react'
 import { channel, climbs, type Climb } from './catalog'
 import type { useForecast } from './forecast'
 import type { Marks } from './marks'
-import { blank, type View } from './view'
+import { alternatives } from './alternatives'
+import { blank, comparisonFilters, type View } from './view'
 import type { Message } from './Toast'
 import './shortlistTray.css'
 
@@ -51,15 +53,21 @@ export function useShortlist(
   view: View,
   show: (v: View, mode?: 'push' | 'replace') => void,
   setToast: Dispatch<SetStateAction<Message | null>>,
+  weather: ReturnType<typeof useForecast>,
 ) {
   const [local, keep] = useLocalAreas('shortlist')
   const saved = useRef<Message | null>(null)
   // Only the comparison opened by our tray edits the local selection directly.
   const incoming = !!view.shortlist && !history.state?.fromTray
-  const areas = view.shortlist ?? local.slice(0, 4)
+  const areas = useMemo(() => view.shortlist ?? local.slice(0, 4), [view.shortlist, local])
+  const planning = view.page === 'Areas' || view.scope?.kind === 'area' || !!view.shortlist
+  const picks = useMemo(
+    () => (planning ? alternatives(climbs, view, areas, weather) : new Map<string, never>()),
+    [planning, view.grade, view.q, view.type, view.rating, areas, weather.forecasts, weather.fell],
+  )
   function close() {
     if (history.state?.fromTray) history.back()
-    else show({ ...view, shortlist: undefined })
+    else show({ ...view, shortlist: undefined, reply: undefined })
   }
   function toggle(area: string) {
     const next = areas.includes(area) ? areas.filter((a) => a !== area) : [...areas, area]
@@ -71,7 +79,7 @@ export function useShortlist(
     }
     if (view.shortlist) {
       if (next.length < 2) close()
-      else show({ ...view, shortlist: next })
+      else show({ ...view, shortlist: next, reply: undefined })
     }
   }
   function save(next: string[]) {
@@ -82,6 +90,9 @@ export function useShortlist(
   }
   return {
     areas,
+    picks,
+    filters: comparisonFilters(view).filters,
+    visit: (next: View) => show(next, 'push'),
     local,
     incoming,
     save,

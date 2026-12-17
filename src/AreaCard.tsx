@@ -150,6 +150,7 @@ export function AreaCard({
           </span>
         )}
         {days && <Weekend days={days} />}
+        {days && fell == null && <span>No recent rain data</span>}
         {damp && (
           <span className="damp">
             <Droplets size={14} /> Recent rain

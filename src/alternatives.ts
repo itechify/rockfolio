@@ -1,0 +1,78 @@
+import { gradeBuckets } from './area.ts'
+import { areas, groupBy, type Climb } from './catalog.ts'
+import { soaked, weekend, weekendDates, weekendChance, type Forecasts } from './forecast.ts'
+import { distance } from './geo.ts'
+import { noMarks } from './marks.ts'
+import { land } from './season.ts'
+import { comparisonFilters, filterClimbs, type View } from './view.ts'
+
+function distribution(items: Climb[]) {
+  const buckets = gradeBuckets(items, noMarks).filter((b) => b.grade !== 'Ungraded')
+  const total = buckets.reduce((sum, b) => sum + b.count, 0)
+  return new Map(buckets.map((b) => [b.grade, b.count / total]))
+}
+
+// The share of the two grade charts in common, independent of collection size.
+function similar(a: Map<string, number>, b: Map<string, number>) {
+  let shared = 0
+  for (const [grade, share] of a) shared += Math.min(share, b.get(grade) ?? 0)
+  return shared >= 0.4
+}
+
+export function alternatives(
+  catalog: Climb[],
+  view: View,
+  shortlist: string[],
+  { forecasts, fell }: { forecasts: Forecasts | null; fell: Record<string, number> },
+) {
+  const { filters } = comparisonFilters(view)
+  const grade = !!(filters.grade || filters.q)
+  const picks = new Map<string, { area: string; items: Climb[]; meters: number; dates: string }>()
+  if (!forecasts) return picks
+  const groups = groupBy(filterClimbs(catalog, filters), (c) => c.area).map(([area, items]) => {
+    const days = forecasts[area] ?? []
+    const pair = weekend(days)
+    const chance = weekendChance(days)
+    const wet =
+      soaked(fell[area]) || pair.some((d) => (d.rain ?? 0) >= 20 || d.code >= 51 || soaked(d.fell ?? 0))
+    const access = land[area]
+    const dry =
+      access?.manager &&
+      !access.restricted &&
+      !wet &&
+      Number.isFinite(fell[area]) &&
+      chance != null &&
+      chance < 20 &&
+      pair.every((d) => d.rain! >= 0 && d.fell === 0)
+    return {
+      area,
+      items,
+      pair,
+      wet,
+      dry,
+      center: areas[area]?.center,
+      preferred: shortlist.includes(area),
+      chart: grade ? new Map() : distribution(items),
+    }
+  })
+  const candidates = groups.filter((g) => g.dry && g.center)
+  for (const source of groups) {
+    const { center, wet, pair } = source
+    if (!wet || !center) continue
+    const best = candidates
+      .filter(
+        (c) =>
+          (!pair.length || pair[0].date === c.pair[0].date) && (grade || similar(source.chart, c.chart)),
+      )
+      .map((c) => ({ ...c, meters: distance(center, c.center!) }))
+      .sort((a, b) => Number(b.preferred) - Number(a.preferred) || a.meters - b.meters)[0]
+    if (best)
+      picks.set(source.area, {
+        area: best.area,
+        items: best.items,
+        meters: best.meters,
+        dates: weekendDates(best.pair),
+      })
+  }
+  return picks
+}
