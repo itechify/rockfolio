@@ -209,6 +209,7 @@ function App() {
   const [toast, setToast] = useState<Message | null>(null)
   const say = (text: string) => setToast({ text })
   const welcome = useWelcome(say)
+  const [mapReady, setMapReady] = useState(false)
   const [help, setHelp] = useState<typeof import('./Shortcuts')>()
   async function shortcuts() {
     try {
@@ -877,6 +878,12 @@ function App() {
     <SessionPill active={session.active} resume={() => session.open(session.active!)} />
   )
   const startDay = (items: Climb[]) => session.start(planWalk(items, here).list)
+  // Launching the demo resets the page, circuit and list layout. These blockers persist.
+  const tourBlocked = session.active
+    ? 'Finish your session to take the tour.'
+    : now || jump || welcome.Welcome || catalogInfo[channel.key].mapped < 2
+      ? 'The tour is unavailable here.'
+      : undefined
   const name = isAreas ? 'area' : paired ? 'pair' : 'climb'
   return (
     <VideoCruxes value={marks.cruxes}>
@@ -895,6 +902,9 @@ function App() {
         {welcome.WhatsNew && (
           <welcome.WhatsNew
             {...welcome}
+            tourBlocked={
+              tourBlocked ?? (!mapReady ? 'The map must load before the tour can start.' : undefined)
+            }
             {...{ navigate, shortcuts }}
             play={(c) => play(c, false, false)}
           />
@@ -1177,6 +1187,7 @@ function App() {
                       days={week}
                       fell={fell[inArea]}
                       partial={weather.partial?.has(inArea)}
+                      timing={weather.timing?.[inArea]}
                       sandstone={sandstone(inArea)}
                       since={since}
                     />
@@ -1316,14 +1327,12 @@ function App() {
               <MapView
                 home={home}
                 fullList={fullList}
+                onMapReady={setMapReady}
                 startTour={welcome.demo === 'tour'}
                 tourActions={
                   page === 'Explore' &&
                   !view.circuit &&
-                  !session.active &&
-                  !now &&
-                  !jump &&
-                  !welcome.Welcome &&
+                  !tourBlocked &&
                   (!welcome.WhatsNew || welcome.demo) &&
                   !fullList
                     ? {

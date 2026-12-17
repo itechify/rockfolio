@@ -29,6 +29,7 @@ import type { TourActions } from './Tour'
 import './tour-button.css'
 
 type Props = {
+  onMapReady: (ready: boolean) => void
   startTour?: boolean
   tourActions?: TourActions
   selectedRegion?: string
@@ -138,6 +139,7 @@ function path(lines: Point[][], map: GLMap) {
   return steps.flat().join('')
 }
 export function MapView({
+  onMapReady,
   startTour,
   tourActions,
   fullList,
@@ -356,12 +358,14 @@ export function MapView({
       map.current.setLayoutProperty('ground-names', 'visibility', named ? 'visible' : 'none')
   }, [ground, named, loaded])
   useEffect(() => setTour(undefined), [home, focus, !!tourActions, reload])
+  const ready = loaded && !error
+  useEffect(() => onMapReady(ready), [ready, onMapReady])
   function beginTour() {
     import('./Tour').then(setTour, () => say('Tour unavailable. Reload to try again.'))
   }
   useEffect(() => {
-    if (startTour && tourActions && loaded && !error) beginTour()
-  }, [startTour, !!tourActions, loaded, error])
+    if (startTour && tourActions && ready) beginTour()
+  }, [startTour, !!tourActions, ready])
   const m = map.current
   const zoom = m?.getZoom() ?? 6
   const small = (container.current?.clientWidth ?? 800) < 650
@@ -596,9 +600,9 @@ export function MapView({
         >
           3D
         </button>
-        {tourActions && catalogInfo[channel.key].mapped >= 2 && (
+        {tourActions && (
           <button
-            disabled={!loaded || error}
+            disabled={!ready}
             className="floating tour-button"
             title="Take the tour"
             onClick={beginTour}

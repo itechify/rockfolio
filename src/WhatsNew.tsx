@@ -125,17 +125,19 @@ function Illustration({ id }: { id: Feature }) {
 type Props = {
   entries: readonly (typeof whatsNew)[number][]
   demo?: Feature
-  show: (id: Feature) => void
+  tourBlocked?: string
+  show: (id?: Feature) => void
   close: () => void
   play: (c: Climb) => void
   navigate: (page: Page, patch?: Partial<View>) => void
   shortcuts: () => void
 }
 
-export function WhatsNew({ entries, close, demo, show, navigate, play, shortcuts }: Props) {
+export function WhatsNew({ entries, close, demo, show, navigate, play, shortcuts, tourBlocked }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const strip = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(0)
+  const [missing, setMissing] = useState<Feature>()
   useLayoutEffect(() => {
     const el = dialog.current
     if (!el) return
@@ -147,9 +149,22 @@ export function WhatsNew({ entries, close, demo, show, navigate, play, shortcuts
     }
   }, [demo])
 
-  if (demo) return <Coach feature={demo} dismiss={close} />
+  function unavailable(id: Feature) {
+    setMissing(id)
+    show(undefined)
+  }
+  if (demo) return <Coach feature={demo} dismiss={close} unavailable={() => unavailable(demo)} />
 
-  function launch(id: Feature) {
+  async function launch(id: Feature, button: HTMLButtonElement) {
+    if (id === 'tour') {
+      // Keep the sheet and the current page if the tour chunk isn't available offline.
+      try {
+        await import('./Tour')
+      } catch {
+        return unavailable(id)
+      }
+      if (!button.isConnected || button.disabled) return
+    }
     show(id)
     switch (id) {
       case 'tour':
@@ -223,6 +238,8 @@ export function WhatsNew({ entries, close, demo, show, navigate, play, shortcuts
         >
           {entries.map(({ id }) => {
             const [title, benefit] = features[id]
+            const blocked = id === 'tour' && tourBlocked
+            const reason = blocked || (missing === id && 'Preview unavailable. Reload to try again.')
             return (
               <section key={id} className="update-card" aria-labelledby={'feature-' + id}>
                 <div className="update-art" aria-hidden="true">
@@ -230,9 +247,15 @@ export function WhatsNew({ entries, close, demo, show, navigate, play, shortcuts
                 </div>
                 <div>
                   <h3 id={'feature-' + id}>{title}</h3>
-                  <p>{benefit}</p>
+                  <p id={'feature-' + id + '-detail'} aria-live="polite">
+                    {reason || benefit}
+                  </p>
                 </div>
-                <button onClick={() => launch(id)}>
+                <button
+                  disabled={!!reason}
+                  aria-describedby={'feature-' + id + '-detail'}
+                  onClick={(e) => launch(id, e.currentTarget)}
+                >
                   Show me<span className="sr"> {title}</span>
                   <ArrowRight size={16} />
                 </button>

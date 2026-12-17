@@ -323,6 +323,25 @@ try {
     await menu.click()
     await updates.waitFor()
     assert.equal(await dot.count(), 0)
+
+    await page.goto(base + '?area=Joshua+Tree')
+    const btn = (name) => page.getByRole('button', { name, exact: true })
+    await btn('Start session').click()
+    await btn('Minimize session').click()
+    const prior = page.url()
+    await menu.click()
+    await updates.click()
+    await sheet.getByText('Finish your session to take the tour.').waitFor()
+    assert.ok(await btn('Show me Map tour').isDisabled())
+    assert.equal(page.url(), prior)
+
+    await page.context().setOffline(true)
+    await btn('Show me Crux bookmarks').click()
+    await btn('Add timed cue').waitFor()
+    await tip.filter({ hasText: 'Save a timed cue now. Replay it when you reconnect.' }).waitFor()
+    await page.context().setOffline(false)
+    await btn('Mark crux').waitFor()
+    await tip.filter({ hasText: 'tap its time to loop it' }).waitFor()
     await page.close()
   }
   {
@@ -452,6 +471,47 @@ try {
     assert.match(await guest.locator('.circuit li').first().innerText(), /Climber 1/)
     await guest.close()
   }
+  // Friday's forecast must not be presented as an observation or a dry sandstone weekend.
+  {
+    const from = Date.parse('2026-12-17T12:00:00Z')
+    const places = [...new Set(catalog.map((c) => c.area))].filter((a) => areas[a]?.center)
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await localOnly(page.context())
+    await page.clock.setFixedTime(new Date(from))
+    await page.route(
+      service,
+      weather({
+        from,
+        day: (i, date) => {
+          if (places[i] === 'Joshua Tree')
+            return { precipitation_probability_max: 85, weather_code: 63, precipitation_sum: 0.1 }
+          if (places[i] === 'Red Rock' && date === '2026-12-18')
+            return { precipitation_probability_max: 95, weather_code: 63, precipitation_sum: 0.75 }
+          return {}
+        },
+      }),
+    )
+    await page.goto(app.resolvedUrls.local[0] + '?page=areas&shortlist=joshua-tree.red-rock&grade=V3-V6')
+    const dialog = page.locator('.short-compare')
+    const warning = dialog.locator('.damp')
+    assert.match(
+      await warning.innerText(),
+      /No rain recorded in 3 days · Rain forecast Friday · sandstone may still be wet Saturday · Check again Friday evening/,
+    )
+    assert.doesNotMatch(
+      await dialog.locator('.short-verdict').innerText(),
+      /Red Rock is the best bet|dry forecast/i,
+    )
+    assert.doesNotMatch(await page.locator('.best-bets').innerText(), /Red Rock/)
+    const fallbacks = await dialog.locator('.dry-alternative').allInnerTexts()
+    assert.equal(fallbacks.length, 2)
+    assert.equal(await dialog.locator('.short-forecast.leading').count(), 0)
+    for (const pick of fallbacks) {
+      assert.doesNotMatch(pick, /Red Rock/)
+      assert.match(pick, /Check again Friday evening/)
+    }
+    await page.close()
+  }
   // A wet crag, a shortlist and two independent replies on the sender's device.
   for (const width of [1366, 390]) {
     const from = Date.parse('2026-12-16T12:00:00Z')
@@ -498,7 +558,7 @@ try {
       .filter({ has: page.getByRole('button', { name: 'Shortlist Red Rock' }) })
     const dry = card.locator('.dry-alternative')
     await dry.waitFor()
-    assert.match(await card.innerText(), /Recent rain/)
+    assert.match(await card.innerText(), /Last rain or snow Tuesday/)
     assert.match(await dry.innerText(), /Joshua Tree.*Dry forecast Dec 19–20/)
     assert.match(await dry.innerText(), /V3–V6/)
     await dry.click()

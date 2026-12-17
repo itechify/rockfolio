@@ -113,3 +113,16 @@ test('comparison links preserve combined and European grade constraints and omit
   assert.equal(plan.omitted, true)
   assert.equal(writeView(plan.filters, ''), '?grade=V3')
 })
+
+test('the shortlist warns about Friday rain separately from observed sandstone rain', () => {
+  const days = [{ date: '2026-12-18', rain: 95, code: 63, fell: 0.75 }, ...pair(0)]
+  const { columns, winner, verdict } = compare(blank, noMarks, {
+    forecasts: { ...weather.forecasts, 'Red Rock': days },
+    fell: { ...weather.fell, 'Red Rock': 0 },
+  })
+  assert.equal(columns[2].warning, true)
+  assert.equal(columns[2].fell, 0)
+  assert.equal(columns[2].chance, 0)
+  assert.equal(winner, 'Bishop')
+  assert.doesNotMatch(verdict, /dry forecast/)
+})

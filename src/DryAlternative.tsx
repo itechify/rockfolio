@@ -24,6 +24,7 @@ export function DryAlternative({ area }: { area: string }) {
           {grades ? 'at ' + grades : 'with similar grades'} · {distanceLabel(pick.meters, metric)} in a
           straight line
         </small>
+        {pick.advice && <small>{pick.advice}</small>}
         {grades && <GradeSources items={pick.items} />}
       </span>
       <ArrowRight size={16} />
