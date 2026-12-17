@@ -645,7 +645,7 @@ try {
   })
   await check('the visitor can change units', { locale: 'en-GB' }, async ({ page, btn }) => {
     await page.goto(base + '?area=Bishop')
-    const height = page.locator('.about summary small')
+    const height = page.locator('.guide-rock span:last-child')
     assert.match(await height.innerText(), /ft$/)
     const swap = async (name) => {
       await page.locator('.profile .toggle').click()

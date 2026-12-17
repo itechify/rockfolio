@@ -22,9 +22,10 @@ export const months = [
 export const pleasant = ({ high, wet }: Year, month: number) =>
   high[month] >= 48 && high[month] <= 78 && wet[month] <= 45
 export const inSeason = (area: string, month: number) => !!years[area] && pleasant(years[area], month)
+export const seasonMonths = (year: Year) => months.map((_, month) => pleasant(year, month))
 /** "Oct–Apr", "Mar–May and Sep–Nov", "All year" or nothing, as in the tropics. */
 export function seasonName(year: Year) {
-  const good = months.map((_, month) => pleasant(year, month))
+  const good = seasonMonths(year)
   if (good.filter(Boolean).length < 2) return ''
   if (!good.includes(false)) return 'All year'
   const short = (month: number) => months[month % 12].slice(0, 3)

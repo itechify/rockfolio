@@ -80,7 +80,7 @@ export function gradeRange(grade: string): [number, number] | null {
   return [Math.min(...ends), Math.max(...ends)]
 }
 export const gradeLabel = (grade: string) => grade.replace(/(?<=V-Easy|V\d+)-(?=V\d)/, '–')
-export function matchesGrade(c: Climb, grade: string) {
+export function matchesGrade(c: Pick<Climb, 'filters'>, grade: string) {
   if (!grade) return true
   const range = gradeRange(grade)
   if (!range) return c.filters.includes(grade)

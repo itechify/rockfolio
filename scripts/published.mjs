@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
+import sharp from 'sharp'
 import { build, preview } from 'vite'
 import { channels, climbs, otherBeta, portfolios } from '../src/catalog.ts'
 import { service, weather } from './weather.mjs'
@@ -25,6 +26,17 @@ async function trip(base) {
   const site = 'http://localhost:' + weak.address().port + '/'
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
   await context.route(service, weather())
+  // Keeping an area downloads its elevation tiles too. Give the worker level terrain locally.
+  const tile = await sharp({ create: { width: 256, height: 256, channels: 3, background: '#860000' } })
+    .png()
+    .toBuffer()
+  await context.route('https://s3.amazonaws.com/elevation-tiles-prod/**', (route) =>
+    route.fulfill({
+      body: tile,
+      contentType: 'image/png',
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  )
   const tab = await context.newPage()
   tab.setDefaultTimeout(30000)
   const btn = (name) => tab.getByRole('button', { name })
@@ -32,6 +44,7 @@ async function trip(base) {
   tab.on('pageerror', (e) => caught.push(e.message))
   try {
     await tab.goto(site + '?channel=jaredsartini&area=Joshua Tree')
+    await tab.locator('.guide-toggle').click()
     await tab.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
     await tab.reload()
     const stored = () =>
