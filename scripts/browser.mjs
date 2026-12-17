@@ -587,7 +587,7 @@ try {
     assert.ok(new URL(backup).hash.startsWith('#cruxes='))
     await page.evaluate(() => localStorage.clear())
     await page.goto(backup)
-    await press(btn('Save all'))
+    await press(btn('Import all 1 · 1 crux'))
     await row.getByText('1 crux').waitFor()
     await page.goto(link)
     await loop.waitFor()

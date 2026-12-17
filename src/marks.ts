@@ -238,9 +238,11 @@ export function importPreview(marks: Marks, saved = marks.saved) {
   })
   const sends = brought.sent.length
   const count = Object.keys(notes).length
+  const marked = Object.values(brought.cruxes ?? {}).reduce((n, list) => n + list.length, 0)
   const details = [
     sends && sends + (sends === 1 ? ' send' : ' sends'),
     count && count + (count === 1 ? ' note' : ' notes'),
+    marked && cruxCount(marked),
   ]
     .filter(Boolean)
     .join(' · ')
