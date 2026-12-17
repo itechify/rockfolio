@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Bookmark, Check, ChevronDown, Droplets, Mountain, Users } from 'lucide-react'
+import { Bookmark, Check, ChevronDown, Droplets, Mountain, Sunset, Users } from 'lucide-react'
 import { Photo } from './Photo'
 import { areas, regions, sandstone, type Climb } from './catalog'
 import { sentRows, type Marks } from './marks'
@@ -11,6 +11,7 @@ import { soaked } from './forecast'
 import { Prepare, TripBadge } from './Offline'
 import { DryAlternative } from './DryAlternative'
 import { ShortlistToggle } from './ShortlistTray'
+import type { QuickOptions } from './QuickSession'
 import './area.css'
 
 type ChartProps = {
@@ -139,6 +140,7 @@ export function AreaGuide({
   recovery,
   previewTrip,
   session,
+  quick,
   planGroup,
   children,
   fell,
@@ -149,11 +151,23 @@ export function AreaGuide({
   recovery: ReactNode
   previewTrip: boolean
   session: ReactNode
+  quick: QuickOptions
   planGroup: () => void
   children: ReactNode
   fell: number
 }) {
   const [open, setOpen] = useState(initialOpen)
+  const [planner, setPlanner] = useState<typeof import('./QuickSession')>()
+  const [failed, setFailed] = useState(false)
+  async function plan() {
+    try {
+      const ui = await import('./QuickSession')
+      setFailed(false)
+      if (!document.querySelector('dialog[open]')) setPlanner(ui)
+    } catch {
+      setFailed(true)
+    }
+  }
   const photos = useMemo(() => featuredPhotos(items), [items])
   if (!items.length) return children
   const [{ area, region }] = items
@@ -241,6 +255,13 @@ export function AreaGuide({
       {need && <p className="guide-access">{need}</p>}
       <div id="guide-details" hidden={!open}>
         {chart.anyGrade.length > 0 && <GradeChart {...chart} />}
+        {areas[area]?.center && quick.items.length > 0 && (
+          <button className="guide-quick tertiary" onClick={plan} aria-haspopup="dialog">
+            <Sunset size={18} />
+            {failed ? 'Retry planner' : 'Quick session'}
+          </button>
+        )}
+        {planner && <planner.QuickSession {...quick} area={area} close={() => setPlanner(undefined)} />}
         <details className="guide-plan">
           <summary>
             Trip planning &amp; more <ChevronDown size={16} />

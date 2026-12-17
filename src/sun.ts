@@ -11,7 +11,7 @@ const epoch = Date.UTC(2000, 0, 1, 12)
  * When the sun crosses a flat horizon, within a few minutes. `date` is the day at the place itself.
  * Follows https://en.wikipedia.org/wiki/Sunrise_equation. Empty where it stays up or down all day.
  */
-export function daylight([east, north]: Point, date: string) {
+export function daylight([east, north]: Point, date: string, altitude = -0.833) {
   const days = Math.round((Date.parse(date + 'T12:00Z') - epoch) / day) - east / 360
   const anomaly = (357.5291 + 0.98560028 * days) % 360
   const center = 1.9148 * sin(anomaly) + 0.02 * sin(2 * anomaly) + 0.0003 * sin(3 * anomaly)
@@ -19,25 +19,33 @@ export function daylight([east, north]: Point, date: string) {
   const noon = days + 0.0053 * sin(anomaly) - 0.0069 * sin(2 * longitude)
   const height = sin(longitude) * sin(23.4397)
   // The air bends its light, and the top edge of the sun counts.
-  const turn = (sin(-0.833) - sin(north) * height) / (cos(north) * Math.sqrt(1 - height ** 2))
+  const turn = (sin(altitude) - sin(north) * height) / (cos(north) * Math.sqrt(1 - height ** 2))
   if (Math.abs(turn) > 1) return null
   const half = (Math.acos(turn) * 180) / Math.PI / 360
   return { rise: epoch + (noon - half) * day, set: epoch + (noon + half) * day }
 }
 /** The clocks of each region in the catalog. */
-const zones: Record<string, string> = {
+export const zones: Record<string, string> = {
   CA: 'America/Los_Angeles',
   NV: 'America/Los_Angeles',
+  OR: 'America/Los_Angeles',
   WA: 'America/Los_Angeles',
   BC: 'America/Vancouver',
   UT: 'America/Denver',
+  WY: 'America/Denver',
   CO: 'America/Denver',
   AZ: 'America/Phoenix',
   HI: 'Pacific/Honolulu',
+  NY: 'America/New_York',
+  RI: 'America/New_York',
+  'British Virgin Islands': 'America/Tortola',
   TN: 'America/New_York',
   GA: 'America/New_York',
   SC: 'America/New_York',
   AL: 'America/Chicago',
+  France: 'Europe/Paris',
+  Switzerland: 'Europe/Zurich',
+  Italy: 'Europe/Rome',
   Spain: 'Europe/Madrid',
   Portugal: 'Europe/Lisbon',
 }

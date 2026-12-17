@@ -367,3 +367,23 @@
     gap: 4px;
   }
 }
+
+.guide-quick.tertiary {
+  float: right;
+  padding: 0 4px;
+  margin-left: 8px;
+}
+.guide-quick + .guide-plan > summary {
+  min-height: 44px;
+  justify-content: flex-start;
+  border: 0;
+}
+.guide-quick + .guide-plan:not([open]) {
+  border-bottom: 1px solid var(--line);
+}
+@media (hover: none) {
+  .guide-quick.tertiary:enabled:hover {
+    color: var(--ink);
+    background: none;
+  }
+}
