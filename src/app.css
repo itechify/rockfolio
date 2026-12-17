@@ -2418,7 +2418,7 @@ body:has(.page) {
 }
 .export .popover {
   right: 0;
-  width: 170px;
+  width: min(260px, 100%);
 }
 .moves .popover {
   left: 0;

@@ -76,6 +76,7 @@ export function gpx(list: Climb[], name: string, notes: Notes = {}, ways: Point[
     .map((c) => {
       const about = [
         c.grade || 'Ungraded',
+        c.gradeFrom && 'Grade from ' + c.gradeFrom,
         rated ? ratingName(c.rating) : '',
         [c.crag, locationName(c)].filter(Boolean).join(', '),
         c.precise ? '' : 'Approximate area, not the climb itself',

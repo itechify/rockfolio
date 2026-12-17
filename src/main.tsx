@@ -657,36 +657,44 @@ function App() {
   const around = scope?.kind === 'spot' ? scope.area : inArea
   if (around && !grounds.includes(around)) grounds.push(around)
   const noted = shared ? notes : marks.notes
-  const waypoints = (title: string, file: string) =>
-    results.some((c) => c.point) && (
+  const waypoints = (title: string, file: string, includeNotes = false) =>
+    results.some((c) => c.point && (!includeNotes || noted[c.id])) && (
       <button
         title="Waypoints for Gaia GPS, onX and other map apps"
         onClick={() =>
           download(
-            // Only the Saved page shows notes, so only its file has them.
             [
               gpx(
                 results,
                 'Rockfolio · ' + title,
-                page === 'Saved' ? noted : {},
+                includeNotes ? noted : {},
                 walk ? waysOf(walk).walks : [],
               ),
             ],
-            'rockfolio-' + file + '.gpx',
+            'rockfolio-' + file + (includeNotes ? '-with-notes' : '') + '.gpx',
             'application/gpx+xml',
           )
         }
       >
         <MapPinned size={16} />
-        GPX
+        {includeNotes ? 'GPX with my notes' : 'GPX'}
       </button>
     )
-  const exportSheet = () =>
-    download(
-      spreadsheet(results, marks),
-      'rockfolio-' + channel.key + '.xlsx',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    )
+  const exportSheet = (includeNotes = false) => (
+    <button
+      title="With dates and links"
+      onClick={() =>
+        download(
+          spreadsheet(results, marks, { includeNotes }),
+          'rockfolio-' + channel.key + (includeNotes ? '-with-notes' : '') + '.xlsx',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
+      }
+    >
+      <Sheet size={16} />
+      {includeNotes ? 'Spreadsheet with my notes' : 'Spreadsheet'}
+    </button>
+  )
   /** What a shared list would add to the visitor's own. */
   const brought: Marks = { saved: shared ?? [], sent: done, notes, dates }
   const gained = shared ? gains(marks, joinMarks(marks, brought)) : ''
@@ -922,10 +930,9 @@ function App() {
                     }
                   >
                     {waypoints(channel.name, channel.key)}
-                    <button title="With dates, notes and links" onClick={exportSheet}>
-                      <Sheet size={16} />
-                      Spreadsheet
-                    </button>
+                    {exportSheet()}
+                    {waypoints(channel.name, channel.key, true)}
+                    {results.some((c) => noted[c.id]) && exportSheet(true)}
                   </Dropdown>
                 )}
               </div>

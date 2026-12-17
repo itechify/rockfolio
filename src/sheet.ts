@@ -1,13 +1,14 @@
 // The saved list as an Excel workbook, which every spreadsheet app opens. A CSV file would turn the
 // grade 5.10 into 5.1, and lands in a single column where commas mark decimals.
-import { locationName, ratingName, type Climb } from './catalog.ts'
+import { catalogInfo, channel, locationName, ratingName, type Climb } from './catalog.ts'
 import { isSent, sentOn, type Marks } from './marks.ts'
 import { youtube } from './share.ts'
 
 type Cell = string | number | { day: string } | { link: string }
-const columns: [title: string, width: number, value: (c: Climb, marks: Marks) => Cell][] = [
+const fieldsOfClimb: [title: string, width: number, value: (c: Climb, marks: Marks) => Cell][] = [
   ['Climb', 28, (c) => c.name],
   ['Grade', 9, (c) => c.grade ?? ''],
+  ['Grade source', 20, (c) => c.gradeFrom],
   ['Rating', 12, (c) => (c.rating === null ? '' : ratingName(c.rating))],
   ['Type', 10, (c) => c.type],
   ['Area', 22, locationName],
@@ -47,7 +48,10 @@ const relations = (items: [type: string, target: string][]) =>
 /** In the order of the styles below. */
 const [bold, date, wrapped, linked] = [1, 2, 3, 4]
 
-function sheet(list: Climb[], marks: Marks) {
+function sheet(list: Climb[], marks: Marks, rated: boolean, includeNotes: boolean) {
+  const columns = fieldsOfClimb.filter(
+    ([title]) => (rated || title !== 'Rating') && (includeNotes || title !== 'Note'),
+  )
   const links: [string, string][] = []
   const places: string[] = []
   const text = (at: string, value: string, style = 0) =>
@@ -105,9 +109,14 @@ const styles =
   '<alignment vertical="top" wrapText="1"/></xf>' +
   '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>'
 
-/** A row for each climb, with its date, note and links. */
-export function spreadsheet(list: Climb[], marks: Marks) {
-  const { body, links } = sheet(list, marks)
+/** A row for each climb, with its date and links. Notes are opt-in for each download. */
+export function spreadsheet(
+  list: Climb[],
+  marks: Marks,
+  { includeNotes = false, key = channel.key } = {},
+) {
+  const rated = catalogInfo[key].ratings.some((rating) => rating !== null)
+  const { body, links } = sheet(list, marks, rated, includeNotes)
   const kind = 'application/vnd.openxmlformats-'
   const part = (name: string, type: string) =>
     `<Override PartName="/xl/${name}.xml" ContentType="${kind}officedocument.spreadsheetml.${type}+xml"/>`
