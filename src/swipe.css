@@ -1,0 +1,224 @@
+.watch-scroll {
+  display: contents;
+}
+.swipe-bar,
+.swipe-photo {
+  display: none;
+}
+
+/* Keep the desktop footer clearance on the last section inside the new scroll panel. */
+@media (min-width: 651px) {
+  .short .watch-scroll .details {
+    padding-bottom: 12px;
+  }
+  .short .watch-scroll .details:only-child {
+    padding-bottom: 60px;
+  }
+}
+
+/* Let the local frame show through while the new document loads. */
+.video iframe {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease-out;
+}
+.video iframe.loaded {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (max-width: 650px), (max-width: 950px) and (max-height: 500px) and (pointer: coarse) {
+  dialog.video {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+    overflow: clip;
+    background: transparent;
+    box-shadow: none;
+  }
+  .video .watch {
+    --portrait: min(51dvh, 100dvh - 270px);
+    position: relative;
+    display: grid;
+    grid-template: auto 48px minmax(0, 1fr) auto / 100%;
+    height: 100%;
+    min-height: 0;
+    background: white;
+  }
+  .video .stage {
+    position: static;
+    grid-area: 1 / 1;
+    background: #0c0c0b;
+    padding-top: env(safe-area-inset-top);
+  }
+  .video.short .player {
+    height: var(--portrait);
+  }
+  .video.landscape .player {
+    max-height: 48dvh;
+  }
+  .video .close {
+    grid-area: 2 / 1;
+    position: static;
+    margin: 0 14px 0 0;
+    align-self: center;
+  }
+  .video .watch-scroll {
+    display: block;
+    grid-area: 3 / 1;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 14px;
+  }
+  .video .watch-scroll .details {
+    padding: 4px 20px 6px;
+  }
+  .video .study,
+  .video .compare-link {
+    margin-bottom: 12px;
+  }
+  .video .next {
+    position: static;
+    grid-area: 4 / 1;
+    padding: 6px 20px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: white;
+    align-items: center;
+  }
+  .video .next button {
+    padding-block: 10px;
+    min-height: 40px;
+  }
+  .swipe-bar,
+  .video .player,
+  .video .next {
+    touch-action: pan-x pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .swipe-bar {
+    display: grid;
+    grid-area: 2 / 1;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding-inline: 20px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .swipe-bar i {
+    width: 44px;
+    height: 5px;
+    border-radius: 6px;
+    background: #cfd0c9;
+  }
+  .swipe-bar button {
+    border-radius: 9px;
+    background: #fff2e9;
+    color: #b3320b;
+    font-size: 13px;
+    font-weight: 650;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .swipe-photo {
+    position: absolute;
+    top: 100%;
+    inset-inline: 0;
+    height: 100%;
+    display: block;
+    background: white;
+    pointer-events: none;
+  }
+  .swipe-photo.before {
+    top: auto;
+    bottom: 100%;
+  }
+  .swipe-photo img {
+    position: absolute;
+    top: env(safe-area-inset-top);
+    width: 100%;
+    height: var(--portrait);
+    object-fit: cover;
+  }
+  .swipe-photo.wide-photo img {
+    height: min(56.25vw, 48dvh);
+  }
+  .watch:not([data-settling]) .before img {
+    top: 100%;
+    transform: translateY(-100%);
+  }
+  .watch[data-settling] .before img {
+    transition:
+      top 250ms ease-out,
+      transform 250ms ease-out;
+  }
+  .watch[data-settling] .swipe-photo b {
+    opacity: 0;
+    transition: opacity 150ms;
+  }
+  .swipe-photo b {
+    position: absolute;
+    width: 100%;
+    color: white;
+    background: linear-gradient(#000b, transparent);
+    font: 800 21px/1.25 var(--head);
+    letter-spacing: -0.035em;
+    padding: 20px 20px 48px;
+  }
+  .swipe-photo.before b {
+    bottom: 0;
+    background: linear-gradient(transparent, #000b);
+    padding-block: 48px 20px;
+  }
+}
+
+/* On a phone held sideways, give the player the full height beside the controls. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 950px) and (pointer: coarse) {
+  .video .watch {
+    grid-template: 48px minmax(0, 1fr) auto / 1fr min(56%, 380px);
+    padding-right: env(safe-area-inset-right);
+  }
+  .video .watch .stage {
+    grid-area: 1 / 1 / -1;
+    height: 100%;
+    display: grid;
+    align-content: center;
+    padding-left: env(safe-area-inset-left);
+  }
+  .video .stage .player {
+    width: 100%;
+    min-width: 0;
+    height: 100dvh;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+  .video .close,
+  .video .swipe-bar {
+    grid-area: 1 / 2;
+  }
+  .video .watch-scroll {
+    grid-area: 2 / 2;
+  }
+  .video .author {
+    display: none;
+  }
+  .video .details h1 {
+    font-size: 23px;
+    margin: 0;
+  }
+  .video .watch-scroll .related {
+    padding: 0 20px;
+  }
+  .video .next {
+    grid-area: 3 / 2;
+  }
+  .video .swipe-photo img {
+    height: 100%;
+  }
+}

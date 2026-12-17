@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
+import sharp from 'sharp'
 import { build, preview } from 'vite'
 import { channels, climbs, otherBeta, portfolios } from '../src/catalog.ts'
 import { service, weather } from './weather.mjs'
@@ -25,6 +26,17 @@ async function trip(base) {
   const site = 'http://localhost:' + weak.address().port + '/'
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
   await context.route(service, weather())
+  // Keeping an area downloads terrain too. Serve a local tile so this trip needs no map service.
+  const tile = await sharp({ create: { width: 256, height: 256, channels: 3, background: '#860000' } })
+    .png()
+    .toBuffer()
+  await context.route(/elevation-tiles-prod/, (route) =>
+    route.fulfill({
+      body: tile,
+      contentType: 'image/png',
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  )
   const tab = await context.newPage()
   tab.setDefaultTimeout(30000)
   const btn = (name) => tab.getByRole('button', { name })
@@ -137,6 +149,7 @@ try {
   })
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } })
   await context.route(service, weather())
+  await context.route(/youtube/, (route) => route.abort())
   const tab = await context.newPage()
   tab.setDefaultTimeout(8000)
   const errors = []

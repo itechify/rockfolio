@@ -37,6 +37,7 @@ import { isDate, today } from './marks'
 import { connect, controlled } from './players'
 import { climbLink, directions, follow, share, sharesNatively, youtube } from './share'
 import { Study } from './Study'
+import { SwipeBar, SwipePhoto, useSwipe } from './Swipe'
 import { Grade, gradeText, Rating, SaveButton, SentButton, type SaveProps } from './ui'
 
 export function Watch({
@@ -52,6 +53,9 @@ export function Watch({
   close,
   step,
   total,
+  position,
+  previous,
+  next,
   locate,
   comparePair,
   watch,
@@ -69,6 +73,9 @@ export function Watch({
   close: () => void
   step: (by: number) => void
   total: number
+  position: number
+  previous?: Climb
+  next?: Climb
   locate: () => void
   comparePair: () => void
   watch: (c: Climb) => void
@@ -76,6 +83,8 @@ export function Watch({
   /** The player has loaded. */
   ready: () => void
 }) {
+  const { handlers, hint, dismiss } = useSwipe(c, position, total, step, close)
+  const panel = useRef<HTMLDivElement>(null)
   const ref = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
   /** Where a press began. Text selected past the edge should not close the video. */
@@ -108,8 +117,9 @@ export function Watch({
     setManual(false)
     const el = ref.current!
     el.scrollTo(0, 0)
-    // The control that had focus can belong to the climb before.
-    if (!el.contains(document.activeElement))
+    panel.current!.scrollTo(0, 0)
+    // A swipe can leave focus in the previous climb’s note, or on a control that disappeared.
+    if (!el.contains(document.activeElement) || panel.current!.contains(document.activeElement))
       el.querySelector<HTMLElement>('.next > :last-child')?.focus({ preventScroll: true })
     if (!carry.current) return
     carry.current = false
@@ -135,7 +145,7 @@ export function Watch({
     <dialog
       aria-label={c.name + ' beta video'}
       ref={ref}
-      className={c.short ? 'short' : 'landscape'}
+      className={c.short ? 'video short' : 'video landscape'}
       onCancel={(e) => {
         e.preventDefault()
         close()
@@ -149,11 +159,13 @@ export function Watch({
       onKeyDown={(e) => {
         if (total < 2 || (e.target as Element).matches('input, textarea')) return
         if (e.altKey || e.ctrlKey || e.metaKey) return
-        if (e.key === 'ArrowRight') step(1)
-        if (e.key === 'ArrowLeft') step(-1)
+        if (e.key === 'ArrowRight' || e.key === 'j') step(1)
+        if (e.key === 'ArrowLeft' || e.key === 'k') step(-1)
       }}
     >
-      <div className={'watch' + (c.short || !related ? ' alone' : '')}>
+      <div {...handlers} className={'watch' + (c.short || !related ? ' alone' : '')}>
+        {position > 1 && previous && <SwipePhoto c={previous} previous />}
+        {total > 1 && next && <SwipePhoto c={next} />}
         <button className="close" onClick={close} aria-label="Close video">
           <X />
         </button>
@@ -182,7 +194,10 @@ export function Watch({
                 key={opened.current.key}
                 ref={frame}
                 title={c.title}
-                onLoad={ready}
+                onLoad={(e) => {
+                  e.currentTarget.classList.add('loaded')
+                  ready()
+                }}
                 src={
                   'https://www.youtube-nocookie.com/embed/' +
                   opened.current.c.videoId +
@@ -197,232 +212,235 @@ export function Watch({
             )}
           </div>
         </div>
-        <div className="details">
-          <a
-            className="author"
-            href={channel.url}
-            target="_blank"
-            rel="noreferrer"
-            title="YouTube channel"
-          >
-            <img src={channel.avatar} alt="" />
-            {channel.name}
-          </a>
-          <h1 aria-live="polite">{c.name}</h1>
-          <div className="meta">
-            {c.grade && <Grade grade={c.grade} from={c.gradeFrom} />}
-            <Rating value={c.rating} />
-            <span className="discipline">
-              {[c.type, c.first && 'First ascent', c.gradeFrom && 'Grade from ' + c.gradeFrom]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
-          </div>
-          {others.length > 0 && c.timed && (
-            <button className="compare-link" onClick={comparePair}>
-              <Columns2 size={18} />
-              Compare with{' '}
-              {others.length > 1 ? others.length + ' other channels' : others[0].channel.name}
-              <ChevronRight size={16} />
-            </button>
-          )}
-          {playable && <Study key={c.id} frame={frame} start={c.start} />}
-          <button className="location" onClick={locate} disabled={!c.point}>
-            <MapPin size={18} />
-            <span>
-              {locationName(c)}
-              {away && <em>{away}</em>}
-              <small>
-                {[
-                  // A sector without boulders of its own lends them its name.
-                  c.sector !== c.crag && c.sector,
-                  c.crag,
-                  c.creatorPoint
-                    ? 'Position from the channel'
-                    : c.point
-                      ? c.precise
-                        ? 'Position from a guide'
-                        : 'Approximate area'
-                      : 'No map location',
-                ]
+        <SwipeBar {...{ position, total, hint, dismiss }} />
+        <div className="watch-scroll" ref={panel}>
+          <div className="details">
+            <a
+              className="author"
+              href={channel.url}
+              target="_blank"
+              rel="noreferrer"
+              title="YouTube channel"
+            >
+              <img src={channel.avatar} alt="" />
+              {channel.name}
+            </a>
+            <h1 aria-live="polite">{c.name}</h1>
+            <div className="meta">
+              {c.grade && <Grade grade={c.grade} from={c.gradeFrom} />}
+              <Rating value={c.rating} />
+              <span className="discipline">
+                {[c.type, c.first && 'First ascent', c.gradeFrom && 'Grade from ' + c.gradeFrom]
                   .filter(Boolean)
                   .join(' · ')}
-              </small>
-            </span>
-            {c.point && <ChevronRight size={16} />}
-          </button>
-          {height > 0 && (
-            <p className="height">
-              <MountainSnow size={17} />
-              <span>
-                At {heightLabel(height)}, so usually {warmth(height, c.area)} than {c.area}’s forecast
-                {/* Where it lies through most winters in California. */}
-                {height > 2300 && '. Snow stays longer, too'}.
               </span>
-            </p>
-          )}
-          <div className="actions">
-            <SaveButton c={c} saved={saved} toggle={toggle} large />
-            <SentButton c={c} sent={sent} toggle={toggleSent} large />
-            <button
-              className="copy"
-              onClick={copy}
-              aria-label={shared ? 'Link copied' : sharesNatively() ? 'Share' : 'Copy link'}
-              title={shared ? 'Link copied' : sharesNatively() ? 'Share' : 'Copy link'}
-            >
-              {shared ? (
-                <Check size={17} />
-              ) : sharesNatively() ? (
-                <Share2 size={17} />
-              ) : (
-                <Link2 size={17} />
-              )}
-            </button>
-          </div>
-          {manual && (
-            <input aria-label="Climb link" readOnly value={link} onFocus={(e) => e.target.select()} />
-          )}
-          {sent && (
-            <label className="note sent-on">
-              <CalendarCheck size={16} />
-              {/* Safari fills an empty field with today's date. */}
-              {date ? 'Sent on' : 'Add the date'}
-              <input
-                className={date ? '' : 'blank'}
-                aria-label="Sent on"
-                key={c.id}
-                type="date"
-                max={today()}
-                // Left to the browser, so that a date can be typed one part at a time.
-                defaultValue={date}
-                onChange={({ target: { value, validity } }) => {
-                  // A date with one part missing reads as empty, but is no wish to clear it.
-                  if (value ? isDate(value) : !validity.badInput) writeDate(value)
-                }}
-                onBlur={({ target }) => {
-                  if (target.validity.badInput || (target.value && !isDate(target.value)))
-                    target.value = date
-                }}
-              />
-            </label>
-          )}
-          <label className="note">
-            <Pencil size={16} />
-            <textarea
-              aria-label="Your note"
-              placeholder="Add a note"
-              title="Only on this device"
-              // Browsers that can't fit the field to its text go by this.
-              rows={Math.min(6, Math.max(note.split('\n').length, Math.ceil(note.length / 32)))}
-              value={note}
-              onChange={(e) => write(e.target.value)}
-            />
-          </label>
-          <a href={youtube(c)} target="_blank" rel="noreferrer">
-            <CirclePlay size={17} />
-            <span>
-              Watch on YouTube
-              <small className="by">Filmed by {channel.name}</small>
-            </span>
-            <ArrowUpRight size={15} />
-          </a>
-          {(c.guide || c.near) && (
-            <a href={c.guide || c.near} target="_blank" rel="noreferrer">
-              <Mountain size={17} />
-              {guideName(c.guide || c.near)}
-              {!c.guide &&
-                (c.crag && c.crag !== c.sector && !/ area$/i.test(c.crag)
-                  ? ' · same boulder'
-                  : ' · same area')}
-              <ArrowUpRight size={15} />
-            </a>
-          )}
-          {c.point && (
-            <a
-              href={'https://www.google.com/maps/search/?api=1&query=' + c.point[1] + ',' + c.point[0]}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <MapPinned size={17} />
-              {c.precise ? 'Google Maps' : 'Area in Google Maps'}
-              <ArrowUpRight size={15} />
-            </a>
-          )}
-          {parking && (
-            <a
-              className="parking"
-              href={directions(parking.park ?? parking.at)}
-              target="_blank"
-              rel="noreferrer"
-              title="Directions to the closest parking on the map. The walk can be longer."
-            >
-              <CircleParking size={17} />
+            </div>
+            {others.length > 0 && c.timed && (
+              <button className="compare-link" onClick={comparePair}>
+                <Columns2 size={18} />
+                Compare with{' '}
+                {others.length > 1 ? others.length + ' other channels' : others[0].channel.name}
+                <ChevronRight size={16} />
+              </button>
+            )}
+            {playable && <Study key={c.id} frame={frame} start={c.start} />}
+            <button className="location" onClick={locate} disabled={!c.point}>
+              <MapPin size={18} />
               <span>
-                {parking.name || 'Closest mapped parking'}
+                {locationName(c)}
+                {away && <em>{away}</em>}
                 <small>
-                  Directions · {parking.park && 'the top is '}
-                  {distanceLabel(parking.meters, metric)} from the climb
+                  {[
+                    // A sector without boulders of its own lends them its name.
+                    c.sector !== c.crag && c.sector,
+                    c.crag,
+                    c.creatorPoint
+                      ? 'Position from the channel'
+                      : c.point
+                        ? c.precise
+                          ? 'Position from a guide'
+                          : 'Approximate area'
+                        : 'No map location',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </small>
               </span>
+              {c.point && <ChevronRight size={16} />}
+            </button>
+            {height > 0 && (
+              <p className="height">
+                <MountainSnow size={17} />
+                <span>
+                  At {heightLabel(height)}, so usually {warmth(height, c.area)} than {c.area}’s forecast
+                  {/* Where it lies through most winters in California. */}
+                  {height > 2300 && '. Snow stays longer, too'}.
+                </span>
+              </p>
+            )}
+            <div className="actions">
+              <SaveButton c={c} saved={saved} toggle={toggle} large />
+              <SentButton c={c} sent={sent} toggle={toggleSent} large />
+              <button
+                className="copy"
+                onClick={copy}
+                aria-label={shared ? 'Link copied' : sharesNatively() ? 'Share' : 'Copy link'}
+                title={shared ? 'Link copied' : sharesNatively() ? 'Share' : 'Copy link'}
+              >
+                {shared ? (
+                  <Check size={17} />
+                ) : sharesNatively() ? (
+                  <Share2 size={17} />
+                ) : (
+                  <Link2 size={17} />
+                )}
+              </button>
+            </div>
+            {manual && (
+              <input aria-label="Climb link" readOnly value={link} onFocus={(e) => e.target.select()} />
+            )}
+            {sent && (
+              <label className="note sent-on">
+                <CalendarCheck size={16} />
+                {/* Safari fills an empty field with today's date. */}
+                {date ? 'Sent on' : 'Add the date'}
+                <input
+                  className={date ? '' : 'blank'}
+                  aria-label="Sent on"
+                  key={c.id}
+                  type="date"
+                  max={today()}
+                  // Left to the browser, so that a date can be typed one part at a time.
+                  defaultValue={date}
+                  onChange={({ target: { value, validity } }) => {
+                    // A date with one part missing reads as empty, but is no wish to clear it.
+                    if (value ? isDate(value) : !validity.badInput) writeDate(value)
+                  }}
+                  onBlur={({ target }) => {
+                    if (target.validity.badInput || (target.value && !isDate(target.value)))
+                      target.value = date
+                  }}
+                />
+              </label>
+            )}
+            <label className="note">
+              <Pencil size={16} />
+              <textarea
+                aria-label="Your note"
+                placeholder="Add a note"
+                title="Only on this device"
+                // Browsers that can't fit the field to its text go by this.
+                rows={Math.min(6, Math.max(note.split('\n').length, Math.ceil(note.length / 32)))}
+                value={note}
+                onChange={(e) => write(e.target.value)}
+              />
+            </label>
+            <a href={youtube(c)} target="_blank" rel="noreferrer">
+              <CirclePlay size={17} />
+              <span>
+                Watch on YouTube
+                <small className="by">Filmed by {channel.name}</small>
+              </span>
               <ArrowUpRight size={15} />
             </a>
-          )}
-          {others.map(({ channel: profile, climb }) => (
-            <a
-              key={profile.key}
-              className="other-beta"
-              href={'?channel=' + profile.key + '#climb/' + climb.id}
-            >
-              <img src={profile.avatar} alt="" />
-              <span>
-                Also filmed by <b>{profile.name}</b>
-              </span>
-              <ChevronRight size={15} />
-            </a>
-          ))}
-        </div>
-        {related && (
-          <div className="related">
-            {chapters.length > 0 && (
-              <section className="chapters" aria-label="Climbs in this video">
-                <h2>In this video</h2>
-                {chapters.map((climb) => (
-                  <a
-                    key={climb.id}
-                    href={climbLink(climb)}
-                    aria-current={climb === c ? 'true' : undefined}
-                    onClick={follow(() => climb !== c && watch(climb))}
-                  >
-                    {climb.timed && <time>{duration(climb.start)}</time>}
-                    <b>{climb.name}</b>
-                    {climb.grade && <small>{gradeText(climb.grade)}</small>}
-                  </a>
-                ))}
-              </section>
+            {(c.guide || c.near) && (
+              <a href={c.guide || c.near} target="_blank" rel="noreferrer">
+                <Mountain size={17} />
+                {guideName(c.guide || c.near)}
+                {!c.guide &&
+                  (c.crag && c.crag !== c.sector && !/ area$/i.test(c.crag)
+                    ? ' · same boulder'
+                    : ' · same area')}
+                <ArrowUpRight size={15} />
+              </a>
             )}
-            {neighbors.length > 0 && (
-              <section className="neighbors" aria-label="Nearby climbs">
-                <h2>Nearby climbs</h2>
-                {neighbors.map(({ climb, meters }) => (
-                  <a key={climb.id} href={climbLink(climb)} onClick={follow(() => watch(climb))}>
-                    <img src={climb.small} alt="" style={{ objectPosition: climb.crop }} />
-                    <span>
-                      <b>{climb.name}</b>
-                      <small>
-                        {[
-                          gradeText(climb.grade),
-                          c.crag && climb.crag === c.crag ? climb.crag : distanceLabel(meters, metric),
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </small>
-                    </span>
-                  </a>
-                ))}
-              </section>
+            {c.point && (
+              <a
+                href={'https://www.google.com/maps/search/?api=1&query=' + c.point[1] + ',' + c.point[0]}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MapPinned size={17} />
+                {c.precise ? 'Google Maps' : 'Area in Google Maps'}
+                <ArrowUpRight size={15} />
+              </a>
             )}
+            {parking && (
+              <a
+                className="parking"
+                href={directions(parking.park ?? parking.at)}
+                target="_blank"
+                rel="noreferrer"
+                title="Directions to the closest parking on the map. The walk can be longer."
+              >
+                <CircleParking size={17} />
+                <span>
+                  {parking.name || 'Closest mapped parking'}
+                  <small>
+                    Directions · {parking.park && 'the top is '}
+                    {distanceLabel(parking.meters, metric)} from the climb
+                  </small>
+                </span>
+                <ArrowUpRight size={15} />
+              </a>
+            )}
+            {others.map(({ channel: profile, climb }) => (
+              <a
+                key={profile.key}
+                className="other-beta"
+                href={'?channel=' + profile.key + '#climb/' + climb.id}
+              >
+                <img src={profile.avatar} alt="" />
+                <span>
+                  Also filmed by <b>{profile.name}</b>
+                </span>
+                <ChevronRight size={15} />
+              </a>
+            ))}
           </div>
-        )}
+          {related && (
+            <div className="related">
+              {chapters.length > 0 && (
+                <section className="chapters" aria-label="Climbs in this video">
+                  <h2>In this video</h2>
+                  {chapters.map((climb) => (
+                    <a
+                      key={climb.id}
+                      href={climbLink(climb)}
+                      aria-current={climb === c ? 'true' : undefined}
+                      onClick={follow(() => climb !== c && watch(climb))}
+                    >
+                      {climb.timed && <time>{duration(climb.start)}</time>}
+                      <b>{climb.name}</b>
+                      {climb.grade && <small>{gradeText(climb.grade)}</small>}
+                    </a>
+                  ))}
+                </section>
+              )}
+              {neighbors.length > 0 && (
+                <section className="neighbors" aria-label="Nearby climbs">
+                  <h2>Nearby climbs</h2>
+                  {neighbors.map(({ climb, meters }) => (
+                    <a key={climb.id} href={climbLink(climb)} onClick={follow(() => watch(climb))}>
+                      <img src={climb.small} alt="" style={{ objectPosition: climb.crop }} />
+                      <span>
+                        <b>{climb.name}</b>
+                        <small>
+                          {[
+                            gradeText(climb.grade),
+                            c.crag && climb.crag === c.crag ? climb.crag : distanceLabel(meters, metric),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </small>
+                      </span>
+                    </a>
+                  ))}
+                </section>
+              )}
+            </div>
+          )}
+        </div>
         <div className="next">
           <button disabled={total < 2} onClick={() => step(-1)}>
             <ChevronLeft size={17} />

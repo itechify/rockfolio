@@ -31,6 +31,15 @@ try {
     // Fixed weather: rain every day and everywhere except the first area requested.
     const wet = { weather_code: 61, precipitation_probability_max: 80, precipitation_sum: 0.2 }
     await page.route(service, weather({ day: (place) => (place ? wet : {}) }))
+    // A local document gives the player its own touch target without contacting YouTube.
+    await page.route(/youtube/, (route) =>
+      route.request().resourceType() !== 'document'
+        ? route.abort()
+        : route.fulfill({
+            contentType: 'text/html',
+            body: '<body onclick="this.textContent=1">Player</body>',
+          }),
+    )
     page.on('pageerror', (e) => errors.push(e.message))
     page.setDefaultTimeout(6000)
     const btn = (name) => page.getByRole('button', { name, exact: true })
@@ -73,7 +82,8 @@ try {
     assert.equal(await loc('.grade-filter .toggle').innerText(), 'V3–V5')
     await page.keyboard.press('Escape')
     await loc('.grade-filter .popover').waitFor({ state: 'detached' })
-    const classics = filterClimbs(climbs, { ...blank, rating: 4, grade: 'V3-V5' }).length
+    const filtered = filterClimbs(climbs, { ...blank, rating: 4, grade: 'V3-V5' })
+    const classics = filtered.length
     await expectCount(classics)
     // The view is in the address: reload keeps it and Back leaves it.
     assert.match(page.url(), /grade=V3-V5&rating=4$/)
@@ -81,6 +91,63 @@ try {
     await expectCount(classics)
     await loc('.row').first().click()
     await loc('dialog').waitFor()
+    const showing = async (c) => {
+      await loc('dialog h1').filter({ hasText: c.name }).waitFor()
+      assert.ok(page.url().endsWith('#climb/' + c.id))
+    }
+    if (width < 500) {
+      const session = await page.context().newCDPSession(page)
+      const touch = (type, x, y) =>
+        session.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x, y }] : [] })
+      const swipe = async (selector, dy, dx = 0) => {
+        const box = await loc(selector).boundingBox()
+        const x = box.x + box.width / 2
+        const y = box.y + box.height / 2
+        await touch('touchStart', x, y)
+        for (let i = 1; i <= 5; i++) await touch('touchMove', x + (dx * i) / 5, y + (dy * i) / 5)
+        await touch('touchEnd')
+      }
+      const progress = (n) =>
+        loc('.swipe-bar span')
+          .filter({ hasText: n + ' of ' + classics })
+          .waitFor()
+      await progress(1)
+      await btn('Dismiss swipe hint').tap()
+      await loc('dialog iframe.loaded').tap()
+      assert.equal(await page.frameLocator('dialog iframe').locator('body').innerText(), '1')
+      await swipe('.watch-scroll', -110)
+      await page.waitForFunction(() => document.querySelector('.watch-scroll').scrollTop > 0)
+      await swipe('.swipe-bar', 20, 120)
+      await showing(filtered[0])
+      await swipe('.swipe-bar', -180)
+      await showing(filtered[1])
+      await progress(2)
+      await page.waitForFunction(() => document.querySelector('.watch-scroll').scrollTop === 0)
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await loc('dialog textarea').focus()
+      await swipe('.swipe-bar', 180)
+      await showing(filtered[0])
+      await progress(1)
+      assert.equal(await loc('.watch').evaluate((el) => el.getAnimations().length), 0)
+      await page.waitForFunction(() => document.activeElement.closest('.next'))
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await swipe('.swipe-bar', 190)
+      await loc('dialog').waitFor({ state: 'detached' })
+      await page.waitForURL(/rating=4$/)
+      await loc('.row').first().click()
+      await progress(1)
+      assert.equal(await btn('Dismiss swipe hint').count(), 0)
+      await session.detach()
+    } else {
+      await page.keyboard.press('j')
+      await showing(filtered[1])
+      await page.keyboard.press('k')
+      await showing(filtered[0])
+      await loc('dialog textarea').focus()
+      await page.keyboard.press('j')
+      await showing(filtered[0])
+      await page.keyboard.press('Backspace')
+    }
     await btn('Copy link').click()
     const copied = await page.evaluate(() => navigator.clipboard.readText())
     assert.match(copied, /\/\?channel=betabyj#climb\/[\w-]{11}$/)
