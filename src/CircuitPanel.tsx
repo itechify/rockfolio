@@ -11,7 +11,7 @@ import {
   Users,
 } from 'lucide-react'
 import { type Climb } from './catalog'
-import { blank, isBoulderGrade, writeView, type Band } from './view'
+import { isBoulderGrade, type Band } from './view'
 import { grades } from './Filters'
 import { forDiscipline, nearestBand, scales, matchesBand, type circuit } from './circuit'
 import { metric } from './here'
@@ -20,7 +20,9 @@ import { Drive, Home } from './WalkNote'
 import { isSent, toggleSaved, type useMarks } from './marks'
 import { samePlan } from './session'
 import type { useSession } from './useSession'
-import { pageLink, share, sharesNatively } from './share'
+import { DepartureButton } from './DepartureButton'
+import { groupLink, shareGroup } from './groupLink'
+import { sharesNatively } from './share'
 import './circuit.css'
 
 type Props = Pick<ReturnType<typeof useMarks>, 'marks' | 'keep'> & {
@@ -233,9 +235,8 @@ export default function CircuitPanel({
     say('Saved ' + pending.length + (pending.length === 1 ? ' climb' : ' climbs'))
   }
   async function send() {
-    const query = writeView({ ...blank, type, scope: { kind: 'area', label: area }, circuit: bands }, '')
-    const url = pageLink(query.replace('?', '&'))
-    if (!(await share(url, area + ' group circuit'))) prompt('Copy this link', url)
+    const url = groupLink(area, { type, bands }, meeting ? meet : undefined)
+    if (!(await shareGroup(url, area + ' group circuit'))) prompt('Copy this link', url)
     else if (!sharesNatively()) say('Group circuit link copied')
   }
   const walk = plan?.walk
@@ -302,6 +303,14 @@ export default function CircuitPanel({
                     ))}
                   </select>
                 </label>
+              )}
+              {!!plan.climbs.length && (
+                <DepartureButton
+                  items={plan.climbs}
+                  group={{ type, bands }}
+                  stops={plan.itinerary}
+                  meet={meeting ? meet : 1}
+                />
               )}
               {meeting && (
                 <div className="meet-invite">

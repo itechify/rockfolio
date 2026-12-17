@@ -30,6 +30,7 @@ import { FindButton } from './FindButton'
 import { MeetingStops } from './MeetingStops'
 import { elapsed, myStops, sessionStats, type Action, type Session } from './session'
 import { dateLabel, Grade, GradeCredit, OfflinePoster, Rating } from './ui'
+import { DepartureButton } from './DepartureButton'
 import { Prepare } from './Offline'
 import './session.css'
 
@@ -478,6 +479,14 @@ export default function SessionScreen({
           </div>
           <div className="session-layout">
             <div className="session-body">
+              <DepartureButton
+                key={day.started + ':' + day.current}
+                started={day.started}
+                items={all}
+                group={day.group}
+                stops={day.stops}
+                meet={at?.number}
+              />
               {stops && at && <MeetingStops {...{ day, stops, at, byId, choose }} />}
               <div className="session-cover">
                 {meetOnly ? (

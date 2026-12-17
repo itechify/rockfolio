@@ -26,6 +26,7 @@ import type { Marks } from './marks'
 import { months } from './season'
 import { climbLink, directions, follow, pageLink, share, sharesNatively } from './share'
 import { nextSaturday } from './replies'
+import { DepartureButton } from './DepartureButton'
 import { PartnerPlan } from './PartnerPlan'
 import { ReplyForm, useReplies } from './Replies'
 import { DryAlternative } from './DryAlternative'
@@ -465,7 +466,10 @@ export default function WeekendShortlist({
                       <Icon size={15} />
                       {label}
                     </span>
-                    <div>{cells[key]}</div>
+                    <div>
+                      {cells[key]}
+                      {key === 'access' && <DepartureButton items={items} date={weekend} />}
+                    </div>
                   </div>
                 )
               })}

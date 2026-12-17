@@ -1,3 +1,4 @@
+import { offlineDeparture } from './departure.mjs'
 import { recognize } from './recognition.mjs'
 import { offlineMeetings } from './meeting.mjs'
 // Checks on the built site: link previews and browsing without a connection.
@@ -895,6 +896,7 @@ try {
   await tab.goto(base + 'area/jaredsartini/moes-valley/')
   await tab.locator('.reset button').filter({ hasText: "Moe's Valley" }).waitFor()
   await context.close()
+  await offlineDeparture(browser, base)
   await tripReadiness(base)
   await trip(base)
   console.log('Published build passed')

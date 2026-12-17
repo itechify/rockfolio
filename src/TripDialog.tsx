@@ -81,8 +81,7 @@ function Checklist({ check, busy }: { check: Inventory; busy: boolean }) {
   )
 }
 
-export function TripDialog({ items, close }: { items: Climb[]; close: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
+export function useTrip(items: Climb[], forecastTime?: number) {
   const [check, setCheck] = useState<Inventory>()
   const [message, say] = useState('')
   const [control, setControl] = useState<AbortController>()
@@ -90,12 +89,6 @@ export function TripDialog({ items, close }: { items: Climb[]; close: () => void
   const trips = useTrips()
   const online = useOnline()
   const saver = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData
-  const photos = useMemo(() => featuredPhotos(items), [items])
-  useLayoutEffect(() => {
-    const el = ref.current!
-    el.showModal()
-    return () => el.close()
-  }, [])
   useEffect(() => () => control?.abort(), [control])
   useEffect(() => {
     if (control) return
@@ -106,7 +99,10 @@ export function TripDialog({ items, close }: { items: Climb[]; close: () => void
           if (current) setCheck(value)
         })
         .catch(() => {
-          if (current) say('Can’t check storage on this device.')
+          if (current) {
+            setCheck(undefined)
+            say('Can’t check storage on this device.')
+          }
         })
     }
     read()
@@ -115,7 +111,7 @@ export function TripDialog({ items, close }: { items: Climb[]; close: () => void
       current = false
       navigator.serviceWorker?.removeEventListener('controllerchange', read)
     }
-  }, [items, control, trips, online])
+  }, [items, control, trips, online, forecastTime])
   async function start() {
     const next = new AbortController()
     setControl(next)
@@ -135,6 +131,18 @@ export function TripDialog({ items, close }: { items: Climb[]; close: () => void
       setControl(undefined)
     }
   }
+  return { check, message, control, busy, online, saver, start }
+}
+
+export function TripDialog({ items, close }: { items: Climb[]; close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const { check, message, control, busy, online, saver, start } = useTrip(items)
+  const photos = useMemo(() => featuredPhotos(items), [items])
+  useLayoutEffect(() => {
+    const el = ref.current!
+    el.showModal()
+    return () => el.close()
+  }, [])
   const exit = () => {
     control?.abort()
     close()

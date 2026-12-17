@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Bookmark, Check, ChevronDown, Droplets, Mountain, Users } from 'lucide-react'
+import { DepartureButton } from './DepartureButton'
 import { Photo } from './Photo'
 import { areas, regions, sandstone, type Climb } from './catalog'
 import { sentRows, type Marks } from './marks'
@@ -136,6 +137,7 @@ function initialOpen() {
 export function AreaGuide({
   items,
   todo,
+  outing,
   recovery,
   previewTrip,
   session,
@@ -145,6 +147,7 @@ export function AreaGuide({
   ...chart
 }: ChartProps & {
   items: Climb[]
+  outing: Climb[]
   todo: number
   recovery: ReactNode
   previewTrip: boolean
@@ -238,7 +241,7 @@ export function AreaGuide({
         </button>
       </div>
       <TripBadge area={area} />
-      {need && <p className="guide-access">{need}</p>}
+      <DepartureButton items={outing.length ? outing : items} hint={need} />
       <div id="guide-details" hidden={!open}>
         {chart.anyGrade.length > 0 && <GradeChart {...chart} />}
         <details className="guide-plan">

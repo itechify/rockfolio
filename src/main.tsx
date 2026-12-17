@@ -1263,6 +1263,7 @@ function App() {
               {inArea && (
                 <AreaGuide
                   key={inArea}
+                  outing={results}
                   previewTrip={welcome.demo === 'offline'}
                   items={areaItems}
                   recovery={empty}
