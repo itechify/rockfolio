@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState, type RefObject } from 'react'
+import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
   Check,
   ChevronRight,
@@ -132,7 +132,9 @@ export function TimedCue({
   )
 }
 
+export type AngleAction = (item: Crux) => ReactNode
 export type CueTools = Pick<CruxProps, 'writeCrux'> & {
+  angle: AngleAction
   star: (item: Crux) => void
   play?: (item: Crux) => void
   editing: string
@@ -145,6 +147,7 @@ export function CruxList({
   writeCrux,
   watch,
   star,
+  angle,
   play,
   editing,
   keyboard,
@@ -214,6 +217,7 @@ export function CruxList({
               <Pencil size={15} />
             </button>
           </div>
+          {here && angle(item)}
           {open && (
             <Editor
               {...{ item, c, keyboard }}
@@ -245,6 +249,7 @@ export function Editor({
   const ref = useRef<HTMLDivElement>(null)
   const [copied, setCopied] = useState('')
   const link = pageLink(cruxHash(c.id, item))
+  const owner = item.angle && climbs.find((climb) => climb.id === item.angle?.owner)
   useEffect(() => {
     ref.current?.scrollIntoView({ block: 'nearest' })
   }, [])
@@ -276,7 +281,7 @@ export function Editor({
           return (
             <button
               aria-label={edge + ' ' + (by < 0 ? 'earlier' : 'later') + ' by 0.5 seconds'}
-              disabled={next[edge] === item[edge]}
+              disabled={next[edge] === item[edge] || (owner && !overlaps(owner, next))}
               onClick={() => change({ ...item, ...next })}
             >
               <Icon size={16} />

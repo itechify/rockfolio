@@ -300,3 +300,9 @@
 .session-body:has(.next-move):has(.correction) .session-photo {
   max-height: max(130px, 20dvh);
 }
+.crux .cue-angle,
+.next-move .cue-angle {
+  color: var(--active);
+  font-size: 13px;
+  gap: 8px;
+}

@@ -1,3 +1,4 @@
+import { checkAngles } from './angles.mjs'
 import { offlineDeparture } from './departure.mjs'
 import { recognize } from './recognition.mjs'
 import { offlineMeetings } from './meeting.mjs'
@@ -720,6 +721,7 @@ try {
   tab.on('pageerror', (e) => errors.push(e.message))
   await firstVisit(base)
   await savedSearch(browser, base)
+  await checkAngles(browser, base, { published: true })
   await offlineVideo(base)
   // A climb's own page opens the app in place, in one load, and Back leaves it.
   const guest = portfolios.jaredsartini.find((c) => c.id.includes('~2'))

@@ -182,6 +182,7 @@ export function ViewerMove({
   editing,
   writeCrux,
   star,
+  angle,
 }: VisitProps & CueTools) {
   const pencil = useRef<HTMLButtonElement>(null)
   const [prompt, show] = useState<Prompt>()
@@ -218,6 +219,7 @@ export function ViewerMove({
                 <Star size={15} fill="currentColor" /> Unstar
               </button>
             </div>
+            {angle(move)}
             {editing === move.id && (
               <div className="crux">
                 <Editor

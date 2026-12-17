@@ -271,8 +271,13 @@ export function gains(before: Marks, after: Marks) {
   const total = (m: Marks) => Object.values(m.cruxes ?? {}).reduce((n, list) => n + list.length, 0)
   const added = total(after) - total(before)
   const updates = practiceCount(after) - practiceCount(before)
+  const links = Object.entries(after.cruxes ?? {}).reduce((count, [video, items]) => {
+    const existing = new Set(before.cruxes?.[video]?.filter((c) => !c.angle).map((c) => c.id))
+    return count + items.filter((c) => c.angle && existing.has(c.id)).length
+  }, 0)
   return [
     added && cruxCount(added),
+    links && links + (links === 1 ? ' paired cue' : ' paired cues'),
     updates && changes(updates),
     saved && saved + ' saved',
     sent && sent + ' marked sent',
@@ -311,15 +316,35 @@ export function takeBack(marks: Marks, before: Marks, after: Marks): Marks {
   const edited = new Set<string>()
   for (const [video, list] of Object.entries(cruxes)) {
     const imported = new Map(after.cruxes?.[video]?.map((c) => [c.id, c]))
-    const previous = new Set(before.cruxes?.[video]?.map((c) => c.id))
-    const kept = list.filter(({ id, start, end, cue }) => {
-      const original = imported.get(id)
-      if (!original || original.start !== start || original.end !== end || original.cue !== cue) {
-        edited.add(video)
-        return true
-      }
-      return previous.has(id) || retained.has(video + ':' + id)
-    })
+    const previous = new Map(before.cruxes?.[video]?.map((c) => [c.id, c]))
+    const kept = list
+      .filter(({ id, start, end, cue, angle }) => {
+        const original = imported.get(id)
+        if (
+          !original ||
+          original.start !== start ||
+          original.end !== end ||
+          original.cue !== cue ||
+          JSON.stringify(angle) !== JSON.stringify(original.angle)
+        ) {
+          edited.add(video)
+          return true
+        }
+        return previous.has(id) || retained.has(video + ':' + id)
+      })
+      .map((item) => {
+        const old = previous.get(item.id)
+        if (
+          old &&
+          !old.angle &&
+          item.angle &&
+          JSON.stringify(item.angle) === JSON.stringify(imported.get(item.id)?.angle)
+        ) {
+          const { angle: _, ...unpaired } = item
+          return unpaired
+        }
+        return item
+      })
     if (kept.length) cruxes[video] = kept
     else delete cruxes[video]
   }
@@ -481,8 +506,25 @@ function shelf(of: Channel) {
     }
     return repeats
   }
+  function writeCues(marks: Marks) {
+    const newer = readCruxes(stored(keys.cruxes), (id) => (known.has(id) ? 0 : Infinity))
+    localStorage.setItem(keys.cruxes, JSON.stringify({ ...newer, ...marks.cruxes }))
+  }
   return {
     keys: Object.values(keys),
+    /** Pairing across channels changes only the cues and, for a new cue, its bookmark. */
+    writeAngle(before: Marks, next: Marks) {
+      if (before === next) return
+      writeCues(next)
+      if (next.saved !== before.saved) {
+        try {
+          writeIds(keys.saved, next.saved)
+        } catch (error) {
+          writeCues(before)
+          throw error
+        }
+      }
+    },
     read: (): Marks =>
       dedupeSends({
         saved: read(keys.saved),
@@ -505,14 +547,13 @@ function shelf(of: Channel) {
       localStorage.setItem(keys.repeats, JSON.stringify({ ...repeats, ...marks.repeats }))
       const unknown = readPractice(stored(keys.practice), (id) => !known.has(id))
       localStorage.setItem(keys.practice, JSON.stringify({ ...unknown, ...marks.practice }))
-      const newer = readCruxes(stored(keys.cruxes), (id) => (known.has(id) ? 0 : Infinity))
-      localStorage.setItem(keys.cruxes, JSON.stringify({ ...newer, ...marks.cruxes }))
+      writeCues(marks)
     },
   }
 }
 const own = shelf(channel)
 const others = new Map<Channel, ReturnType<typeof shelf>>()
-/** Another channel's marks, which this page shows no more of than their number. */
+/** Private records stay on their channel, including for paired moves. */
 export function shelfOf(other: Channel) {
   if (!others.has(other)) others.set(other, shelf(other))
   return others.get(other)!
