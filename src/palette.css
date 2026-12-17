@@ -198,6 +198,10 @@ dialog.palette {
   .jump-field input {
     font-size: 16px;
   }
+  .jump-field button {
+    width: 44px;
+    height: 44px;
+  }
   .jump-field button svg {
     display: block;
   }

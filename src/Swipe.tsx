@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
-import { ArrowUpDown, X } from 'lucide-react'
+import { ArrowUp, ArrowDown, ArrowUpDown, X } from 'lucide-react'
 import type { Climb } from './catalog'
 import { direction, release } from './gesture'
 import './swipe.css'
@@ -35,7 +35,6 @@ export function useSwipe(
       if (!phone.matches || total < 2) return
       try {
         if (localStorage.getItem('rockfolio:swipe')) return
-        localStorage.setItem('rockfolio:swipe', '1')
       } catch {
         // Storage can be disabled.
       }
@@ -58,6 +57,15 @@ export function useSwipe(
     }
   }, [c])
 
+  function retireHint() {
+    setHint(false)
+    try {
+      localStorage.setItem('rockfolio:swipe', '1')
+    } catch {
+      // The hint still stays dismissed for this viewer.
+    }
+  }
+
   function finish(e?: PointerEvent) {
     const d = drag.current
     drag.current = null
@@ -67,11 +75,10 @@ export function useSwipe(
       ? release(e.clientY - d.y, e.timeStamp - d.start, el.clientHeight, position === 1, total === 1)
       : 0
     const done = () => {
+      if (!action) return
+      if (hint) retireHint()
       if (action === 'close') close()
-      else if (action) {
-        setHint(false)
-        step(action)
-      }
+      else step(action)
     }
     if (reduced()) {
       el.style.transform = ''
@@ -103,7 +110,7 @@ export function useSwipe(
     swiping,
     hint,
     dismiss: () => {
-      setHint(false)
+      retireHint()
       card.current?.querySelector<HTMLButtonElement>('.close')?.focus({ preventScroll: true })
     },
     handlers: {
@@ -172,7 +179,14 @@ export function SwipeBar({
           <ArrowUpDown size={15} /> Swipe here <X size={14} />
         </button>
       ) : (
-        <i />
+        <span className="swipe-cue">
+          {total > 1 && (
+            <>
+              <ArrowUp size={14} /> Next
+            </>
+          )}
+          <ArrowDown size={14} /> {position === 1 ? 'Close' : 'Previous'}
+        </span>
       )}
     </div>
   )

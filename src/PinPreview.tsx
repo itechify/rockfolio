@@ -3,11 +3,12 @@ import { Play } from 'lucide-react'
 import { areaInfo } from './catalog'
 import type { Cluster } from './geo'
 import { cardPosition } from './mapGeometry'
-import { Grade, gradeText } from './ui'
+import { Grade, GradeSources, gradeText } from './ui'
 import './mapcards.css'
 
 type Props = {
   pin: Cluster & { left: number; top: number }
+  select: () => void
   paired: boolean
   width: number
   height: number
@@ -24,8 +25,8 @@ export function PinPreview(props: Props) {
   return ready ? <Card {...props} /> : null
 }
 
-function Card({ pin, paired, width, height }: Props) {
-  const ref = useRef<HTMLDivElement>(null)
+function Card({ pin, paired, width, height, select }: Props) {
+  const ref = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
     const card = ref.current!
     const position = () => {
@@ -58,12 +59,13 @@ function Card({ pin, paired, width, height }: Props) {
   const { range, classics } = areaInfo(items)
   const routes = graded.filter((c) => c.type === 'Route')
   const routeRange = routes.length ? [...new Set([routes.at(-1)!.grade, routes[0].grade])].join('–') : ''
-  const sources = [...new Set(graded.map((c) => c.gradeFrom).filter(Boolean))]
   return (
-    <div
+    <button
       ref={ref}
       id="pin-preview"
-      role="tooltip"
+      tabIndex={-1}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={select}
       className={single && first.short ? 'peek portrait' : 'peek'}
       style={{ maxHeight: height - 24, width: Math.min(264, width - 24) }}
     >
@@ -71,7 +73,7 @@ function Card({ pin, paired, width, height }: Props) {
         {photos.map((c) => (
           <div key={c.id}>
             <img src={c.small} alt="" style={{ objectPosition: c.crop }} />
-            {!single && c.grade && <span className="grade">{c.grade}</span>}
+            {!single && c.grade && <Grade grade={c.grade} from={c.gradeFrom} />}
           </div>
         ))}
       </div>
@@ -103,17 +105,12 @@ function Card({ pin, paired, width, height }: Props) {
         {classics > 0 && (
           <small>🌟 {single ? 'Classic' : classics + (classics === 1 ? ' Classic' : ' Classics')}</small>
         )}
-        {sources.length > 0 && (
-          <small>
-            {single
-              ? 'Grade from '
-              : graded.some((c) => !c.gradeFrom)
-                ? 'Additional grades from '
-                : 'Grades from '}
-            {sources.join(', ')}
-          </small>
+        {single ? (
+          first.gradeFrom && <small>Grade from {first.gradeFrom}</small>
+        ) : (
+          <GradeSources items={graded} />
         )}
       </div>
-    </div>
+    </button>
   )
 }

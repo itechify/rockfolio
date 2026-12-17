@@ -57,11 +57,11 @@ header .random {
 @media (max-width: 780px) {
   header nav {
     margin-left: auto;
-    gap: 4px;
+    gap: 2px;
   }
   header .quick-jump {
-    height: 36px;
-    width: 36px;
+    height: 44px;
+    width: 44px;
   }
   header .random {
     margin-left: 0;
@@ -71,8 +71,6 @@ header .random {
   header .quick-jump {
     margin: 0;
     background: none;
-    width: 36px;
-    height: 44px;
   }
   header .random {
     display: none;

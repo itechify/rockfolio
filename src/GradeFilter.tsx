@@ -3,7 +3,7 @@ import { groupBy, type Climb } from './catalog'
 import { extendGrade, gradeLabel, isBoulderGrade, matchesGrade } from './view'
 import { european } from './grades'
 import { bothGrades, number } from './here'
-import { Dropdown, gradeText } from './ui'
+import { Dropdown, GradeSources, gradeText } from './ui'
 
 const plural = (n: number) => number(n) + (n === 1 ? ' climb' : ' climbs')
 /** `items` are the climbs that pass every other filter, so each bar shows what it would list. */
@@ -57,6 +57,7 @@ export function GradeFilter({
           </button>
         )}
       </div>
+      <GradeSources items={items} />
       <div className="bars" role="group" aria-label="Boulder grades">
         {bars.map((g) => (
           <button

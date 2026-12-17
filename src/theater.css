@@ -160,27 +160,11 @@
   bottom: 6px;
   right: 6px;
 }
-.still svg {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  padding: 5px;
-  border-radius: 50%;
-  background: #c73b14;
-  color: white;
-}
 .filmstrip .still {
   height: clamp(72px, 28cqh, 116px);
 }
 .filmstrip:only-child .still {
   height: clamp(68px, 100cqh - 108px, 132px);
-}
-.filmstrip [aria-current] {
-  color: #c73b14;
-}
-.filmstrip [aria-current] img {
-  outline: 3px solid var(--accent);
-  outline-offset: 1px;
 }
 .reel b,
 .reel .neighbors b {

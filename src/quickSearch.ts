@@ -1,9 +1,8 @@
 import {
   areas,
+  catalogInfo,
   channel,
   channels,
-  climbs,
-  groupBy,
   nicknames,
   normalize,
   portfolios,
@@ -29,19 +28,23 @@ function index(profiles: Channel[]) {
 const home = index([channel])
 let rest: typeof home | undefined
 
-const places = groupBy(climbs, (c) => c.area)
-  .map(([label, items]) => {
-    const { region } = items[0]
-    const detail = [regions[region] || region, areas[label]?.rock].filter(Boolean).join(' · ')
-    return {
-      label,
-      detail,
-      count: items.length,
-      name: normalize(label),
-      search: normalize([label, nicknames[label], region, detail].join(' ')),
-    }
-  })
-  .sort((a, b) => b.count - a.count)
+/** From the directory built with the site, so other channels' areas show before their climbs load. */
+const places = channels
+  .flatMap((profile) =>
+    Object.entries(catalogInfo[profile.key].areas).map(([label, count]) => {
+      const region = areas[label]?.region ?? ''
+      const detail = [regions[region] || region, areas[label]?.rock].filter(Boolean).join(' · ')
+      return {
+        channel: profile,
+        label,
+        detail,
+        count,
+        name: normalize(label),
+        search: normalize([label, nicknames[label], region, detail].join(' ')),
+      }
+    }),
+  )
+  .sort((a, b) => Number(b.channel === channel) - Number(a.channel === channel) || b.count - a.count)
 
 function rank(name: string, query: string) {
   if (name === query) return 0
@@ -66,7 +69,7 @@ export function lookup(text: string, ready = true) {
   const matchedAreas = places
     .filter((place) => words.every((word) => place.search.includes(word)))
     .sort(byName)
-    .slice(0, query ? 3 : 2)
+    .slice(0, query ? channels.length : 2)
   // A destination should open with Enter even if its name occurs in many video titles.
   const areaFirst = matchedAreas[0]?.name === query
   const actionFirst = pages.some((page) => normalize(page) === query)

@@ -27,7 +27,9 @@
 }
 .peek {
   position: absolute;
-  pointer-events: none;
+  pointer-events: auto;
+  display: block;
+  text-align: left;
   padding: 12px;
   border-radius: 12px;
   background: white;

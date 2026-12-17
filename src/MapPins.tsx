@@ -97,36 +97,49 @@ function Pin({ map, group, zoom, target, paired, hovered, setHover, select, widt
   const item = active ?? group.items[0]
   const second = paired ? otherBeta(item)?.climb : null
   const preview = active && hovered.startsWith('pin-')
+  const leave = useRef<number>(undefined)
+  useLayoutEffect(() => {
+    if (!preview) return
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      setHover('')
+    }
+    window.addEventListener('keydown', escape, true)
+    return () => {
+      window.removeEventListener('keydown', escape, true)
+      clearTimeout(leave.current)
+    }
+  }, [preview, setHover])
+  function activate() {
+    setHover('')
+    select(group, zoom)
+  }
   const offscreen = left < 0 || top < 0 || left > width || top > height
   return (
     <>
       {dist > 30 && <span ref={leader} className="leader" style={{ width: dist }} />}
-      <div ref={marker} className={'marker' + (active ? ' highlight' : '')}>
+      <div
+        ref={marker}
+        className={'marker' + (active ? ' highlight' : '')}
+        onPointerEnter={(e) => {
+          clearTimeout(leave.current)
+          if (e.pointerType !== 'touch' && !map.isMoving()) setHover('pin-' + item.id)
+        }}
+        onPointerLeave={() => {
+          if (preview) leave.current = window.setTimeout(() => setHover(''), 250)
+        }}
+      >
         <button
           data-id={group.items[0].id}
           aria-describedby={preview ? 'pin-preview' : undefined}
           tabIndex={offscreen ? -1 : 0}
           className={'pin' + (second ? ' dual' : '') + (group.vague ? ' vague' : '')}
-          onClick={() => {
-            setHover('')
-            select(group, zoom)
-          }}
+          onClick={activate}
           onFocus={(e) => {
             if (e.currentTarget.matches(':focus-visible')) setHover('pin-' + item.id)
           }}
-          onKeyDown={(e) => {
-            if (preview && e.key === 'Escape') {
-              e.stopPropagation()
-              setHover('')
-            }
-          }}
           onBlur={() => {
-            if (preview) setHover('')
-          }}
-          onPointerEnter={(e) => {
-            if (e.pointerType !== 'touch' && !map.isMoving()) setHover('pin-' + item.id)
-          }}
-          onPointerLeave={() => {
             if (preview) setHover('')
           }}
         >
@@ -147,7 +160,9 @@ function Pin({ map, group, zoom, target, paired, hovered, setHover, select, widt
           </span>
         </button>
 
-        {preview && <PinPreview pin={group} width={width} height={height} paired={paired} />}
+        {preview && (
+          <PinPreview select={activate} pin={group} width={width} height={height} paired={paired} />
+        )}
       </div>
     </>
   )

@@ -153,6 +153,15 @@ try {
     page.setDefaultTimeout(6000)
     const btn = (name) => page.getByRole('button', { name, exact: true })
     const loc = (s) => page.locator(s)
+    const targets = async (selectors) => {
+      for (const selector of selectors) {
+        // Measure the layout box independently of the dialog's entrance animation.
+        const target = loc(selector).first()
+        await target.waitFor()
+        const [w, h] = await target.evaluate((el) => [el.offsetWidth, el.offsetHeight])
+        assert.ok(w >= 44 && h >= 44, selector + ': ' + w + ' × ' + h)
+      }
+    }
     const tab = (name) => loc('nav a').filter({ hasText: name })
     const expectCount = async (n) => {
       // Longer lists draw more rows on the way down.
@@ -178,8 +187,10 @@ try {
       await preview.waitFor()
       assert.match(await preview.innerText(), /Joshua Tree[\s\S]*\d+ climbs/)
       assert.equal(await preview.locator('img').count(), 3)
-      await page.mouse.move(10, 10)
+      await preview.hover()
+      await page.keyboard.press('Escape')
       await preview.waitFor({ state: 'detached' })
+      await page.mouse.move(10, 10)
       await page.keyboard.press('Tab')
       await tree.focus()
       await preview.waitFor()
@@ -190,6 +201,18 @@ try {
       await loc('.row').first().hover()
       await loc('.edge-arrow').waitFor({ state: 'detached' })
     } else {
+      await targets([
+        'article .save',
+        '.compare-row',
+        '.profile .toggle',
+        '.quick-jump',
+        '.buttons .toggle',
+        '.grip',
+        '.expand',
+        '.zoom button',
+        '.map-tools button',
+        '.layers',
+      ])
       await loc('.pin').filter({ hasText: 'SoCal' }).tap()
       await page.waitForURL(/SoCal/)
       await loc('.pin').filter({ hasText: 'Joshua Tree' }).waitFor()
@@ -215,6 +238,7 @@ try {
     await expectCount(climbs.filter((c) => c.rating === 4).length)
     const bar = (grade) => page.getByRole('button', { name: new RegExp('^' + grade + ', \\d+ climb') })
     await loc('.grade-filter .toggle').click()
+    if (width < 500) await targets(['.grade-filter .bars button'])
     await bar('V5').click()
     await bar('V3').click()
     assert.equal(await loc('.grade-filter .toggle').innerText(), 'V3–V5')
@@ -251,7 +275,16 @@ try {
           .filter({ hasText: n + ' of ' + classics })
           .waitFor()
       await progress(1)
+      await targets([
+        '.video .close',
+        '.swipe-bar button',
+        '.actions .save',
+        '.actions .copy',
+        '.next button',
+        '.next .autoplay',
+      ])
       await btn('Dismiss swipe hint').tap()
+      assert.match(await loc('.swipe-cue').innerText(), /Close/)
       await loc('dialog iframe.loaded').tap()
       assert.equal(await page.frameLocator('dialog iframe').locator('body').innerText(), '1')
       await swipe('.watch-scroll', -110)
@@ -261,6 +294,7 @@ try {
       await swipe('.swipe-bar', -180)
       await showing(filtered[1])
       await progress(2)
+      assert.match(await loc('.swipe-cue').innerText(), /Previous/)
       await page.waitForFunction(() => document.querySelector('.watch-scroll').scrollTop === 0)
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await loc('dialog textarea').focus()
@@ -281,12 +315,20 @@ try {
       const strip = loc('dialog .filmstrip')
       const current = async (n) => {
         await showing(filtered[n])
-        assert.equal(await strip.locator('[aria-current] b').innerText(), filtered[n].name)
+        assert.equal(await strip.locator('a b').first().innerText(), filtered[(n + 1) % classics].name)
+        assert.equal(await strip.locator('a[tabindex="0"]').count(), 1)
         assert.equal(await strip.locator('.strip-heading span').innerText(), n + 1 + ' of ' + classics)
       }
       await strip.waitFor()
       await current(0)
-      await strip.locator('a').nth(1).click()
+      const cards = strip.locator('a')
+      await cards.first().focus()
+      await page.keyboard.press('ArrowRight')
+      await current(0)
+      assert.ok(await cards.nth(1).evaluate((el) => el === document.activeElement))
+      await page.keyboard.press('ArrowLeft')
+      await current(0)
+      await page.keyboard.press('Enter')
       await current(1)
       assert.ok(
         (await loc('dialog iframe').getAttribute('src')).includes('/embed/' + filtered[1].videoId),
@@ -337,7 +379,12 @@ try {
     await btn('Clear filters').click()
     await page.getByRole('searchbox').fill('albarracin')
     await expectCount(climbs.filter((c) => c.area === 'Albarracín').length)
-    if (width < 500) await btn('Show map').click()
+    if (width < 500) {
+      const results = await loc('.results').boundingBox()
+      const footer = await btn('Show map').boundingBox()
+      assert.ok(results.y + results.height <= footer.y)
+      await btn('Show map').click()
+    }
     await cameraSettled()
     const locs = await loc('.pin').evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().x))
     assert.ok(
@@ -351,6 +398,9 @@ try {
     await loc('.row').first().click()
     await loc('dialog iframe').nth(1).waitFor()
     assert.match(page.url(), /#compare\//)
+    if (width < 500)
+      await targets(['.copy-pair', '.dismiss', '.start-pair', '.rate select', '.pair-nav button'])
+    assert.match(await loc('.credit').nth(1).innerText(), /from Mountain Project/)
     const firstPair = page.url()
     await btn('Next pair').click()
     assert.notEqual(page.url(), firstPair)
@@ -438,7 +488,11 @@ try {
     await loc('.region-btn').click()
     await btn('Europe').click()
     await cameraSettled()
-    await loc('.pin').filter({ hasText: 'Sintra' }).click()
+    const sintra = loc('.pin').filter({ hasText: 'Sintra' })
+    if (width === 1366) {
+      await sintra.hover()
+      await preview.getByText('Play').click()
+    } else await sintra.click()
     await loc('dialog').waitFor()
     await btn('Next climb').click()
     const lastSeen = await loc('dialog h1').innerText()
@@ -688,7 +742,10 @@ try {
     assert.equal(await btn('Highest rated').count(), 0)
     await page.keyboard.press('Escape')
     await page.getByRole('searchbox').fill('crack o pop')
-    await loc('.row').filter({ hasText: 'Crack O Pop' }).first().click()
+    const crack = loc('.row').filter({ hasText: 'Crack O Pop' }).first()
+    await crack.locator('.grade svg').waitFor()
+    assert.match(await crack.ariaSnapshot(), /Grade from /)
+    await crack.click()
     // The photo grows into the player first.
     await loc('dialog .other-beta').first().waitFor()
     const partners = await loc('.other-beta').count()
@@ -730,13 +787,30 @@ try {
     assert.equal(await trigger.evaluate((el) => el === document.activeElement), true)
     await trigger.click()
     await jump.fill('Blair Valley')
-    await page.getByRole('group', { name: 'Areas', exact: true }).getByRole('option').click()
+    await page
+      .getByRole('group', { name: 'Areas', exact: true })
+      .getByRole('option', { name: /Beta by J/ })
+      .click()
     await btn('Blair Valley, leave this place').waitFor()
     assert.equal(await trigger.evaluate((el) => el === document.activeElement), true)
     await trigger.click()
     await jump.fill('mf doom')
     await jump.press('Enter')
     await loc('dialog h1').filter({ hasText: 'MF Doom Memorial Problem' }).waitFor()
+    assert.ok(await btn('Next climb').isEnabled())
+    await page.keyboard.press('Control+k')
+    await jump.fill('Joystick')
+    await jump.press('Enter')
+    await loc('dialog h1').filter({ hasText: 'Joystick' }).waitFor()
+    assert.ok(await btn('Next climb').isDisabled())
+    assert.ok(await btn('Previous').isDisabled())
+    assert.equal(await loc('.filmstrip').count(), 0)
+    await page.goBack()
+    await loc('dialog h1').filter({ hasText: 'MF Doom Memorial Problem' }).waitFor()
+    assert.ok(await btn('Next climb').isEnabled())
+    await page.goBack()
+    await btn('Blair Valley, leave this place').waitFor()
+    await expectCount(3)
     await page.keyboard.press('Meta+k')
     await jump.fill('mf doom')
     await jump.press('ArrowDown')
@@ -745,6 +819,14 @@ try {
     await jump.press('Enter')
     await page.waitForURL('**/?channel=jaredsartini#climb/lgvsPtTIifw')
     await loc('dialog h1').filter({ hasText: 'MF Doom Memorial Problem' }).waitFor()
+    await page.goto(app.resolvedUrls.local[0] + '?channel=betabyj&grade=V3')
+    await trigger.click()
+    if (width < 500) await targets(['.jump-field button'])
+    await jump.fill('Fontainebleau')
+    assert.match(await selected.innerText(), /Alex Di Stefano[\s\S]*25 climbs/)
+    await jump.press('Enter')
+    await page.waitForURL('**/?channel=adistefano91&area=Fontainebleau')
+    await expectCount(25)
     assert.deepEqual(errors, [])
     console.log(width + 'px passed')
     await page.close()
