@@ -97,6 +97,140 @@ try {
     ])
     await page.close()
   }
+  // Two controllable clocks. Hold the second ready event until the page has
+  // shown that shared commands can't reach a partially connected pair.
+  for (const [width, height] of [
+    [1366, 900],
+    [390, 844],
+  ]) {
+    const page = await browser.newPage({
+      viewport: { width, height },
+      hasTouch: width < 500,
+      reducedMotion: 'reduce',
+    })
+    await localOnly(page.context())
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.setDefaultTimeout(6000)
+    const catalogs = new Set()
+    page.on('request', (r) => {
+      const name = r.url().match(/virtual:catalog\/([a-z0-9]+)\.js/)
+      if (name) catalogs.add(name[1])
+    })
+    await page.route(/youtube/, (route) =>
+      route.request().resourceType() === 'document'
+        ? route.fulfill({ contentType: 'text/html', body: 'Player' })
+        : route.fulfill({
+            contentType: 'text/javascript',
+            body: `
+        window.feeds = []
+        window.YT = { PlayerState: { UNSTARTED:-1, ENDED:0, PLAYING:1, PAUSED:2, BUFFERING:3, CUED:5 },
+          Player: class {
+            state=-1; at=0; rate=1; seeks=[]
+            constructor(frame,{events}) {
+              this.events=events
+              this.at=Number(new URL(frame.src).searchParams.get('start'))
+              feeds.push(this)
+              if(feeds.length===1) this.ready()
+            }
+            ready(){this.events.onReady({target:this})}
+            mute(){this.muted=true}
+            destroy(){feeds.splice(feeds.indexOf(this),1)}
+            getPlayerState(){return this.state}
+            getCurrentTime(){return this.at}
+            change(data){this.state=data; this.events.onStateChange({data})}
+            playVideo(){this.change(1)}
+            pauseVideo(){if(this.state!==0)this.change(2)}
+            seekTo(t){this.seeks.push(t); this.at=t; if(this.state!==1)this.change(2)}
+            setPlaybackRate(rate){this.rate=rate}
+          }
+        }
+        window.onYouTubeIframeAPIReady()
+      `,
+          }),
+    )
+    const dialog = page.locator('.comparison')
+    const btn = (name) => dialog.getByRole('button', { name, exact: true })
+    const values = (property) => page.evaluate((key) => feeds.map((p) => p[key]), property)
+    const press = (key) => page.keyboard.press(key)
+    await page.goto(app.resolvedUrls.local[0] + '?channel=boulderinggems&page=compare')
+    const strip = page.getByRole('region', { name: 'Most filmed' })
+    const crack = strip.getByRole('link', { name: /Crack O Pop/ })
+    await crack.waitFor()
+    assert.equal(await crack.locator('.pick-photos img').count(), 2)
+    assert.equal(await crack.locator('.filmed-by img').count(), 4)
+    assert.deepEqual([...catalogs], ['boulderinggems'])
+    await crack.click()
+    await page.waitForFunction(() => window.feeds?.length === 2)
+    assert.equal(await dialog.locator('.partners button').count(), 3)
+    assert.ok(await btn('Play both').isDisabled())
+    await press('ArrowRight')
+    assert.deepEqual(await values('seeks'), [[], []])
+    await page.evaluate(() => feeds[1].ready())
+    await dialog.locator('.start-pair:enabled').waitFor()
+    assert.deepEqual(await values('muted'), [true, true])
+    const hash = page.url()
+    if (width < 500) {
+      const bar = dialog.locator('.transport')
+      const bounds = await bar.boundingBox()
+      assert.ok(bounds.y + bounds.height <= height && bounds.y + bounds.height >= height - 20)
+      await dialog.evaluate((d) => (d.scrollTop = d.scrollHeight))
+      assert.ok(Math.abs((await bar.boundingBox()).y - bounds.y) < 1)
+      await dialog.evaluate((d) => (d.scrollTop = 0))
+      assert.ok(
+        await dialog
+          .locator('button,select,.credit a')
+          .evaluateAll((nodes) => nodes.every((el) => el.offsetHeight >= 44 && el.offsetWidth >= 44)),
+      )
+    }
+    await press('Space')
+    await btn('Pause both').waitFor()
+    assert.deepEqual(await values('state'), [1, 1])
+    await btn('Pause both').click()
+    await press('ArrowRight')
+    assert.deepEqual(await values('at'), [2, 2])
+    await press('.')
+    assert.deepEqual(await values('at'), [2.1, 2.1])
+    await press(',')
+    await press('ArrowLeft')
+    assert.deepEqual(await values('at'), [0, 0])
+    assert.equal(page.url(), hash)
+    await press('s')
+    assert.deepEqual(await values('rate'), [0.5, 0.5])
+    assert.equal(await btn('Half speed').getAttribute('aria-pressed'), 'true')
+    await btn('Half speed').click()
+    assert.deepEqual(await values('rate'), [1, 1])
+    await btn('Forward 2 seconds').click()
+    await btn('Start 0.1 seconds later').first().click()
+    await btn('Set start here').last().click()
+    assert.match(page.url(), /\/0\.1\/2$/)
+    await btn('Replay').click()
+    assert.deepEqual(await values('at'), [0.1, 2])
+    await page.evaluate(() => {
+      feeds[0].at = 10
+      feeds[1].at = 11.9
+    })
+    await btn('Repeat last 5 s').click()
+    assert.deepEqual(await values('at'), [5, 6.9])
+    const count = await page.evaluate(() => feeds[0].seeks.length)
+    await page.evaluate(() => {
+      feeds[0].at = 10
+      feeds[1].at = 11.9
+    })
+    await page.waitForFunction((n) => feeds.every((p) => p.seeks.length > n), count)
+    assert.deepEqual(await values('at'), [5, 6.9])
+    await btn('Back 2 seconds').click()
+    assert.equal(await btn('Repeat last 5 s').getAttribute('aria-pressed'), 'false')
+    await page.evaluate(() => feeds[1].change(0))
+    assert.deepEqual(await values('state'), [2, 0])
+    await btn('Play both').click()
+    assert.deepEqual(await values('at'), [0.1, 2])
+    await press('Shift+ArrowRight')
+    await page.waitForFunction((hash) => !location.href.startsWith(hash), hash)
+    assert.match(page.url(), /#compare\//)
+    assert.deepEqual(errors, [])
+    await page.close()
+  }
   for (const reducedMotion of ['no-preference', 'reduce']) {
     const page = await browser.newPage({ reducedMotion })
     await localOnly(page.context())

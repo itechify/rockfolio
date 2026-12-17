@@ -12,13 +12,81 @@ import {
   X,
   MapPin,
   ChevronDown,
+  Minus,
+  Plus,
+  StepBack,
+  StepForward,
+  Repeat,
+  Turtle,
 } from 'lucide-react'
 import { allBeta, channel, duration, locationName, type Beta, type Climb } from './catalog'
 import { gradeText } from './ui'
 import { controlled, forgetPlayers, loadPlayers } from './players'
-import { pairLink, share, sharesNatively, youtube } from './share'
+import { compareLink, follow, pairLink, share, sharesNatively, youtube } from './share'
+import { startAt, type Pair } from './sync'
+import { useTransport } from './useTransport'
 
-type Pair = [number, number]
+export function MostFilmed({ results, play }: { results: Climb[]; play: (c: Climb) => void }) {
+  const strip = useRef<HTMLDivElement>(null)
+  // Different takes of the same climb point to the same set of partners.
+  const seen = new Set<string>()
+  const picks = results
+    .filter((c) => {
+      const others = allBeta(c)
+      if (others.length < 2) return false
+      const key = others.map((o) => o.climb.id).join('/')
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    .sort((a, b) => allBeta(b).length - allBeta(a).length)
+  if (!picks.length) return null
+  function scroll(by: number) {
+    const el = strip.current!
+    el.scrollBy({ left: by * (el.firstElementChild!.clientWidth + 12) })
+  }
+  return (
+    <section className="most-filmed" aria-label="Most filmed">
+      <div>
+        <h2>Most filmed</h2>
+        <button aria-label="Previous featured climb" onClick={() => scroll(-1)}>
+          <ChevronLeft size={18} />
+        </button>
+        <button aria-label="Next featured climb" onClick={() => scroll(1)}>
+          <ChevronRight size={18} />
+        </button>
+      </div>
+      <div ref={strip} className="film-picks">
+        {picks.map((c) => {
+          const others = allBeta(c)
+          return (
+            <a key={c.id} href={compareLink(c)} onClick={follow(() => play(c))}>
+              <span className="pick-photos">
+                {[c, others[0].climb].map((climb) => (
+                  <img
+                    key={climb.id}
+                    loading="lazy"
+                    src={climb.small}
+                    style={{ objectPosition: climb.crop }}
+                    alt=""
+                  />
+                ))}
+              </span>
+              <span className="filmed-by">
+                {[channel, ...others.map((o) => o.channel)].map((p) => (
+                  <img key={p.key} src={p.avatar} alt="" />
+                ))}
+                {others.length + 1} channels
+              </span>
+              <strong>{c.name}</strong>
+            </a>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 /** The address names the other channel after the starts, unless it's the first one that has the climb. */
 const named = () =>
   location.hash
@@ -86,22 +154,34 @@ function Comparison({
   const pair = [{ channel, climb: c }, other]
   const ref = useRef<HTMLDialogElement>(null)
   const pressed = useRef<EventTarget | null>(null)
-  const players = useRef<YT.Player[]>([])
-  const alignTimer = useRef<number | undefined>(undefined)
   const [ready, setReady] = useState(0)
-  const [playing, setPlaying] = useState([false, false])
   const [error, setError] = useState(false)
-  const [speed, setSpeed] = useState(1)
   const [marks, setMarks] = useState(() => starts(c, other.climb))
   const initial = useRef(marks).current
   const [shared, setShared] = useState(false)
   const [manual, setManual] = useState(false)
   const [marked, setMarked] = useState(false)
-  const running = playing.some(Boolean)
+  const lengths: Pair = [c.seconds, other.climb.seconds]
   const enabled = ready === 2 && !error
+  const {
+    players,
+    stateChanged,
+    positions,
+    align,
+    running,
+    toggle,
+    replay,
+    move,
+    speed,
+    rate,
+    repeat,
+    repeating,
+  } = useTransport(marks, lengths, enabled)
+  const slow = () => rate(speed === 0.5 ? 1 : 0.5)
   useLayoutEffect(() => {
     const el = ref.current!
     el.showModal()
+    el.focus()
     if (chosen) el.querySelector<HTMLElement>('.partners [aria-pressed=true]')?.focus()
     else if (arrived)
       el.querySelector<HTMLElement>(
@@ -143,8 +223,7 @@ function Comparison({
                 },
                 onStateChange: ({ data }) => {
                   if (disposed) return
-                  const active = data === YT.PlayerState.PLAYING || data === YT.PlayerState.BUFFERING
-                  setPlaying((prev) => prev.map((p, index) => (index === i ? active : p)))
+                  stateChanged(i, data)
                 },
                 onError: () => {
                   broken = true
@@ -157,62 +236,25 @@ function Comparison({
       .catch(fail)
     return () => {
       disposed = true
-      clearInterval(alignTimer.current)
       clearTimeout(timer)
       players.current.forEach((p) => p.destroy())
     }
   }, [])
-  function playBoth(replay = false) {
-    const feeds = players.current
-    const from = feeds.map((p, i) => {
-      const state = p.getPlayerState()
-      if (
-        replay ||
-        state === YT.PlayerState.UNSTARTED ||
-        state === YT.PlayerState.CUED ||
-        state === YT.PlayerState.ENDED
-      ) {
-        if (replay || marks[i] > 0 || state === YT.PlayerState.ENDED) p.seekTo(marks[i], true)
-        return marks[i]
-      }
-      return p.getCurrentTime()
-    })
-    feeds.forEach((p) => {
-      p.setPlaybackRate(speed)
-      p.playVideo()
-    })
-    // Correct unequal startup buffering once. Leave subsequent manual scrubbing alone.
-    clearInterval(alignTimer.current)
-    const deadline = performance.now() + 7500
-    alignTimer.current = window.setInterval(() => {
-      if (performance.now() > deadline) return clearInterval(alignTimer.current)
-      if (feeds.some((p) => p.getPlayerState() !== YT.PlayerState.PLAYING)) return
-      const elapsed = feeds.map((p, i) => p.getCurrentTime() - from[i])
-      const slower = Math.min(...elapsed)
-      if (slower < 0.18) return
-      clearInterval(alignTimer.current)
-      const faster = elapsed[0] > elapsed[1] ? 0 : 1
-      if (elapsed[faster] - slower > 0.3) feeds[faster].seekTo(from[faster] + slower, true)
-    }, 120)
-  }
-  function pause() {
-    clearInterval(alignTimer.current)
-    players.current.forEach((p) => p.pauseVideo())
-  }
-  function mark(reset = false) {
-    pause()
-    const positions = players.current.map((p, i) => {
-      const t = reset ? pair[i].climb.start : Math.floor((p.getCurrentTime() || 0) * 10) / 10
-      return Math.min(t, pair[i].climb.seconds - 0.1)
-    }) as Pair
+  function mark(next: Pair, { side, reset = false }: { side?: number; reset?: boolean } = {}) {
+    align(next, side)
     const usual = other === others[0]
-    const address = [c.id, ...(reset && usual ? [] : positions), ...(usual ? [] : [other.channel.key])]
+    const address = [c.id, ...(reset && usual ? [] : next), ...(usual ? [] : [other.channel.key])]
     history.replaceState(history.state, '', '#compare/' + address.join('/'))
-    setMarks(positions)
+    setMarks(next)
     setShared(false)
     setManual(false)
     setMarked(!reset)
-    if (reset) players.current.forEach((p, i) => p.seekTo(positions[i], true))
+  }
+  function adjust(i: number, tenths?: number) {
+    const next: Pair = [...marks]
+    const at = tenths === undefined ? positions()[i] : (Math.round(marks[i] * 10) + tenths) / 10
+    next[i] = startAt(at, lengths[i])
+    mark(next, { side: i })
   }
   async function copy() {
     if (await share(pairLink(), c.name + ' · Compare beta')) setShared(!sharesNatively())
@@ -236,13 +278,23 @@ function Comparison({
       onKeyDown={(e) => {
         if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return
         if (e.altKey || e.ctrlKey || e.metaKey) return
-        if (total > 1 && e.key === 'ArrowRight') step(1)
-        if (total > 1 && e.key === 'ArrowLeft') step(-1)
-        if (e.key === ' ' && !(e.target instanceof HTMLButtonElement) && enabled) {
-          e.preventDefault()
-          if (running) pause()
-          else playBoth()
+        const arrow = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+        if (e.shiftKey) {
+          if (arrow && total > 1) {
+            e.preventDefault()
+            step(arrow)
+          }
+          return
         }
+        if (!enabled) return
+        if (arrow) move(2 * arrow)
+        else if (e.key === ',' || e.key === '.') move(e.key === ',' ? -0.1 : 0.1)
+        else if (e.key === ' ') {
+          if (!e.repeat) toggle()
+        } else if (e.key.toLowerCase() === 's') {
+          if (!e.repeat) slow()
+        } else return
+        e.preventDefault()
       }}
     >
       <div className="screening">
@@ -286,6 +338,7 @@ function Comparison({
               >
                 <img src={o.channel.avatar} alt="" />
                 {o.channel.name}
+                {o === other && <Check size={14} />}
               </button>
             ))}
           </div>
@@ -305,64 +358,108 @@ function Comparison({
                     {climb.gradeFrom && ' from ' + climb.gradeFrom}
                   </span>
                 )}
-                <small>
-                  <Flag size={12} />
-                  {duration(Math.floor(marks[i]))}
-                  {marks[i] % 1 !== 0 && '.' + Math.round((marks[i] % 1) * 10)}
-                </small>
+                <iframe
+                  title={profile.name + ' · ' + climb.name}
+                  src={
+                    'https://www.youtube-nocookie.com/embed/' +
+                    climb.videoId +
+                    '?playsinline=1&rel=0' +
+                    controlled() +
+                    '&start=' +
+                    Math.floor(initial[i])
+                  }
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                  allowFullScreen
+                  style={{
+                    backgroundImage: 'url("' + climb.small + '")',
+                    backgroundPosition: climb.crop,
+                  }}
+                />
+                <div className="alignment" role="group" aria-label={profile.name + ' start'}>
+                  <Flag size={14} /> Start
+                  <button
+                    disabled={!enabled || marks[i] <= 0}
+                    aria-label="Start 0.1 seconds earlier"
+                    title="Start 0.1 seconds earlier"
+                    onClick={() => adjust(i, -1)}
+                  >
+                    <Minus size={16} />
+                  </button>
+                  <small>
+                    {duration(Math.floor(marks[i]))}
+                    {marks[i] % 1 !== 0 && '.' + Math.round((marks[i] % 1) * 10)}
+                  </small>
+                  <button
+                    disabled={!enabled || marks[i] >= lengths[i] - 0.1}
+                    aria-label="Start 0.1 seconds later"
+                    title="Start 0.1 seconds later"
+                    onClick={() => adjust(i, 1)}
+                  >
+                    <Plus size={16} />
+                  </button>
+                  <button disabled={!enabled} onClick={() => adjust(i)}>
+                    Set start here
+                  </button>
+                </div>
               </div>
-              <iframe
-                title={profile.name + ' · ' + climb.name}
-                src={
-                  'https://www.youtube-nocookie.com/embed/' +
-                  climb.videoId +
-                  '?playsinline=1&rel=0' +
-                  controlled() +
-                  '&start=' +
-                  Math.floor(initial[i])
-                }
-                referrerPolicy="strict-origin-when-cross-origin"
-                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                allowFullScreen
-              />
             </div>
           ))}
         </div>
-        <div className="transport">
+        <div className="transport" role="group" aria-label="Control both videos">
+          <button disabled={!enabled} onClick={() => move(-2)} aria-label="Back 2 seconds">
+            −2 s
+          </button>
           <button
-            className="start-pair"
             disabled={!enabled}
-            onClick={() => (running ? pause() : playBoth())}
+            onClick={() => move(-0.1)}
+            aria-label="Back 0.1 seconds"
+            title="Pause and step back 0.1 seconds"
           >
+            <StepBack size={18} />
+          </button>
+          <button className="start-pair" disabled={!enabled} onClick={toggle}>
             {running ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />}
             {running ? 'Pause both' : 'Play both'}
           </button>
           <button
             disabled={!enabled}
-            onClick={() => playBoth(true)}
-            title="Play both from the marked starts"
+            onClick={() => move(0.1)}
+            aria-label="Forward 0.1 seconds"
+            title="Pause and step forward 0.1 seconds"
           >
-            <RotateCcw size={17} />
-            Replay
+            <StepForward size={18} />
+          </button>
+          <button disabled={!enabled} onClick={() => move(2)} aria-label="Forward 2 seconds">
+            +2 s
+          </button>
+          <button disabled={!enabled} onClick={replay} title="Play both from the marked starts">
+            <RotateCcw size={17} /> Replay
           </button>
           <button
             disabled={!enabled}
-            onClick={() => mark()}
+            aria-pressed={speed === 0.5}
+            onClick={slow}
+            aria-label="Half speed"
+          >
+            <Turtle size={18} /> <span>Half speed</span>
+          </button>
+          <button disabled={!enabled} aria-pressed={repeating} onClick={repeat}>
+            <Repeat size={17} /> Repeat last 5 s
+          </button>
+          <button
+            disabled={!enabled}
+            onClick={() => mark(positions().map((at, i) => startAt(at, lengths[i])) as Pair)}
             title="Use the current position of each video as its start"
           >
-            <Flag size={16} />
-            Set starts
+            <Flag size={16} /> Set starts
           </button>
           <label className="rate">
             <select
               aria-label="Playback speed"
               disabled={!enabled}
               value={speed}
-              onChange={(e) => {
-                const rate = Number(e.target.value)
-                setSpeed(rate)
-                players.current.forEach((p) => p.setPlaybackRate(rate))
-              }}
+              onChange={(e) => rate(Number(e.target.value))}
             >
               {[0.25, 0.5, 0.75, 1].map((n) => (
                 <option key={n} value={n}>
@@ -380,11 +477,16 @@ function Comparison({
             'Connecting both players…'
           ) : marked || marks.some((at, i) => at !== pair[i].climb.start) ? (
             <>
-              Replay and shared links use these starts. <button onClick={() => mark(true)}>Reset</button>
+              Replay and shared links use these starts.{' '}
+              <button onClick={() => mark([c.start, other.climb.start], { reset: true })}>Reset</button>
             </>
           ) : (
             'Scrub each video to the same move, then choose Set starts.'
           )}
+        </p>
+        <p className="pair-keys">
+          <kbd>Space</kbd> Play / pause <kbd>← →</kbd> Seek 2 s <kbd>, .</kbd> Step 0.1 s <kbd>S</kbd>{' '}
+          Half speed <kbd>Shift + ← →</kbd> Change pair
         </p>
         <div className="pair-nav">
           <button disabled={total < 2} onClick={() => step(-1)}>
