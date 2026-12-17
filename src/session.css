@@ -129,12 +129,14 @@ dialog.session {
   color: var(--muted);
   background: #f6f7f4;
 }
-.session-actions button:enabled:hover {
-  color: white;
-  background: #c73b14;
-}
-.session-actions button:nth-of-type(2):enabled:hover {
-  background: var(--ink);
+@media (hover: hover) {
+  .session-actions button:enabled:hover {
+    color: white;
+    background: #c73b14;
+  }
+  .session-actions button:nth-of-type(2):enabled:hover {
+    background: var(--ink);
+  }
 }
 .session-list {
   display: flex;
