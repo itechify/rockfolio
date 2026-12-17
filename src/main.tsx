@@ -5,6 +5,7 @@ import {
   useDeferredValue,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useMemo,
   useRef,
   lazy,
@@ -102,6 +103,7 @@ import {
   pairLink,
   remember,
   rightChannel,
+  savedQuery,
 } from './address'
 import { Compare, MostFilmed } from './Compare'
 import { CatalogStatus } from './CatalogStatus'
@@ -250,6 +252,13 @@ function App() {
   /** Frame this climb alone, though the list holds its whole area. */
   const [center, centerOn] = useState<Climb | null>(null)
   const input = useRef<HTMLInputElement>(null)
+  const searchPending = useRef(false)
+  useLayoutEffect(() => {
+    if (searchPending.current && !wide && input.current) {
+      searchPending.current = false
+      input.current.focus()
+    }
+  }, [wide, view.circuit])
   const list = useRef<HTMLDivElement>(null)
   const stepped = useRef<Climb | null>(null)
   /** Counts sort choices, so that a slow position fix can't replace a later one. */
@@ -271,17 +280,18 @@ function App() {
       if (resetMap) recenter((x) => x + 1)
     })
     const url = address(next)
-    if (mode === 'replace' || url !== location.pathname + location.search + location.hash)
-      remember(
-        mode,
-        url,
-        next.shortlist && (mode === 'push' || history.state?.fromTray)
-          ? { fromTray: true }
-          : next.scope?.kind === 'area' &&
-              (mode === 'push' ? from.shortlist : history.state?.fromComparison)
-            ? { fromComparison: true }
-            : null,
-      )
+    if (
+      mode === 'replace' ||
+      url !== location.pathname + location.search + location.hash ||
+      savedQuery(next) !== savedQuery(from)
+    )
+      remember(mode, url, {
+        savedQuery: savedQuery(next),
+        fromTray: !!next.shortlist && (mode === 'push' || history.state?.fromTray),
+        fromComparison:
+          next.scope?.kind === 'area' &&
+          (mode === 'push' ? !!from.shortlist : history.state?.fromComparison),
+      })
   }
   const shortlist = useShortlist(view, show, setToast, weather)
   const update = (patch: Partial<View>) => show({ ...(coming.current ?? view), ...patch })
@@ -302,7 +312,9 @@ function App() {
       : {}
   const filtered = isFiltered(view)
   // Keep typing responsive on a large catalog. The list and map catch up between keystrokes.
-  const typed = useDeferredValue(q)
+  // Never carry a deferred Saved search into another page's links.
+  const deferred = useDeferredValue(view)
+  const typed = deferred.page === page ? deferred.q : q
   const filter = { ...view, q: typed }
   const filterKey = identity({ ...filter, shortlist: undefined, sort: blank.sort })
   const onSaved = page === 'Saved' ? marks : null
@@ -488,7 +500,7 @@ function App() {
     if (document.querySelector('dialog.session')) return
     if (e.defaultPrevented || e.isComposing || !(target instanceof HTMLElement)) return
     const typing = target.matches('input, select, textarea') || target.isContentEditable
-    if (typing || linked() || document.querySelector('dialog[open]')) return
+    if (typing || searchPending.current || linked() || document.querySelector('dialog[open]')) return
     const row = target.closest('article[data-id]')
     const action = shortcut(e, !!list.current?.contains(target), !!row)
     if (!action) return
@@ -513,11 +525,12 @@ function App() {
     if (action === 'jump') return void togglePalette()
     if (action === 'help') return void shortcuts()
     if (action === 'search') {
+      // Filters remount when the planner closes. Focus before the next keystroke.
+      searchPending.current = wide || !!view.circuit
       if (view.circuit) update({ circuit: undefined })
       expand(false)
       listOnly(true)
-      if (wide) requestAnimationFrame(() => input.current?.focus())
-      else input.current?.focus()
+      if (!searchPending.current) input.current?.focus()
       return
     }
     if (!cursor || cursorIndex < 0) return
@@ -547,6 +560,7 @@ function App() {
       remember('push', hash, {
         video: now ? depth() && depth() + 1 : 1,
         hidden: hidden(),
+        savedQuery: savedQuery(view),
         standalone: !results.includes(c),
         move,
         walk: session.shown?.started ?? history.state?.walk,
@@ -580,7 +594,7 @@ function App() {
   function close() {
     returnToPhoto(() => {
       if (depth()) history.go(-depth())
-      else remember('replace', address(view))
+      else remember('replace', address(view), { savedQuery: savedQuery(view) })
       watch(undefined)
     })
   }
@@ -890,6 +904,14 @@ function App() {
       document.querySelector<HTMLButtonElement>('.session-pill')?.focus({ preventScroll: true })
     previousSession.current = session.shown
   }, [session.shown, session.active, now])
+  // Native dialogs restore their opener unless it disappeared (e.g. an edited note
+  // no longer matches). Leave focus placed by Logbook or a surviving row alone.
+  const hadDialog = useRef(false)
+  const dialogOpen = !!(now || jump || help || session.shown)
+  useEffect(() => {
+    if (hadDialog.current && !dialogOpen && document.activeElement === document.body) toResults()
+    hadDialog.current = dialogOpen
+  }, [dialogOpen])
   const resume = session.active && !session.shown && (
     <SessionPill active={session.active} resume={() => session.open(session.active!)} />
   )

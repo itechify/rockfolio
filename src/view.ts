@@ -1,5 +1,5 @@
-// What the index shows. A view lives in the query string so it can be shared, reloaded and
-// stepped through with the browser's Back button.
+// Public filters live in the address. A Saved search can match private notes, so it
+// stays in the browser history entry, out of requests and copied links.
 import { groupBy, mapRegion, normalize, slug, type Climb } from './catalog.ts'
 import { transferred, type Cruxes } from './crux.ts'
 import { europeanTest } from './grades.ts'
@@ -313,7 +313,7 @@ export function writeView(view: View, query: string) {
     set('circuit', view.circuit.map((b) => b.join('~')).join(',') || 'setup')
   if (view.shortlist) set('shortlist', view.shortlist.map(slug).join('.'))
   if (view.shortlist && view.reply) set('reply', view.reply)
-  set('q', view.q.trim())
+  if (view.page !== 'Saved') set('q', view.q.trim())
   set('grade', view.grade)
   if (view.bucket && view.grade && view.page === 'Saved' && !view.list) set('bucket', '1')
   if (view.rating !== -1) set('rating', view.rating === null ? 'unrated' : String(view.rating))
@@ -371,11 +371,11 @@ export function fold(query: string) {
   return hidden.toString() ? '?' + params + '#' + hidden : query
 }
 /** Read a view back. Anything the catalog does not recognize is ignored. */
-export function readView(query: string, hash: string, list: Climb[]): View {
+export function readView(query: string, hash: string, list: Climb[], savedQuery = ''): View {
   const params = new URLSearchParams(query + (folded.test(hash) ? '&' + hash.slice(1) : ''))
   const get = (key: string) => params.get(key) ?? ''
   const named = pages.find((p) => p.toLowerCase() === get('page').toLowerCase())
-  const page = /^#compare(\/|$)/.test(hash) ? 'Compare' : (named ?? 'Explore')
+  const page = named !== 'Saved' && /^#compare(\/|$)/.test(hash) ? 'Compare' : (named ?? 'Explore')
   const grade = get('grade')
   const rating = get('rating')
   const stars = rating === 'unrated' ? null : /^[0-4]$/.test(rating) ? Number(rating) : -1
@@ -435,7 +435,7 @@ export function readView(query: string, hash: string, list: Climb[]): View {
     page: shared.length ? 'Saved' : page,
     ...(shortlist.length >= 2 && { shortlist }),
     ...(shortlist.length >= 2 && get('reply') && { reply: get('reply') }),
-    q: get('q'),
+    q: get('q') || (page === 'Saved' || shared.length ? savedQuery : ''),
     grade: gradeRange(grade) || list.some((c) => c.filters.includes(grade)) ? grade : '',
     ...(page === 'Saved' &&
     !shared.length &&
