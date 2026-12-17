@@ -111,6 +111,7 @@ import { chapterCues } from './crux'
 import { SavedWarmup, useWarmupPair } from './Warmup'
 import { places, playback, savedTools } from './features'
 import { useNavigation } from './useNavigation'
+import { useSheets } from './useSheets'
 import { MapView, SessionScreen } from './screens'
 import './compare.css'
 import './motion.css'
@@ -171,44 +172,12 @@ function App() {
   const say = (text: string) => setToast({ text })
   const welcome = useWelcome(say)
   const [mapReady, setMapReady] = useState(false)
-  const [help, setHelp] = useState<typeof import('./Shortcuts')>()
-  async function shortcuts() {
-    try {
-      const sheet = await import('./Shortcuts')
-      if (!linked() && !document.querySelector('dialog[open]')) setHelp(sheet)
-    } catch {
-      say('Keyboard shortcuts unavailable. Reload to try again.')
-    }
-  }
-  const [story, setStory] = useState<{ c: Climb; Sheet: typeof import('./SendStory').SendStory }>()
-  async function openStory(c: Climb) {
-    try {
-      const { SendStory } = await import('./SendStory')
-      if (!document.querySelector('dialog[open]')) setStory({ c, Sheet: SendStory })
-    } catch {
-      say('Send story unavailable. Reload to try again.')
-    }
-  }
-  const [jump, setJump] = useState<{ Palette: typeof import('./Palette').Palette; query?: string }>()
-  async function togglePalette(fromField = false) {
+  const sheets = useSheets(say)
+  const { help, story, jump, crag, shortcuts, openStory } = sheets
+  function togglePalette(fromField = false) {
     welcome.close()
-    try {
-      const palette = await import('./Palette')
-      setJump((open) =>
-        open
-          ? undefined
-          : { Palette: palette.Palette, query: fromField && page !== 'Saved' ? q : undefined },
-      )
-    } catch {
-      say('Quick jump unavailable. Reload to try again.')
-    }
+    void sheets.togglePalette(fromField && page !== 'Saved' ? q : undefined)
   }
-  // Fetched while idle, so the first letters typed after the shortcut reach the box.
-  useEffect(() => {
-    const early = () => void import('./Palette').catch(() => {})
-    const idle = globalThis.requestIdleCallback ?? ((go: () => void) => setTimeout(go, 2000))
-    idle(early)
-  }, [])
   const position = useHere()
   const { here, locating, problem, locate: findMe, dismiss } = position
   /** Needs the visitor's position, so it stays out of the address. */
@@ -451,9 +420,7 @@ function App() {
   }
   const change = useEffectEvent(() => {
     welcome.close()
-    setJump(undefined)
-    setHelp(undefined)
-    setStory(undefined)
+    sheets.dismiss()
     cancel()
     if (!rightChannel()) return
     const next = currentView()
@@ -679,7 +646,7 @@ function App() {
     toResults()
   }
   function locate(c: Climb) {
-    setCrag(undefined)
+    sheets.closeCrag()
     const area: View['scope'] = { kind: 'area', label: c.area }
     // The list returns to this climb, with the rest of its area around it. In a list of saved climbs
     // that is the rest of the list.
@@ -809,7 +776,6 @@ function App() {
     () => (page === 'Explore' && inArea ? scopeItems(plan.scope!, climbs) : []),
     [page, inArea],
   )
-  const [crag, setCrag] = useState<typeof import('./MyCrag')>()
   const visited = useMemo(() => {
     if (!areaItems.length) return false
     const ids = new Set(areaItems.map((c) => c.id))
@@ -818,15 +784,7 @@ function App() {
       session.finished.some((day) => day.ids.some((id) => ids.has(id) && day.entries[id]?.attempts))
     )
   }, [areaItems, saved, session.finished])
-  useEffect(() => setCrag(undefined), [areaItems, visited])
-  async function openCrag() {
-    try {
-      const ui = await import('./MyCrag')
-      if (!document.querySelector('dialog[open]')) setCrag(ui)
-    } catch {
-      say('My crag unavailable. Reload to try again.')
-    }
-  }
+  useEffect(() => sheets.closeCrag(), [areaItems, visited])
   const planned = todoIn(areaItems)
   const remaining = useMemo(
     () => (tracked && part !== 'sent' ? results.filter((c) => todo.has(c.id)) : []),
@@ -987,7 +945,7 @@ function App() {
             c={story.c}
             marks={marks}
             sessions={session.active ? [session.active, ...session.finished] : session.finished}
-            close={() => setStory(undefined)}
+            close={sheets.closeStory}
           />
         )}
         {crag && visited && (
@@ -997,10 +955,10 @@ function App() {
             finished={session.finished}
             play={play}
             start={session.active ? undefined : startDay}
-            close={() => setCrag(undefined)}
+            close={sheets.closeCrag}
           />
         )}
-        {help && <help.Shortcuts close={() => setHelp(undefined)} />}
+        {help && <help.Shortcuts close={sheets.closeHelp} />}
         {jump && (
           <jump.Palette
             query={jump.query}
@@ -1008,7 +966,7 @@ function App() {
               update({ q })
               requestAnimationFrame(() => input.current?.focus())
             }}
-            close={() => setJump(undefined)}
+            close={sheets.closePalette}
             play={(c) => play(c, false, false)}
             navigate={(to, area) => {
               watch(undefined)
@@ -1329,7 +1287,7 @@ function App() {
               {guide && inArea && (
                 <guide.AreaGuide
                   key={inArea}
-                  myCrag={visited ? openCrag : undefined}
+                  myCrag={visited ? sheets.openCrag : undefined}
                   outing={results}
                   previewTrip={welcome.demo === 'offline'}
                   items={areaItems}
