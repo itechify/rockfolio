@@ -335,6 +335,17 @@ test('sent climbs stay saved, and saving again restores a sent mark', () => {
   assert.ok(isSent(marks, a))
   assert.deepEqual(toggleSent(marks, a), { ...noMarks, saved: [b, a], sent: [] })
 })
+test('removing a bookmark then marking sent again restores the original date', () => {
+  const id = climbs[0].id
+  const history = toggleSent(noMarks, id, '2024-07-05')
+  const hidden = toggleSaved(history, id)
+  assert.equal(isSent(hidden, id), false)
+  assert.deepEqual(toggleSent(hidden, id, '2026-12-16'), history)
+  assert.deepEqual(toggleSaved(hidden, id), history)
+  assert.deepEqual(joinMarks(hidden, toggleSent(noMarks, id, '2025-01-01')), history)
+  const undated = writeDate(history, id, '')
+  assert.deepEqual(toggleSent(toggleSaved(undated, id), id), undated)
+})
 test('a note saves its climb, can be searched and survives taking the climb off the list', () => {
   const [a, b] = climbs.map((c) => c.id)
   let marks = writeNote(toggleSaved(noMarks, b), a, 'Left heel, then Ünder-cling')

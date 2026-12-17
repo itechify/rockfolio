@@ -1,8 +1,8 @@
 import { Check, CircleCheck } from 'lucide-react'
-import { pyramid } from './sendStats'
+import { progress, sendCharts } from './sendStats'
 import { groupBy, type Climb } from './catalog'
 import { sentOn, type Marks } from './marks'
-import { extendGrade, gradeLabel, gradeRange, isBoulderGrade, matchesGrade } from './view'
+import { extendGrade, gradeLabel, matchesGrade } from './view'
 
 /** What the visitor has sent, as a green bar for each grade. Choosing one lists its climbs. */
 export function Sends({
@@ -19,24 +19,16 @@ export function Sends({
   grade: string
   choose: (grade: string) => void
 }) {
-  const scale = pyramid(items, grades.filter(isBoulderGrade))
-  const sent = scale.filter((row) => row.count)
-  if (!sent.length) return null
-  const bars = scale.slice(scale.indexOf(sent[0]), scale.indexOf(sent.at(-1)!) + 1)
-  const sources = [
-    ...new Set(
-      items
-        .filter((c) => c.filters.some(isBoulderGrade))
-        .map((c) => c.gradeFrom)
-        .filter(Boolean),
-    ),
-  ]
+  if (!items.length) return null
+  const { charts, split, sources } = sendCharts(items, grades)
+  const { ungraded } = progress(items)
   // Without a date the year is empty, which sorts last.
   const years = groupBy(items, (c) => sentOn(marks, c.id).slice(0, 4)).sort(([a], [b]) =>
     b.localeCompare(a),
   )
   return (
     <section className="sends" aria-label="Sent by grade">
+      {grade && <h3>All grades · {items.length} sent before grade filtering</h3>}
       <p>
         <CircleCheck size={16} />
         {years[0][0]
@@ -45,27 +37,44 @@ export function Sends({
               .join(', ')
           : 'Sent by grade'}
       </p>
-      <div className="bars">
-        {bars.map(({ grade: g, count, fraction }) => {
-          const selected = !!gradeRange(grade) && matchesGrade({ filters: [g] } as Climb, grade)
-          return (
-            <button
-              key={g}
-              disabled={!count}
-              aria-pressed={selected}
-              aria-label={gradeLabel(g) + ', ' + count + ' sent'}
-              onClick={() => choose(extendGrade(grade, g))}
-            >
-              <span>{g === 'V-Easy' ? 'Easy' : g}</span>
-              <i style={{ width: fraction * 100 + '%' }} />
-              <small>
-                {selected && <Check size={13} />}
-                {count || ''}
-              </small>
-            </button>
-          )
-        })}
-      </div>
+      {split && <div className="grade-sources">Split grades count once at the first grade.</div>}
+      {charts.map(({ title, total, rows }) => (
+        <section key={title}>
+          <h3>
+            {title} · {total} sent
+          </h3>
+          <div className="bars">
+            {rows.map(({ grade: g, count, fraction }) => {
+              const selected = !!grade && matchesGrade({ filters: [g] }, grade)
+              return (
+                <button
+                  key={g}
+                  disabled={!count}
+                  aria-pressed={selected}
+                  aria-label={gradeLabel(g) + ', ' + count + ' sent'}
+                  onClick={() => choose(extendGrade(grade, g))}
+                >
+                  <span>{g === 'V-Easy' ? 'Easy' : g}</span>
+                  <i style={{ width: fraction * 100 + '%' }} />
+                  <small>
+                    {selected && <Check size={13} />}
+                    {count || ''}
+                  </small>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      ))}
+      {ungraded > 0 && (
+        <button
+          className="ungraded"
+          aria-pressed={grade === 'Ungraded'}
+          onClick={() => choose(extendGrade(grade, 'Ungraded'))}
+        >
+          {grade === 'Ungraded' && <Check size={13} />}Ungraded · {ungraded} sent
+        </button>
+      )}
       {!!sources.length && <div className="grade-sources">Grades from {sources.join(', ')}</div>}
     </section>
   )

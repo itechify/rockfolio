@@ -511,8 +511,11 @@ try {
     assert.ok(!damp.some((text) => /^(Joshua Tree|Bishop)/.test(text)))
     const fell = page.locator('.fell')
     await page.goto(base + '?area=Red+Rock')
+    await page.locator('.guide-toggle .damp').waitFor()
+    await page.locator('.guide-plan > summary').click()
     assert.match(await fell.innerText(), /^0\.6 in of rain or snow in the last 3 days\. Wet sandstone/)
     await page.goto(base + '?area=Joshua+Tree')
+    await page.locator('.guide-plan > summary').click()
     assert.match(await fell.innerText(), /in the last 3 days\.$/)
   })
   await check('search stays in the area and can leave it', {}, async ({ page, btn, focused }) => {
@@ -532,6 +535,7 @@ try {
   })
   await check('filters follow the climber', {}, async ({ page, btn }) => {
     await page.goto(base + '?area=Tramway&grade=V3-V5')
+    await page.locator('.guide-plan > summary').click()
     const more = page.locator('.elsewhere').filter({ hasText: 'Jared Sartini' })
     const filmed = (c) => c.area === 'Tramway' && c.filters.some((g) => /^V[345]$/.test(g))
     assert.match(await more.innerText(), new RegExp('^' + jared.filter(filmed).length + ' more climbs'))
@@ -849,6 +853,11 @@ try {
     await page.locator('.row').nth(2).waitFor({ state: 'detached' })
     assert.match(page.url(), /grade=V3/)
     assert.equal(await btn('V3, 2 sent').getAttribute('aria-pressed'), 'true')
+    assert.match(await page.locator('.logbook-header').innerText(), /All saves · Beta by J/)
+    assert.equal(await page.locator('.parts-label').innerText(), 'Matching climbs')
+    assert.match(await page.locator('.sends').innerText(), /All grades · 3 sent/)
+    await btn('Share').click()
+    await btn(/^Share 2 climbs/).waitFor()
   })
   await check('a damaged map address opens the whole catalog', {}, async ({ page }) => {
     await page.goto(base + '?map=37.2,-118.5,37.5,-118.1')

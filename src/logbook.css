@@ -22,7 +22,7 @@
 .logbook-header button:first-child {
   font: 800 17px/1.28 var(--head);
   letter-spacing: -0.025em;
-  min-height: 36px;
+  min-height: 44px;
   gap: 4px;
 }
 .logbook-header [aria-expanded='true'] svg {
@@ -95,7 +95,7 @@
 .send-calendar label {
   position: relative;
   color: #c73b14;
-  min-height: 36px;
+  min-height: 44px;
   gap: 2px;
   white-space: nowrap;
 }
@@ -121,22 +121,14 @@
   border-width: 0 1px 1px 0;
   min-width: 0;
 }
-.calendar-grid button {
-  /* The green of a sent mark, deeper on busier days. */
-  background: #a7c99a;
-  border-radius: 2px;
+.calendar-grid [data-level] {
+  background: color-mix(in srgb, var(--ink) 45%, #a7c99a);
 }
 .calendar-grid [data-level='2'] {
-  background: #6a9a5f;
+  background: color-mix(in srgb, var(--ink) 70%, #a7c99a);
 }
 .calendar-grid [data-level='3'] {
-  background: #2f6b2a;
-}
-.calendar-grid button:hover,
-.calendar-grid button:focus-visible {
-  background: var(--accent);
-  outline: 2px solid #c73b14;
-  z-index: 1;
+  background: var(--ink);
 }
 .calendar-months {
   font-size: 12px;
@@ -162,7 +154,7 @@
 }
 .sends .bars button {
   display: grid;
-  grid-template-columns: 44px 1fr 44px;
+  grid-template-columns: 64px 1fr 44px;
   min-height: 28px;
   justify-items: center;
   border-radius: 6px;
@@ -190,4 +182,59 @@
   font-size: 12px;
   color: var(--muted);
   margin-top: 6px;
+}
+
+.logbook-header button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.logbook-header button span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.logbook-header button:last-child {
+  align-items: center;
+  padding: 7px 10px;
+}
+.logbook-header button small {
+  color: inherit;
+  font:
+    500 12px/1.25 'DM Sans Variable',
+    sans-serif;
+  letter-spacing: normal;
+}
+.logbook-header button:first-child small {
+  color: var(--muted);
+}
+.logbook .disciplines {
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.record + .record {
+  margin-top: 6px;
+}
+.record svg {
+  flex: none;
+}
+.record p {
+  white-space: nowrap;
+}
+.send-day {
+  min-height: 44px;
+}
+.parts-label,
+.sends h3,
+.sends .ungraded {
+  font-size: 13px;
+  font-weight: 750;
+  margin: 10px 0 0;
+}
+.sends .ungraded {
+  min-height: 44px;
+}
+button.note.sent-on {
+  cursor: pointer;
+  min-height: 44px;
 }

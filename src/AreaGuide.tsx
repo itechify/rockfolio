@@ -4,7 +4,7 @@ import { areas, regions, sandstone, type Climb } from './catalog'
 import { isSent, type Marks } from './marks'
 import { extendGrade, matchesGrade } from './view'
 import { featuredPhotos, gradeBuckets } from './area'
-import { years } from './season'
+import { land, years } from './season'
 import { heightLabel } from './heights'
 import { soaked } from './forecast'
 import './area.css'
@@ -16,20 +16,21 @@ type ChartProps = {
   choose: (grade: string) => void
 }
 
-const plural = (count: number) => count + (count === 1 ? ' climb' : ' climbs')
 function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
   const buckets = useMemo(() => gradeBuckets(anyGrade, marks), [anyGrade, marks])
-  const boulders = buckets.filter((b) => b.grade.startsWith('V'))
-  const routes = buckets.filter((b) => b.grade.startsWith('5.'))
+  const vGrades = buckets.filter((b) => b.grade.startsWith('V'))
+  const ydsGrades = buckets.filter((b) => b.grade.startsWith('5.'))
   const ungraded = buckets.find((b) => b.grade === 'Ungraded')
-  const [showRoutes, setRoutes] = useState(grade.startsWith('5.'))
+  const [showYds, setYds] = useState(grade.startsWith('5.'))
   // Follow a new selection made in the Grade menu as well as taps on the chart.
   useEffect(() => {
-    if (grade && grade !== 'Ungraded') setRoutes(grade.startsWith('5.'))
+    if (grade && grade !== 'Ungraded') setYds(grade.startsWith('5.'))
   }, [grade])
-  const mixed = !!(boulders.length && routes.length)
-  const yds = mixed ? showRoutes : !!routes.length
-  const bars = yds ? routes : boulders
+  const mixed = !!(vGrades.length && ydsGrades.length)
+  const yds = mixed ? showYds : !!ydsGrades.length
+  const bars = yds ? ydsGrades : vGrades
+  const selected = anyGrade.filter((c) => matchesGrade(c, grade))
+  const sent = selected.filter((c) => isSent(marks, c.id)).length
   const tallest = Math.max(...bars.map((b) => b.count))
   const sources = [...new Set(bars.flatMap((b) => b.sources))]
   const credit = [...(bars.some((b) => b.own) ? ['the videos'] : []), ...sources]
@@ -38,24 +39,27 @@ function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
       <div className="guide-scales">
         {mixed ? (
           <>
-            <button aria-pressed={!showRoutes} onClick={() => setRoutes(false)}>
+            <button aria-pressed={!showYds} onClick={() => setYds(false)}>
               V grades
             </button>
-            <button aria-pressed={showRoutes} onClick={() => setRoutes(true)}>
-              Routes (YDS)
+            <button aria-pressed={showYds} onClick={() => setYds(true)}>
+              YDS grades
             </button>
           </>
         ) : (
-          <strong>{routes.length ? 'Route grades' : boulders.length ? 'V grades' : 'Grades'}</strong>
+          <strong>{ydsGrades.length ? 'YDS grades' : vGrades.length ? 'V grades' : 'Grades'}</strong>
         )}
         {ungraded && (
           <button
             className="guide-unknown"
+            aria-label={'Ungraded, ' + ungraded.sent + ' of ' + ungraded.count + ' sent'}
             aria-pressed={grade === 'Ungraded'}
             onClick={() => choose(extendGrade(grade, 'Ungraded'))}
           >
-            {ungraded.sent > 0 && <Check size={14} aria-label={ungraded.sent + ' sent'} />}
-            {ungraded.count} ungraded
+            {ungraded.sent === ungraded.count && <Check size={14} />}
+            {ungraded.sent
+              ? 'Ungraded · ' + ungraded.sent + '/' + ungraded.count + ' sent'
+              : ungraded.count + ' ungraded'}
           </button>
         )}
       </div>
@@ -63,10 +67,10 @@ function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
         <div
           className={'grade-plot' + (yds ? ' route-plot' : '')}
           role="group"
-          aria-label={yds ? 'Route grades' : 'Choose one grade, or two for a range'}
+          aria-label={yds ? 'YDS grades' : 'Choose one grade, or two for a range'}
         >
           {bars.map(({ grade: g, count, sent, sources }) => {
-            const description = [g, plural(count), sent && sent + ' sent', ...sources]
+            const description = [g, sent + ' of ' + count + ' sent', ...sources]
               .filter(Boolean)
               .join(', ')
             return (
@@ -76,18 +80,24 @@ function GradeChart({ anyGrade, grade, marks, choose }: ChartProps) {
                 aria-label={description}
                 title={description}
                 onClick={() => choose(extendGrade(grade, g))}
-                className={sent ? 'climbed' : ''}
               >
                 <small>
-                  {sent > 0 && <Check size={12} />}
+                  {sent === count && <Check size={12} />}
                   {count}
                 </small>
-                <i style={{ height: Math.max(4, Math.round((36 * count) / tallest)) }} />
+                <i style={{ height: Math.max(4, Math.round((36 * count) / tallest)) }}>
+                  {sent > 0 && <span style={{ height: (sent / count) * 100 + '%' }} />}
+                </i>
                 <span>{g === 'V-Easy' ? 'Easy' : g}</span>
               </button>
             )
           })}
         </div>
+      )}
+      {grade && (
+        <p>
+          All grades shown · {grade} · {sent} of {selected.length} sent
+        </p>
       )}
       {!!sources.length && <p>Grades from {credit.join(', ').replace(/, ([^,]+)$/, ' and $1')}</p>}
     </section>
@@ -121,6 +131,7 @@ export function AreaGuide({
   const photos = useMemo(() => featuredPhotos(items), [items])
   if (!items.length) return children
   const [{ area, region }] = items
+  const need = land[area]?.need
   const rock = areas[area]?.rock
   const elevation = years[area]?.elevation
   const sent = items.filter((c) => isSent(chart.marks, c.id)).length
@@ -147,7 +158,7 @@ export function AreaGuide({
         </span>
         <span className="guide-info">
           <strong>{area}</strong>
-          <span>{[regions[region] || region, plural(items.length)].filter(Boolean).join(' · ')}</span>
+          <span className="guide-region">{regions[region] || region}</span>
           {(rock || elevation > 0) && (
             <span className="guide-rock">
               {rock && <span>{rock}</span>}
@@ -175,17 +186,25 @@ export function AreaGuide({
               )}
             </span>
           )}
-          {!open && sandstone(area) && soaked(fell) && (
+          {sandstone(area) && soaked(fell) && (
             <span className="damp">
-              <Droplets size={14} /> Recent rain
+              <Droplets size={14} /> Recent rain on sandstone
             </span>
           )}
         </span>
-        <ChevronDown size={18} />
+        <span className="guide-label">
+          Guide <ChevronDown size={18} />
+        </span>
       </button>
+      {need && <p className="guide-access">{need}</p>}
       <div id="guide-details" hidden={!open}>
         {chart.anyGrade.length > 0 && <GradeChart {...chart} />}
-        {children}
+        <details className="guide-plan">
+          <summary>
+            Trip planning &amp; more <ChevronDown size={16} />
+          </summary>
+          {children}
+        </details>
       </div>
     </section>
   )

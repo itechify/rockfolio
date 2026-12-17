@@ -55,6 +55,7 @@ async function trip(base) {
         return name ? (await (await caches.open(name)).keys()).length : 0
       })
     // A lost signal stops the download, and choosing it again goes on from there.
+    await tab.locator('.guide-plan > summary').click()
     await btn('Keep offline').click()
     await tab.waitForFunction(() =>
       /Keeping [1-9]/.test(document.querySelector('.list-tools').innerText),
@@ -70,6 +71,7 @@ async function trip(base) {
     assert.equal(await stored(), 0)
 
     await tab.goto(site + '?channel=jaredsartini&area=Horse+Flats')
+    await tab.locator('.guide-plan > summary').click()
     await btn('Keep offline').click()
     await btn('Kept offline').waitFor()
     const flats = portfolios.jaredsartini.filter((c) => c.area === 'Horse Flats')
@@ -95,6 +97,7 @@ async function trip(base) {
     // The forecast stays readable the next day, and says how old it is.
     await tab.clock.install({ time: new Date(Date.now() + 25 * 3600000) })
     await tab.goto(site + 'area/jaredsartini/horse-flats/')
+    await tab.locator('.guide-plan > summary').click()
     await tab.locator('.week li').first().waitFor()
     assert.equal(await tab.locator('.week li span').first().innerText(), 'Today')
     assert.match(await tab.locator('.credit-weather').innerText(), /^Last updated \w+day/)
@@ -119,6 +122,7 @@ async function trip(base) {
     const seconds = (performance.now() - started) / 1000
     assert.ok(seconds > 3 && seconds < 10, 'Opened after ' + seconds + ' seconds')
     stalled = false
+    await tab.locator('.guide-plan > summary').click()
     await btn('Kept offline').click()
     await btn('Remove from this device').click()
     await btn('Keep offline').waitFor()

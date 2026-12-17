@@ -1,4 +1,5 @@
 import type { Climb } from './catalog.ts'
+import { gradeOrder } from './view.ts'
 import type { Marks } from './marks.ts'
 
 /** Use UTC only as a calendar for arithmetic. Both endpoints are local date strings. */
@@ -22,14 +23,26 @@ export function calendar(today: string, dates: string[]) {
   return { days, offset, active: counts.size, total: [...counts.values()].reduce((a, b) => a + b, 0) }
 }
 
+/** Keep YDS boulders separate from both routes and V-graded boulders. */
 export function progress(sent: Climb[]) {
   const areas = new Set<string>()
-  let hardest: Climb | undefined
+  const best = new Map<string, Climb>()
+  let ungraded = 0
+  let routes = 0
   for (const c of sent) {
     if (c.area && c.area !== 'Area unknown' && c.area !== 'Multiple areas') areas.add(c.area)
-    if (c.difficulty !== null && c.difficulty > (hardest?.difficulty ?? -Infinity)) hardest = c
+    if (c.type === 'Route') routes++
+    if (c.filters[0] === 'Ungraded') ungraded++
+    if (c.difficulty === null) continue
+    const label =
+      c.type === 'Route' ? 'route' : c.filters[0].startsWith('5.') ? 'YDS boulder' : 'boulder'
+    if (c.difficulty > (best.get(label)?.difficulty ?? -Infinity)) best.set(label, c)
   }
-  return { areas: areas.size, hardest }
+  const records = ['boulder', 'YDS boulder', 'route'].flatMap((label) => {
+    const climb = best.get(label)
+    return climb ? [{ label, climb }] : []
+  })
+  return { areas: areas.size, records, ungraded, routes, boulders: sent.length - routes }
 }
 
 export function logbook(climbs: Climb[], marks: Marks, today: string) {
@@ -48,12 +61,33 @@ export function logbook(climbs: Climb[], marks: Marks, today: string) {
   }
 }
 
-/** Range grades belong to both filters, just as in the grade picker. */
+/** Count each ascent at its first listed grade. Search still matches both ends. */
 export function pyramid(items: Climb[], grades: string[]) {
   const rows = grades.map((grade) => ({
     grade,
-    count: items.filter((c) => c.filters.includes(grade)).length,
+    count: items.filter((c) => c.filters[0] === grade).length,
   }))
   const peak = Math.max(0, ...rows.map((row) => row.count))
   return rows.map((row) => ({ ...row, fraction: peak ? row.count / peak : 0 }))
+}
+
+export function sendCharts(items: Climb[], grades = gradeOrder(items)) {
+  const charts = ['V', '5.'].flatMap((prefix) => {
+    const rows = pyramid(
+      items,
+      grades.filter((g) => g.startsWith(prefix)),
+    )
+    const filled = rows.filter((row) => row.count)
+    if (!filled.length) return []
+    return [
+      {
+        title: prefix === 'V' ? 'V grades' : 'YDS grades',
+        total: filled.reduce((sum, row) => sum + row.count, 0),
+        rows: rows.slice(rows.indexOf(filled[0]), rows.indexOf(filled.at(-1)!) + 1),
+      },
+    ]
+  })
+  const split = items.some((c) => c.filters.length > 1)
+  const sources = [...new Set(items.map((c) => c.gradeFrom).filter(Boolean))]
+  return { charts, split, sources }
 }
