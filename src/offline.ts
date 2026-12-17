@@ -1,10 +1,8 @@
 // What this device keeps for places without a signal: photographs of saved climbs, and whole
 // areas a visitor asks for before a trip.
 import { useSyncExternalStore } from 'react'
-import { channel, climbs, slug } from './catalog.ts'
-import { tilesAround } from './geo.ts'
-import { groundFile } from './ground.ts'
-import { elevationTiles } from './style.ts'
+import { storedWeekends } from './forecast.ts'
+import { areas, channel, climbs, slug } from './catalog.ts'
 
 const most = 100
 let timer = 0
@@ -88,104 +86,79 @@ export function watchPhotos() {
 
 /** Development has no service worker to answer with what is stored. */
 export const canKeep = import.meta.env?.PROD && 'caches' in globalThis && 'serviceWorker' in navigator
+
+export type Trip = {
+  key: string
+  channel: string
+  names: string[]
+  ids: string[]
+  files: string[]
+  time: number
+  bytes: number
+  ready: boolean
+  legacy?: string
+  expired?: boolean
+}
+
+export const tripCache = 'rockfolio-trips'
+export const indexCache = 'rockfolio-trip-index'
 const prefix = 'rockfolio-area-' + channel.key + '-'
-/** Stored last, so its presence means that the area is complete. */
-const complete = './complete'
-
-/**
- * Photographs of the area's climbs, the terrain around them, and the roads and trails there. The
- * rest of the map comes from a service that does not allow a web page to fetch it in bulk, so it is
- * kept as it is seen.
- */
-function filesOf(area: string) {
-  const items = climbs.filter((c) => c.area === area)
-  const points = items.filter((c) => c.point).map((c) => c.point!)
-  const terrain = tilesAround(points, 10, 14).map((tile) => {
-    const [z, x, y] = tile.split('/')
-    return elevationTiles.replace('{z}', z).replace('{x}', x).replace('{y}', y)
-  })
-  const photos = [...new Set(items.flatMap((c) => [c.small, c.thumb]))]
-  const full = (path: string) => new URL(path, document.baseURI).href
-  return { photos: photos.map(full), terrain, ground: full(groundFile(area)) }
-}
-/** In megabytes, from the average file. */
-export function sizeOf(area: string) {
-  const { photos, terrain } = filesOf(area)
-  return Math.max(1, Math.round(photos.length * 0.044 + terrain.length * 0.1))
-}
-
-/** How much of each area is on this device, from 0 to 1. Areas that were never kept are missing. */
-export type Kept = Record<string, number>
-let kept: Kept = {}
-let looked = false
+let trips: Trip[] = []
+let kept: Record<string, number> = {}
 const listeners = new Set<() => void>()
-function note(area: string, part?: number) {
-  const { [area]: _, ...rest } = kept
-  kept = part === undefined ? rest : { ...rest, [area]: part }
+let looked = false
+
+/** Read across channels for reference counting, but show only this channel's trips. */
+export async function records(): Promise<Trip[]> {
+  if (!(await caches.has(indexCache))) return []
+  const index = await caches.open(indexCache)
+  return Promise.all((await index.matchAll()).map((response) => response.json()))
+}
+export async function refreshTrips() {
+  const found = (await records()).filter((t) => t.channel === channel.key)
+  if (found.length) {
+    const { weather } = storedWeekends()
+    const files = new Set((await (await caches.open(tripCache)).keys()).map((r) => r.url))
+    for (const trip of found) {
+      trip.ready &&= trip.files.every((key) => files.has(key))
+      trip.expired = trip.names.some((name) => areas[name]?.center && !weather.has(name))
+    }
+  }
+  // Pre-checklist downloads are still served by the worker and can be removed here.
+  const legacy = (await caches.keys()).filter((name) => name.startsWith(prefix))
+  if (legacy.length)
+    for (const name of new Set(climbs.map((c) => c.area))) {
+      const key = prefix + slug(name)
+      if (!legacy.includes(key)) continue
+      const cache = await caches.open(key)
+      const files = (await cache.keys()).map((r) => r.url)
+      found.push({
+        key,
+        legacy: key,
+        channel: channel.key,
+        names: [name],
+        ids: climbs.filter((c) => c.area === name).map((c) => c.id),
+        time: 0,
+        bytes: 0,
+        ready: !!(await cache.match('./complete')),
+        files,
+      })
+    }
+  trips = found.sort((a, b) => b.time - a.time)
+  kept = {}
+  for (const trip of trips) if (trip.ready) for (const name of trip.names) kept[name] = 1
   for (const changed of listeners) changed()
 }
-/** Reads what earlier visits kept. The caches are the only record, so it can't go out of date. */
-async function look() {
-  looked = true
-  const names = new Set(await caches.keys())
-  for (const area of new Set(climbs.map((c) => c.area)))
-    if (names.has(prefix + slug(area)) && kept[area] === undefined)
-      note(area, (await (await caches.open(prefix + slug(area))).match(complete)) ? 1 : 0)
-}
+
 function watch(changed: () => void) {
   listeners.add(changed)
-  if (canKeep && !looked) look().catch(() => {})
+  if (canKeep && !looked) {
+    looked = true
+    const read = () => refreshTrips().catch(() => {})
+    read()
+    window.addEventListener('focus', read)
+  }
   return () => void listeners.delete(changed)
 }
 export const useKept = () => useSyncExternalStore(watch, () => kept)
-
-const running = new Map<string, AbortController>()
-export const isKeeping = (area: string) => running.has(area)
-/** Goes on from where an earlier attempt stopped. Rejects if the signal or the space runs out. */
-export async function keepArea(area: string) {
-  if (running.has(area)) return
-  const control = new AbortController()
-  running.set(area, control)
-  const { photos, terrain, ground } = filesOf(area)
-  const files = [ground, ...photos, ...terrain]
-  try {
-    // Browsers clear sites they think are unimportant when space is short.
-    navigator.storage?.persist?.().catch(() => {})
-    const cache = await caches.open(prefix + slug(area))
-    const have = new Set((await cache.keys()).map((request) => request.url))
-    const left = files.filter((file) => !have.has(file))
-    // An area that was complete stays so while photographs of new climbs are added.
-    const whole = kept[area] === 1
-    const progress = () => {
-      if (!whole) note(area, Math.min(0.99, 1 - left.length / files.length))
-    }
-    const next = async () => {
-      for (let file; (file = left.shift());) {
-        // This mode also tells the worker not to store a second copy.
-        const response = await fetch(file, { cache: 'force-cache', signal: control.signal })
-        if (response.ok) await cache.put(file, response)
-        else if (response.status === 429 || response.status >= 500) throw new Error('Unavailable')
-        if (running.get(area) === control) progress()
-      }
-    }
-    progress()
-    await Promise.all(Array.from({ length: 4 }, next))
-    if (!whole) await cache.put(complete, new Response(''))
-    kept = { ...kept, [area]: 1 }
-  } catch (error) {
-    if (control.signal.aborted) return
-    control.abort()
-    throw error
-  } finally {
-    if (running.get(area) === control) {
-      running.delete(area)
-      note(area, kept[area])
-    }
-  }
-}
-export async function dropArea(area: string) {
-  running.get(area)?.abort()
-  running.delete(area)
-  note(area)
-  await caches.delete(prefix + slug(area))
-}
+export const useTrips = () => useSyncExternalStore(watch, () => trips)

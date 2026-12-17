@@ -1,0 +1,132 @@
+import { channel, type Climb } from './catalog'
+import { keepWeekend, storedWeekends } from './forecast'
+import { canKeep, indexCache, records, refreshTrips, tripCache, type Trip } from './offline'
+import { estimate, planTrip, unshared } from './trip'
+
+async function keys(name: string) {
+  return (await caches.has(name)) ? (await (await caches.open(name)).keys()).map((r) => r.url) : []
+}
+
+/** Distinguish files seen while browsing from those protected against normal eviction. */
+export async function inspect(items: Climb[]) {
+  const names = canKeep ? await caches.keys() : []
+  const visited = names.filter((n) => /^rockfolio-(photos|tiles|terrain|trails|area-.*)$/.test(n))
+  const pinned = new Set(canKeep ? await keys(tripCache) : [])
+  const have = new Set([...pinned, ...(await Promise.all(visited.map(keys))).flat()])
+  const plan = planTrip(items, document.baseURI, [...have])
+  const ids = items.map((c) => c.id).sort()
+  const key = new URL('./trip/' + channel.key + '/' + ids.join(','), document.baseURI).href
+  const prior = canKeep && (await records()).find((t) => t.key === key)
+  const shell = names.filter((n) => n.startsWith('rockfolio-shell-')).at(-1)
+  const catalog = !!(
+    shell &&
+    navigator.serviceWorker.controller &&
+    (await caches.match('./', { cacheName: shell }))
+  )
+  const { weather, dates: weekend } = storedWeekends()
+  const ready =
+    !!prior &&
+    prior.ready &&
+    catalog &&
+    plan.weather.every((name) => weather.has(name)) &&
+    plan.files.every((file) => pinned.has(file) || file.startsWith('https://tiles.openfreemap.org/'))
+  return { plan, ids, key, pinned, have, catalog, weather, weekend, ready, started: !!prior }
+}
+export type Check = Awaited<ReturnType<typeof inspect>>
+
+/** The worker owns key normalization and limits both trip and first-view backfill to four lanes. */
+function backfill(urls: string[], signal: AbortSignal, progress: (key: string) => void) {
+  if (!urls.length) return Promise.resolve()
+  return new Promise<void>((resolve, reject) => {
+    const { port1, port2 } = new MessageChannel()
+    const cancel = () => port1.postMessage('cancel')
+    const finish = (error?: string) => {
+      clearTimeout(timer)
+      port1.close()
+      signal.removeEventListener('abort', cancel)
+      if (error) reject(new DOMException('Download failed', error))
+      else resolve()
+    }
+    const timeout = () =>
+      window.setTimeout(() => {
+        cancel()
+        finish('TimeoutError')
+      }, 45000)
+    let timer = timeout()
+    signal.addEventListener('abort', cancel)
+    port1.onmessage = ({ data }) => {
+      if (data.done) return finish(data.error)
+      clearTimeout(timer)
+      timer = timeout()
+      progress(data.key)
+    }
+    navigator.serviceWorker.controller!.postMessage({ type: 'trip', urls }, [port2])
+  })
+}
+
+// Serialize changes to the shared files and their owners, even across tabs.
+const exclusive = (work: () => Promise<void>) =>
+  navigator.locks ? navigator.locks.request(tripCache, work) : work()
+export const removeTrip = (trip: Trip) =>
+  exclusive(async () => {
+    if (trip.legacy) await caches.delete(trip.legacy)
+    else {
+      const others = (await records()).filter((t) => t.key !== trip.key)
+      if (!others.length) {
+        await caches.delete(tripCache)
+        await caches.delete(indexCache)
+      } else {
+        const cache = await caches.open(tripCache)
+        for (const key of unshared(trip.files, others)) await cache.delete(key, { ignoreVary: true })
+        await (await caches.open(indexCache)).delete(trip.key)
+      }
+    }
+    await refreshTrips()
+  })
+
+export const downloadTrip = (items: Climb[], signal: AbortSignal, update: (check: Check) => void) =>
+  exclusive(async () => {
+    const check = await inspect(items)
+    const { plan, ids, key, pinned, have } = check
+    if (check.ready) return
+    if (!check.catalog) throw new Error('Catalog unavailable')
+    const space = await navigator.storage?.estimate?.().catch(() => undefined)
+    const pending = plan.files.filter((file) => !pinned.has(file))
+    if (space?.quota !== undefined && space.quota - (space.usage ?? 0) < estimate(pending))
+      throw new DOMException('No room', 'QuotaExceededError')
+    signal.throwIfAborted()
+    const index = await caches.open(indexCache)
+    const trip: Trip = {
+      key,
+      channel: channel.key,
+      ids,
+      names: plan.names,
+      files: plan.files,
+      time: Date.now(),
+      bytes: 0,
+      ready: false,
+    }
+    const save = () => index.put(key, Response.json(trip))
+    // Register ownership first, so even an interrupted download can be removed or resumed.
+    await save()
+    try {
+      signal.throwIfAborted()
+      await backfill(pending, signal, (file) => {
+        have.add(file)
+        pinned.add(file)
+        update({ ...check })
+      })
+      signal.throwIfAborted()
+      if (plan.weather.some((name) => !check.weather.has(name)))
+        check.weather = await keepWeekend(signal)
+      signal.throwIfAborted()
+      trip.ready =
+        plan.weather.every((name) => check.weather.has(name)) &&
+        plan.files.every((file) => pinned.has(file) || file.startsWith('https://tiles.openfreemap.org/'))
+      if (!trip.ready) throw new Error('Incomplete trip')
+    } finally {
+      trip.bytes = estimate(plan.files.filter((file) => pinned.has(file)))
+      await save()
+      await refreshTrips()
+    }
+  })

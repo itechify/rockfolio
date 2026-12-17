@@ -17,6 +17,7 @@ import { channel, climbs, type Climb } from './catalog'
 import { celebrate } from './motion'
 import { elapsed, sessionStats, type Action, type Session } from './session'
 import { Grade, GradeCredit, Rating } from './ui'
+import { Prepare } from './Offline'
 import './session.css'
 
 const byId = new Map(climbs.map((c) => [c.id, c]))
@@ -307,6 +308,7 @@ export default function SessionScreen({ day, close, dispatch, temporary, play, s
                   )
                 })}
               </div>
+              <Prepare items={items} />
             </section>
           </div>
         </>

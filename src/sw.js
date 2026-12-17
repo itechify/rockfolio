@@ -5,6 +5,7 @@ const SHELL_FILES = __SHELL__
 // Every site on this host shares one cache storage, so names carry a prefix.
 const PREFIX = 'rockfolio-'
 const SHELL = PREFIX + 'shell-' + VERSION
+const TRIPS = PREFIX + 'trips'
 const limits = { photos: 1500, terrain: 600, tiles: 900, trails: 100 }
 
 self.addEventListener('install', (event) => {
@@ -44,7 +45,8 @@ async function store(name, key, response) {
 }
 /** Areas kept for a trip have caches of their own, which later browsing can't push out. */
 async function find(name, key) {
-  const hit = await caches.match(key, lookup(PREFIX + name))
+  const hit =
+    (await caches.match(key, lookup(PREFIX + name))) ?? (await caches.match(key, lookup(TRIPS)))
   if (hit) return hit
   for (const other of await caches.keys()) {
     const kept = other.startsWith(PREFIX + 'area-') && (await caches.match(key, lookup(other)))
@@ -71,14 +73,14 @@ async function networkFirst(event, name, key) {
   return Promise.race([fresh.catch(() => hit), after(3).then(() => hit)])
 }
 // Tile addresses change with each map release. Offline, any release will do.
-const tileKey = (url) => url.href.replace(/\/planet\/\w+\//, '/planet/')
+const tileKey = (url) => url.href.replace(/\/planet\/[\w-]+\/(?=\d+\/\d+\/\d+)/, '/planet/')
 const terrain = 'https://s3.amazonaws.com/elevation-tiles-prod/'
 const earth = 'https://tiles.openfreemap.org'
 const photo = (url) =>
   url.href.startsWith(self.registration.scope) && /\/(small|thumbs)\//.test(url.pathname)
 
 /** Fill only holes left by the first load. Prefer the browser's HTTP cache for these replays. */
-async function backfill(href) {
+async function backfill(href, trip, signal) {
   const url = new URL(href)
   const name = photo(url)
     ? 'photos'
@@ -86,14 +88,59 @@ async function backfill(href) {
       ? 'tiles'
       : href.startsWith(terrain)
         ? 'terrain'
-        : null
+        : href.startsWith(self.registration.scope + 'trails/')
+          ? 'trails'
+          : null
   if (!name) return
   const key = name === 'tiles' ? tileKey(url) : href
-  if (await find(name, key)) return
-  const response = await fetch(href, { cache: 'force-cache' })
-  if (response.ok) await store(name, key, response)
+  const hit = await find(name, key)
+  if (hit && !trip) return
+  // Only keep OpenFreeMap detail already seen. MapLibre tiles our own walking map locally.
+  if (trip && name === 'tiles' && !hit) return
+  const response = hit ?? (await fetch(href, { cache: 'force-cache', signal }))
+  if (!response.ok) throw new Error('Download failed')
+  if (trip) await trip.put(key, response)
+  else await store(name, key, response)
+  return key
+}
+
+/** A trip uses the same backfill, but stores one durable copy across all itineraries.
+ * Acknowledge cancellation only once the last cache write has settled. */
+async function download(urls, port) {
+  const control = new AbortController()
+  port.onmessage = () => control.abort()
+  let error
+  try {
+    const trip = await caches.open(TRIPS)
+    const pending = new Set(urls).values()
+    const next = async () => {
+      try {
+        for (const href of pending) {
+          if (control.signal.aborted) return
+          const key = await backfill(
+            href,
+            trip,
+            AbortSignal.any([control.signal, AbortSignal.timeout(30000)]),
+          )
+          if (key) port.postMessage({ key })
+        }
+      } catch (e) {
+        if (!control.signal.aborted) error = e.name
+        control.abort()
+      }
+    }
+    await Promise.all(Array.from({ length: 4 }, next))
+  } catch (e) {
+    error = e.name
+  }
+  port.postMessage({ done: true, error })
+  port.close()
 }
 self.addEventListener('message', (event) => {
+  if (event.data?.type === 'trip' && Array.isArray(event.data.urls) && event.ports[0]) {
+    event.waitUntil(download(event.data.urls, event.ports[0]))
+    return
+  }
   if (event.data?.type !== 'first-view' || !Array.isArray(event.data.urls)) return
   const pending = new Set(event.data.urls.slice(0, 128)).values()
   const next = async () => {

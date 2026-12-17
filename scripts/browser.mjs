@@ -431,6 +431,51 @@ try {
     assert.deepEqual(errors, [])
     await page.close()
   }
+  // Before losing signal, check a whole area, a session and a multi-area to-do list.
+  for (const [width, height] of [
+    [1366, 900],
+    [390, 844],
+  ]) {
+    const page = await browser.newPage({
+      viewport: { width, height },
+      hasTouch: width < 500,
+      reducedMotion: 'reduce',
+    })
+    await localOnly(page.context())
+    await page.route(service, weather())
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    const base = app.resolvedUrls.local[0]
+
+    const dialog = page.getByRole('dialog', { name: 'Ready for the trip?' })
+    async function check(place, scope = 'main') {
+      await page.locator(scope).getByRole('button', { name: 'Get ready offline' }).click()
+      await dialog.locator('.trip-place', { hasText: place }).waitFor()
+      assert.equal(await dialog.getByRole('progressbar').count(), 5)
+      assert.match(await dialog.innerText(), /Missing · [1-9]/)
+      assert.match(await dialog.innerText(), /about \d+ MB/)
+      assert.match(await dialog.innerText(), /YouTube/)
+      assert.ok(await dialog.evaluate((el) => el.scrollWidth === el.clientWidth))
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'detached' })
+    }
+    await page.goto(base + '?area=Joshua+Tree')
+    await check('Joshua Tree')
+    await page.getByRole('button', { name: 'Start session' }).click()
+    await page.getByRole('dialog', { name: 'Climbing session' }).waitFor()
+    await check('Joshua Tree', 'dialog.session')
+    await page.getByRole('button', { name: 'Minimize session' }).click()
+    await page.evaluate(
+      (ids) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(ids)),
+      ['Joshua Tree', 'Bishop'].map((area) => catalog.find((c) => c.area === area).id),
+    )
+    await page.goto(base + '?page=saved&show=todo')
+    await check('2 areas · 2 climbs')
+    await page.goto(base + '?page=saved&show=todo&area=Bishop')
+    await check('Bishop · 1 climb')
+    assert.deepEqual(errors, [])
+    await page.close()
+  }
   // A day at the crag survives a dropped tab, independently of the saved list.
   for (const [width, height] of [
     [1366, 900],
