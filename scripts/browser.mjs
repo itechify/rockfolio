@@ -100,6 +100,76 @@ try {
     ])
     await page.close()
   }
+  // The tour owns the camera temporarily, even when the elevation service is unavailable.
+  for (const [width, height] of [
+    [1366, 900],
+    [390, 844],
+  ]) {
+    const phone = width === 390
+    const page = await browser.newPage({
+      viewport: { width, height },
+      hasTouch: phone,
+      reducedMotion: phone ? 'reduce' : 'no-preference',
+    })
+    await localOnly(page.context())
+    await page.route('https://s3.amazonaws.com/elevation-tiles-prod/**', (r) => r.abort())
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    const btn = (name) => page.getByRole('button', { name, exact: true })
+    const card = page.getByRole('region', { name: 'Area tour' })
+    const heading = (name) => card.getByRole('heading', { name, exact: true })
+    const pins = () => Array.from(document.querySelectorAll('.marker'), (el) => el.style.transform)
+    await page.goto(app.resolvedUrls.local[0])
+    await page.locator('.pin').first().waitFor({ state: 'attached' })
+    const original = await page.evaluate(pins)
+    assert.ok(original.length > 1)
+    await btn('Tour').click()
+    await heading('Tramway').waitFor()
+    const summary = await card.locator('p').innerText()
+    assert.match(summary, /California · 20 climbs/)
+    assert.match(summary, /V0–V7/)
+    assert.equal(await card.locator('.tour-picks img').count(), 3)
+    if (phone) {
+      const box = await card.boundingBox()
+      assert.ok(box.y + box.height <= (await page.locator('aside').boundingBox()).y)
+      const session = await page.context().newCDPSession(page)
+      for (const [type, x] of [
+        ['touchStart', 280],
+        ['touchMove', 170],
+        ['touchEnd', 0],
+      ]) {
+        await session.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: x ? [{ x, y: box.y + 40 }] : [],
+        })
+      }
+    } else {
+      await page.keyboard.press('Space')
+      await btn('Play tour').waitFor()
+      await btn('Next stop').click()
+    }
+    await heading('Humber Park').waitFor()
+    await page.keyboard.press('ArrowLeft')
+    await heading('Tramway').waitFor()
+    await page.keyboard.press('ArrowRight')
+    await heading('Humber Park').waitFor()
+    if (phone) {
+      await page.locator('.maplibregl-canvas').tap({ position: { x: 70, y: 100 } })
+      await btn('Play tour').waitFor()
+      await btn('Exit tour').tap()
+    } else await page.keyboard.press('Escape')
+    await card.waitFor({ state: 'detached' })
+    // Compare the projected pins after ResizeObserver has put the index back.
+    await page.waitForFunction(
+      (expected) =>
+        JSON.stringify(Array.from(document.querySelectorAll('.marker'), (el) => el.style.transform)) ===
+        JSON.stringify(expected),
+      original,
+    )
+    assert.equal(await btn('3D terrain').getAttribute('aria-pressed'), 'false')
+    assert.deepEqual(errors, [])
+    await page.close()
+  }
   // Two controllable clocks. Hold the second ready event until the page has
   // shown that shared commands can't reach a partially connected pair.
   for (const [width, height] of [

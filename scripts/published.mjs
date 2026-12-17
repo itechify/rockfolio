@@ -152,6 +152,23 @@ async function coldSearch(browser, base) {
   const active = tab.getByRole('option', { selected: true })
   const ready = () => tab.locator('.row').first().waitFor()
   try {
+    // A tour needs only the active catalog. Even guide grades and links stay with that channel.
+    const others = /\/assets\/(jaredsartini|adistefano91|betabyj)-/
+    const extra = []
+    await tab.route(others, (r) => {
+      extra.push(r.request().url())
+      return r.abort()
+    })
+    await tab.goto(base + '?channel=boulderinggems')
+    await tab.getByRole('button', { name: 'Tour', exact: true }).click()
+    const tour = tab.getByRole('region', { name: 'Area tour' })
+    await tour.getByRole('heading', { name: 'Joshua Tree' }).waitFor()
+    await tab.keyboard.press('Space')
+    assert.match(await tour.innerText(), /Grades from OpenBeta/)
+    await tour.getByRole('link', { name: 'Open area' }).click()
+    await tab.waitForURL(/channel=boulderinggems&area=Joshua(%20|\+)Tree/)
+    assert.deepEqual(extra, [])
+    await tab.unroute(others)
     const jared = chunk('jaredsartini')
     await tab.route(jared, (r) => r.abort())
     await tab.goto(base + '?channel=jaredsartini')

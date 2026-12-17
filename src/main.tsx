@@ -1099,6 +1099,17 @@ function App() {
           ) : (
             <MapView
               home={home}
+              tourActions={
+                page === 'Explore' && !now && !jump && !welcome.Welcome && !fullList
+                  ? {
+                      play,
+                      openArea: (label) => {
+                        navigate('Explore', { scope: { kind: 'area', label } })
+                        toResults()
+                      },
+                    }
+                  : undefined
+              }
               {...{ region, setRegion }}
               items={results}
               paired={paired}

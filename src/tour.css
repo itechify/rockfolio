@@ -1,0 +1,285 @@
+.map:has(.tour) > :is(.region, .map-layers, .map-tools, .expand, .search-view, .no-pins),
+main:has(.tour) .show-list {
+  display: none;
+}
+@media (min-width: 781px) {
+  main:has(.tour) aside {
+    display: none;
+  }
+}
+@media (max-width: 780px) {
+  main:has(.tour) aside {
+    height: 44px;
+    min-height: 0;
+  }
+  main:has(.tour) aside > :not(.grip) {
+    display: none;
+  }
+}
+.tour-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.tour-pin :is(b, div) {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 3px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: var(--shadow);
+}
+.tour-pin b {
+  width: 30px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 24px;
+}
+.tour-pin div {
+  outline: 3px solid var(--accent);
+  box-shadow:
+    0 0 0 12px #ed512226,
+    var(--shadow);
+}
+.tour-pin:has(div) {
+  z-index: 1;
+}
+.tour-pin img {
+  display: block;
+  border-radius: 50%;
+  width: 78px;
+  height: 78px;
+  object-fit: cover;
+}
+.tour-pin strong {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 9px);
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: white;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+  font-size: 14px;
+  padding: 6px 12px;
+  border-radius: 9px;
+}
+.tour {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 36px;
+  width: min(576px, 100% - 24px);
+  background: white;
+  box-shadow:
+    0 8px 32px #21231f26,
+    var(--shadow);
+  overflow: hidden;
+  border-radius: 18px;
+  outline: 0;
+  touch-action: pan-y;
+}
+.tour-progress,
+.tour-heading,
+.tour-picks,
+.tour-controls {
+  display: flex;
+  align-items: center;
+}
+.tour-progress {
+  gap: 3px;
+}
+.tour-progress span {
+  background: var(--line);
+  flex: 1;
+  height: 4px;
+}
+.tour-progress .passed {
+  background: var(--accent);
+}
+.tour-body {
+  padding: 16px 20px;
+  max-height: calc(100dvh - var(--header) - 220px);
+  overflow-y: auto;
+  animation: tour-in 0.4s ease-out;
+}
+@keyframes tour-in {
+  from {
+    opacity: 0.6;
+    transform: translateY(6px);
+  }
+}
+.tour-heading {
+  justify-content: space-between;
+  gap: 8px;
+}
+.tour h2 {
+  font: 800 28px/1.17 var(--head);
+  letter-spacing: -0.03em;
+}
+.tour-heading p {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.tour-heading p span::before {
+  content: ' · ';
+}
+.tour-heading a {
+  background: #f6f7f4;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 650;
+  height: 44px;
+  padding: 0 12px;
+  flex-shrink: 0;
+  gap: 4px;
+}
+.tour .grade-sources {
+  display: block;
+}
+.tour-picks {
+  margin-top: 14px;
+  align-items: flex-start;
+  gap: 12px;
+}
+.tour-picks a {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+.tour-picks a > div {
+  position: relative;
+  height: 98px;
+  background: var(--ink);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.tour-picks a:only-child {
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+}
+.tour-picks a:only-child > div {
+  flex: 0 0 42%;
+}
+.tour-picks img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s;
+}
+.tour-picks a:hover img {
+  transform: scale(1.06);
+}
+.tour-picks div > svg {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  background: #21231fcc;
+  color: white;
+  border-radius: 50%;
+  padding: 6px;
+  width: 28px;
+  height: 28px;
+}
+.tour-picks .grade {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+}
+.tour-picks strong {
+  display: block;
+  font: 800 15px/1.25 var(--head);
+  letter-spacing: -0.025em;
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+}
+.tour-controls {
+  background: var(--ink);
+  color: white;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.tour-controls span,
+.tour-exit {
+  flex: 1;
+}
+.tour-controls span {
+  padding-left: 4px;
+}
+.tour-controls button {
+  height: 44px;
+  min-width: 52px;
+}
+.tour-controls button:not(:disabled):hover {
+  color: var(--accent);
+}
+.tour-controls .tour-play {
+  background: white;
+  color: var(--ink);
+  min-width: 44px;
+  border-radius: 50%;
+}
+.tour-exit {
+  justify-content: flex-end;
+  gap: 5px;
+}
+@media (max-width: 780px) {
+  .tour {
+    bottom: 64px;
+  }
+}
+@media (max-width: 620px) {
+  .tour-heading p span {
+    display: block;
+  }
+  .tour-heading p span::before {
+    content: none;
+  }
+  .tour-body {
+    padding: 12px;
+  }
+  .tour h2 {
+    font-size: 21px;
+  }
+  .tour-heading p,
+  .tour-heading a {
+    font-size: 13px;
+  }
+  .tour-heading a {
+    padding: 0 8px;
+  }
+  .tour-picks {
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .tour-picks a > div {
+    height: 88px;
+  }
+  .tour-picks strong {
+    font-size: 13px;
+  }
+  .tour-picks div > svg {
+    top: 5px;
+    left: 5px;
+    width: 24px;
+    height: 24px;
+  }
+  .tour-picks .grade {
+    bottom: 5px;
+    right: 5px;
+    padding: 3px 5px;
+  }
+  .tour-controls {
+    padding: 8px 12px;
+  }
+  .tour-pin img {
+    width: 62px;
+    height: 62px;
+  }
+}

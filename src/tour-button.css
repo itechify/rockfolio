@@ -1,0 +1,11 @@
+.tour-button {
+  padding: 0 14px;
+}
+.tour-button svg {
+  color: var(--accent);
+}
+@media (max-width: 430px) {
+  .tour-button {
+    padding: 0 10px;
+  }
+}
