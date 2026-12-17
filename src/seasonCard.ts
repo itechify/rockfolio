@@ -1,6 +1,7 @@
 import { channel, type Climb } from './catalog'
 import type { Dates } from './marks'
 import { progress, sendCharts } from './sendStats'
+import { elapsed, type Session, type sessionStats } from './session'
 import { download } from './share'
 
 const ink = '#21231f'
@@ -26,7 +27,9 @@ async function image(src: string) {
   )
 }
 
-async function render(items: Climb[], period: string) {
+type Day = { session: Session; stats: ReturnType<typeof sessionStats> }
+
+async function render(items: Climb[], period: string, day?: Day) {
   const { records, areas, boulders, routes, ungraded } = progress(items)
   const { charts, split, sources } = sendCharts(items)
   const frames = [...new Map(items.map((c) => [c.thumb, c])).values()].slice(0, 4)
@@ -80,14 +83,14 @@ async function render(items: Climb[], period: string) {
   text('Rockfolio', 132, 94, 48)
   text(channel.name, avatar ? 934 : 1020, 89, 32, land, 'right')
   if (avatar) photo(avatar, 956, 44, 64, 64, 0.5, 32)
-  text('My season', 56, 228, 96, paper, 'left', 510)
+  text(day ? 'My session' : 'My season', 56, 228, 96, paper, 'left', 510)
   text(period, 1020, 223, 31, land, 'right', 425)
 
   const loaded = photos.flatMap(({ c, img }) => (img ? [{ c, img }] : []))
   const portraits = loaded.filter(({ img }) => img.naturalHeight > img.naturalWidth)
   const strips = portraits.length >= loaded.length / 2
   const top = 280
-  const height = charts.length ? 395 : 600
+  const height = day ? 480 : charts.length ? 395 : 600
   // Tall frames share one row. Stack landscape frames in pairs to avoid
   // cropping the climber out of the top or bottom of a panoramic strip.
   const frameColumns = strips ? loaded.length : Math.min(2, loaded.length)
@@ -112,6 +115,49 @@ async function render(items: Climb[], period: string) {
     if (mark) ctx.drawImage(mark, 408, top + (height - 220) / 2, 264, 220)
   }
 
+  if (day) {
+    const {
+      session,
+      stats: { sent, tried, attempts, perSend, records },
+    } = day
+    text(session.area, 540, 846, 62, paper, 'center')
+    const values = [
+      [elapsed(session.ended! - session.started), 'Duration'],
+      [tried.length, 'Climbs tried'],
+      [sent.length, 'Sends'],
+      [attempts, 'Attempts'],
+      [perSend ?? '—', 'Attempts per send'],
+    ]
+    values.forEach(([value, label], i) => {
+      const x = [186, 410, 558, 700, 910][i]
+      text(value, x, 960, 54, paper, 'center', i === 0 ? 260 : 145)
+      text(label, x, 1000, 25, land, 'center', i === 4 ? 208 : 144)
+    })
+    ctx.fillStyle = land
+    box(60, 1060, 960, 230, 18)
+    if (!records.length)
+      text(
+        sent.length
+          ? 'Sent · ' + sent[0].name
+          : tried.length
+            ? 'Tried · ' + tried[0].name
+            : 'My session · ' + session.area,
+        540,
+        1192,
+        52,
+        ink,
+        'center',
+        884,
+      )
+    records.forEach(({ climb: c, label }, i) => {
+      const y = 1175 + (i - (records.length - 1) / 2) * 66
+      text(records.length === 1 ? 'Hardest send' : 'Hardest ' + label, 88, y + 10, 28, ink, 'left', 208)
+      text(c.name, 318, y + 10, 42, ink, 'left', 448)
+      text(c.grade, 986, y + (c.gradeFrom ? 0 : 10), 42, ink, 'right', 190)
+      if (c.gradeFrom) text('From ' + c.gradeFrom, 986, y + 26, 21, ink, 'right', 210)
+    })
+    return png(canvas)
+  }
   const stats = [
     [items.length, items.length === 1 ? 'Send' : 'Sends'],
     [areas, areas === 1 ? 'Area' : 'Areas'],
@@ -168,6 +214,10 @@ async function render(items: Climb[], period: string) {
   }
   if (split) text('Split grades count at the first grade', 94, 1270, 22, ink)
   if (sources.length) text('Grades from ' + sources.join(', '), 986, 1270, 22, ink, 'right', 480)
+  return png(canvas)
+}
+
+function png(canvas: HTMLCanvasElement) {
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('PNG encoding failed'))),
@@ -185,11 +235,25 @@ export async function shareSeason(sent: Climb[], dates: Dates, start: string, en
     (dates[b.id] ?? '').localeCompare(dates[a.id] ?? ''),
   )
   const blob = await render(items, period)
-  const filename = 'rockfolio-' + channel.key + '-season.png'
+  return shareCard(blob, 'season')
+}
+
+export async function shareSession(session: Session, stats: ReturnType<typeof sessionStats>) {
+  const items = [...stats.sent, ...stats.tried]
+  const period = new Date(session.started).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+  return shareCard(await render(items, period, { session, stats }), 'session')
+}
+
+async function shareCard(blob: Blob, kind: 'season' | 'session') {
+  const filename = 'rockfolio-' + channel.key + '-' + kind + '.png'
   const files = [new File([blob], filename, { type: blob.type })]
   try {
     if (navigator.canShare?.({ files })) {
-      await navigator.share({ files, title: 'My season · Rockfolio' })
+      await navigator.share({ files, title: 'My ' + kind + ' · Rockfolio' })
       return
     }
   } catch (error) {

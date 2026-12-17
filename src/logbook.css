@@ -244,3 +244,26 @@ button.note.sent-on {
     min-height: 44px;
   }
 }
+
+.session-history {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  font-size: 14px;
+}
+.session-history summary {
+  cursor: pointer;
+  padding: 14px 0;
+  font: 800 17px var(--head);
+}
+.session-history button {
+  width: 100%;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  min-height: 48px;
+  text-align: left;
+}
+.session-history span {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: right;
+}

@@ -269,6 +269,64 @@ try {
     assert.deepEqual(errors, [])
     await page.close()
   }
+  // A day at the crag survives a dropped tab, independently of the saved list.
+  for (const [width, height] of [
+    [1366, 900],
+    [390, 844],
+  ]) {
+    const page = await browser.newPage({
+      viewport: { width, height },
+      hasTouch: width < 500,
+      reducedMotion: 'reduce',
+    })
+    await localOnly(page.context())
+    await page.route(service, weather())
+    const caught = []
+    page.on('pageerror', (e) => caught.push(e.message))
+    const btn = (name) => page.getByRole('button', { name, exact: true })
+    const start = new Date('2026-12-16T12:00:00Z')
+    await page.clock.setFixedTime(start)
+    await page.goto(app.resolvedUrls.local[0] + '?channel=betabyj&area=Joshua+Tree')
+    await btn('Start session').click()
+    const session = page.getByRole('dialog', { name: 'Climbing session' })
+    const climb = await session.locator('h2').innerText()
+    await btn('Play beta').click()
+    await btn('Close video').click()
+    await page.waitForURL((url) => !url.hash)
+    await btn('Attempt').click()
+    await session.getByText('1 attempt', { exact: true }).first().waitFor()
+    await btn('Sent').click()
+    await session.locator('[aria-current] .sent-tag').waitFor()
+    await page.reload()
+    await session.locator('[aria-current] .sent-tag').waitFor()
+    assert.equal(await session.locator('h2').innerText(), climb)
+    assert.equal(await session.locator('.meta > span').last().innerText(), '1 attempt')
+    await page.clock.setFixedTime(new Date(+start + 42 * 60000))
+    await btn('Minimize session').click()
+    await page.getByRole('button', { name: /Session in progress · 42 min/ }).click()
+    await btn('End session').click()
+    const summary = page.getByRole('dialog', { name: 'Session summary' })
+    await summary.waitFor()
+    assert.deepEqual(await summary.locator('dd').allInnerTexts(), ['00:42:00', '1', '1', '1', '1'])
+    assert.equal(await summary.locator('.session-best strong').innerText(), climb)
+    const picture = page.waitForEvent('download')
+    await btn('Share image').click()
+    const file = await picture
+    assert.match(file.suggestedFilename(), /session.png$/)
+    assert.equal((await sharp(await file.path()).metadata()).height, 1350)
+    await btn('Done').click()
+    await page.getByRole('link', { name: /^Saved/ }).click()
+    await page.locator('.logbook').waitFor()
+    assert.equal(await page.locator('.logbook dd').first().innerText(), '1')
+    assert.equal(await page.locator('.record strong').innerText(), climb)
+    await page.reload()
+    await page.locator('.session-history summary').click()
+    await page.locator('.session-history button').click()
+    await summary.waitFor()
+    assert.equal(await summary.locator('.session-best strong').innerText(), climb)
+    assert.deepEqual(caught, [])
+    await page.close()
+  }
   // Two controllable clocks. Hold the second ready event until the page has
   // shown that shared commands can't reach a partially connected pair.
   for (const [width, height] of [

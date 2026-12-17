@@ -84,6 +84,7 @@ import { dateLabel, Dropdown, Options } from './ui'
 import { rowIndex, shortcut } from './keys'
 import { Row, type RowActions } from './Row'
 import { Sends } from './Sends'
+import { SessionPill, StartSession, useSession } from './useSession'
 import { Logbook } from './Logbook'
 import { Drive, Home, WalkNote } from './WalkNote'
 import {
@@ -109,6 +110,20 @@ import { animateChart, morph, turnPage } from './motion'
 import { Watch } from './Watch'
 import './compare.css'
 import './motion.css'
+
+const SessionScreen = lazy(async () => {
+  try {
+    return await import('./Session')
+  } catch {
+    return {
+      default: () => (
+        <button className="session-pill" onClick={() => location.reload()}>
+          Session unavailable · Reload
+        </button>
+      ),
+    }
+  }
+})
 
 const MapView = lazy(async () => {
   // Give the foreground download a head start over installing the complete offline shell.
@@ -177,6 +192,7 @@ function App() {
   const [hover, setHover] = useState('')
   const { marks, keep, temporary } = useMarks()
   const { saved } = marks
+  const session = useSession()
   const news = useNews()
   const [now, watch] = useState(linked)
   const [comparing, setComparing] = useState(pairLink)
@@ -440,6 +456,7 @@ function App() {
   })
   const keys = useEffectEvent((e: KeyboardEvent) => {
     const target = e.target
+    if (document.querySelector('dialog.session')) return
     if (e.defaultPrevented || e.isComposing || !(target instanceof HTMLElement)) return
     const typing = target.matches('input, select, textarea') || target.isContentEditable
     if (typing || linked() || document.querySelector('dialog[open]')) return
@@ -507,11 +524,13 @@ function App() {
       watch(c)
     }
     if (now || pair) return open()
-    const photo = document.querySelector<HTMLElement>(
-      fromPin
-        ? `.pin[data-id="${c.id}"] > img`
-        : `article[data-id="${c.id}"] .thumbnail:not(.split) img`,
-    )
+    const photo =
+      document.querySelector<HTMLElement>('.session-photo img') ??
+      document.querySelector<HTMLElement>(
+        fromPin
+          ? `.pin[data-id="${c.id}"] > img`
+          : `article[data-id="${c.id}"] .thumbnail:not(.split) img`,
+      )
     origin.current = { climb: c, photo }
     morph(photo, true, open)
   }
@@ -592,9 +611,10 @@ function App() {
     // that is the rest of the list.
     stepped.current = c
     const own = page === 'Saved' && results.includes(c)
-    if (own && scope?.label === c.area) close()
+    if (own && scope?.label === c.area && !session.shown) close()
     else {
       watch(undefined)
+      session.leave()
       navigate(own ? page : 'Explore', { ...(own && view), scope: area })
     }
     expand(false)
@@ -758,6 +778,7 @@ function App() {
       none={!saved.length}
     />
   )
+  const startDay = (items: Climb[]) => session.start(planWalk(items, here).list)
   const name = isAreas ? 'area' : paired ? 'pair' : 'climb'
   return (
     <>
@@ -782,6 +803,21 @@ function App() {
           across={across}
           random={count ? random : undefined}
         />
+      )}
+      {session.active && !session.shown && (
+        <SessionPill active={session.active} resume={() => session.open(session.active!)} />
+      )}
+      {session.shown && (
+        <Suspense fallback={null}>
+          <SessionScreen
+            day={session.shown}
+            dispatch={session.dispatch}
+            close={session.close}
+            temporary={temporary || session.temporary}
+            play={(c) => play(c, false, false)}
+            send={(c) => keep((m) => (isSent(m, c.id) ? m : toggleSent(m, c.id)))}
+          />
+        </Suspense>
       )}
       <main className={(wide ? 'wide ' : '') + (fullList ? 'full-list' : '')}>
         <aside>
@@ -891,9 +927,11 @@ function App() {
             }}
           >
             {paired && !filtered && !waiting && <MostFilmed results={results} play={play} />}
-            {tracked && (saved.length > 0 || view.day) && (
+            {tracked && (saved.length > 0 || view.day || session.finished.length > 0) && (
               <Logbook
                 {...{ marks, say }}
+                sessions={session.finished}
+                review={session.open}
                 day={view.day}
                 compact={part === 'todo' || filtered}
                 select={(day) => show({ ...blank, page: 'Saved', show: 'sent', sort, day })}
@@ -929,6 +967,9 @@ function App() {
                   </button>
                 ))}
               </div>
+            )}
+            {tracked && part !== 'sent' && !session.active && (
+              <StartSession saved items={results.filter((c) => todo.has(c.id))} start={startDay} />
             )}
             {page === 'Saved' && results.length > 0 && (
               <div className="list-tools">
@@ -980,6 +1021,7 @@ function App() {
                 items={areaItems}
                 recovery={empty}
                 {...{ anyGrade, grade, marks }}
+                session={!session.active && <StartSession items={results} start={startDay} />}
                 todo={planned}
                 choose={(grade) => update({ grade })}
                 fell={fell[inArea]}
