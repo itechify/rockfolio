@@ -508,14 +508,14 @@ test('a workbook keeps grades, notes and dates as they are', () => {
   const route = jared.find((c) => c.grade === '5.10')
   let marks = toggleSent(noMarks, route.id, '2026-05-01')
   marks = writeNote(marks, route.id, '=SUM(A1) & "tres"\nsí\u0007')
-  const parts = spreadsheet([route, climbs[0]], marks)
+  const parts = spreadsheet([route, climbs[0]], marks, { includeNotes: true })
   const file = Buffer.concat(parts)
   // Stored without compression, so its contents can be read directly.
   const text = file.toString('utf8')
   assert.ok(text.includes('<t xml:space="preserve">5.10</t>'))
   assert.ok(text.includes('=SUM(A1) &amp; &quot;tres&quot;\nsí</t>'))
-  assert.match(text, /<c r="H2" s="2"><v>46143<\/v>/)
-  assert.ok(!text.includes('<c r="H3"'))
+  assert.match(text, /<c r="I2" s="2"><v>46143<\/v>/)
+  assert.ok(!text.includes('<c r="I3"'))
   // The list at the end says where each file starts.
   const end = file.length - 22
   assert.equal(file.readUInt32LE(end), 0x06054b50)

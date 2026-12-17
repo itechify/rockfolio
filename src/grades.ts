@@ -11,14 +11,16 @@ const french: Record<string, string> = {
   ...{ '11a': '6c', '11b': '6c', '11c': '6c+', '11d': '7a' },
   ...{ '12a': '7a+', '12b': '7b', '12c': '7b+', '12d': '7c' },
 }
+function frenchGrades(grade: string) {
+  const route = grade.match(/^5\.(\d+)([a-d])?(?:\/([a-d]))?/)
+  if (!route) return []
+  const [, number, from = '', to] = route
+  const ends = [from, to ?? from].map((letter) => french[number + letter])
+  return [...new Set(ends)].filter(Boolean)
+}
 /** "V5" is "6C/6C+" and "V3–V5" is "6A–6C+". Empty for a grade that has one already or no equal. */
 export function european(grade: string) {
-  const route = grade.match(/^5\.(\d+)([a-d])?(?:\/([a-d]))?/)
-  if (route) {
-    const [, number, from = '', to] = route
-    const ends = [from, to ?? from].map((letter) => french[number + letter])
-    return [...new Set(ends)].filter(Boolean).join('–')
-  }
+  if (grade.startsWith('5.')) return frenchGrades(grade).join('–')
   if (/\d[abc]/i.test(grade)) return ''
   const numbers = [...grade.matchAll(/V(\d+)(?:[-/](\d+))?/g)]
     .flatMap(([, from, to]) => [from, to ?? from])
@@ -46,6 +48,16 @@ export function american(grade: string) {
   )
   return found[0] < 0 ? 'V-Easy' : 'V' + [...new Set(found)].join('/')
 }
-/** The V grade someone means by "6c" or "7a+", or -1. Lower ones have no letter, so "5" stays a word. */
-export const fromFont = (word: string) =>
-  /^\d[abc]\+?$/i.test(word) ? font.findIndex((names) => names.includes(word.toUpperCase())) : -1
+/** Search the two scales separately. A title's own Font grade is more precise than its V grade. */
+export function europeanTest(word: string) {
+  if (!/^[3-9][abc]\+?$/.test(word)) return null
+  const v = font.findIndex((names) => names.includes(word.toUpperCase()))
+  return ({ grade, type, filters }: { grade: string; type: string; filters: string[] }) => {
+    if (type === 'Route') return frenchGrades(grade).includes(word)
+    const own = grade.match(/^(\d[abc]\+?)(\/\+)?/i)
+    if (own) return own[1].toLowerCase() === word || (!!own[2] && own[1].toLowerCase() + '+' === word)
+    if (v < 0 || !filters.includes('V' + v)) return false
+    // A split V grade includes both ends. A single V grade with a sign narrows the choice.
+    return !/[+-]$/.test(grade) || european(grade).toLowerCase() === word
+  }
+}

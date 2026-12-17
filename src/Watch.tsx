@@ -349,7 +349,7 @@ export function Watch({
               <textarea
                 aria-label="Your note"
                 placeholder="Add a note"
-                title="Only on this device"
+                title="Stays on this device unless you transfer your saves or include notes in an export"
                 // Browsers that can't fit the field to its text go by this.
                 rows={Math.min(6, Math.max(note.split('\n').length, Math.ceil(note.length / 32)))}
                 value={note}

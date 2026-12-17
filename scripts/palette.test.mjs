@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { channel, channels, portfolios } from '../src/catalog.ts'
+import { channel, channels, gradeFilters, portfolios } from '../src/catalog.ts'
 import { entryKey, highlights, lookup } from '../src/quickSearch.ts'
 import { searchTest } from '../src/view.ts'
 
@@ -78,4 +78,35 @@ test('a selected climb stays available even when later arrivals fill the result 
   assert.ok(selected)
   assert.deepEqual(lookup('', channels, selected).other.map(entryKey), [...top, selected])
   assert.deepEqual(lookup('').other.map(entryKey), top)
+})
+
+test('French route grades and Font boulder grades find the right climbs in both searches', () => {
+  const gems = portfolios.boulderinggems
+  const found = gems.filter(searchTest('7b'))
+  const white = gems.find((c) => c.name === 'White Mamba')
+  assert.ok(found.includes(white))
+  assert.equal(lookup('7B white mamba').other[0].climb, white)
+  assert.ok(!lookup('7b+ white mamba').other.length)
+  assert.ok(!searchTest('7')(white))
+  assert.ok(found.some((c) => c.type === 'Boulder' && c.grade === 'V8'))
+  assert.ok(!searchTest('7b')({ ...white, type: 'Boulder' }))
+  assert.ok(!searchTest('7b')({ ...white, grade: 'V8', filters: ['V8'] }))
+})
+
+test('grade searches distinguish plus grades, split grades and explicit Font grades', () => {
+  for (const [type, grade, yes, no] of [
+    ['Route', '5.12a/b', ['7a+', '7b'], ['7a', '7b+']],
+    ['Route', '5.12b/c', ['7b', '7b+'], ['7a+']],
+    ['Route', '5.12c', ['7b+'], ['7b']],
+    ['Route', '5.11a/b', ['6c'], ['6c+']],
+    ['Route', '5.10b/c', ['6a+', '6b'], ['6a', '6b+']],
+    ['Boulder', 'V8/9', ['7b', '7b+', '7c'], ['7c+']],
+    ['Boulder', 'V8+', ['7b+'], ['7b']],
+    ['Boulder', '7a/+', ['7a', '7a+'], ['7b']],
+    ['Boulder', '7b+', ['7b+'], ['7b']],
+  ]) {
+    const climb = { type, grade, filters: gradeFilters(grade), search: grade.toLowerCase() }
+    for (const q of yes) assert.ok(searchTest(q)(climb), grade + ' matches ' + q)
+    for (const q of no) assert.ok(!searchTest(q)(climb), grade + ' excludes ' + q)
+  }
 })

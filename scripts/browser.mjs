@@ -1059,11 +1059,19 @@ try {
     await loc('.sort .toggle').click()
     await btn('Last sent').click()
     assert.equal(await loc('.row strong').first().innerText(), climbs[0].name)
-    await btn('Export').click()
-    const sheet = page.waitForEvent('download')
-    await btn('Spreadsheet').click()
-    const rows = readFileSync(await (await sheet).path(), 'utf8')
-    assert.ok(rows.includes('>' + written.replace('&', '&amp;') + '<'))
+    // Including a note is a choice for this download only.
+    for (const format of ['GPX', 'Spreadsheet']) {
+      for (const withNotes of [true, false]) {
+        await btn('Export').click()
+        const [file] = await Promise.all([
+          page.waitForEvent('download'),
+          btn(format + (withNotes ? ' with my notes' : '')).click(),
+        ])
+        const data = readFileSync(await file.path(), 'utf8')
+        assert.equal(data.includes(written.replace('&', '&amp;')), withNotes)
+        assert.equal(file.suggestedFilename().includes('with-notes'), withNotes)
+      }
+    }
     await page.getByRole('searchbox').fill('spotter')
     await expectCount(1)
     await btn('Clear search').click()
@@ -1178,6 +1186,16 @@ try {
     await page.goto(app.resolvedUrls.local[0] + '?channel=boulderinggems')
     await expectCount(gems.length)
     assert.equal(await loc('.rating-filter').count(), 0)
+    await btn('Type').click()
+    await btn('Route').click()
+    await page.getByRole('searchbox').fill('7b')
+    const french = gems.filter(
+      (c) => c.type === 'Route' && ['5.12a/b', '5.12b', '5.12b/c'].includes(c.grade),
+    )
+    await expectCount(french.length)
+    await loc('.row').filter({ hasText: 'White Mamba' }).waitFor()
+    await btn('Clear filters').click()
+    await expectCount(gems.length)
     await loc('.sort .toggle').click()
     assert.equal(await btn('Highest rated').count(), 0)
     await page.keyboard.press('Escape')
