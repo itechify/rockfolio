@@ -5,14 +5,19 @@ import { distanceLabel, type nearby } from './geo'
 import { metric } from './here'
 import { upNext } from './queue'
 import { climbLink, follow } from './share'
-import { Grade, GradeCredit } from './ui'
+import { Grade, GradeCredit, SpokenGrade } from './ui'
 import './theater.css'
 
+/** The grade sits on the photo, but is read after the name. */
 function Photo({ climb }: { climb: Climb }) {
   return (
     <span className="still">
       <img src={climb.small} alt="" style={{ objectPosition: climb.crop }} />
-      {climb.grade && <Grade grade={climb.grade} from={climb.gradeFrom} />}
+      {climb.grade && (
+        <span aria-hidden="true">
+          <Grade grade={climb.grade} from={climb.gradeFrom} />
+        </span>
+      )}
     </span>
   )
 }
@@ -100,6 +105,7 @@ function Filmstrip({
             >
               <Photo climb={climb} />
               <b>{climb.name}</b>
+              <SpokenGrade climb={climb} />
               <GradeCredit from={climb.gradeFrom} />
               <span>{distances.get(climb) ?? climb.area}</span>
             </a>
@@ -152,6 +158,7 @@ export function Theater({
               <Photo climb={climb} />
               <span>
                 <b>{climb.name}</b>
+                <SpokenGrade climb={climb} />
                 <GradeCredit from={climb.gradeFrom} />
                 <small>
                   <MapPin size={14} /> {distanceLabel(meters, metric)}

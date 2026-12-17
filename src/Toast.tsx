@@ -6,6 +6,8 @@ export type Message = {
   undo?: () => void
   /** The row that had focus is gone, so move focus to Undo. */
   keyboard?: boolean
+  /** The climb whose row Undo brings back, to return focus to. */
+  restores?: string
 }
 /** A short message along the bottom, with a way back where there is one. */
 export function Toast({
@@ -24,10 +26,20 @@ export function Toast({
     const timer = setTimeout(() => setToast(null), held ? 2 ** 31 - 1 : toast.undo ? 20000 : 3500)
     return () => clearTimeout(timer)
   }, [toast, held])
-  function dismiss() {
+  function dismiss(restored?: string) {
     hold(false)
     setToast(null)
-    toResults()
+    if (!restored) return toResults()
+    // Back to the row that Undo returned, once the list has drawn it.
+    let frames = 10
+    requestAnimationFrame(function find() {
+      const row = document.querySelector<HTMLElement>(
+        '.results article[data-id="' + CSS.escape(restored) + '"] .row',
+      )
+      if (row) row.focus()
+      else if (--frames) requestAnimationFrame(find)
+      else toResults()
+    })
   }
   return (
     <div role="status">
@@ -47,12 +59,12 @@ export function Toast({
                 autoFocus={toast.keyboard}
                 onClick={() => {
                   toast.undo!()
-                  dismiss()
+                  dismiss(toast.restores)
                 }}
               >
                 Undo
               </button>
-              <button aria-label="Dismiss notification" onClick={dismiss}>
+              <button aria-label="Dismiss notification" onClick={() => dismiss()}>
                 <X size={18} />
               </button>
             </>

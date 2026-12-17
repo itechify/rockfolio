@@ -200,41 +200,44 @@ export function AreaGuide({
   }
   return (
     <section className="area-guide" aria-label={area + ' guide'}>
-      <button
-        className="guide-toggle"
-        aria-expanded={open}
-        aria-controls="guide-details"
-        onClick={toggle}
-      >
-        <span className="guide-photos">
-          {photos.map((c) => (
-            <Photo key={c.id} src={c.small} style={{ objectPosition: c.crop }} />
-          ))}
-        </span>
-        <span className="guide-info">
-          <strong>{area}</strong>
-          <span className="guide-region">{regions[region] || region}</span>
-          {(rock || elevation > 0) && (
-            <span className="guide-rock">
-              {rock && <span>{rock}</span>}
-              {elevation > 0 && (
-                <span>
-                  <Mountain size={13} />
-                  {heightLabel(elevation)}
-                </span>
-              )}
-            </span>
-          )}
-          {sandstone(area) && soaked(fell) && (
-            <span className="damp">
-              <Droplets size={14} /> Recent rain on sandstone
-            </span>
-          )}
-        </span>
-        <span className="guide-label">
-          Guide <ChevronDown size={18} />
-        </span>
-      </button>
+      {/* The count above is the page heading. This one names the place it counts. */}
+      <h2 className="guide-heading">
+        <button
+          className="guide-toggle"
+          aria-expanded={open}
+          aria-controls="guide-details"
+          onClick={toggle}
+        >
+          <span className="guide-photos">
+            {photos.map((c) => (
+              <Photo key={c.id} src={c.small} style={{ objectPosition: c.crop }} />
+            ))}
+          </span>
+          <span className="guide-info">
+            <strong>{area}</strong>
+            <span className="guide-region">{regions[region] || region}</span>
+            {(rock || elevation > 0) && (
+              <span className="guide-rock">
+                {rock && <span>{rock}</span>}
+                {elevation > 0 && (
+                  <span>
+                    <Mountain size={13} />
+                    {heightLabel(elevation)}
+                  </span>
+                )}
+              </span>
+            )}
+            {sandstone(area) && soaked(fell) && (
+              <span className="damp">
+                <Droplets size={14} /> Recent rain on sandstone
+              </span>
+            )}
+          </span>
+          <span className="guide-label">
+            Guide <ChevronDown size={18} />
+          </span>
+        </button>
+      </h2>
       {myCrag && (
         <button className="guide-crag secondary" aria-haspopup="dialog" onClick={myCrag}>
           <Notebook size={18} /> My crag

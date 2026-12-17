@@ -296,7 +296,8 @@ export default function WeekendShortlist({
         </div>
       )}
       <div className="short-grid" hidden={planning}>
-        <div className="short-labels">
+        {/* Each column's groups carry these names, so read them there and not as loose text. */}
+        <div className="short-labels" aria-hidden="true">
           <div className="short-date">
             <CalendarDays size={23} />
             <span>{when}</span>

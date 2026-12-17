@@ -23,7 +23,7 @@ import {
 import { useCatalogs } from './useCatalogs'
 import { CatalogStatus } from './CatalogStatus'
 import { entryKey, lookup, highlights, type Entry } from './quickSearch'
-import { Grade, GradeCredit } from './ui'
+import { Grade, GradeCredit, Settled } from './ui'
 import { pages, type Page } from './view'
 import { SearchScope } from './Filters'
 import './palette.css'
@@ -273,8 +273,18 @@ export function Palette({
         ))}
       </div>
       <CatalogStatus status={status} />
+      <Settled
+        typed={text}
+        text={
+          !text.trim() || status?.loading
+            ? ''
+            : choices.length
+              ? choices.length + (choices.length === 1 ? ' match' : ' matches')
+              : 'No matches across channels'
+        }
+      />
       {!status?.loading && !status?.missing.length && !choices.length && (
-        <div className="jump-empty" role="status">
+        <div className="jump-empty">
           <strong>No matches across channels</strong>
           <p>Try a climb name, area or grade.</p>
         </div>

@@ -162,6 +162,11 @@ export function TripDialog({
     close()
   }
   const ready = check && check.status !== 'missing'
+  // Say when a download starts and ends, without reading every file out.
+  const [began, setBegan] = useState(false)
+  useEffect(() => {
+    if (busy) setBegan(true)
+  }, [busy])
   const cached = check?.status === 'cached'
   const separate = ready && (cached || !check.independent)
   const names = check?.plan.names ?? []
@@ -233,6 +238,9 @@ export function TripDialog({
         </>
       )}
       <div className="trip-bottom">
+        <p className="sr" role="status">
+          {busy ? 'Downloading for offline' : began && ready ? 'Ready offline' : ''}
+        </p>
         {ready && !busy && separate && (
           <p className="trip-source" role="status">
             {cached

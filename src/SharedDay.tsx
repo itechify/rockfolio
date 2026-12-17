@@ -1,4 +1,4 @@
-import { useMemo, useState, type Ref } from 'react'
+import { useMemo, useState, type RefObject } from 'react'
 import { CarFront, ChevronDown, Timer } from 'lucide-react'
 import { climbs, groupBy, type Climb } from './catalog'
 import { dayRoute } from './dayRoute'
@@ -8,6 +8,7 @@ import { LongDrive } from './LongDrive'
 import { Prepare } from './Offline'
 import { samePlan, sessionClimbs } from './session'
 import type { useSession } from './useSession'
+import { Settled } from './ui'
 import './sharedDay.css'
 
 const countLabel = (n: number) => n + (n === 1 ? ' climb' : ' climbs')
@@ -18,18 +19,24 @@ export function PlanHeading({
   count,
   open,
   toggle,
+  typed,
 }: {
-  ref: Ref<HTMLHeadingElement>
+  ref: RefObject<HTMLHeadingElement | null>
   total: number
   count: number
   open: boolean
   toggle: () => void
+  /** The search within the plan. */
+  typed: string
 }) {
+  const heading =
+    'Day plan · ' + (count < total ? 'Showing ' + count + ' of ' + total : countLabel(total))
   return (
     <div className="summary plan-heading">
-      <h1 ref={ref} tabIndex={-1} aria-live="polite" aria-atomic="true">
-        Day plan · {count < total ? 'Showing ' + count + ' of ' + total : countLabel(total)}
+      <h1 ref={ref} tabIndex={-1}>
+        {heading}
       </h1>
+      <Settled text={heading} typed={typed} heard={ref} />
       <button aria-expanded={open} onClick={toggle}>
         Find in plan <ChevronDown size={16} />
       </button>

@@ -25,6 +25,7 @@ import { checkPlanning } from './planning.mjs'
 import { checkQuickSession } from './quickSession.mjs'
 import { checkSavedLayout } from './savedLayout.mjs'
 import { checkStories } from './story.mjs'
+import { checkScreenReader } from './screenReader.mjs'
 import { service, weather } from './weather.mjs'
 import { suite } from './pool.mjs'
 
@@ -2724,6 +2725,7 @@ try {
     )
   checks.add('checkSavedLayout', () => checkSavedLayout(browser, app.resolvedUrls.local[0]))
   checks.add('checkStories', () => checkStories(browser, app.resolvedUrls.local[0]))
+  checks.add('checkScreenReader', () => checkScreenReader(browser, app.resolvedUrls.local[0]))
   checks.add('groupSessions', () => groupSessions(browser, app.resolvedUrls.local[0]), { long: true })
   checks.add('checkRecognition', () => checkRecognition(browser, app.resolvedUrls.local[0]))
   checks.add('checkAngles', () => checkAngles(browser, app.resolvedUrls.local[0]))

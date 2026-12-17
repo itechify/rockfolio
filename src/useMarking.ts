@@ -45,9 +45,9 @@ export function useMarking({
     date: '',
     time: 0,
   })
-  function offer(text: string, undo: () => void) {
+  function offer(text: string, undo: () => void, restores: string) {
     const keyboard = !!document.activeElement?.matches(':focus-visible')
-    setToast({ text, undo, keyboard })
+    setToast({ text, undo, keyboard, restores })
     toResults()
   }
   function toggle(c: Climb) {
@@ -55,8 +55,10 @@ export function useMarking({
     // The row disappears from this page, so offer a way back.
     if (tracked && !now && marks.saved.includes(c.id))
       // Other marks can change before Undo, so it brings back this climb only.
-      offer('Removed ' + c.name, () =>
-        keep((marks) => (marks.saved.includes(c.id) ? marks : toggleSaved(marks, c.id))),
+      offer(
+        'Removed ' + c.name,
+        () => keep((marks) => (marks.saved.includes(c.id) ? marks : toggleSaved(marks, c.id))),
+        c.id,
       )
   }
   function mark(c: Climb, owner = sendId(marks, c.id), mergeDay?: string, removedDay?: string) {
@@ -106,6 +108,7 @@ export function useMarking({
           ? 'Removed send for ' + c.name
           : 'Marked ' + c.name + ' sent',
       undo,
+      c.id,
     )
   }
   return { toggle, mark }

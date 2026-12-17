@@ -355,6 +355,8 @@ async function tripReadiness(base) {
     await btn('Done').tap()
     await btn('Review Tramway offline trip').tap()
     await ready.waitFor()
+    // Only a download that just finished is announced.
+    assert.equal(await ready.locator('.trip-bottom .sr').textContent(), '')
     await btn('Done').tap()
 
     await open('area=Joshua+Tree')
@@ -362,7 +364,10 @@ async function tripReadiness(base) {
     await btn('Download details').tap()
     await page.locator('.trip-place', { hasText: 'Joshua Tree · All 19 climbs' }).waitFor()
     await btn(/Download for offline/).tap()
-    await ready.waitFor()
+    await ready
+      .getByRole('status')
+      .filter({ hasText: /^Ready offline$/ })
+      .waitFor()
     await page.locator('dialog.trip').getByRole('button', { name: 'Done' }).tap()
     await context.route(/^https:/, (route) => route.abort())
     await context.setOffline(true)

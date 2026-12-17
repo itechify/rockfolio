@@ -7,7 +7,7 @@ import { areaLink, climbLink, follow } from './share'
 import { relief } from './style'
 import { featuredPhotos } from './area'
 import { tourStops } from './tour'
-import { Grade, GradeCredit, GradeSources } from './ui'
+import { Grade, GradeCredit, GradeSources, SpokenGrade } from './ui'
 import './tour.css'
 
 export type TourActions = { play: (c: Climb) => void; openArea: (area: string) => void }
@@ -279,9 +279,14 @@ export function Tour({
                   ) : (
                     <Play size={22} fill="currentColor" />
                   )}
-                  {c.grade && <Grade grade={c.grade} from={c.gradeFrom} />}
+                  {c.grade && (
+                    <span aria-hidden="true">
+                      <Grade grade={c.grade} from={c.gradeFrom} />
+                    </span>
+                  )}
                 </div>
                 <strong>{c.name}</strong>
+                <SpokenGrade climb={c} />
                 <GradeCredit from={c.gradeFrom} />
               </a>
             ))}

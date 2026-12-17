@@ -1,4 +1,4 @@
-import { memo, useEffect, useId, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { Bookmark, BookOpen, CalendarDays, Check, ChevronRight, Droplets } from 'lucide-react'
 import { gradeBuckets } from './area'
 import type { AreaSummary } from './bestBets'
@@ -24,7 +24,6 @@ const AreaGrades = memo(function AreaGrades({
 }) {
   // Keep one scale per plot. Use YDS when there are no V grades.
   const bars = gradeBuckets(items, marks).filter((b) => b.grade.startsWith(range ? 'V' : '5.'))
-  const credit = useId()
   const [held, setHeld] = useState(false)
   const timer = useRef<number>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -64,12 +63,8 @@ const AreaGrades = memo(function AreaGrades({
       <Grade
         grade={range || (bars.length === 1 ? bars[0].grade : bars[0].grade + '–' + bars.at(-1)!.grade)}
       />
-      <span
-        className="area-bars"
-        role="img"
-        aria-describedby={sourced ? credit : undefined}
-        aria-label={bars.map((b) => b.grade + ': ' + b.count).join(', ')}
-      >
+      {/* The range says enough in a list of links. The guide counts each grade. */}
+      <span className="area-bars" aria-hidden="true">
         {bars.map((b) => (
           <i key={b.grade} style={{ height: Math.max(3, Math.round((18 * b.count) / peak)) }} />
         ))}
@@ -77,7 +72,7 @@ const AreaGrades = memo(function AreaGrades({
       {sourced && (
         <>
           <BookOpen size={13} aria-hidden="true" />
-          <span id={credit} className={'area-credit' + (held ? ' held' : '')}>
+          <span className={'area-credit' + (held ? ' held' : '')}>
             <GradeSources items={items} />
           </span>
         </>

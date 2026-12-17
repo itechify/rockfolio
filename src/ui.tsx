@@ -1,6 +1,6 @@
 import { VideoCruxes } from './marks'
 import { chapterCues, cruxCount } from './crux'
-import { useContext, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { BookOpen, Bookmark, Check, ChevronDown, CircleCheck, Star } from 'lucide-react'
 import { rated, ratingName, type Climb } from './catalog'
 import { american, european } from './grades'
@@ -66,6 +66,17 @@ export function GradeCredit({ from }: { from?: string }) {
 }
 /** The same as plain text. */
 export const gradeText = (grade: string) => [grade, inOtherWords(grade)].filter(Boolean).join(' · ')
+/** For a grade drawn over a photo, which a screen reader should reach after the name. */
+export function SpokenGrade({ climb }: { climb: Pick<Climb, 'grade' | 'gradeFrom'> }) {
+  if (!climb.grade) return null
+  return (
+    <span className="sr">
+      {' '}
+      {gradeText(climb.grade)}
+      {climb.gradeFrom && ', grade from ' + climb.gradeFrom}
+    </span>
+  )
+}
 export function Rating({ value }: { value: number | null }) {
   if (value === null) return rated ? <span className="unrated">Unrated</span> : null
   if (value === 4)
@@ -80,6 +91,38 @@ export function Rating({ value }: { value: number | null }) {
       {Array.from({ length: value }, (_, i) => (
         <Star key={i} size={15} fill="currentColor" strokeWidth={1.5} />
       ))}
+    </span>
+  )
+}
+/**
+ * Says a changing count politely once it has settled, rather than at every keystroke.
+ * Nothing is said while focus is on `heard`, which reads the same thing out already.
+ */
+export function Settled({
+  text,
+  typed,
+  heard,
+  delay = 700,
+}: {
+  text: string
+  /** What the visitor is typing, which holds the count back until they pause. */
+  typed?: string
+  heard?: RefObject<HTMLElement | null>
+  delay?: number
+}) {
+  const [said, say] = useState('')
+  const last = useRef(text)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (text === last.current) return
+      last.current = text
+      say(heard?.current && heard.current === document.activeElement ? '' : text)
+    }, delay)
+    return () => clearTimeout(timer)
+  }, [text, typed])
+  return (
+    <span className="sr" role="status">
+      {said}
     </span>
   )
 }

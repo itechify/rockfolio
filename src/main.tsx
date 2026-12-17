@@ -73,7 +73,7 @@ import { heightLabel, sharedHeight, warmth } from './heights'
 import { inSeason } from './season'
 import { useForecast, weekendRain } from './forecast'
 import { download, follow, gpx, pageLink, share, sharesNatively } from './share'
-import { dateLabel, Dropdown, Options } from './ui'
+import { dateLabel, Dropdown, Options, Settled } from './ui'
 import { shortcut } from './keys'
 import { Row, type RowActions } from './Row'
 import { PinnedProjects, SessionPill, StartSession, useSession } from './useSession'
@@ -662,6 +662,17 @@ function App() {
       ? 'The tour is unavailable here.'
       : undefined
   const name = isAreas ? 'area' : paired ? 'pair' : 'climb'
+  const counted =
+    !count && status?.loading
+      ? channel.name
+      : number(count) +
+        (areaItems.length > count ? ' of ' + number(areaItems.length) : '') +
+        ' ' +
+        (shared ? 'shared ' : tracked && part === 'all' ? 'saved ' : '') +
+        name +
+        (count === 1 && areaItems.length <= 1 ? '' : 's') +
+        (tracked ? (part === 'todo' ? ' to do' : part === 'sent' ? ' sent' : '') : '')
+  const correction = suggestions?.correction ? '. Did you mean ' + suggestions.correction + '?' : ''
   return (
     <VideoCruxes value={shared && !cruxes ? undefined : searchable.cruxes}>
       <Shortlist value={shortlist}>
@@ -792,6 +803,7 @@ function App() {
                 total={dayPlan.length}
                 count={count}
                 open={finding}
+                typed={view.q}
                 toggle={() => {
                   if (!finding) listOnly(true)
                   setFinding(!finding)
@@ -809,23 +821,13 @@ function App() {
               {dayPlan ? (
                 <span>Sort climbs</span>
               ) : (
-                <h1 ref={heard} tabIndex={-1} aria-live="polite" aria-atomic="true">
-                  {!count && status?.loading ? (
-                    channel.name
-                  ) : (
-                    <>
-                      {number(count)}
-                      {areaItems.length > count && ' of ' + number(areaItems.length)}{' '}
-                      {shared ? 'shared ' : tracked && part === 'all' ? 'saved ' : ''}
-                      {name}
-                      {count === 1 && areaItems.length <= 1 ? '' : 's'}
-                      {tracked && (part === 'todo' ? ' to do' : part === 'sent' ? ' sent' : '')}
-                      {suggestions?.correction && (
-                        <span className="sr">. Did you mean {suggestions.correction}?</span>
-                      )}
-                    </>
-                  )}
-                </h1>
+                <>
+                  <h1 ref={heard} tabIndex={-1}>
+                    {counted}
+                    {correction && <span className="sr">{correction}</span>}
+                  </h1>
+                  <Settled text={counted + correction} typed={view.q} heard={heard} />
+                </>
               )}
               {areaItems.length > 0 && count > 0 && (
                 <button
