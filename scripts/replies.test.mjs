@@ -3,7 +3,14 @@ import test from 'node:test'
 import { channel, climbs } from '../src/catalog.ts'
 import { scales } from '../src/circuit.ts'
 import { noMarks } from '../src/marks.ts'
-import { decodeReply, encodeReply, overlap } from '../src/replies.ts'
+import {
+  decodeReply,
+  encodeReply,
+  overlap,
+  nextSaturday,
+  receiveReply,
+  weekendLabel,
+} from '../src/replies.ts'
 
 const area = 'Joshua Tree'
 const items = climbs.filter((c) => c.area === area)
@@ -56,4 +63,29 @@ test('overlap includes unsent saves and the easiest other climbs in the partnerâ
   for (const c of warmups)
     assert.ok(c.area === area && c.filters.includes('V3') && !problems.includes(c))
   assert.deepEqual(overlap({ ...reply, band: null }, climbs, noMarks), { shared: [], warmups: [] })
+})
+
+test('dated replies use a real Saturday and a scoped revision, while old picks remain undated', () => {
+  const stamp = { weekend: '2026-12-19', id: 'sender-123', revision: 1 }
+  const pick = { ...reply, stamp }
+  assert.deepEqual(read(encodeReply(pick)), pick)
+  assert.equal(read(encodeReply(reply)).stamp, undefined)
+  for (const change of [
+    { weekend: '2026-12-20' },
+    { weekend: '2026-02-31' },
+    { revision: -1 },
+    { revision: 1.5 },
+    { id: '' },
+  ]) {
+    assert.equal(read(encodeReply({ ...reply, stamp: { ...stamp, ...change } })), undefined)
+  }
+  assert.equal(nextSaturday(new Date(2026, 11, 19)), stamp.weekend)
+  assert.equal(nextSaturday(new Date(2026, 11, 20)), '2026-12-26')
+  assert.match(weekendLabel(stamp.weekend), /Dec 19.*20.*2026/)
+  const sameName = { ...pick, stamp: { ...stamp, id: 'sender-456' } }
+  const edited = { ...pick, problems: [], stamp: { ...stamp, revision: 2 } }
+  const newer = receiveReply([pick, sameName], edited)
+  assert.deepEqual(newer, [edited, sameName])
+  assert.deepEqual(receiveReply(newer, pick), newer)
+  assert.equal(receiveReply(newer, { ...pick, stamp: { ...stamp, weekend: '2026-12-26' } }).length, 3)
 })

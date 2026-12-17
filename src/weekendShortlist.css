@@ -465,3 +465,43 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
     width: 100%;
   }
 }
+.short-merge {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+  color: var(--ink);
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 18px;
+}
+.short-merge legend,
+.short-merge label {
+  font-size: 14px;
+  font-weight: 650;
+}
+.short-merge label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.short-merge input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--active);
+}
+.short-merge p {
+  width: 100%;
+  color: var(--muted);
+}
+.short-save:has(.short-merge) {
+  flex: none;
+  max-height: 52dvh;
+  overflow: auto;
+}
+.short-save:has(.short-merge) button:first-child {
+  order: 1;
+}

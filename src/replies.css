@@ -236,6 +236,7 @@ dialog.reply-form {
     gap: 4px;
   }
   .reply-fields {
+    grid-template-columns: 1fr;
     gap: 8px;
   }
 }
@@ -261,4 +262,21 @@ dialog.reply-form {
   .short-grid[data-replies] .partner-picks:empty {
     display: none;
   }
+}
+.pick-date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 13px;
+  margin: -8px -10px 0 0;
+}
+.pick-date button {
+  width: 44px;
+  height: 44px;
+}
+.partner-picks .archived,
+.partner-picks .archived strong {
+  color: var(--muted);
+  background: var(--field);
 }

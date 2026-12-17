@@ -18,7 +18,13 @@ test('an encoded chapter ID works without a fragment or trailing slash', () => {
 })
 
 test('an offline reply keeps the channel and shortlist in the query and the pick in the fragment', () => {
-  const reply = encodeReply({ area: 'Joshua Tree', name: 'Renée & J #1', problems: [], band: null })
+  const reply = encodeReply({
+    area: 'Joshua Tree',
+    name: 'Renée & J #1',
+    problems: [],
+    band: null,
+    stamp: { weekend: '2026-12-19', id: 'sender-123', revision: 2 },
+  })
   const plan = { ...blank, page: 'Areas', shortlist: ['Red Rock', 'Joshua Tree'], reply }
   const url = new URL(fold(writeView(plan, '?channel=betabyj')), 'https://local.test/')
   assert.equal(url.search, '?channel=betabyj&page=areas&shortlist=red-rock.joshua-tree')

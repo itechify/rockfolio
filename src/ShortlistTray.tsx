@@ -3,6 +3,7 @@ import {
   lazy,
   Suspense,
   useContext,
+  useEffect,
   useRef,
   useMemo,
   useState,
@@ -13,6 +14,7 @@ import { ArrowLeft, ListCheck, ListPlus, X } from 'lucide-react'
 import { channel, climbs, type Climb } from './catalog'
 import type { useForecast } from './forecast'
 import type { Marks } from './marks'
+import { sameAreas, selectArea } from './areaSelection'
 import { alternatives } from './alternatives'
 import { blank, comparisonFilters, type View } from './view'
 import type { Message } from './Toast'
@@ -28,23 +30,39 @@ const Comparison = lazy(() =>
 
 export function useLocalAreas(kind: string) {
   const key = 'rockfolio:' + channel.handle + ':' + kind
-  const [areas, setAreas] = useState<string[]>(() => {
+  const memory = useRef<string[] | null>(null)
+  const known = useMemo(() => new Set(climbs.map((c) => c.area)), [])
+  function read(): string[] {
+    if (memory.current) return memory.current
     try {
       const stored: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
-      const known = new Set(climbs.map((c) => c.area))
       if (Array.isArray(stored)) return [...new Set(stored.filter((a) => known.has(a)))]
     } catch {
       /* Private browsing can disable storage. */
     }
     return []
-  })
-  function keep(next: string[]) {
-    setAreas(next)
-    try {
-      localStorage.setItem(key, JSON.stringify(next))
-    } catch {
-      /* Keep the selection in this tab. */
+  }
+  const [areas, setAreas] = useState(read)
+  useEffect(() => {
+    function refresh(event: StorageEvent) {
+      if (event.key === key || event.key === null) setAreas(read())
     }
+    window.addEventListener('storage', refresh)
+    return () => window.removeEventListener('storage', refresh)
+  }, [key])
+  function keep(change: (current: string[]) => string[]) {
+    const current = read()
+    const next = change(current)
+    setAreas(next)
+    if (next !== current) {
+      try {
+        localStorage.setItem(key, JSON.stringify(next))
+        memory.current = null
+      } catch {
+        memory.current = next
+      }
+    }
+    return next
   }
   return [areas, keep] as const
 }
@@ -56,10 +74,20 @@ export function useShortlist(
   weather: ReturnType<typeof useForecast>,
 ) {
   const [local, keep] = useLocalAreas('shortlist')
-  const saved = useRef<Message | null>(null)
+  const saved = useRef<{ message: Message; areas: string[] } | null>(null)
+  useEffect(() => {
+    const last = saved.current
+    if (last && !sameAreas(last.areas, local)) {
+      setToast((current) => (current === last.message ? null : current))
+      saved.current = null
+    }
+  }, [local])
   // Only the comparison opened by our tray edits the local selection directly.
   const incoming = !!view.shortlist && !history.state?.fromTray
-  const areas = useMemo(() => view.shortlist ?? local.slice(0, 4), [view.shortlist, local])
+  const areas = useMemo(
+    () => (incoming ? view.shortlist! : local.slice(0, 4)),
+    [incoming, view.shortlist, local],
+  )
   const planning = view.page === 'Areas' || view.scope?.kind === 'area' || !!view.shortlist
   const picks = useMemo(
     () => (planning ? alternatives(climbs, view, areas, weather) : new Map<string, never>()),
@@ -69,29 +97,41 @@ export function useShortlist(
     if (history.state?.fromTray) history.back()
     else show({ ...view, shortlist: undefined, reply: undefined })
   }
-  function toggle(area: string) {
-    const next = areas.includes(area) ? areas.filter((a) => a !== area) : [...areas, area]
-    if (next.length > 4) return
-    if (!incoming) {
-      // Once the visitor edits their new list, Undo mustn't wipe out that edit.
-      setToast((current) => (current === saved.current ? null : current))
-      keep(next)
+  useEffect(() => {
+    if (!incoming && view.shortlist && !sameAreas(areas, view.shortlist)) {
+      if (areas.length < 2) close()
+      else show({ ...view, shortlist: areas, reply: undefined })
     }
-    if (view.shortlist) {
+  }, [local, view.shortlist])
+  function toggle(area: string) {
+    function edit(current: string[]) {
+      const next = selectArea(current, area, !areas.includes(area))
+      return next.length > 4 ? current : next
+    }
+    const next = incoming ? edit(areas) : keep(edit)
+    if (incoming) {
       if (next.length < 2) close()
       else show({ ...view, shortlist: next, reply: undefined })
     }
   }
   function save(next: string[]) {
-    keep(next)
+    if (!next.length || next.length > 4) return
+    // If another tab beat the storage event, show the updated preview first.
+    const result = keep((current) => (sameAreas(current, local) ? next : current))
+    if (result !== next) return
     close()
-    saved.current = { text: 'Saved to my shortlist', undo: () => keep(local) }
-    setToast(saved.current)
+    const message = {
+      text: 'Saved to my shortlist',
+      undo: () => keep((current) => (sameAreas(current, next) ? local : current)),
+    }
+    saved.current = { message, areas: next }
+    setToast(message)
   }
   return {
     areas,
     picks,
     filters: comparisonFilters(view).filters,
+    clearReply: () => show({ ...view, reply: undefined }),
     visit: (next: View) => show(next, 'push'),
     local,
     incoming,
@@ -197,7 +237,7 @@ export function ShortlistTray({
           </>
         )}
       </section>
-      {view.shortlist && (
+      {view.shortlist && areas.length >= 2 && (
         <Suspense fallback={null}>
           <Comparison {...{ view, weather, marks, month, close, guide }} names={areas} remove={toggle} />
         </Suspense>

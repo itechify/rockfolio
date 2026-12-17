@@ -104,10 +104,17 @@ export function toggleSent(marks: Marks, id: string, day = today()): Marks {
     dates: { ...marks.dates, [id]: day },
   }
 }
+/** Match the same visible ascents as dedupeSends, including an undated repeat. */
+export function siblingSend(marks: Marks, owner: string, day: string) {
+  return anglesOf(owner)?.find(
+    (id) => id !== owner && sendId(marks, id) === id && (marks.dates[id] ?? '') === day,
+  )
+}
 export function writeDate(marks: Marks, id: string, day: string): Marks {
   id = sendId(marks, id) ?? id
+  if (siblingSend(marks, id, day)) return marks
   const { [id]: _, ...dates } = marks.dates
-  return dedupeSends({ ...marks, dates: day ? { ...dates, [id]: day } : dates })
+  return { ...marks, dates: day ? { ...dates, [id]: day } : dates }
 }
 /** Restore the exact ascent removed, even if a repeat still shows as sent. */
 export function undoSent(marks: Marks, before: Marks, id: string) {
