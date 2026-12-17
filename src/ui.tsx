@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Bookmark, Check, ChevronDown, CircleCheck, Star } from 'lucide-react'
+import { BookOpen, Bookmark, Check, ChevronDown, CircleCheck, Star } from 'lucide-react'
 import { rated, ratingName, type Climb } from './catalog'
 import { american, european } from './grades'
 import { celebrate } from './motion'
@@ -7,13 +7,30 @@ import { bothGrades } from './here'
 
 /** The V grade that the filter lists a Fontainebleau one under, or a European one on request. */
 const inOtherWords = (grade: string) => american(grade) || (bothGrades && european(grade)) || ''
-/** A grade as the channel gives it. */
+export function GradeSources({ items }: { items: Climb[] }) {
+  const graded = items.filter((c) => c.grade)
+  const sources = [...new Set(graded.map((c) => c.gradeFrom).filter(Boolean))]
+  if (!sources.length) return null
+  return (
+    <small className="grade-sources">
+      {graded.some((c) => !c.gradeFrom) ? 'Additional grades from ' : 'Grades from '}
+      {sources.join(', ')}
+    </small>
+  )
+}
+/** A book distinguishes a sourced grade even where only the badge fits. */
 export function Grade({ grade, from }: { grade: string; from?: string }) {
   const other = inOtherWords(grade)
   return (
     <span className="grade" title={from && 'Grade from ' + from}>
       {grade}
       {other && <small> {other}</small>}
+      {from && (
+        <>
+          <BookOpen size={13} aria-hidden="true" />
+          <span className="sr"> Grade from {from}</span>
+        </>
+      )}
     </span>
   )
 }

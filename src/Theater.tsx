@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, MapPin, Play } from 'lucide-react'
+import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react'
 import type { Climb } from './catalog'
 import { distanceLabel, type nearby } from './geo'
 import { metric } from './here'
@@ -8,28 +8,31 @@ import { climbLink, follow } from './share'
 import { Grade } from './ui'
 import './theater.css'
 
-function Photo({ climb, current }: { climb: Climb; current?: boolean }) {
+function Photo({ climb }: { climb: Climb }) {
   return (
     <span className="still">
       <img src={climb.small} alt="" style={{ objectPosition: climb.crop }} />
       {climb.grade && <Grade grade={climb.grade} from={climb.gradeFrom} />}
-      {current && <Play size={24} fill="currentColor" aria-hidden="true" />}
     </span>
   )
 }
 
 function Filmstrip({
   queue,
+  neighbors,
   position,
   total,
   step,
 }: {
   queue: Climb[]
+  neighbors: ReturnType<typeof nearby>
   position: number
   total: number
   step: (by: number) => void
 }) {
+  const distances = new Map(neighbors.map(({ climb, meters }) => [climb, distanceLabel(meters, metric)]))
   const strip = useRef<HTMLOListElement>(null)
+  const [focused, setFocused] = useState(0)
   const [back, setBack] = useState(false)
   const [forward, setForward] = useState(false)
   function measure() {
@@ -39,6 +42,7 @@ function Filmstrip({
   }
   useLayoutEffect(() => {
     const el = strip.current!
+    setFocused(0)
     if (el.contains(document.activeElement)) el.querySelector('a')?.focus({ preventScroll: true })
     el.scrollTo({ left: 0, behavior: 'instant' })
     measure()
@@ -59,27 +63,44 @@ function Filmstrip({
         </span>
         {(back || forward) && (
           <>
-            <button aria-label="Scroll back" disabled={!back} onClick={() => scroll(-1)}>
+            <button tabIndex={-1} aria-label="Scroll back" disabled={!back} onClick={() => scroll(-1)}>
               <ChevronLeft size={18} />
             </button>
-            <button aria-label="Scroll forward" disabled={!forward} onClick={() => scroll(1)}>
+            <button
+              tabIndex={-1}
+              aria-label="Scroll forward"
+              disabled={!forward}
+              onClick={() => scroll(1)}
+            >
               <ChevronRight size={18} />
             </button>
           </>
         )}
       </div>
-      <ol ref={strip} onScroll={measure}>
+      <ol
+        ref={strip}
+        onScroll={measure}
+        onKeyDown={(e) => {
+          if (e.altKey || e.ctrlKey || e.metaKey) return
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+          e.preventDefault()
+          const index = focused + (e.key === 'ArrowRight' ? 1 : -1)
+          strip.current!.querySelectorAll('a')[index]?.focus()
+        }}
+      >
         {queue.map((climb, i) => (
-          <li key={climb.id}>
+          // Keep the focused slot mounted when its climb starts playing.
+          <li key={i}>
             <a
               href={climbLink(climb)}
-              aria-current={i === 0 ? 'true' : undefined}
+              tabIndex={i === focused ? 0 : -1}
+              onFocus={() => setFocused(i)}
               title={climb.name}
-              onClick={follow(() => i && step(i))}
+              onClick={follow(() => step(i + 1))}
             >
-              <Photo climb={climb} current={i === 0} />
+              <Photo climb={climb} />
               <b>{climb.name}</b>
-              <span>{climb.area}</span>
+              <span>{distances.get(climb) ?? climb.area}</span>
             </a>
           </li>
         ))}
@@ -113,7 +134,9 @@ export function Theater({
   }, [c])
   return (
     <div className="reel" ref={reel}>
-      {total > 1 && <Filmstrip queue={upNext(c, results, next)} {...{ position, total, step }} />}
+      {total > 1 && (
+        <Filmstrip queue={upNext(c, results, next)} {...{ position, total, step, neighbors }} />
+      )}
       {neighbors.length > 0 && (
         <section className="neighbors" aria-label="Nearby climbs">
           <h2>Nearby climbs</h2>

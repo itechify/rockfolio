@@ -121,9 +121,12 @@ export function Palette({
         </>
       ),
     }))
-  const areaChoices = places.map(({ label, count, detail }) => ({
-    label,
-    run: () => navigate('Explore', label),
+  const areaChoices = places.map(({ label, count, detail, channel: profile }) => ({
+    label: profile.key + '/' + label,
+    run: () =>
+      profile === channel
+        ? navigate('Explore', label)
+        : location.assign('?' + new URLSearchParams({ channel: profile.key, area: label })),
     content: (
       <>
         <span className="jump-icon">
@@ -131,7 +134,10 @@ export function Palette({
         </span>
         <span className="jump-text">
           <strong>{marked(label, words)}</strong>
-          {detail && <small>{marked(detail, words)}</small>}
+          <small>
+            {profile.name}
+            {detail && <> · {marked(detail, words)}</>}
+          </small>
         </span>
         <small>
           {count} {count === 1 ? 'climb' : 'climbs'}
@@ -183,7 +189,7 @@ export function Palette({
           aria-autocomplete="list"
           aria-controls="jump-results"
           aria-activedescendant={current ? 'jump-' + index : undefined}
-          placeholder="Search climbs, areas or actions"
+          placeholder="Search all channels"
           spellCheck={false}
           autoComplete="off"
           enterKeyHint="go"

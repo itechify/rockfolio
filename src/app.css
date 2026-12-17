@@ -464,6 +464,16 @@ kbd {
   line-height: 1.25;
   white-space: nowrap;
 }
+.grade > svg {
+  vertical-align: -2px;
+  margin-left: 5px;
+}
+.grade-filter .grade-sources {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+}
 .grade small,
 .area .grade small {
   display: inline;
@@ -1086,7 +1096,7 @@ iframe {
     margin: 0;
   }
   .grip {
-    height: 24px;
+    height: 44px;
     width: 100%;
     display: flex;
     flex-shrink: 0;
@@ -1101,7 +1111,7 @@ iframe {
     padding: 0 var(--pad) 11px;
   }
   .search {
-    height: 41px;
+    height: 44px;
     border-radius: 10px;
   }
   .search input {
@@ -1114,11 +1124,11 @@ iframe {
     margin-top: 9px;
   }
   .buttons .toggle {
-    min-height: 34px;
+    min-height: 44px;
     font-size: 13px;
   }
   .summary {
-    padding-top: 9px;
+    padding-top: 3px;
     padding-bottom: 0;
   }
   .summary h1 {
@@ -1142,10 +1152,12 @@ iframe {
   }
   .full-list .show-map {
     display: flex;
-    bottom: 15px;
-  }
-  .full-list .results {
-    padding-bottom: 70px;
+    position: static;
+    transform: none;
+    flex: none;
+    align-self: center;
+    min-height: 44px;
+    margin: 8px auto calc(8px + env(safe-area-inset-bottom));
   }
   .full-list .grip span {
     background: #dadbd5;
@@ -1155,7 +1167,9 @@ iframe {
   }
   .row {
     gap: 13px;
-    padding: 13px 23px 13px 0;
+    padding: 13px 0;
+    margin-right: 36px;
+    min-height: 98px;
   }
   .meta {
     margin-top: 7px;
@@ -1184,8 +1198,8 @@ iframe {
   }
   .zoom button,
   .floating {
-    min-width: 36px;
-    height: 36px;
+    min-width: 44px;
+    height: 44px;
   }
   .zoom {
     height: auto;
@@ -1351,8 +1365,29 @@ iframe {
   .maplibregl-ctrl-bottom-right {
     bottom: 10px !important;
   }
+  .profile .toggle,
+  .brand,
+  nav a,
+  .sort .toggle,
+  .search button,
+  .reset button,
+  .reset button:last-child,
+  .grade-filter .popover :is(.chips, .grade-head) button,
+  .guide-chart .guide-scales button,
+  .guide-chart .grade-plot button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .grade-filter .popover .grade-head button {
+    margin-block: 0;
+  }
+  .grade-filter .bars {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+    row-gap: 8px;
+  }
   .summary .popover {
-    max-height: min(25dvh, calc(53dvh - 193px));
+    max-height: clamp(88px, calc(53dvh - 226px), 25dvh);
   }
   .full-list .summary .popover {
     max-height: 50dvh;
@@ -2076,8 +2111,12 @@ article .sent.marked {
   .results article {
     contain-intrinsic-size: auto 105px;
   }
+  article :is(.sent, .save, .compare-row) {
+    width: 44px;
+    height: 44px;
+  }
   article .sent {
-    bottom: 9px;
+    bottom: 5px;
   }
   /* Clear of the button that swaps the map and the list. */
   main + [role='status'] .toast {

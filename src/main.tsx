@@ -286,7 +286,10 @@ function App() {
   // Marking the open climb can take it off the list. Stepping goes on from where it was.
   const place = useRef(0)
   if (now && results.includes(now)) place.current = results.indexOf(now)
-  const pairs = useMemo(() => results.filter(otherBeta), [results])
+  // A jump outside the list plays alone. Remember that choice per history entry so
+  // Back restores its queue, and removing a save during playback still allows stepping.
+  const queue = now && history.state?.standalone ? [now] : results
+  const pairs = useMemo(() => queue.filter(otherBeta), [queue])
   const byArea = groupBy(results, (c) => c.area)
   const driest = sort === 'Driest weekend' && !!forecasts
   if (!nearest) byArea.sort((a, b) => b[1].length - a[1].length)
@@ -424,7 +427,12 @@ function App() {
     if (!replace) arrived.current = 0
     const hash = (pair ? '#compare/' : '#climb/') + c.id
     if (replace) remember('replace', hash, history.state)
-    else remember('push', hash, { video: now ? depth() && depth() + 1 : 1, hidden: hidden() })
+    else
+      remember('push', hash, {
+        video: now ? depth() && depth() + 1 : 1,
+        hidden: hidden(),
+        standalone: !results.includes(c),
+      })
     const open = () => {
       setComparing(pair)
       watch(c)
@@ -671,7 +679,7 @@ function App() {
           play={(c) => play(c, false, false)}
           navigate={(to, area) => {
             watch(undefined)
-            navigate(to, area ? { ...along(to), scope: { kind: 'area', label: area } } : along(to))
+            navigate(to, area ? { scope: { kind: 'area', label: area } } : along(to))
           }}
           across={across}
           random={count ? random : undefined}
@@ -1078,11 +1086,11 @@ function App() {
           <Watch
             c={now}
             close={close}
-            results={results}
-            total={results.length + (results.includes(now) ? 0 : 1)}
-            position={Math.min(place.current, results.length) + 1}
-            previous={adjacent(results, -1)}
-            next={adjacent(results, 1)}
+            results={queue}
+            total={queue.length + (queue.includes(now) ? 0 : 1)}
+            position={queue === results ? Math.min(place.current, results.length) + 1 : 1}
+            previous={adjacent(queue, -1)}
+            next={adjacent(queue, 1)}
             saved={saved.includes(now.id)}
             toggle={() => toggle(now)}
             sent={isSent(marks, now.id)}
@@ -1098,7 +1106,7 @@ function App() {
               play(c, false, false)
             }}
             comparePair={() => play(now, true, true)}
-            step={(n) => step(results, n, false)}
+            step={(n) => step(queue, n, false)}
             ready={start}
           />
         ))}

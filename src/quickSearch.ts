@@ -2,13 +2,14 @@ import {
   areas,
   channel,
   channels,
-  climbs,
   groupBy,
   nicknames,
   normalize,
   portfolios,
   regions,
   type Beta,
+  type Channel,
+  type Climb,
 } from './catalog.ts'
 import { pages, searchTest } from './view.ts'
 
@@ -23,11 +24,12 @@ const entries = channels
   )
   .sort((a, b) => a.climb.rank - b.climb.rank)
 
-const places = groupBy(climbs, (c) => c.area)
-  .map(([label, items]) => {
+function areaEntries(profile: Channel, items: Climb[]) {
+  return groupBy(items, (c) => c.area).map(([label, items]) => {
     const { region } = items[0]
     const detail = [regions[region] || region, areas[label]?.rock].filter(Boolean).join(' · ')
     return {
+      channel: profile,
       label,
       detail,
       count: items.length,
@@ -35,7 +37,10 @@ const places = groupBy(climbs, (c) => c.area)
       search: normalize([label, nicknames[label], region, detail].join(' ')),
     }
   })
-  .sort((a, b) => b.count - a.count)
+}
+const places = channels
+  .flatMap((profile) => areaEntries(profile, portfolios[profile.key]))
+  .sort((a, b) => Number(b.channel === channel) - Number(a.channel === channel) || b.count - a.count)
 
 function rank(name: string, query: string) {
   if (name === query) return 0
@@ -55,7 +60,7 @@ export function lookup(text: string) {
   const matchedAreas = places
     .filter((place) => words.every((word) => place.search.includes(word)))
     .sort(byName)
-    .slice(0, query ? 3 : 2)
+    .slice(0, query ? channels.length : 2)
   // A destination should open with Enter even if its name occurs in many video titles.
   const areaFirst = matchedAreas[0]?.name === query
   const actionFirst = pages.some((page) => normalize(page) === query)

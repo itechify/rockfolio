@@ -40,7 +40,7 @@
     box-shadow: none;
   }
   .video .watch {
-    --portrait: min(51dvh, 100dvh - 270px);
+    --portrait: min(48dvh, 100dvh - 270px);
     position: relative;
     display: grid;
     grid-template: auto 48px minmax(0, 1fr) auto / 100%;
@@ -90,7 +90,7 @@
   }
   .video .next button {
     padding-block: 10px;
-    min-height: 40px;
+    min-height: 44px;
   }
   .swipe-bar,
   .video .player,
@@ -111,11 +111,23 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  .swipe-bar i {
-    width: 44px;
-    height: 5px;
-    border-radius: 6px;
-    background: #cfd0c9;
+  .swipe-cue {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .swipe-cue svg + svg {
+    margin-left: 6px;
+  }
+  .video .close,
+  .swipe-bar button,
+  .video .chapters a,
+  .video .actions button,
+  .video .study button,
+  .video .compare-link {
+    min-height: 44px;
+    min-width: 44px;
   }
   .swipe-bar button {
     border-radius: 9px;

@@ -300,8 +300,9 @@ function Comparison({
                   <ArrowUpRight size={13} />
                 </a>
                 {climb.grade && (
-                  <span title={climb.gradeFrom ? 'Grade from ' + climb.gradeFrom : undefined}>
+                  <span>
                     {gradeText(climb.grade)}
+                    {climb.gradeFrom && ' from ' + climb.gradeFrom}
                   </span>
                 )}
                 <small>

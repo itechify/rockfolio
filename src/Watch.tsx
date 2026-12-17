@@ -164,7 +164,7 @@ export function Watch({
         if (total < 2 || (e.target as Element).matches('input, textarea')) return
         if (e.altKey || e.ctrlKey || e.metaKey) return
         if ((e.target as Element).closest('.filmstrip') && ['ArrowLeft', 'ArrowRight'].includes(e.key))
-          e.preventDefault()
+          return
         if (e.key === 'ArrowRight' || e.key === 'j') step(1)
         if (e.key === 'ArrowLeft' || e.key === 'k') step(-1)
       }}
@@ -421,7 +421,12 @@ export function Watch({
                     >
                       {climb.timed && <time>{duration(climb.start)}</time>}
                       <b>{climb.name}</b>
-                      {climb.grade && <small>{gradeText(climb.grade)}</small>}
+                      {climb.grade && (
+                        <small>
+                          {gradeText(climb.grade)}
+                          {climb.gradeFrom && ' from ' + climb.gradeFrom}
+                        </small>
+                      )}
                     </a>
                   ))}
                 </section>
@@ -437,6 +442,7 @@ export function Watch({
                         <small>
                           {[
                             gradeText(climb.grade),
+                            climb.gradeFrom,
                             c.crag && climb.crag === c.crag ? climb.crag : distanceLabel(meters, metric),
                           ]
                             .filter(Boolean)

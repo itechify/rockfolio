@@ -43,3 +43,18 @@ test('matches highlight the original spelling without interpreting special chara
   ])
   assert.deepEqual(highlights('Bishop', ['']), [])
 })
+
+test('area destinations include each channel, with exact local matches first', () => {
+  const { places, areaFirst } = lookup('Fontainebleau')
+  assert.ok(areaFirst)
+  assert.equal(places[0].channel.key, 'adistefano91')
+  assert.equal(places[0].count, 25)
+  const shared = lookup('Joshua Tree').places
+  assert.equal(shared[0].channel, channel)
+  assert.equal(new Set(shared.map((place) => place.channel)).size, 4)
+  for (const place of shared)
+    assert.equal(
+      place.count,
+      portfolios[place.channel.key].filter((c) => c.area === 'Joshua Tree').length,
+    )
+})

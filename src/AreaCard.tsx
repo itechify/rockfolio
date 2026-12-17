@@ -3,7 +3,7 @@ import { areaInfo, regions, sandstone, type Climb, type Point } from './catalog'
 import { soaked, type Day } from './forecast'
 import { distance, distanceLabel } from './geo'
 import { metric } from './here'
-import { Grade } from './ui'
+import { Grade, GradeSources } from './ui'
 import { inSeason, seasonName, years } from './season'
 import { areaLink, follow } from './share'
 import { Weekend } from './Weather'
@@ -91,6 +91,7 @@ export function AreaCard({
             )}
           </span>
         )}
+        {range && <GradeSources items={items} />}
         {days ? <Weekend days={days} /> : waiting && point && <span className="weekend" />}
       </span>
       <ChevronRight size={18} />
