@@ -1,7 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import {
   Fragment,
-  startTransition,
   useState,
   useDeferredValue,
   useEffect,
@@ -83,7 +82,7 @@ import { inSeason } from './season'
 import { useForecast, weekendRain } from './forecast'
 import { download, follow, gpx, pageLink, share, sharesNatively } from './share'
 import { dateLabel, Dropdown, Options } from './ui'
-import { rowIndex, shortcut } from './keys'
+import { shortcut } from './keys'
 import { Row, type RowActions } from './Row'
 import { PinnedProjects, SessionPill, StartSession, useSession } from './useSession'
 import { Drive, Home, WalkNote } from './WalkNote'
@@ -112,6 +111,7 @@ import { SavedWarmup, useWarmupPair } from './Warmup'
 import { places, playback, savedTools } from './features'
 import { useNavigation } from './useNavigation'
 import { useSheets } from './useSheets'
+import { useRows } from './useRows'
 import { MapView, SessionScreen } from './screens'
 import './compare.css'
 import './motion.css'
@@ -131,9 +131,6 @@ function Stretch({ name, items }: { name: string; items: Climb[] }) {
   )
 }
 
-/** Rows drawn at first. A phone shows three, and every one drawn delays the answer to a tap. */
-const first = 30
-const more = 60
 /** Keep the previous array while its items are the same. */
 function useSame<T>(next: T[]) {
   const kept = useRef(next)
@@ -196,8 +193,6 @@ function App() {
       input.current.focus()
     }
   }, [wide, view.circuit, showTools])
-  const list = useRef<HTMLDivElement>(null)
-  const stepped = useRef<Climb | null>(null)
   /** Counts sort choices, so that a slow position fix can't replace a later one. */
   const chosen = useRef(0)
   const heard = useRef<HTMLHeadingElement>(null)
@@ -361,24 +356,8 @@ function App() {
 
   // Counted for one list, so that a new one starts short even after scrolling far down the last.
   const listKey = [filterKey, sort, byDistance].join()
-  const [cursor, setCursor] = useState<Climb>()
-  const cursorIndex = cursor ? results.indexOf(cursor) : -1
-  const [drawn, setDrawn] = useState({ listKey, rows: first })
-  // Render the visible rows first. React can interrupt the rest of the initial
-  // batch for a keystroke, while keyboard navigation still advances by 30.
-  const filled = useDeferredValue(!waiting, false)
-  const limit = drawn.listKey === listKey ? drawn.rows : first
-  const tabStop = cursorIndex < 0 || cursorIndex >= limit ? 0 : cursorIndex
-  const draw = (rows: number) => setDrawn({ listKey, rows: Math.max(limit, rows) })
-  /** A climb to move to as soon as its row is drawn. */
-  const wanted = useRef('')
-  const steady = useRef(false)
-  useEffect(() => {
-    wanted.current = ''
-    setCursor(undefined)
-    if (drawn.rows !== first) setDrawn({ listKey, rows: first })
-    list.current?.scrollTo(0, 0)
-  }, [listKey])
+  const rows = useRows(listKey, results, waiting, now, isAreas)
+  const { list, stepped, cursor, cursorIndex } = rows
   useEffect(() => {
     const name = now ? heading(now) : scope?.label
     document.title = [name, channel.name, 'Rockfolio'].filter(Boolean).join(' · ')
@@ -394,25 +373,6 @@ function App() {
     if (problem) say(problem)
     dismiss()
   }, [problem])
-  // After stepping through videos, return to the last one instead of where the list was left.
-  useEffect(() => {
-    if (now || !stepped.current) return
-    const index = results.indexOf(stepped.current)
-    const { id } = stepped.current
-    stepped.current = null
-    if (index < 0 || isAreas) return
-    draw(index + 20)
-    wanted.current = id
-    steady.current = false
-  }, [now])
-  useEffect(() => {
-    if (!wanted.current) return
-    const row = list.current?.querySelector<HTMLElement>('[data-id="' + wanted.current + '"] .row')
-    if (!row) return
-    wanted.current = ''
-    if (!steady.current) row.scrollIntoView({ block: 'center' })
-    row.focus({ preventScroll: true })
-  })
   // Deep links, comparisons and a climb reached by stepping have no originating photo.
   const origin = useRef<{ climb: Climb; photo: HTMLElement | null } | null>(null)
   function returnToPhoto(update: () => void) {
@@ -448,18 +408,8 @@ function App() {
     if (action === 'next' || action === 'previous') {
       if (view.circuit || isAreas || waiting || !results.length) return
       e.preventDefault()
-      const next = rowIndex(row ? cursorIndex : -1, results.length, action)
-      const id = results[next].id
       expand(false)
-      if (wide || next >= limit) {
-        wanted.current = id
-        steady.current = false
-        if (next >= limit) draw(limit + more)
-      } else {
-        const link = list.current?.querySelector<HTMLElement>(`[data-id="${id}"] .row`)
-        link?.focus({ preventScroll: true })
-        link?.scrollIntoView({ block: 'nearest' })
-      }
+      rows.move(action, !!row, wide)
       return
     }
     e.preventDefault()
@@ -700,7 +650,7 @@ function App() {
     if (part) navigate('Saved', { show: part })
   }
   const actions = useRef<RowActions>(null!)
-  actions.current = { play, toggle, toggleSent: mark, hover: setHover, focus: setCursor, openStory }
+  actions.current = { play, toggle, toggleSent: mark, hover: setHover, focus: rows.setCursor, openStory }
   /** The same search on another channel, in the same area if that channel has been there. */
   const abroad = (profile: Channel): View => {
     const theirs = catalogInfo[profile.key]
@@ -1166,12 +1116,7 @@ function App() {
               onLoadCapture={(e) => {
                 if (e.target instanceof HTMLImageElement) e.target.classList.add('loaded')
               }}
-              onScroll={(e) => {
-                const el = e.currentTarget
-                // Draw the next batch in slices, so the scroll keeps moving while the rows arrive.
-                if (limit < results.length && el.scrollHeight - el.scrollTop - el.clientHeight < 1500)
-                  startTransition(() => draw(limit + more))
-              }}
+              onScroll={rows.onScroll}
             >
               {(player === null || tools === null || guide === null) && (
                 <button className="secondary" onClick={() => location.reload()}>
@@ -1383,7 +1328,7 @@ function App() {
                   }}
                 />
               ) : (
-                results.slice(0, waiting ? 0 : filled ? limit : 10).map((c, i) => (
+                rows.shown.map((c, i) => (
                   <Fragment key={c.id}>
                     {walk && stretch(c) !== stretch(results[i - 1]) && (
                       <Stretch
@@ -1394,7 +1339,7 @@ function App() {
                     {walk?.legs.get(c.id)?.drive && <Drive leg={walk.legs.get(c.id)!} />}
                     <Row
                       priority={i < 3}
-                      tabIndex={i === tabStop ? 0 : -1}
+                      tabIndex={i === rows.tabStop ? 0 : -1}
                       c={c}
                       saved={saved.includes(c.id)}
                       sent={isSent(incoming ?? marks, c.id)}
@@ -1415,16 +1360,8 @@ function App() {
               )}
               {guide && isAreas && forecasts && count > 0 && <guide.Credit since={since} />}
               {tracked && count > 0 && <SavedThere />}
-              {!isAreas && !waiting && limit < results.length && (
-                <button
-                  className="more"
-                  onClick={() => {
-                    draw(limit + more)
-                    // The first new row takes this button's place.
-                    wanted.current = results[limit].id
-                    steady.current = true
-                  }}
-                >
+              {!isAreas && !waiting && rows.partial && (
+                <button className="more" onClick={rows.showMore}>
                   Show more climbs
                 </button>
               )}
