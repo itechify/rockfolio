@@ -9,6 +9,7 @@ import { parkingNear } from '../src/geo.ts'
 import { sorts } from '../src/view.ts'
 import { localOnly } from './local.mjs'
 import { service, weather } from './weather.mjs'
+import { suite } from './pool.mjs'
 
 // In the order shown, since only the first rows are drawn at once.
 const climbs = catalog.toSorted(sorts.Featured)
@@ -18,8 +19,12 @@ await app.listen()
 const base = app.resolvedUrls.local[0]
 const jared = portfolios.jaredsartini
 let browser
-/** Each check gets a browser profile of its own. */
-async function check(name, options, run) {
+const checks = suite('Faults')
+/** Each check gets a browser profile of its own, so they can run side by side. */
+function check(name, options, run) {
+  checks.add(name, () => isolated(options, run))
+}
+async function isolated(options, run) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, ...options })
   await localOnly(context)
   const page = await context.newPage()
@@ -30,13 +35,8 @@ async function check(name, options, run) {
   await page.route(service, weather())
   const btn = (label) => page.getByRole('button', { name: label, exact: true })
   const focused = () => page.evaluate(() => document.activeElement?.outerHTML.slice(0, 300) ?? '')
-  try {
-    await run({ page, btn, focused })
-    assert.deepEqual(errors, [])
-  } catch (e) {
-    e.message = name + ': ' + e.message
-    throw e
-  }
+  await run({ page, btn, focused })
+  assert.deepEqual(errors, [])
   await context.close()
 }
 const rowOf = (page, c) => page.locator('article[data-id="' + c.id + '"]')
@@ -80,43 +80,40 @@ try {
     base +
     '?channel=boulderinggems&list=TI3Gf7pYLGk.EnpkEvl53Qo&done=TI3Gf7pYLGk.EnpkEvl53Qo#note.EnpkEvl53Qo=Good+landing&dates=20260704.20260705'
   for (const size of [desktop, touchPhone]) {
-    await check(
-      'preview the whole link, save a match and undo either import',
-      size,
-      async ({ page, btn }) => {
-        await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'))
-        await page.goto(transfer)
-        const all = btn('Import all 2 · 2 sends · 1 note')
-        await all.waitFor()
-        const tags = page.locator('article .sent-tag')
-        assert.deepEqual((await tags.allInnerTexts()).sort(), ['Sent Jul 4', 'Sent Jul 5'])
-        await page.getByRole('searchbox').fill('Peanut')
-        const match = btn('Save 1 match')
-        await match.waitFor()
-        assert.equal(await tags.innerText(), 'Sent Jul 5')
-        assert.equal(await page.locator('.noted').innerText(), 'Good landing')
-        await all.waitFor()
-        await match.click()
-        await page.locator('.toast').filter({ hasText: '1 saved, 1 marked sent, 1 note' }).waitFor()
-        await btn('My saved climbs').click()
-        await page.locator('.logbook').waitFor()
-        assert.equal(await page.locator('article strong').innerText(), 'The Peanut')
-        assert.equal(await tags.innerText(), 'Sent Jul 5')
-        await btn('Undo').click()
-        await page.getByText('Save your next climb').waitFor()
-        await page.goBack()
-        await all.focus()
-        await page.keyboard.press('Enter')
-        await page.locator('.toast').filter({ hasText: '2 saved, 2 marked sent, 1 note' }).waitFor()
-        await page.locator('.toast button:focus').waitFor()
-        await btn('Undo').click()
-        await all.waitFor()
-        await btn('My saved climbs').click()
-        await page.getByText('Save your next climb').waitFor()
-      },
-    )
+    const name = 'preview the whole link, save a match and undo either import at ' + size.viewport.width
+    check(name, size, async ({ page, btn }) => {
+      await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'))
+      await page.goto(transfer)
+      const all = btn('Import all 2 · 2 sends · 1 note')
+      await all.waitFor()
+      const tags = page.locator('article .sent-tag')
+      assert.deepEqual((await tags.allInnerTexts()).sort(), ['Sent Jul 4', 'Sent Jul 5'])
+      await page.getByRole('searchbox').fill('Peanut')
+      const match = btn('Save 1 match')
+      await match.waitFor()
+      assert.equal(await tags.innerText(), 'Sent Jul 5')
+      assert.equal(await page.locator('.noted').innerText(), 'Good landing')
+      await all.waitFor()
+      await match.click()
+      await page.locator('.toast').filter({ hasText: '1 saved, 1 marked sent, 1 note' }).waitFor()
+      await btn('My saved climbs').click()
+      await page.locator('.logbook').waitFor()
+      assert.equal(await page.locator('article strong').innerText(), 'The Peanut')
+      assert.equal(await tags.innerText(), 'Sent Jul 5')
+      await btn('Undo').click()
+      await page.getByText('Save your next climb').waitFor()
+      await page.goBack()
+      await all.focus()
+      await page.keyboard.press('Enter')
+      await page.locator('.toast').filter({ hasText: '2 saved, 2 marked sent, 1 note' }).waitFor()
+      await page.locator('.toast button:focus').waitFor()
+      await btn('Undo').click()
+      await all.waitFor()
+      await btn('My saved climbs').click()
+      await page.getByText('Save your next climb').waitFor()
+    })
   }
-  await check(
+  check(
     'a shared problem carries its date to the other video without bookmarking it',
     desktop,
     async ({ page, btn }) => {
@@ -147,7 +144,7 @@ try {
       assert.equal(await page.locator('article').count(), 1)
     },
   )
-  await check(
+  check(
     'correct the last send on a day and return to the day control',
     desktop,
     async ({ page, btn }) => {
@@ -174,7 +171,7 @@ try {
       assert.equal(await page.locator('article strong').innerText(), 'The Peanut')
     },
   )
-  await check('a lost channel download offers a way back', {}, async ({ page, btn }) => {
+  check('a lost channel download offers a way back', {}, async ({ page, btn }) => {
     const chunk = /virtual:catalog\/jaredsartini\.js/
     await page.route(chunk, (route) => route.abort())
     await page.goto(base + '?channel=jaredsartini&area=Joshua+Tree')
@@ -185,7 +182,7 @@ try {
     await btn('Try again').click()
     await page.locator('.guide-toggle').filter({ hasText: 'Joshua Tree' }).waitFor()
   })
-  await check('the list outlives a lost map download', {}, async ({ page, btn }) => {
+  check('the list outlives a lost map download', {}, async ({ page, btn }) => {
     await page.route(/\/src\/MapView\.tsx/, (route) => route.abort())
     await page.goto(base)
     await page.getByText('Map unavailable').waitFor()
@@ -193,7 +190,7 @@ try {
     await page.locator('.row').first().click()
     await btn('Close video').click()
   })
-  await check('Undo keeps marks made since', {}, async ({ page, btn }) => {
+  check('Undo keeps marks made since', {}, async ({ page, btn }) => {
     const [a, b] = climbs
     await page.goto(base)
     await store(page, [a.id, b.id])
@@ -205,7 +202,7 @@ try {
     assert.deepEqual((await stored(page)).sort(), [a.id, b.id].sort())
     assert.deepEqual(await stored(page, ':sent'), [b.id])
   })
-  await check('notes written in another tab stay', {}, async ({ page, btn }) => {
+  check('notes written in another tab stay', {}, async ({ page, btn }) => {
     const [a, b] = climbs
     await page.goto(base)
     await page.locator('.row').first().waitFor()
@@ -220,7 +217,7 @@ try {
     const note = page.getByRole('textbox', { name: 'Your note' })
     assert.equal(await note.inputValue(), 'From the other tab')
   })
-  await check('a link to another device survives a reload', {}, async ({ page, btn }) => {
+  check('a link to another device survives a reload', {}, async ({ page, btn }) => {
     const [a, b] = climbs
     await page.goto(base + '?page=saved&list=' + a.id + '.' + b.id + '#note.' + a.id + '=Bring+tape')
     assert.equal(await page.locator('.noted').innerText(), 'Bring tape')
@@ -233,7 +230,7 @@ try {
     assert.deepEqual(await stored(page, ':notes'), { [a.id]: 'Bring tape' })
   })
   const copied = { permissions: ['clipboard-read', 'clipboard-write'] }
-  await check('saves move by pasting a link', copied, async ({ page, btn }) => {
+  check('saves move by pasting a link', copied, async ({ page, btn }) => {
     const [a, b] = climbs
     const copy = (text) => page.evaluate((text) => navigator.clipboard.writeText(text), text)
     await page.goto(base + '?page=saved')
@@ -254,7 +251,7 @@ try {
     await btn(/^Paste a link/).click()
     await page.getByText('There’s no list in that link.').waitFor()
   })
-  await check(
+  check(
     'visitors in Europe see their grades too',
     { timezoneId: 'Europe/Madrid' },
     async ({ page, btn }) => {
@@ -272,7 +269,7 @@ try {
       await btn('Show European grades').waitFor()
     },
   )
-  await check('ticks come in from Mountain Project', {}, async ({ page, btn }) => {
+  check('ticks come in from Mountain Project', {}, async ({ page, btn }) => {
     const jared = portfolios.jaredsartini.find((c) => c.name === 'The Shark')
     const number = JSON.parse(readFileSync('src/routes.json'))[jared.id]
     const bring = async (name, text, saved = false) => {
@@ -322,7 +319,7 @@ try {
     await toast.filter({ hasText: 'Nothing in that file is new here.' }).waitFor()
     assert.deepEqual(await stored(page, ':sent'), [a.id])
   })
-  await check('Safari’s visitors hear that it forgets', {}, async ({ page, btn }) => {
+  check('Safari’s visitors hear that it forgets', {}, async ({ page, btn }) => {
     await page.addInitScript(() =>
       Object.defineProperty(navigator, 'vendor', { value: 'Apple Computer, Inc.' }),
     )
@@ -335,7 +332,7 @@ try {
     await page.locator('.row').waitFor()
     assert.equal(await page.locator('.reminder').count(), 0)
   })
-  await check('an order by date leaves with the dates', {}, async ({ page, btn }) => {
+  check('an order by date leaves with the dates', {}, async ({ page, btn }) => {
     const [a, b, c] = climbs
     await page.goto(base)
     await store(page, [a.id, b.id, c.id])
@@ -365,7 +362,7 @@ try {
     await page.locator('nav a').first().click()
     await page.locator('.row').nth(5).waitFor()
   })
-  await check('a half-typed date keeps the one before it', {}, async ({ page, btn }) => {
+  check('a half-typed date keeps the one before it', {}, async ({ page, btn }) => {
     await page.goto(base + '#climb/' + climbs[0].id)
     await btn('Mark sent').click()
     const day = page.getByLabel('Sent on')
@@ -379,7 +376,7 @@ try {
     await day.fill('')
     assert.deepEqual(await stored(page, ':dates'), {})
   })
-  await check('Undo stays within reach of the keyboard', {}, async ({ page, focused }) => {
+  check('Undo stays within reach of the keyboard', {}, async ({ page, focused }) => {
     const ids = climbs.slice(0, 6).map((c) => c.id)
     await page.goto(base)
     await store(page, ids)
@@ -393,7 +390,7 @@ try {
     await page.locator('.row').nth(5).waitFor()
     assert.match(await focused(), /^<h1/)
   })
-  await check('Undo stays under the mouse', {}, async ({ page, btn, focused }) => {
+  check('Undo stays under the mouse', {}, async ({ page, btn, focused }) => {
     await page.goto(base)
     await store(page, [climbs[0].id, climbs[1].id])
     await page.goto(base + '?page=saved')
@@ -406,7 +403,7 @@ try {
     await btn('Undo').click()
     await row.waitFor()
   })
-  await check('more climbs leave the keyboard at the first new one', {}, async ({ page, focused }) => {
+  check('more climbs leave the keyboard at the first new one', {}, async ({ page, focused }) => {
     await page.goto(base)
     await page.locator('.row').nth(29).waitFor()
     await page.locator('.more').evaluate((button) => button.focus({ preventScroll: true }))
@@ -414,7 +411,7 @@ try {
     await page.locator('.row').nth(30).waitFor()
     assert.ok((await focused()).includes('climb/' + climbs[30].id))
   })
-  await check('Next goes on from a climb that left the list', {}, async ({ page, btn }) => {
+  check('Next goes on from a climb that left the list', {}, async ({ page, btn }) => {
     const ids = climbs.slice(0, 5).map((c) => c.id)
     await page.goto(base)
     await store(page, ids)
@@ -429,49 +426,45 @@ try {
     await btn('Previous').click()
     assert.equal(await page.locator('dialog h1').innerText(), names[1])
   })
-  await check('saves from a newer version survive', {}, async ({ page, btn }) => {
+  check('saves from a newer version survive', {}, async ({ page, btn }) => {
     await page.goto(base)
     await store(page, ['not-yet-kno'])
     await page.reload()
     await btn('Save ' + climbs[0].name).click()
     assert.deepEqual(await stored(page), [climbs[0].id, 'not-yet-kno'])
   })
-  await check(
-    'focus returns to the row, the menu and the results',
-    {},
-    async ({ page, btn, focused }) => {
-      await page.goto(base)
-      await page.locator('.pin').first().waitFor()
-      await page.locator('.row').nth(11).focus()
-      await page.keyboard.press('Enter')
-      await page.locator('dialog').waitFor()
-      // The browser's own shortcut for Back, not a step to another climb.
-      const address = page.url()
-      await page.keyboard.press('Alt+ArrowLeft')
-      assert.equal(page.url(), address)
-      await page.keyboard.press('Escape')
-      await page.locator('dialog').waitFor({ state: 'detached' })
-      const name = await page.locator('.row strong').nth(11).innerText()
-      assert.equal(
-        await page.evaluate(() => document.activeElement.querySelector('strong')?.innerText),
-        name,
-      )
-      await page.locator('.more-filters .toggle').focus()
-      await page.keyboard.press('Enter')
-      await btn('Classic').focus()
-      await page.keyboard.press('Enter')
-      assert.equal(await page.evaluate(() => document.activeElement.ariaLabel), 'More filters, Classic')
-      await btn('Clear filters').focus()
-      await page.keyboard.press('Enter')
-      assert.match(await focused(), /^<h1/)
-      await page.keyboard.press('Tab')
-      await page.keyboard.press('Tab')
-      assert.match(await focused(), /Skip to map/)
-      await page.keyboard.press('Enter')
-      await page.waitForFunction(() => document.activeElement.matches('.map'))
-    },
-  )
-  await check('stepping through pairs keeps its button', {}, async ({ page }) => {
+  check('focus returns to the row, the menu and the results', {}, async ({ page, btn, focused }) => {
+    await page.goto(base)
+    await page.locator('.pin').first().waitFor()
+    await page.locator('.row').nth(11).focus()
+    await page.keyboard.press('Enter')
+    await page.locator('dialog').waitFor()
+    // The browser's own shortcut for Back, not a step to another climb.
+    const address = page.url()
+    await page.keyboard.press('Alt+ArrowLeft')
+    assert.equal(page.url(), address)
+    await page.keyboard.press('Escape')
+    await page.locator('dialog').waitFor({ state: 'detached' })
+    const name = await page.locator('.row strong').nth(11).innerText()
+    assert.equal(
+      await page.evaluate(() => document.activeElement.querySelector('strong')?.innerText),
+      name,
+    )
+    await page.locator('.more-filters .toggle').focus()
+    await page.keyboard.press('Enter')
+    await btn('Classic').focus()
+    await page.keyboard.press('Enter')
+    assert.equal(await page.evaluate(() => document.activeElement.ariaLabel), 'More filters, Classic')
+    await btn('Clear filters').focus()
+    await page.keyboard.press('Enter')
+    assert.match(await focused(), /^<h1/)
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    assert.match(await focused(), /Skip to map/)
+    await page.keyboard.press('Enter')
+    await page.waitForFunction(() => document.activeElement.matches('.map'))
+  })
+  check('stepping through pairs keeps its button', {}, async ({ page }) => {
     await page.goto(base + '#compare')
     await page.locator('.row').first().click()
     const next = page.locator('.pair-nav button').last()
@@ -484,7 +477,7 @@ try {
     await page.waitForFunction((url) => location.href !== url, first)
     assert.equal(await page.evaluate(() => document.activeElement.innerText), 'Next pair')
   })
-  await check('a move repeats until the visitor goes elsewhere', {}, async ({ page, btn }) => {
+  check('a move repeats until the visitor goes elsewhere', {}, async ({ page, btn }) => {
     // A player with a clock of its own, in place of YouTube's.
     await page.route(/iframe_api/, standIn())
     await page.goto(base + '#climb/' + climbs[0].id)
@@ -502,49 +495,45 @@ try {
     await page.evaluate(() => window.fake.seekTo(40))
     await btn('Repeat last 5 s').waitFor()
   })
-  await check(
-    'Autoplay goes on when a video ends or starts over',
-    {},
-    async ({ page, btn, focused }) => {
-      await page.route(/iframe_api/, standIn())
-      await page.goto(base + '#climb/' + climbs[0].id)
-      await btn('Autoplay').click()
-      await page.waitForFunction(() => window.fake)
-      const name = (c) => page.locator('dialog h1').filter({ hasText: c.name }).waitFor()
-      const counting = (n) => page.locator('.autoplay', { hasText: 'Next in ' + n }).waitFor()
-      const end = () => page.evaluate(() => (window.fake.seekTo(59.9), (window.fake.state = 0)))
-      await end()
-      await counting(2)
-      // The player's own Replay is out of sight, and means to watch it again.
-      await page.evaluate(() => (window.fake.seekTo(0), (window.fake.state = 1)))
-      await page.locator('.autoplay', { hasText: 'Autoplay' }).waitFor()
-      await page.waitForTimeout(4500)
-      await name(climbs[0])
-      await end()
-      await counting(2)
-      // Something else pressed in the meantime gives it longer.
-      await btn('Save').click()
-      await counting(4)
-      assert.deepEqual(await stored(page), [climbs[0].id])
-      await page.locator('.autoplay').focus()
-      await name(climbs[1])
-      assert.match(await focused(), /class="autoplay"/)
-      // The same frame goes on, so it can stay full screen.
-      assert.equal(await page.evaluate(() => window.fake.video), climbs[1].videoId)
-      await page.evaluate(() => window.fake.seekTo(59.3))
-      await page.waitForTimeout(500)
-      await page.evaluate(() => window.fake.seekTo(0))
-      await name(climbs[2])
-      await btn('Previous').click()
-      await name(climbs[1])
-      await page.waitForFunction((id) => window.fake.video === id, climbs[1].videoId)
-      await btn('Autoplay').click()
-      await page.evaluate(() => (window.fake.state = 0))
-      await page.waitForTimeout(5000)
-      await name(climbs[1])
-    },
-  )
-  await check('a late answer leaves the next video alone', {}, async ({ page, btn }) => {
+  check('Autoplay goes on when a video ends or starts over', {}, async ({ page, btn, focused }) => {
+    await page.route(/iframe_api/, standIn())
+    await page.goto(base + '#climb/' + climbs[0].id)
+    await btn('Autoplay').click()
+    await page.waitForFunction(() => window.fake)
+    const name = (c) => page.locator('dialog h1').filter({ hasText: c.name }).waitFor()
+    const counting = (n) => page.locator('.autoplay', { hasText: 'Next in ' + n }).waitFor()
+    const end = () => page.evaluate(() => (window.fake.seekTo(59.9), (window.fake.state = 0)))
+    await end()
+    await counting(2)
+    // The player's own Replay is out of sight, and means to watch it again.
+    await page.evaluate(() => (window.fake.seekTo(0), (window.fake.state = 1)))
+    await page.locator('.autoplay', { hasText: 'Autoplay' }).waitFor()
+    await page.waitForTimeout(4500)
+    await name(climbs[0])
+    await end()
+    await counting(2)
+    // Something else pressed in the meantime gives it longer.
+    await btn('Save').click()
+    await counting(4)
+    assert.deepEqual(await stored(page), [climbs[0].id])
+    await page.locator('.autoplay').focus()
+    await name(climbs[1])
+    assert.match(await focused(), /class="autoplay"/)
+    // The same frame goes on, so it can stay full screen.
+    assert.equal(await page.evaluate(() => window.fake.video), climbs[1].videoId)
+    await page.evaluate(() => window.fake.seekTo(59.3))
+    await page.waitForTimeout(500)
+    await page.evaluate(() => window.fake.seekTo(0))
+    await name(climbs[2])
+    await btn('Previous').click()
+    await name(climbs[1])
+    await page.waitForFunction((id) => window.fake.video === id, climbs[1].videoId)
+    await btn('Autoplay').click()
+    await page.evaluate(() => (window.fake.state = 0))
+    await page.waitForTimeout(5000)
+    await name(climbs[1])
+  })
+  check('a late answer leaves the next video alone', {}, async ({ page, btn }) => {
     await page.route(/iframe_api/, standIn(800))
     await page.goto(base + '#climb/' + climbs[0].id)
     await btn('Study moves').click()
@@ -557,14 +546,14 @@ try {
     await btn('Half speed').click()
     await page.waitForFunction(() => window.fake?.rate === 0.5)
   })
-  await check('a silent player says so', {}, async ({ page, btn }) => {
+  check('a silent player says so', {}, async ({ page, btn }) => {
     await page.goto(base + '#climb/' + climbs[0].id)
     await btn('Study moves').click()
     await btn('Half speed').click()
     await page.locator('.study [role=status]').waitFor()
     assert.equal(await btn('Half speed').getAttribute('aria-pressed'), 'false')
   })
-  await check('dragging out of the video leaves it open', {}, async ({ page }) => {
+  check('dragging out of the video leaves it open', {}, async ({ page }) => {
     await page.goto(base + '#climb/' + climbs[0].id)
     const box = await page.locator('dialog h1').boundingBox()
     await page.mouse.move(box.x + 5, box.y + 5)
@@ -575,7 +564,7 @@ try {
     await page.mouse.click(5, 5)
     await page.locator('dialog').waitFor({ state: 'detached' })
   })
-  await check(
+  check(
     'the whole picture shows on a phone held sideways',
     { viewport: { width: 844, height: 390 } },
     async ({ page }) => {
@@ -584,7 +573,7 @@ try {
       assert.ok(y >= 0 && y + height <= 390, y + ' ' + height)
     },
   )
-  await check(
+  check(
     'a slow position does not replace a later order',
     { permissions: ['geolocation'] },
     async ({ page, btn }) => {
@@ -601,25 +590,21 @@ try {
       assert.equal(await page.locator('.sort .toggle').innerText(), 'Hardest')
     },
   )
-  await check(
-    'forecasts keep up with the day and the country',
-    { locale: 'en-GB' },
-    async ({ page }) => {
-      const requests = []
-      await page.route(service, weather({ from: Date.parse('2026-12-18'), asked: requests }))
-      await page.clock.install({ time: new Date('2026-12-18T10:00:00Z') })
-      await page.goto(base + '?page=areas')
-      await page.locator('.weekend').first().waitFor()
-      assert.equal(requests.length, 1)
-      assert.equal(requests[0].get('temperature_unit'), 'celsius')
-      assert.equal(requests[0].get('wind_speed_unit'), 'mph')
-      await page.clock.setSystemTime(new Date('2026-12-20T10:00:00Z'))
-      const again = page.waitForRequest(service)
-      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
-      await again
-    },
-  )
-  await check('rain on sandstone comes with a warning', {}, async ({ page }) => {
+  check('forecasts keep up with the day and the country', { locale: 'en-GB' }, async ({ page }) => {
+    const requests = []
+    await page.route(service, weather({ from: Date.parse('2026-12-18'), asked: requests }))
+    await page.clock.install({ time: new Date('2026-12-18T10:00:00Z') })
+    await page.goto(base + '?page=areas')
+    await page.locator('.weekend').first().waitFor()
+    assert.equal(requests.length, 1)
+    assert.equal(requests[0].get('temperature_unit'), 'celsius')
+    assert.equal(requests[0].get('wind_speed_unit'), 'mph')
+    await page.clock.setSystemTime(new Date('2026-12-20T10:00:00Z'))
+    const again = page.waitForRequest(service)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await again
+  })
+  check('rain on sandstone comes with a warning', {}, async ({ page }) => {
     await page.route(service, weather({ day: () => ({ precipitation_sum: 0.2 }) }))
     await page.goto(base + '?page=areas')
     await page.locator('.damp').first().waitFor()
@@ -638,7 +623,7 @@ try {
     await page.locator('.guide-plan > summary').click()
     assert.match(await fell.innerText(), /in the last 3 days\.$/)
   })
-  await check('search stays in the area and can leave it', {}, async ({ page, btn, focused }) => {
+  check('search stays in the area and can leave it', {}, async ({ page, btn, focused }) => {
     await page.goto(base + '?channel=jaredsartini&area=Tramway')
     await page.getByRole('searchbox').fill('warm')
     const here = jared.filter((c) => c.area === 'Tramway' && /warm/i.test(c.search)).length
@@ -653,7 +638,7 @@ try {
     await btn('space wrangler').click()
     await page.locator('.row').filter({ hasText: 'Space Wrangler' }).waitFor()
   })
-  await check('filters follow the climber', {}, async ({ page, btn }) => {
+  check('filters follow the climber', {}, async ({ page, btn }) => {
     await page.goto(base + '?area=Tramway&grade=V3-V5')
     await page.locator('.guide-plan > summary').click()
     const more = page.locator('.elsewhere').filter({ hasText: 'Jared Sartini' })
@@ -671,7 +656,7 @@ try {
     await page.locator('.empty .elsewhere').filter({ hasText: 'Jared Sartini' }).click()
     await page.locator('.row').filter({ hasText: 'El Diablo' }).first().waitFor()
   })
-  await check(
+  check(
     'distances only where a climb has a position',
     { permissions: ['geolocation'], geolocation: { longitude: -116.6505, latitude: 33.8147 } },
     async ({ page, btn }) => {
@@ -692,7 +677,7 @@ try {
       assert.ok((await page.locator('.pin').count()) > 4, 'The boulders around the visitor')
     },
   )
-  await check('a climb shows among its neighbors, and Back returns to it', {}, async ({ page }) => {
+  check('a climb shows among its neighbors, and Back returns to it', {}, async ({ page }) => {
     const c = climbs.find((c) => c.name === 'White Flight')
     await page.goto(base)
     await page.goto(base + '#climb/' + c.id)
@@ -704,7 +689,13 @@ try {
     await title.filter({ hasText: c.name }).waitFor()
     await page.locator('.location').click()
     await page.locator('dialog').waitFor({ state: 'detached' })
-    assert.equal(await page.locator('.row').count(), climbs.filter((o) => o.area === 'Tramway').length)
+    // The rest of the rows are drawn after the first screenful.
+    const tramway = climbs.filter((o) => o.area === 'Tramway').length
+    await page
+      .locator('.row')
+      .nth(tramway - 1)
+      .waitFor()
+    assert.equal(await page.locator('.row').count(), tramway)
     assert.match(await page.locator('.highlight .pin-label').innerText(), /White Flight/)
     await page.goBack()
     await title.filter({ hasText: c.name }).waitFor()
@@ -718,7 +709,7 @@ try {
     assert.equal(await page.locator('dialog').count(), 0)
   })
   const phone = { viewport: { width: 390, height: 844 }, hasTouch: true }
-  await check('the credits of a slow map stay off the list', phone, async ({ page, btn }) => {
+  check('the credits of a slow map stay off the list', phone, async ({ page, btn }) => {
     await page.route(/openfreemap|elevation-tiles/, () => {})
     await page.goto(base)
     const credit = page.locator('.maplibregl-ctrl-attrib-inner')
@@ -727,7 +718,7 @@ try {
     await btn('Show map').waitFor()
     assert.ok(!(await credit.isVisible()))
   })
-  await check('a shared video loads before the list', {}, async ({ page, btn }) => {
+  check('a shared video loads before the list', {}, async ({ page, btn }) => {
     let answer
     await page.route(/youtube/, (route) => (answer = () => route.fulfill({ body: 'A player' })))
     const { id } = climbs[0]
@@ -744,12 +735,12 @@ try {
     await btn('Close video').click()
     await page.locator('.row').nth(29).waitFor()
   })
-  await check('a comparison that fails lets the list load', {}, async ({ page }) => {
+  check('a comparison that fails lets the list load', {}, async ({ page }) => {
     await page.goto(base + '#compare/' + climbs.find(otherBeta).id)
     await page.locator('.row').first().waitFor({ state: 'attached' })
     await page.locator('dialog').waitFor()
   })
-  await check('the app opens on the channel used last', {}, async ({ page }) => {
+  check('the app opens on the channel used last', {}, async ({ page }) => {
     await page.goto(base)
     // Only a successful catalog load records the visit. Navigation can finish before it arrives.
     await page.locator('.row').first().waitFor()
@@ -772,7 +763,7 @@ try {
     await page.locator('nav a', { hasText: 'Saved' }).click()
     assert.match(page.url(), /channel=betabyj&page=saved/)
   })
-  await check('the visitor can change units', { locale: 'en-GB' }, async ({ page, btn }) => {
+  check('the visitor can change units', { locale: 'en-GB' }, async ({ page, btn }) => {
     await page.goto(base + '?area=Bishop')
     const height = page.locator('.guide-rock span:last-child')
     assert.match(await height.innerText(), /ft$/)
@@ -787,7 +778,7 @@ try {
     await swap('Use miles and °C')
     assert.match(await height.innerText(), /ft$/)
   })
-  await check('the list returns to a climb far down', {}, async ({ page, btn, focused }) => {
+  check('the list returns to a climb far down', {}, async ({ page, btn, focused }) => {
     await page.goto(base)
     await page.locator('.row').first().click()
     await page.locator('dialog[open]').waitFor()
@@ -802,7 +793,7 @@ try {
   })
   const trees = climbs.filter((c) => c.area === 'Joshua Tree' && parkingNear(c))
   const day = '?page=saved&show=todo&sort=Walking+order&area=Joshua+Tree'
-  await check('each page keeps its own order in the address', {}, async ({ page, btn }) => {
+  check('each page keeps its own order in the address', {}, async ({ page, btn }) => {
     await page.goto(base)
     await store(page, [trees[0].id, climbs.find((c) => c.area === 'Bishop').id])
     const order = async (name) => {
@@ -823,7 +814,7 @@ try {
     await page.locator('.sort .toggle', { hasText: 'Most to do' }).waitFor()
     assert.match(await page.locator('.area').first().innerText(), /^Bishop/)
   })
-  await check('a climb marked by mistake comes back to do', {}, async ({ page, btn }) => {
+  check('a climb marked by mistake comes back to do', {}, async ({ page, btn }) => {
     await page.goto(base)
     await store(page, [trees[0].id])
     await page.goto(base + day)
@@ -843,7 +834,7 @@ try {
     await page.waitForTimeout(300)
     assert.ok(await regions.isVisible())
   })
-  await check('a plan names the parking for each drive', {}, async ({ page, btn }) => {
+  check('a plan names the parking for each drive', {}, async ({ page, btn }) => {
     const far = trees.map((c) => c.point[1])
     const ends = [far.indexOf(Math.min(...far)), far.indexOf(Math.max(...far))].map((i) => trees[i])
     await page.goto(base)
@@ -874,7 +865,7 @@ try {
     assert.equal(await page.locator('.row').count(), 2)
     assert.match(page.url(), /sort=Walking/)
   })
-  await check('a sign on the map says what it is', {}, async ({ page, btn }) => {
+  check('a sign on the map says what it is', {}, async ({ page, btn }) => {
     await page.goto(base)
     await store(page, [trees[0].id])
     await page.goto(base + day)
@@ -903,7 +894,7 @@ try {
     await btn('Sent ' + trees[0].name).click()
     await card.waitFor({ state: 'detached' })
   })
-  await check('3D stays in place when its ground is late', {}, async ({ page, btn }) => {
+  check('3D stays in place when its ground is late', {}, async ({ page, btn }) => {
     // Level ground at 1,536 meters.
     const tile = await sharp({ create: { width: 256, height: 256, channels: 3, background: '#860000' } })
       .png()
@@ -935,7 +926,7 @@ try {
     const tilted = await pin()
     assert.ok(Math.abs(tilted - flat) < 160, 'The pin moved from ' + flat + ' to ' + tilted)
   })
-  await check('what is new stays until it is opened', {}, async ({ page }) => {
+  check('what is new stays until it is opened', {}, async ({ page }) => {
     const seen = 'rockfolio:@BetaByJ:seen'
     const newest = catalog.toSorted(sorts.Newest)
     const news = page.locator('button.elsewhere')
@@ -956,7 +947,7 @@ try {
     assert.equal(await page.locator('article').first().getAttribute('data-id'), newest[0].id)
     assert.equal((await read()).id, newest[0].videoId)
   })
-  await check('sends are charted by grade', {}, async ({ page, btn }) => {
+  check('sends are charted by grade', {}, async ({ page, btn }) => {
     const of = (grade) => climbs.filter((c) => c.grade === grade)
     const ids = [...of('V3').slice(0, 2), of('V6')[0]].map((c) => c.id)
     await page.goto(base)
@@ -984,7 +975,7 @@ try {
     assert.match(await page.locator('.sends').innerText(), /All grades · 3 sent/)
     await btn(/^Share 2 climbs/).waitFor()
   })
-  await check('a send bar shows exactly its own climbs', phone, async ({ page, btn }) => {
+  check('a send bar shows exactly its own climbs', phone, async ({ page, btn }) => {
     const ids = ['Up Dog', 'Thunder Egg'].map((name) => climbs.find((c) => c.name === name).id)
     await page.goto(base)
     await store(page, ids)
@@ -1003,7 +994,7 @@ try {
     await page.locator('.row strong', { hasText: 'Up Dog' }).waitFor()
     assert.equal(await page.locator('.row').count(), 1)
   })
-  await check(
+  check(
     'the short desktop guide leads straight to climbs and recovery',
     { viewport: { width: 1024, height: 768 } },
     async ({ page, btn }) => {
@@ -1025,21 +1016,21 @@ try {
       assert.ok((await recovery.boundingBox()).y < (await page.locator('.guide-chart').boundingBox()).y)
     },
   )
-  await check('nearby skips every queued video', {}, async ({ page }) => {
+  check('nearby skips every queued video', {}, async ({ page }) => {
     await page.goto(base)
     await page.locator('.row').filter({ hasText: 'Roof Romp' }).first().click()
     await page.locator('.filmstrip a').first().waitFor()
     const links = await page.locator('.reel a').evaluateAll((links) => links.map((a) => a.href))
     assert.equal(links.length, new Set(links).size)
   })
-  await check('a damaged map address opens the whole catalog', {}, async ({ page }) => {
+  check('a damaged map address opens the whole catalog', {}, async ({ page }) => {
     await page.goto(base + '?map=37.2,-118.5,37.5,-118.1')
     await page
       .locator('.summary h1')
       .filter({ hasText: climbs.length + ' climbs' })
       .waitFor()
   })
-  console.log('Faults passed')
+  await checks.run()
 } finally {
   await browser?.close()
   await app.close()

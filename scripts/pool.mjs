@@ -1,0 +1,60 @@
+// Runs independent browser checks a few at a time. Each check opens its own browser
+// context, so checks share nothing but the browser process and the local server.
+// BROWSER_JOBS sets how many run at once (default 3; 1 runs them one by one, in order).
+// TIMING=1 prints how long each check took.
+
+const jobs = Math.max(1, Number(process.env.BROWSER_JOBS) || 3)
+const timing = !!process.env.TIMING
+const seconds = (ms) => (ms / 1000).toFixed(1) + 's'
+
+export function suite(title) {
+  const queue = []
+  const times = []
+  const started = performance.now()
+  async function time(name, run) {
+    const start = performance.now()
+    try {
+      await run()
+    } catch (e) {
+      e.message = name + ': ' + e.message
+      throw e
+    }
+    const ms = performance.now() - start
+    times.push([name, ms])
+    if (timing) console.log('[time] ' + name + ' ' + seconds(ms))
+  }
+  return {
+    /** Queue a check that is safe to run beside others. Long ones start first, so
+     * that they do not end up running alone at the end. */
+    add(name, run, { long = false } = {}) {
+      const at = long && jobs > 1 ? queue.findIndex((c) => !c.long) : -1
+      queue.splice(at < 0 ? queue.length : at, 0, { name, run, long })
+    },
+    /** Run a check by itself, for example one that budgets milliseconds. */
+    alone: (name, run) => time(name, run),
+    /** Run everything queued. The first failure stops new checks from starting. */
+    async run() {
+      const pending = queue.splice(0)
+      let failure
+      const worker = async () => {
+        while (pending.length && !failure) {
+          const { name, run } = pending.shift()
+          try {
+            await time(name, run)
+          } catch (e) {
+            if (failure) console.error(e)
+            else failure = e
+          }
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(jobs, pending.length) }, worker))
+      if (failure) throw failure
+      if (timing)
+        for (const [name, ms] of times.toSorted((a, b) => b[1] - a[1]).slice(0, 8))
+          console.log('[slowest] ' + seconds(ms) + ' ' + name)
+      console.log(
+        title + ' passed in ' + seconds(performance.now() - started) + ', ' + jobs + ' at once',
+      )
+    },
+  }
+}
