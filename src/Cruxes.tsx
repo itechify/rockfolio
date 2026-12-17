@@ -8,7 +8,6 @@ import {
   Play,
   Plus,
   Share2,
-  Star,
   Trash2,
 } from 'lucide-react'
 import { chaptersOf, climbs, duration, type Climb } from './catalog'
@@ -117,27 +116,22 @@ export function TimedCue({
 }
 
 export type AngleAction = (item: Crux) => ReactNode
-export type CueTools = Pick<CruxProps, 'writeCrux'> & {
-  angle: AngleAction
-  star: (item: Crux) => void
-  play?: (item: Crux) => void
-  editing: string
-  edit: (id: string) => void
-}
-
 export function CruxList({
   c,
   cruxes,
   writeCrux,
   watch,
-  star,
   angle,
   play,
   editing,
   keyboard,
   edit,
   active,
-}: CueTools & {
+}: Pick<CruxProps, 'writeCrux'> & {
+  angle: AngleAction
+  play?: (item: Crux) => void
+  editing: string
+  edit: (id: string) => void
   cruxes: Crux[]
   c: Climb
   watch: (climb: Climb) => void
@@ -183,15 +177,6 @@ export function CruxList({
                 </span>
               </button>
             )}
-            {here && (
-              <button
-                aria-label={'Star crux at ' + time(start) + ' for next attempt'}
-                title="Star for next attempt"
-                onClick={() => star(item)}
-              >
-                <Star size={17} />
-              </button>
-            )}
             <button
               ref={open ? pencil : undefined}
               aria-expanded={open}
@@ -217,7 +202,7 @@ export function CruxList({
     })
 }
 
-export function Editor({
+function Editor({
   keyboard,
   item,
   c,

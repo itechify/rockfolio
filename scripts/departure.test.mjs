@@ -100,14 +100,12 @@ test('use the selected day, retain old forecasts and flag missing data and wet s
   assert.match(old.detail, /2 h ago/)
 })
 
-test('conditional access is an advisory unless the date, entry time and access point all match', () => {
-  const advisory = (date, time, point) => accessCheck('Red Rock', false, date, time, point)
+test('access hours stay advisory, while a date and access point match makes the document required', () => {
+  const redRock = (date, point) => accessCheck('Red Rock', false, date, point)
   for (const item of [
-    advisory('2026-06-18', '10:00', 'Scenic Drive'),
-    advisory('2026-12-18', '17:00', 'Scenic Drive'),
-    advisory('2026-12-18', '07:59', 'Scenic Drive'),
-    advisory('2026-12-18', '10:00', 'Unknown parking'),
-    advisory('2026-12-18'),
+    redRock('2026-12-18', 'Scenic Drive'),
+    redRock('2026-06-18', 'Scenic Drive'),
+    redRock('2026-12-18'),
     accessCheck('Cottonwood Lakes', false),
   ]) {
     assert.equal(item.action, 'I checked')
@@ -117,7 +115,7 @@ test('conditional access is an advisory unless the date, entry time and access p
     assert.ok(text.includes(item.detail))
     assert.doesNotMatch(text, /not confirmed/)
   }
-  assert.equal(advisory('2026-12-18', '08:00', 'Scenic Drive').issue, 'Reservation not confirmed')
+  assert.equal(accessCheck('Smith Rock', false).issue, 'Permit not confirmed')
 })
 
 test('copy history belongs to one meeting and date, outing dates span grade choices and stop changes', async () => {

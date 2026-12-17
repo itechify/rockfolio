@@ -119,22 +119,17 @@ test('zero stars and unrated are both active rating filters', () => {
     assert.deepEqual(relax, { label: 'Any rating', patch: { rating: -1 }, count: 1 })
   }
 })
-test('suggestions respect saved notes, sent dates, shared ids and comparison eligibility', () => {
+test('suggestions respect saved notes, shared ids and comparison eligibility', () => {
   const list = ['a', 'b', 'c'].map((id) => climb('V2/3', { id }))
   const marks = {
     saved: ['a', 'b'],
-    sent: ['a', 'b'],
-    dates: { a: '2026-01-01', b: '2026-01-02' },
-    notes: { a: 'heel', b: 'heel' },
+    notes: { a: 'heel', b: 'chalk' },
   }
   const view = {
     ...blank,
     page: 'Saved',
     q: 'heel',
     grade: 'V4',
-    show: 'sent',
-    day: '2026-01-01',
-    bucket: true,
   }
   const help = rescue(list, view, marks)
   assert.equal(help.relax.count, 1)

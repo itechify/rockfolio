@@ -4,7 +4,6 @@ export const whatsNew = [
   { id: 'shortlist', date: '2026-12-16' },
   { id: 'crux', date: '2026-12-16' },
   { id: 'offline', date: '2026-12-16' },
-  { id: 'session', date: '2026-12-16' },
   { id: 'search', date: '2026-12-16' },
   { id: 'shortcuts', date: '2026-12-16' },
 ] as const

@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import { ChevronRight, ClipboardCheck } from 'lucide-react'
 import type { Climb } from './catalog'
 import { TripBadge } from './Offline'
-import type { Group, CircuitStop } from './session'
-import type { QuickPlan } from './sessionWindow'
+import type { Group, CircuitStop } from './circuit'
 import './departureButton.css'
 
 export type Outing = {
@@ -13,14 +12,9 @@ export type Outing = {
   stops?: CircuitStop[]
   meet?: number
   date?: string
-  quick?: QuickPlan
 }
 
-export function DepartureButton({
-  preview,
-  live,
-  ...outing
-}: Outing & { preview?: boolean; live?: boolean }) {
+export function DepartureButton({ preview, ...outing }: Outing & { preview?: boolean }) {
   const [sheet, setSheet] = useState<{ ui: typeof import('./DepartureDialog'); plan: Outing }>()
   const [failed, fail] = useState(false)
   async function load() {
@@ -41,9 +35,9 @@ export function DepartureButton({
       <button className="departure-button" aria-haspopup="dialog" onClick={load}>
         <ClipboardCheck size={18} />
         <span>
-          {failed ? 'Retry checks' : live ? 'Trip checks' : 'Before you leave'}
+          {failed ? 'Retry checks' : 'Before you leave'}
           <small>
-            <TripBadge key={sheet ? 'open' : 'closed'} items={outing.items} compact={live} />
+            <TripBadge key={sheet ? 'open' : 'closed'} items={outing.items} />
           </small>
         </span>
         <ChevronRight size={16} />

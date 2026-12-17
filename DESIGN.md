@@ -91,8 +91,8 @@ Crop results to gently rounded rectangles and pins to circles with a white rim. 
 
 ## Components
 
-- Give the main action an ink fill. Use a field fill for secondary actions and leave related tools unfilled. In the area guide, pair 18px icons with compact labels beside Start session.
-- Keep the session, shortlist and map return controls below the scrolling index. Use a fine rule above them and leave room for the phone’s safe area.
+- Give the main action an ink fill. Use a field fill for secondary actions and leave related tools unfilled. In the area guide, pair 18px icons with compact labels for the shortlist and group actions.
+- Keep the shortlist and map return controls below the scrolling index. Use a fine rule above them and leave room for the phone’s safe area.
 - Underline the current page. Tint applied filters peach and mark selected options with a check.
 - Keep the bookmark separate from playback. Let the title wrap above location, grade and rating.
 - Highlight the matching pin when a result is hovered. Enlarge the focused pin and invert its label. Draw a leader when a pin moves away from its location. Give the pin of climbs without an exact spot a dashed rim.
@@ -102,7 +102,7 @@ Crop results to gently rounded rectangles and pins to circles with a white rim. 
 - Mark the visitor's position and any notable chance of rain in blue, so neither reads as a climb or a rating.
 - Show what is kept on the device in muted ink with a download arrow.
 - A note is a plain field that is always open and saves as it is typed. It has no heading, button or save step.
-- Reserve green for climbs the visitor has sent, always with a check. Saved stays vermilion.
+- Mark a saved climb with a filled vermilion bookmark.
 - List the climbs inside a longer video as start time, name and grade. Shade the current one and leave out photographs, since they would all be the same.
 - Put the climbs nearby under a wide video. Without any, and beside a tall one, center the video on black.
 - Show the climb’s photograph in the frame until the player draws its own.

@@ -2,7 +2,6 @@ import { memo, useEffect, useRef, useState } from 'react'
 import { __iconData as Bookmark } from 'lucide-react/icons/bookmark'
 import { __iconData as BookOpen } from 'lucide-react/icons/book-open'
 import { __iconData as CalendarDays } from 'lucide-react/icons/calendar-days'
-import { __iconData as Check } from 'lucide-react/icons/check'
 import { __iconData as ChevronRight } from 'lucide-react/icons/chevron-right'
 import { __iconData as Droplets } from 'lucide-react/icons/droplets'
 import { gradeBuckets } from './area'
@@ -11,7 +10,6 @@ import { areaInfo, regions, sandstone, type Climb, type Point } from './catalog'
 import { rainWindow, rainAdvice, type RainTiming } from './forecast'
 import { distance, distanceLabel } from './geo'
 import { metric } from './here'
-import { sentRows, type Marks } from './marks'
 import { Grade, GradeSources } from './ui'
 import { inSeason, seasonName, years } from './season'
 import { areaLink, follow } from './share'
@@ -23,20 +21,11 @@ const gradeBook = icon(BookOpen, 13, { 'aria-hidden': 'true' })
 const chevron = icon(ChevronRight, 18)
 const calendar = icon(CalendarDays, 14)
 const wet = icon(Droplets, 14)
-const todoIcon = icon(Bookmark, 14, { fill: 'currentColor' })
-const sentIcon = icon(Check, 14)
+const savedIcon = icon(Bookmark, 14, { fill: 'currentColor' })
 
-const AreaGrades = memo(function AreaGrades({
-  items,
-  marks,
-  range,
-}: {
-  items: Climb[]
-  marks: Marks
-  range: string
-}) {
+const AreaGrades = memo(function AreaGrades({ items, range }: { items: Climb[]; range: string }) {
   // Keep one scale per plot. Use YDS when there are no V grades.
-  const bars = gradeBuckets(items, marks).filter((b) => b.grade.startsWith(range ? 'V' : '5.'))
+  const bars = gradeBuckets(items).filter((b) => b.grade.startsWith(range ? 'V' : '5.'))
   const [held, setHeld] = useState(false)
   const timer = useRef<number>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -101,10 +90,9 @@ export const AreaCard = memo(function AreaCard({
   days,
   fell,
   timing,
-  todo,
+  saved,
   kept,
   month,
-  marks,
   here,
   hover,
   open,
@@ -112,7 +100,6 @@ export const AreaCard = memo(function AreaCard({
   timing?: RainTiming
   kept: boolean
   month: number
-  marks: Marks
   here: Point | null
   hover: (id: string) => void
   open: (area: string) => void
@@ -121,7 +108,6 @@ export const AreaCard = memo(function AreaCard({
   const { range, classics } = areaInfo(items)
   const year = years[area]
   const seasonal = inSeason(area, month)
-  const sent = sentRows(items, marks).length
   const damp = sandstone(area) && rainWindow(days, fell).wet
   return (
     <a
@@ -144,7 +130,7 @@ export const AreaCard = memo(function AreaCard({
             .join(' · ')}
         </small>
         <span className="area-stats">
-          <AreaGrades {...{ items, marks, range }} />
+          <AreaGrades {...{ items, range }} />
           {classics > 0 && (
             <span className="classic">
               🌟 {classics} Classic{classics === 1 ? '' : 's'}
@@ -166,14 +152,9 @@ export const AreaCard = memo(function AreaCard({
             {wet} {rainAdvice(days, fell, timing, true)}
           </span>
         )}
-        {todo > 0 && (
-          <span className="todo">
-            {todoIcon} {todo} to do
-          </span>
-        )}
-        {sent > 0 && (
-          <span className="sent-tag">
-            {sentIcon} {sent} sent
+        {saved > 0 && (
+          <span className="saved-tag">
+            {savedIcon} {saved} saved
           </span>
         )}
         {kept && <TripBadge items={items} />}

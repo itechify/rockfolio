@@ -4,7 +4,7 @@ import { ListVideo } from 'lucide-react'
 import type { Climb } from './catalog'
 import { connect } from './players'
 
-/** Long enough to save the climb or mark it sent first. */
+/** Long enough to save the climb first. */
 const pause = 4000
 
 export function Autoplay({

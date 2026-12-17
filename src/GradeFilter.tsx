@@ -12,13 +12,11 @@ export function GradeFilter({
   grades,
   items,
   grade,
-  bucket,
   choose,
 }: {
   grades: string[]
   items: Climb[]
   grade: string
-  bucket?: boolean
   choose: (grade: string) => void
 }) {
   const counts = useMemo(
@@ -32,16 +30,12 @@ export function GradeFilter({
     [items],
   )
   // The field above redraws this on every keystroke, menu open or not.
-  const matching = useMemo(
-    () => items.filter((c) => (bucket ? c.filters[0] === grade : matchesGrade(c, grade))).length,
-    [items, grade, bucket],
-  )
+  const matching = useMemo(() => items.filter((c) => matchesGrade(c, grade)).length, [items, grade])
   const count = (g: string) => counts.get(g) ?? 0
   const bars = grades.filter(isBoulderGrade)
   const others = grades.filter((g) => !isBoulderGrade(g) && (count(g) || g === grade))
   const tallest = Math.max(1, ...bars.map(count))
-  const current = bucket ? '' : grade
-  const covered = (g: string) => !!current && matchesGrade({ filters: [g] }, current)
+  const covered = (g: string) => !!grade && matchesGrade({ filters: [g] }, grade)
   // With only routes left, the V plot is empty and only single grades can be chosen.
   const plotted = bars.some((g) => count(g) || covered(g))
   return (
@@ -59,7 +53,6 @@ export function GradeFilter({
     >
       <div className="grade-head">
         <strong>
-          {bucket && 'First grade · '}
           {gradeText(gradeLabel(grade)) || 'Any grade'}
         </strong>
         <span>{plural(matching)}</span>
@@ -85,7 +78,7 @@ export function GradeFilter({
               aria-pressed={covered(g)}
               aria-label={[g, bothGrades && european(g), plural(count(g))].filter(Boolean).join(', ')}
               title={plural(count(g))}
-              onClick={() => choose(extendGrade(current, g))}
+              onClick={() => choose(extendGrade(grade, g))}
             >
               <i style={{ height: Math.round((count(g) / tallest) * 70) }} />
               <span>{g === 'V-Easy' ? 'Easy' : g}</span>
@@ -100,7 +93,7 @@ export function GradeFilter({
       {others.length > 0 && (
         <div className="chips" role="group" aria-label="Other grades">
           {others.map((g) => (
-            <button key={g} aria-pressed={g === current} onClick={() => choose(extendGrade(current, g))}>
+            <button key={g} aria-pressed={g === grade} onClick={() => choose(extendGrade(grade, g))}>
               {g}{' '}
               <small>
                 {count(g)}

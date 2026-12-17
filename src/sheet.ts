@@ -1,10 +1,10 @@
 // The saved list as an Excel workbook, which every spreadsheet app opens. A CSV file would turn the
 // grade 5.10 into 5.1, and lands in a single column where commas mark decimals.
 import { catalogInfo, channel, locationName, ratingName, type Climb } from './catalog.ts'
-import { isSent, sentOn, type Marks } from './marks.ts'
+import type { Marks } from './marks.ts'
 import { youtube } from './share.ts'
 
-type Cell = string | number | { day: string } | { link: string }
+type Cell = string | number | { link: string }
 const fieldsOfClimb: [title: string, width: number, value: (c: Climb, marks: Marks) => Cell][] = [
   ['Climb', 28, (c) => c.name],
   ['Grade', 9, (c) => c.grade ?? ''],
@@ -13,8 +13,6 @@ const fieldsOfClimb: [title: string, width: number, value: (c: Climb, marks: Mar
   ['Type', 10, (c) => c.type],
   ['Area', 22, locationName],
   ['Boulder or sector', 24, (c) => c.crag || c.sector || ''],
-  ['Sent', 7, (c, marks) => (isSent(marks, c.id) ? 'Yes' : 'No')],
-  ['Sent on', 12, (c, marks) => ({ day: sentOn(marks, c.id) })],
   ['Note', 40, (c, marks) => marks.notes[c.id] ?? ''],
   ['Video', 30, (c) => ({ link: youtube(c) })],
   ['Guide', 30, (c) => ({ link: c.guide ?? '' })],
@@ -46,7 +44,7 @@ const relations = (items: [type: string, target: string][]) =>
     .join('') +
   '</Relationships>'
 /** In the order of the styles below. */
-const [bold, date, wrapped, linked] = [1, 2, 3, 4]
+const [bold, wrapped, linked] = [1, 2, 3]
 
 function sheet(list: Climb[], marks: Marks, rated: boolean, includeNotes: boolean) {
   const columns = fieldsOfClimb.filter(
@@ -64,11 +62,6 @@ function sheet(list: Climb[], marks: Marks, rated: boolean, includeNotes: boolea
       const cell = value(c, marks)
       if (typeof cell === 'number') return `<c r="${at}"><v>${cell}</v></c>`
       if (typeof cell === 'string') return text(at, cell, title === 'Note' ? wrapped : 0)
-      if ('day' in cell) {
-        // Counted from the end of 1899, as Excel does.
-        const days = Date.parse(cell.day + 'T00:00Z') / 864e5 + 25569
-        return cell.day && `<c r="${at}" s="${date}"><v>${days}</v></c>`
-      }
       if (cell.link) {
         links.push(['hyperlink', cell.link])
         places.push(`<hyperlink ref="${at}" r:id="rId${links.length}"/>`)
@@ -101,15 +94,13 @@ const styles =
   '<fill><patternFill patternType="gray125"/></fill></fills>' +
   '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-  '<cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+  '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
   '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
-  // Number format 14 is a short date in the order of the reader's own country.
-  '<xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
   '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1">' +
   '<alignment vertical="top" wrapText="1"/></xf>' +
   '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>'
 
-/** A row for each climb, with its date and links. Notes are opt-in for each download. */
+/** A row for each climb, with its links. Notes are opt-in for each download. */
 export function spreadsheet(
   list: Climb[],
   marks: Marks,

@@ -75,36 +75,6 @@
   .save.marked svg {
     fill-opacity: 1;
   }
-  .checking {
-    animation: check-pop var(--turn) var(--ease-out);
-  }
-  .checking path {
-    stroke-dasharray: 12;
-    animation: check-line var(--quick) ease-out;
-  }
-  .send-burst {
-    position: fixed;
-    pointer-events: none;
-    z-index: 10;
-    width: 4px;
-    height: 4px;
-    margin: -2px;
-    border-radius: 50%;
-    box-shadow:
-      0 -26px var(--stars),
-      16px -16px var(--accent),
-      26px 0 var(--stars),
-      16px 16px var(--accent),
-      0 26px var(--stars),
-      -16px 16px var(--accent),
-      -26px 0 var(--stars),
-      -16px -16px var(--accent);
-    animation: send-burst var(--travel) var(--ease-out) both;
-  }
-  .chart-in .bars i {
-    transform-origin: center;
-    animation: bar-in var(--travel) var(--ease-out);
-  }
 }
 
 @keyframes leave {
@@ -127,36 +97,5 @@
 @keyframes shimmer {
   to {
     background-position: 0 0;
-  }
-}
-@keyframes check-pop {
-  from {
-    scale: 0.75;
-  }
-  60% {
-    scale: 1.18;
-  }
-}
-@keyframes check-line {
-  from {
-    stroke-dashoffset: 12;
-  }
-}
-@keyframes send-burst {
-  from {
-    scale: 0.4;
-    opacity: 0;
-  }
-  25% {
-    opacity: 1;
-  }
-  to {
-    scale: 1.2;
-    opacity: 0;
-  }
-}
-@keyframes bar-in {
-  from {
-    scale: 0 1;
   }
 }

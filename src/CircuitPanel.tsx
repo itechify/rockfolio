@@ -1,15 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import {
-  ArrowLeft,
-  ArrowRight,
-  Bookmark,
-  Check,
-  Footprints,
-  Pencil,
-  Share2,
-  Timer,
-  Users,
-} from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, Bookmark, Check, Footprints, Pencil, Share2, Users } from 'lucide-react'
 import { type Climb } from './catalog'
 import { isBoulderGrade, type Band } from './view'
 import { grades } from './Filters'
@@ -17,9 +7,7 @@ import { forDiscipline, nearestBand, scales, matchesBand, type circuit } from '.
 import { metric } from './here'
 import { distanceLabel, legLabel } from './geo'
 import { Drive, Home } from './WalkNote'
-import { isSent, toggleSaved, type useMarks } from './marks'
-import { samePlan } from './session'
-import type { useSession } from './useSession'
+import { toggleSaved, type useMarks } from './marks'
 import { DepartureButton } from './DepartureButton'
 import { dateLabel, useOutingDate } from './outingDate'
 import { groupLink, shareGroup } from './groupLink'
@@ -32,7 +20,6 @@ type Props = Pick<ReturnType<typeof useMarks>, 'marks' | 'keep'> & {
   meet?: number
   bands: Band[]
   plan: ReturnType<typeof circuit> | null
-  session: ReturnType<typeof useSession>
   say: (text: string) => void
   play: (c: Climb) => void
   hover: string
@@ -164,7 +151,6 @@ export default function CircuitPanel({
   plan,
   marks,
   keep,
-  session,
   play,
   say,
   hover,
@@ -174,47 +160,12 @@ export default function CircuitPanel({
   const area = areaItems[0].area
   const { date } = useOutingDate(area, areaItems, { type, bands })
   const items = forDiscipline(areaItems, type)
-  const confirm = useRef<HTMLDialogElement>(null)
-  const active = session.active
-  const sameArea = active?.area === area
-  const matches =
-    active?.stops &&
-    plan &&
-    samePlan(active, plan.climbs) &&
-    (!active.group || (type === active.group.type && String(bands) === String(active.group.bands)))
   const [choice, choose] = useState<number>()
-  const band =
-    choice !== undefined && choice < bands.length
-      ? choice
-      : ((matches ? active.group?.band : undefined) ?? -1)
+  const band = choice !== undefined && choice < bands.length ? choice : -1
   const personal =
     band >= 0 && plan ? plan.climbs.filter((c) => matchesBand(c, bands[band], grades)) : undefined
   const meeting = meet && plan?.stops[meet - 1]
-  function start(finish?: number) {
-    if (!plan) return
-    const group = {
-      type,
-      bands,
-      ...(personal && { band, mine: personal.map((c) => c.id) }),
-    }
-    session.start(plan.climbs, {
-      stops: plan.itinerary,
-      finish,
-      group,
-      meet: meeting ? meet : undefined,
-    })
-  }
-  // A meeting link resumes this walk once. Back and reload keep the visitor's
-  // subsequent position, and another outing always needs confirmation.
-  const opened = useRef(false)
-  useEffect(() => {
-    if (!meeting || opened.current) return
-    opened.current = true
-    if (matches && !session.shown && !location.hash) start()
-  }, [meeting])
-  useLayoutEffect(() => {
-    confirm.current?.close()
-  }, [active?.started, plan?.climbs.map((c) => c.id).join('.')])
+  const [copied, setCopied] = useState<number>()
   const [names, rename] = useState(['', '', '', ''])
   const [editing, edit] = useState(false)
   const name = (i: number) => names[i].trim() || fallback(i)
@@ -224,15 +175,10 @@ export default function CircuitPanel({
     top.current?.focus({ preventScroll: true })
     top.current?.closest('.circuit-scroll')?.scrollTo(0, 0)
   }, [setup])
-  const pending = (personal ?? plan?.climbs ?? []).filter(
-    (c) => !marks.saved.includes(c.id) && !isSent(marks, c.id),
-  )
+  const pending = (personal ?? plan?.climbs ?? []).filter((c) => !marks.saved.includes(c.id))
   function save() {
     keep((current) =>
-      pending.reduce(
-        (m, c) => (m.saved.includes(c.id) || isSent(m, c.id) ? m : toggleSaved(m, c.id)),
-        current,
-      ),
+      pending.reduce((m, c) => (m.saved.includes(c.id) ? m : toggleSaved(m, c.id)), current),
     )
     say('Saved ' + pending.length + (pending.length === 1 ? ' climb' : ' climbs'))
   }
@@ -240,6 +186,13 @@ export default function CircuitPanel({
     const url = groupLink(area, { type, bands }, meeting ? meet : undefined)
     if (!(await shareGroup(url, area + ' group circuit', date))) prompt('Copy this link', url)
     else if (!sharesNatively()) say('Group circuit link copied')
+  }
+  /** A link that opens this circuit at one stop, for a partner arriving later. */
+  async function meetAt(number: number, name: string) {
+    const url = groupLink(area, { type, bands }, number)
+    const message = 'Meet at stop ' + number + ' · ' + name
+    if (!(await shareGroup(url, message, date, message))) prompt(message, message + '\n' + url)
+    else if (!sharesNatively()) setCopied(number)
   }
   const walk = plan?.walk
   const moves = plan?.moves
@@ -386,6 +339,18 @@ export default function CircuitPanel({
                               </strong>
                             )}
                           </div>
+                          <button
+                            className="meet-here"
+                            aria-label={
+                              (copied === index + 1 ? 'Link copied' : 'Meet here') + ' · Stop ' + (index + 1)
+                            }
+                            onClick={() => meetAt(index + 1, title)}
+                            onBlur={() => setCopied(undefined)}
+                            aria-live="polite"
+                          >
+                            {copied === index + 1 ? <Check size={16} /> : <Share2 size={16} />}
+                            {copied === index + 1 ? 'Link copied' : 'Meet here'}
+                          </button>
                         </div>
                       </div>
                       {options.map(
@@ -438,37 +403,6 @@ export default function CircuitPanel({
       </div>
       {!setup && plan && plan.climbs.length > 0 && (
         <div className="circuit-actions">
-          {(!matches || meeting || band !== (active?.group?.band ?? -1)) && (
-            <button
-              className="primary circuit-primary"
-              onClick={() => (active && !matches ? confirm.current?.showModal() : start())}
-            >
-              <Timer size={17} />
-              {meeting
-                ? 'Meet at stop ' + meet
-                : matches
-                  ? 'Use my grades'
-                  : !active
-                    ? 'Start session'
-                    : sameArea
-                      ? 'Switch circuit'
-                      : 'Switch to ' + area}
-            </button>
-          )}
-          {active && !matches && (
-            <dialog ref={confirm} className="switch-session" aria-labelledby="switch-title">
-              <h2 id="switch-title">
-                Finish {active.area} and start {sameArea ? 'the new circuit' : area}?
-              </h2>
-              <p>Climbs you tried will stay in your logbook.</p>
-              <form method="dialog">
-                <button className="secondary">Go back</button>
-                <button type="button" className="primary" onClick={() => start(active.started)}>
-                  Finish &amp; start
-                </button>
-              </form>
-            </dialog>
-          )}
           <button onClick={send}>
             <Share2 size={16} />
             <span>
@@ -480,7 +414,7 @@ export default function CircuitPanel({
               {pending.length ? (
                 <>
                   <Bookmark size={16} />
-                  {personal ? 'Save mine' : 'Save all to do'}
+                  {personal ? 'Save mine' : 'Save all'}
                 </>
               ) : (
                 <>

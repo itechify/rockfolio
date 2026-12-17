@@ -64,7 +64,6 @@ function acknowledged(key: string) {
 export function Departure({
   items: list,
   entire,
-  quick,
   group,
   stops,
   meet = 1,
@@ -85,14 +84,13 @@ export function Departure({
       anchors ?? list,
       trailFinder(trails),
       meet > 1 ? anchors?.[meet - 1] : undefined,
-      quick,
     )
-  }, [list, stops, meet, trails, quick])
-  const { first, date, select } = useOutingDate(area, list, group, quick?.date ?? planned)
+  }, [list, stops, meet, trails])
+  const { first, date, select } = useOutingDate(area, list, group, planned)
   const [now, tick] = useState(Date.now)
   const [, redraw] = useState(0)
   const checkAccess = (confirmed: boolean) =>
-    accessCheck(area, confirmed, date, quick?.arrive, parking.point)
+    accessCheck(area, confirmed, date, parking.point)
   const key = 'rockfolio:access:' + area + ':' + date + ':' + checkAccess(false).action
   const confirmed = acknowledged(key)
   const access = checkAccess(confirmed)

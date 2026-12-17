@@ -2,7 +2,6 @@ import { useCallback, useRef } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import type { Climb, Point } from './catalog'
 import { weekendTitle, type useForecast } from './forecast'
-import type { Marks } from './marks'
 import { bestBets, type AreaSummary } from './bestBets'
 import { areaLink, follow } from './share'
 import { DryAlternative } from './DryAlternative'
@@ -43,7 +42,7 @@ function BestBets({
           use this month’s typical share of wet days.
         </p>
         <p>
-          Each climb adds 0.2 points (up to 10). Each to-do adds 2 more (up to 10). We skip sandstone
+          Each climb adds 0.2 points (up to 10). Each saved climb adds 2 more (up to 10). We skip sandstone
           after recent rain or when rain is forecast in the three days before Saturday.
         </p>
       </details>
@@ -57,7 +56,7 @@ function BestBets({
           })}
         </small>
       )}
-      {picks.map(({ area, items, seasonal, wet, rain, todo }) => {
+      {picks.map(({ area, items, seasonal, wet, rain, saved }) => {
         const [{ id, small, crop }] = items
         const weather =
           rain === undefined
@@ -82,7 +81,7 @@ function BestBets({
                 {[
                   seasonal && 'In season',
                   weather,
-                  todo ? todo + ' to do' : items.length + (items.length === 1 ? ' climb' : ' climbs'),
+                  saved ? saved + ' saved' : items.length + (items.length === 1 ? ' climb' : ' climbs'),
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -107,8 +106,7 @@ export function AreaList({
   byArea,
   month,
   weather: { forecasts, fell, pending, since, timing },
-  todoIn,
-  marks,
+  savedIn,
   kept,
   here,
   hover,
@@ -117,8 +115,7 @@ export function AreaList({
   byArea: [string, Climb[]][]
   month: number
   weather: ReturnType<typeof useForecast>
-  todoIn: (items: Climb[]) => number
-  marks: Marks
+  savedIn: (items: Climb[]) => number
   kept: Record<string, number>
   here: Point | null
 }) {
@@ -131,7 +128,7 @@ export function AreaList({
     items,
     days: forecasts?.[area],
     fell: fell[area],
-    todo: todoIn(items),
+    saved: savedIn(items),
   }))
   return (
     <>
@@ -141,7 +138,7 @@ export function AreaList({
           <AreaCard
             {...group}
             timing={timing?.[group.area]}
-            {...{ month, marks, here, hover }}
+            {...{ month, here, hover }}
             kept={kept[group.area] === 1}
             open={openArea}
           />

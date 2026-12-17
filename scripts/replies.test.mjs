@@ -24,7 +24,6 @@ test('only the channel and chosen fields are in a reply', () => {
   const raw = encodeReply({
     ...reply,
     notes: { private: 'beta' },
-    sent: [problems[0].id],
     saved: ['other'],
   })
   assert.deepEqual(JSON.parse(raw), [
@@ -56,8 +55,8 @@ test('reject foreign, mismatched, oversized and malformed picks', () => {
     assert.equal(read(bad), undefined)
   assert.equal(decodeReply(raw, [{ area, items: problems.slice(1) }], grades), undefined)
 })
-test('overlap includes unsent saves and the easiest other climbs in the partner’s band', () => {
-  const marks = { ...noMarks, saved: problems.map((c) => c.id), sent: [problems[1].id] }
+test('overlap includes saves and the easiest other climbs in the partner’s band', () => {
+  const marks = { ...noMarks, saved: [problems[0].id] }
   const { shared, warmups } = overlap(reply, climbs, marks)
   assert.deepEqual(shared, [problems[0]])
   assert.equal(warmups.length, 2)

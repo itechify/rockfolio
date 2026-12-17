@@ -49,18 +49,21 @@ test('the verdict follows Best bets including wet sandstone exclusions and the w
   assert.ok(columns[0].approach.lot.meters > 0)
 })
 
-test('grade buckets, classics and unsent saves are drawn from the same matching climbs as the cards', () => {
+test('grade buckets, classics and saves are drawn from the same matching climbs as the cards', () => {
   const view = { ...blank, grade: 'V3-V6' }
   const matches = filterClimbs(climbs, view).filter((c) => c.area === 'Bishop')
-  const marks = { ...noMarks, saved: matches.map((c) => c.id), sent: [matches[0].id] }
+  const all = climbs.filter((c) => c.area === 'Bishop')
+  // A save outside the filters doesn't count.
+  const outside = all.find((c) => !matches.includes(c))
+  const marks = { ...noMarks, saved: [...matches.slice(1), outside].map((c) => c.id) }
   const { columns, best, verdict } = compare(view, marks)
   const bishop = columns[1]
-  assert.equal(bishop.todo, matches.length - 1)
-  assert.deepEqual([...best.todo], ['Bishop'])
+  assert.equal(bishop.saved, matches.length - 1)
+  assert.deepEqual([...best.saved], ['Bishop'])
   assert.equal(bishop.items.length, matches.length)
-  assert.deepEqual(bishop.buckets, gradeBuckets(matches, marks))
+  assert.deepEqual(bishop.buckets, gradeBuckets(matches))
   assert.equal(bishop.classics.length, matches.filter((c) => c.rating === 4).length)
-  assert.ok(verdict.includes(bishop.todo + ' of your to-dos'))
+  assert.ok(verdict.includes(bishop.saved + ' of your saved climbs'))
 })
 
 test('partial forecasts and missing data do not win as zero rain', () => {
@@ -73,7 +76,7 @@ test('partial forecasts and missing data do not win as zero rain', () => {
   assert.equal(columns[1].chance, undefined)
   assert.equal(winner, bestBets(columns, 11)[0].area)
   assert.match(verdict, /on average/)
-  assert.equal(best.forecast.size + best.recent.size + best.todo.size, 0)
+  assert.equal(best.forecast.size + best.recent.size + best.saved.size, 0)
   const empty = compare({ ...blank, grade: 'V99' })
   assert.equal(empty.winner, undefined)
   assert.match(empty.verdict, /No climbs/)

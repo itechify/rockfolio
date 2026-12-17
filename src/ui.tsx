@@ -4,11 +4,9 @@ import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject
 import { Check, ChevronDown } from 'lucide-react'
 import { __iconData as BookOpen } from 'lucide-react/icons/book-open'
 import { __iconData as Bookmark } from 'lucide-react/icons/bookmark'
-import { __iconData as CircleCheck } from 'lucide-react/icons/circle-check'
 import { __iconData as Star } from 'lucide-react/icons/star'
 import { rated, ratingName, type Climb } from './catalog'
 import { american, european } from './grades'
-import { celebrate } from './motion'
 import { Photo } from './Photo'
 import { bothGrades } from './here'
 import { icon } from './icons'
@@ -18,7 +16,6 @@ const gradeBook = icon(BookOpen, 13, { 'aria-hidden': 'true' })
 const stars = [0, 1, 2].map((key) => icon(Star, 15, { key, fill: 'currentColor', strokeWidth: 1.5 }))
 const save = icon(Bookmark, 19)
 const unsave = icon(Bookmark, 19, { fill: 'currentColor' })
-const sentIcon = icon(CircleCheck, 19)
 
 /** A saved photo, falling back to the smaller copy seen in the index. */
 export function OfflinePoster({
@@ -247,45 +244,6 @@ export function SaveButton({
     </button>
   )
 }
-export function SentButton({
-  c,
-  sent,
-  restore,
-  toggle,
-  large = false,
-  tabIndex,
-}: {
-  c: Climb
-  sent: boolean
-  restore?: string
-  toggle: () => void
-  large?: boolean
-  tabIndex?: number
-}) {
-  const label =
-    restore === undefined
-      ? undefined
-      : restore
-        ? 'Restore ' + dateLabel(restore) + ' send'
-        : 'Restore undated send'
-  return (
-    <button
-      className={'sent ' + (sent ? 'marked' : '')}
-      tabIndex={tabIndex}
-      aria-label={large ? undefined : 'Sent ' + c.name}
-      title={label ?? (sent ? 'Remove send' : 'Mark sent')}
-      aria-pressed={sent}
-      onClick={(e) => {
-        if (!sent && !label) celebrate(e.currentTarget)
-        toggle()
-      }}
-    >
-      {sentIcon}
-      {large && (label ?? (sent ? 'Sent' : 'Mark sent'))}
-    </button>
-  )
-}
-
 export function CruxHint({ c }: { c: Climb }) {
   const count = chapterCues(c, useContext(VideoCruxes)).length
   return count ? <small className="crux-hint">{cruxCount(count)}</small> : null

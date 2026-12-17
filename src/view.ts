@@ -1,31 +1,13 @@
 // Public filters live in the address. A Saved search can match private notes, so it
 // stays in the browser history entry, out of requests and copied links.
 import { groupBy, mapRegion, normalize, slug, type Climb } from './catalog.ts'
-import {
-  chapterCues,
-  cueHistory,
-  readPractice,
-  type Practice,
-  transferred,
-  type Cruxes,
-} from './crux.ts'
+import { chapterCues, transferred, type Cruxes } from './crux.ts'
 import { europeanTest } from './grades.ts'
 import { clusters, unplaced, type Box } from './geo.ts'
-import {
-  isDate,
-  isSent,
-  sendDays,
-  sendId,
-  sentRows,
-  noMarks,
-  type Dates,
-  type Marks,
-  type Notes,
-} from './marks.ts'
+import { noMarks, type Marks, type Notes } from './marks.ts'
 
 export const pages = ['Explore', 'Areas', 'Compare', 'Saved'] as const
 export type Page = (typeof pages)[number]
-export const shows = ['all', 'todo', 'sent'] as const
 // Areas and places are looked up by name. A spot is a pin drawn at boulder scale or the visible map.
 export type Scope =
   | { kind: 'area'; label: string }
@@ -43,28 +25,18 @@ export type View = {
   reply?: string
   q: string
   grade: string
-  /** A sends chart counts a split climb only at its first grade. */
-  bucket?: boolean
   /** -1 includes every rating. null is unrated. */
   rating: number | null
   type: string
   sort: string
   scope: Scope | null
-  /** Part of the saved list. */
-  show: (typeof shows)[number]
-  /** A selected day in the visitor’s own send calendar. */
-  day: string
   /** Climbs in a list someone shared. */
   list: string[] | null
   /** Keep a shared itinerary when the recipient changes the display order. */
   plan?: boolean
-  /** Which of those were sent and when, and notes. Only a link to your own other device has these. */
-  done: string[]
-  dates: Dates
-  repeats?: Marks['repeats']
+  /** Notes and cues. Only a link to your own other device has these. */
   notes: Notes
   cruxes?: Cruxes
-  practice?: Practice
 }
 
 /** For one place or a saved list. Elsewhere the list keeps its featured order. */
@@ -83,9 +55,8 @@ export const sorts: Record<string, (a: Climb, b: Climb) => number> = {
 }
 /** Orders by the visitor's own marks, the date or the weather, and the page that each belongs to. */
 export const ownOrders: Record<string, Page> = {
-  'Last sent': 'Saved',
   'Most cruxes': 'Saved',
-  'Most to do': 'Areas',
+  'Most saved': 'Areas',
   'In season': 'Areas',
   'Driest weekend': 'Areas',
 }
@@ -97,11 +68,7 @@ export const blank: View = {
   type: '',
   sort: 'Featured',
   scope: null,
-  show: 'all',
-  day: '',
   list: null,
-  done: [],
-  dates: {},
   notes: {},
 }
 
@@ -178,7 +145,6 @@ export function searchableMarks(marks: Marks, hidden: Set<string>) {
   return {
     ...marks,
     notes: Object.fromEntries(Object.entries(marks.notes).filter(([id]) => visible(id))),
-    practice: Object.fromEntries(Object.entries(marks.practice ?? {}).filter(([id]) => visible(id))),
     cruxes: Object.fromEntries(Object.entries(marks.cruxes ?? {}).filter(([id]) => visible(id))),
   }
 }
@@ -192,10 +158,6 @@ export function savedMatch(q: string, marks: Marks) {
     if (!missing.length) return ''
     const fields = [
       ['Note', marks.notes[c.id]],
-      ...cueHistory(marks, c.id)
-        .filter((e) => e.kind === 'correction')
-        .reverse()
-        .map((e) => ['Correction', e.text]),
       ...chapterCues(c, marks.cruxes).map((item) => ['Cue', item.cue]),
     ]
     const matched = []
@@ -316,26 +278,21 @@ type Skip = 'grade' | 'rating' | 'type'
 /** Skip one filter to count what each of its options would show. */
 export function filterClimbs(list: Climb[], view: View, marks: Marks = noMarks, skip?: Skip) {
   const only = view.page === 'Saved' ? new Set(view.list ?? marks.saved) : null
-  const part = view.page === 'Saved' && !view.list ? view.show : 'all'
   const test = searchTest(view.q)
-  const bucket = only && !view.list && view.bucket && view.grade
   const personal = only && !view.list && view.q ? savedMatch(view.q, marks) : null
   const matches = (c: Climb) => {
     if (personal) return personal(c) !== undefined
     const note = only && view.list && view.notes[c.id]
     return test(note ? { ...c, search: c.search + ' ' + normalize(note) } : c)
   }
-  const matchesView = (view.scope ? scopeItems(view.scope, list) : list).filter(
+  return (view.scope ? scopeItems(view.scope, list) : list).filter(
     (c) =>
       (!only || only.has(c.id)) &&
-      (part === 'all' || isSent(marks, c.id) === (part === 'sent')) &&
-      (part !== 'sent' || !view.day || sendDays(marks, sendId(marks, c.id) ?? '').includes(view.day)) &&
-      (skip === 'grade' || (bucket ? c.filters[0] === bucket : matchesGrade(c, view.grade))) &&
+      (skip === 'grade' || matchesGrade(c, view.grade)) &&
       (skip === 'rating' || view.rating === -1 || c.rating === view.rating) &&
       (skip === 'type' || !view.type || c.type === view.type) &&
       matches(c),
   )
-  return part === 'sent' ? sentRows(matchesView, marks) : matchesView
 }
 export const isFiltered = (v: View) => !!(v.grade || v.type || v.q || v.rating !== -1 || v.scope)
 
@@ -347,7 +304,6 @@ const keys = [
   'meet',
   'q',
   'grade',
-  'bucket',
   'rating',
   'type',
   'sort',
@@ -358,17 +314,19 @@ const keys = [
   'spot',
   'map',
   'pin',
-  'show',
-  'day',
   'list',
   'plan',
+  'cruxes',
+  // Sends, their days and attempt notes from older versions. Never read, and cleared on writing.
+  'show',
+  'day',
+  'bucket',
   'done',
   'dates',
-  'cruxes',
   'practice',
 ]
 const note = 'note.'
-/** Parts of a view that `fold` moved behind the #. */
+/** Parts of a view that `fold` moved behind the #. Older links may start with a part no longer read. */
 export const folded = /^#(reply=|list=|day=|dates=|cruxes=|practice=|note\.)/
 /** Write a view into the current query, leaving the channel and unrelated parameters alone. */
 export function writeView(view: View, query: string) {
@@ -386,7 +344,6 @@ export function writeView(view: View, query: string) {
   if (view.shortlist && view.reply) set('reply', view.reply)
   if (view.page !== 'Saved') set('q', view.q.trim())
   set('grade', view.grade)
-  if (view.bucket && view.grade && view.page === 'Saved' && !view.list) set('bucket', '1')
   if (view.rating !== -1) set('rating', view.rating === null ? 'unrated' : String(view.rating))
   set('type', view.type)
   if (view.sort !== blank.sort) set('sort', view.sort)
@@ -402,39 +359,22 @@ export function writeView(view: View, query: string) {
     set('spot', scope.label)
   }
   if (scope && 'box' in scope) set('map', scope.box.map((n) => Number(n.toFixed(5))).join(','))
-  if (view.page === 'Saved' && view.show !== 'all') set('show', view.show)
-  if (view.page === 'Saved' && !view.list && view.show === 'sent') set('day', view.day)
   if (view.list) {
     // Older links used Walking order to mark a day plan. Only write exceptions.
     if (!!view.plan !== (view.sort === walking)) set('plan', view.plan ? '1' : '0')
     set('list', view.list.join('.'))
-    set('done', view.done.join('.'))
     for (const id of view.list) set(note + id, view.notes[id] ?? '')
     if (view.cruxes) {
       const videos = new Set(view.list.map((id) => id.split('~')[0]))
       const entries = Object.entries(view.cruxes).filter(([id]) => videos.has(id))
       if (entries.length) set('cruxes', JSON.stringify(Object.fromEntries(entries)))
     }
-    if (view.practice) {
-      const entries = Object.entries(view.practice).filter(([id]) => view.list!.includes(id))
-      if (entries.length) set('practice', JSON.stringify(Object.fromEntries(entries)))
-    }
-    // In the same order as the sent climbs.
-    if (view.done.some((id) => view.dates[id] || view.repeats?.[id]))
-      set(
-        'dates',
-        view.done
-          .map((id) =>
-            [view.dates[id] ?? '', ...(view.repeats?.[id] ?? [])].join(',').replaceAll('-', ''),
-          )
-          .join('.'),
-      )
   }
   const text = params.toString().replaceAll('%2C', ',')
   return text && '?' + text
 }
 /**
- * What follows the # in an address is never sent to a server. Notes and dates are private, so they go
+ * What follows the # in an address is never sent to a server. Notes and cues are private, so they go
  * there.
  * So does a long list, since servers refuse addresses of about 8,000 characters.
  */
@@ -446,14 +386,10 @@ export function fold(query: string) {
     return taken
   }
   const notes = take((key) => key.startsWith(note))
-  const dates = take(
-    (key) =>
-      key === 'reply' || key === 'dates' || key === 'day' || key === 'cruxes' || key === 'practice',
-  )
+  const texts = take((key) => key === 'reply' || key === 'cruxes')
   const long = params.toString().length >= 6000
-  const lists = long ? take((key) => key === 'list' || key === 'done') : []
-  // Versions from before there were dates only know the other two by the start of this.
-  const hidden = new URLSearchParams([...lists, ...notes, ...dates])
+  const lists = long ? take((key) => key === 'list') : []
+  const hidden = new URLSearchParams([...lists, ...notes, ...texts])
   // Safari before 17 can't count them.
   return hidden.toString() ? '?' + params + '#' + hidden : query
 }
@@ -489,14 +425,6 @@ export function readView(query: string, hash: string, list: Climb[], savedQuery 
   const ids = new Set(list.map((c) => c.id))
   const listed = (key: string) => [...new Set(get(key).split('.'))].filter((id) => ids.has(id))
   const shared = listed('list')
-  let practice: Practice | undefined
-  if (shared.length && get('practice')) {
-    try {
-      practice = readPractice(JSON.parse(get('practice')), (id) => shared.includes(id))
-    } catch {
-      // A damaged history should not prevent importing the rest of the list.
-    }
-  }
   const type = list.some((c) => c.type === get('type')) ? get('type') : ''
   if (get('circuit') && scope?.kind === 'area' && page === 'Explore' && !shared.length) {
     const value = get('circuit')
@@ -526,51 +454,21 @@ export function readView(query: string, hash: string, list: Climb[], savedQuery 
       if (shortlist.length === 4) break
     }
   }
-  // One dot-separated field per video, with optional additional days after commas.
-  const dates: Dates = {}
-  const repeats: NonNullable<Marks['repeats']> = {}
-  const days = get('dates').split('.')
-  get('done')
-    .split('.')
-    .forEach((id, i) => {
-      if (!shared.includes(id) || !days[i]) return
-      const [day, ...more] = days[i]
-        .split(',')
-        .map((day) => day.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3'))
-      if (isDate(day)) dates[id] = day
-      const valid = more.filter((d) => !d || isDate(d))
-      if (valid.length) repeats[id] = valid
-    })
   return {
     page: shared.length ? 'Saved' : page,
     ...(shortlist.length >= 2 && { shortlist }),
     ...(shortlist.length >= 2 && get('reply') && { reply: get('reply') }),
     q: get('q') || (page === 'Saved' || shared.length ? savedQuery : ''),
     grade: gradeRange(grade) || list.some((c) => c.filters.includes(grade)) ? grade : '',
-    ...(page === 'Saved' &&
-    !shared.length &&
-    get('bucket') === '1' &&
-    list.some((c) => c.filters[0] === grade)
-      ? { bucket: true }
-      : {}),
     // A filter without a control would be hard to undo.
     rating: list.some((c) => c.rating !== null) ? stars : -1,
     type,
     sort: sort ?? blank.sort,
     scope,
-    day:
-      page === 'Saved' && !shared.length && get('show') === 'sent' && isDate(get('day'))
-        ? get('day')
-        : '',
-    show: shows.find((s) => s === get('show')) ?? 'all',
     list: shared.length ? shared : null,
     ...(shared.length && (get('plan') === '1' || (sort === walking && get('plan') !== '0'))
       ? { plan: true }
       : {}),
-    done: listed('done').filter((id) => shared.includes(id)),
-    dates,
-    ...(Object.keys(repeats).length && { repeats }),
-    ...(practice && { practice }),
     ...(get('cruxes') && {
       cruxes: transferred(
         get('cruxes'),

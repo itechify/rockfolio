@@ -1,6 +1,6 @@
 import { pageLink, share } from './share.ts'
 import { blank, writeView } from './view.ts'
-import type { Group } from './session'
+import type { Group } from './circuit'
 
 export function groupLink(area: string, { type, bands }: Group, meet?: number) {
   const query = writeView(

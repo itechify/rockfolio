@@ -136,25 +136,27 @@ export async function checkCompromise(browser, base) {
       await recipient.locator('article[data-id]').evaluateAll((rows) => rows.map((r) => r.dataset.id)),
       view.list,
     )
-    const active = () =>
-      recipient.evaluate(
-        () => JSON.parse(localStorage.getItem('rockfolio:@BetaByJ:sessions')).active.ids,
-      )
     const shared = recipient.locator('.shared-day')
+    // The link is the itinerary: sorting or filtering the list leaves its legs alone.
+    const legs = async () => {
+      await shared.locator('li').nth(1).waitFor()
+      assert.deepEqual(await shared.locator('li').allInnerTexts(), [
+        'Red Rock · 2 climbs',
+        'Joshua Tree · 2 climbs',
+      ])
+    }
     assert.equal(await recipient.locator('aside h1').innerText(), 'Day plan · 4 climbs')
     assert.equal(await recipient.getByRole('searchbox').count(), 0)
     assert.equal(await recipient.getByRole('button', { name: /^Sort:/ }).count(), 0)
     assert.match(await shared.innerText(), /2 legs.*153 mi in a straight line/s)
-    assert.match(
-      await shared.innerText(),
-      /long drive for one day.*Road distance will be longer.*Start Red Rock/s,
-    )
-    assert.doesNotMatch(await shared.innerText(), /Sam|\bJo\b|V3–V5|V4–V6/)
+    assert.match(await shared.innerText(), /long drive for one day.*Road distance will be longer/s)
+    await legs()
+    assert.doesNotMatch(await shared.innerText(), /Sam|\bJo\b|V3–V5|V4–V6|Start/)
     await press('Find in plan')
     await press('Sort: Walking order')
     await press('Hardest')
     await recipient.reload()
-    await shared.getByText('Start Red Rock · 2').waitFor()
+    await legs()
     assert.equal(new URL(recipient.url()).searchParams.get('sort'), 'Hardest')
     await press('Get ready offline')
     await recipient.locator('.trip-place', { hasText: '2 areas · 4 climbs' }).waitFor()
@@ -168,34 +170,22 @@ export async function checkCompromise(browser, base) {
     await press('V4, 1 climb')
     await press('Grade: V4')
     await recipient.locator('aside h1', { hasText: 'Showing 1 of 4' }).waitFor()
-    await shared.getByText('Start full plan · Red Rock · 2').waitFor()
     await shared.getByText(/long drive for one day/).waitFor()
-    await press('Start filtered walk · Joshua Tree · 1')
-    await recipient.locator('dialog.session').waitFor()
-    assert.deepEqual(await active(), [sam[0]])
-    await press('Attempt')
-    await press('End session')
-    await press('Back to day plan')
+    await legs()
     await press('Clear filters')
-    await shared.getByText('Start Red Rock · 2').waitFor()
     await press('Find in plan')
     await press('Save all 4')
-    await recipient.getByText('Next · Joshua Tree · 2 climbs').waitFor()
+    assert.deepEqual(
+      (await recipient.evaluate(() => JSON.parse(localStorage.getItem('rockfolio:@BetaByJ')))).toSorted(),
+      ['Ng7rCFC5SH8', ...view.list].toSorted(),
+    )
     await press('Get ready offline')
     await recipient.locator('.trip-place', { hasText: '2 areas · 4 climbs' }).waitFor()
     await press('Close offline checklist')
     await press('My saved climbs')
     if (phone) await press('Toggle climb list')
     await press('Back to day plan · 4 climbs')
-    await press('Start Red Rock · 2')
-    await recipient.locator('dialog.session').waitFor()
-    assert.deepEqual(await active(), view.list.slice(0, 2))
-    await press('Attempt')
-    await press('End session')
-    await press('Back to day plan')
-    await press('Start Joshua Tree · 2')
-    await recipient.locator('dialog.session').waitFor()
-    assert.deepEqual(await active(), view.list.slice(2))
+    await legs()
     await recipient.close()
   }
 }

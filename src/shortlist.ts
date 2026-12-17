@@ -3,7 +3,7 @@ import { bestBets } from './bestBets.ts'
 import { sandstone, type Climb } from './catalog.ts'
 import { rainWindow, weekend, weekendChance, weekendTitle, type Weather } from './forecast.ts'
 import { parkingNear } from './geo.ts'
-import { isSent, type Marks } from './marks.ts'
+import type { Marks } from './marks.ts'
 import { inSeason, land, seasonName, years } from './season.ts'
 import { comparisonFilters, filterClimbs, sorts, type View } from './view.ts'
 
@@ -23,7 +23,7 @@ export function compareAreas(
   month: number,
 ) {
   const { filters, omitted } = comparisonFilters(view)
-  const saved = new Set(marks.saved.filter((id) => !isSent(marks, id)))
+  const mine = new Set(marks.saved)
   const columns = names.map((area) => {
     const all = catalog.filter((c) => c.area === area).sort(sorts.Featured)
     const items = filterClimbs(all, filters)
@@ -46,8 +46,8 @@ export function compareAreas(
       usual: year?.wet[month],
       approach,
       access: land[area],
-      buckets: gradeBuckets(items, marks),
-      todo: items.filter((c) => saved.has(c.id)).length,
+      buckets: gradeBuckets(items),
+      saved: items.filter((c) => mine.has(c.id)).length,
       classics,
     }
   })
@@ -71,10 +71,10 @@ export function compareAreas(
     season: leaders((c) => (c.seasonal == null ? undefined : Number(c.seasonal))),
     approach: leaders((c) => (c.approach?.lot ? -c.approach.lot.meters : undefined)),
     climbs: leaders((c) => c.items.length),
-    todo: leaders((c) => c.todo),
+    saved: leaders((c) => c.saved),
     classics: leaders((c) => c.classics.length),
   }
-  const most = [...columns].sort((a, b) => b.todo - a.todo)[0]
+  const most = [...columns].sort((a, b) => b.saved - a.saved)[0]
   const reason =
     pick &&
     (pick.rain === undefined
@@ -85,8 +85,8 @@ export function compareAreas(
   const verdict = pick
     ? pick.area +
       ' is the best bet · ' +
-      (most.todo
-        ? (most.area === pick.area ? '' : most.area + ' has ') + most.todo + ' of your to-dos'
+      (most.saved
+        ? (most.area === pick.area ? '' : most.area + ' has ') + most.saved + ' of your saved climbs'
         : reason)
     : columns.every((c) => !c.items.length)
       ? 'No climbs match your filters in these areas.'

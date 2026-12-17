@@ -7,17 +7,17 @@ export type AreaSummary = {
   items: Climb[]
   days?: Day[]
   fell: number
-  todo: number
+  saved: number
 }
 
 /** Out of 100. Conditions matter more than the size of a channel's collection. */
-export function weekendScore(seasonal: boolean, wet: number, climbs: number, todo: number) {
-  return (seasonal ? 40 : 0) + 40 * (1 - wet / 100) + Math.min(10, climbs / 5) + Math.min(10, 2 * todo)
+export function weekendScore(seasonal: boolean, wet: number, climbs: number, saved: number) {
+  return (seasonal ? 40 : 0) + 40 * (1 - wet / 100) + Math.min(10, climbs / 5) + Math.min(10, 2 * saved)
 }
 
 export function bestBets(groups: AreaSummary[], month: number) {
   return groups
-    .flatMap(({ area, items, days, fell, todo }) => {
+    .flatMap(({ area, items, days, fell, saved }) => {
       const year = years[area]
       if (!year) return []
       if (sandstone(area)) {
@@ -31,11 +31,11 @@ export function bestBets(groups: AreaSummary[], month: number) {
         {
           area,
           items,
-          todo,
+          saved,
           seasonal,
           rain,
           wet,
-          score: weekendScore(seasonal, wet, items.length, todo),
+          score: weekendScore(seasonal, wet, items.length, saved),
         },
       ]
     })

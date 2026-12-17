@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { areas, channel, problemOf, type Climb } from './catalog.ts'
-import type { Group } from './session.ts'
+import type { Group } from './circuit.ts'
 import { zones } from './sun.ts'
 
 export const dateLabel = (date: string) =>
@@ -11,7 +11,7 @@ export const dateLabel = (date: string) =>
     weekday: 'short',
   })
 
-export function areaDate(area: string, now: number) {
+function areaDate(area: string, now: number) {
   return new Date(now).toLocaleDateString('sv', { timeZone: zones[areas[area]?.region] })
 }
 export function nextDate(first: string, days = 1) {
@@ -56,7 +56,7 @@ export function useOutingDate(area: string, items: Climb[], group?: Group, plann
       : first
   return { date, first, selected, select: (value: string) => saveDate(key, value) }
 }
-export function saveDate(key: string, value: string) {
+function saveDate(key: string, value: string) {
   try {
     localStorage.setItem(key, value)
     fallback.delete(key)

@@ -63,7 +63,6 @@ export async function checkAngles(browser, base, { published = false, capture = 
       await page.goto(home)
       await button('Pair this move').waitFor()
       if (published) assert.equal(catalogs.length, 0)
-      if (phone) await press(button('Star crux at 0:07.5 for next attempt'))
       await press(button('Pair this move'))
       await dialog.waitFor()
       if (phone) await press(dialog.getByRole('button', { name: 'BoulderingGems' }))

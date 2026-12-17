@@ -35,9 +35,8 @@ import {
   walking,
   writeView,
 } from '../src/view.ts'
-import { gains, isDate, isSent, joinDates, joinMarks, joinNotes, noMarks } from '../src/marks.ts'
-import { sentOn, takeBack, today } from '../src/marks.ts'
-import { toggleSaved, toggleSent, writeDate, writeNote } from '../src/marks.ts'
+import { gains, joinMarks, joinNotes, noMarks, takeBack } from '../src/marks.ts'
+import { toggleSaved, writeNote } from '../src/marks.ts'
 import { european } from '../src/grades.ts'
 import routes from '../src/routes.json' with { type: 'json' }
 import { gpx } from '../src/share.ts'
@@ -174,8 +173,6 @@ test('views survive a trip through the address', () => {
     { scope: spot },
     { scope: { kind: 'climb', label: climbs[0].name, id: climbs[0].id } },
     { page: 'Saved', list: shared },
-    { page: 'Saved', list: shared, done: [shared[1]] },
-    { page: 'Saved', show: 'todo' },
   ]) {
     const view = { ...blank, ...patch }
     assert.deepEqual(readView(writeView(view, ''), '', climbs), view)
@@ -204,7 +201,7 @@ test('a shared day survives changing sort, while sorting an ordinary list keeps 
 
 test('a list too long for a server stays out of what it sees', () => {
   const list = jared.slice(0, 900).map((c) => c.id)
-  const view = { ...blank, page: 'Saved', list, done: list.slice(5) }
+  const view = { ...blank, page: 'Saved', list }
   const address = new URL('https://example.com/' + fold(writeView(view, '?channel=jaredsartini')))
   assert.ok((address.pathname + address.search).length < 200)
   assert.deepEqual(readView(address.search, address.hash, jared), view)
@@ -212,7 +209,10 @@ test('a list too long for a server stays out of what it sees', () => {
 })
 test('an address with unknown values falls back to the whole catalog', () => {
   assert.equal(readView('?map=37.2,-118.5,37.5,-118.1', '', climbs).scope, null)
-  assert.equal(readView('?page=areas&sort=Most+to+do', '', climbs).sort, 'Most to do')
+  assert.equal(readView('?page=areas&sort=Most+saved', '', climbs).sort, 'Most saved')
+  // Sorts and filters that older versions offered fall back quietly.
+  assert.equal(readView('?page=areas&sort=Most+to+do', '', climbs).sort, blank.sort)
+  assert.equal(readView('?page=saved&sort=Last+sent&show=sent', '', climbs).sort, blank.sort)
   const query = '?page=nope&grade=V99x&rating=9&type=Ice&sort=Best&area=Nowhere&map=1,2,x,4&list=bad'
   assert.deepEqual(readView(query, '', climbs), blank)
   // Two channels give no stars, so there is nothing for a rating to choose.
@@ -340,33 +340,6 @@ test('parking is offered close to climbs with an exact spot only', () => {
   const { at, park } = parkingNear(jared.find((c) => c.area === 'Tramway' && c.precise))
   assert.ok(distance(at, park) > 3000)
 })
-test('sent climbs stay saved, and saving again restores a sent mark', () => {
-  const [a, b] = climbs.map((c) => c.id)
-  let marks = toggleSent(noMarks, a)
-  assert.deepEqual(marks, { ...noMarks, saved: [a], sent: [a], dates: { [a]: today() } })
-  marks = toggleSaved(marks, b)
-  const list = (show) => names(filterClimbs(climbs, { ...blank, page: 'Saved', show }, marks)).join()
-  assert.deepEqual([list('all'), list('todo'), list('sent')], [[a, b].sort().join(), b, a])
-  // Explore ignores the split.
-  assert.equal(filterClimbs(climbs, { ...blank, show: 'sent' }, marks).length, climbs.length)
-  marks = toggleSaved(marks, a)
-  assert.ok(!isSent(marks, a))
-  assert.equal(list('sent'), '')
-  marks = toggleSaved(marks, a)
-  assert.ok(isSent(marks, a))
-  assert.deepEqual(toggleSent(marks, a), { ...noMarks, saved: [b, a], sent: [] })
-})
-test('removing a bookmark then marking sent again restores the original date', () => {
-  const id = climbs[0].id
-  const history = toggleSent(noMarks, id, '2024-07-05')
-  const hidden = toggleSaved(history, id)
-  assert.equal(isSent(hidden, id), false)
-  assert.deepEqual(toggleSent(hidden, id, '2026-12-16'), history)
-  assert.deepEqual(toggleSaved(hidden, id), history)
-  assert.deepEqual(joinMarks(hidden, toggleSent(noMarks, id, '2025-01-01')), history)
-  const undated = writeDate(history, id, '')
-  assert.deepEqual(toggleSent(toggleSaved(undated, id), id), undated)
-})
 test('a note saves its climb, can be searched and survives taking the climb off the list', () => {
   const [a, b] = climbs.map((c) => c.id)
   let marks = writeNote(toggleSaved(noMarks, b), a, 'Left heel, then Ünder-cling')
@@ -383,11 +356,11 @@ test('a note saves its climb, can be searched and survives taking the climb off 
 test('notes travel after the # and never replace ones written here', () => {
   const [a, b, c] = climbs.map((climb) => climb.id)
   const notes = { [a]: 'Pads: 2 & a spotter\n50% luck #1', [c]: 'Not on the list' }
-  const address = fold(writeView({ ...blank, page: 'Saved', list: [a, b], done: [b], notes }, ''))
+  const address = fold(writeView({ ...blank, page: 'Saved', list: [a, b], notes }, ''))
   const [query, hash] = address.split('#')
   assert.ok(query.includes(a) && !/note|spotter/.test(query))
   const back = readView(query, '#' + hash, climbs)
-  assert.deepEqual([back.list, back.done, back.notes], [[a, b], [b], { [a]: notes[a] }])
+  assert.deepEqual([back.list, back.notes], [[a, b], { [a]: notes[a] }])
   assert.deepEqual(readView('', '#' + hash, climbs).notes, {})
 
   assert.deepEqual(joinNotes({ [a]: 'Mine' }, { [a]: 'Theirs', [b]: 'New' }), {
@@ -398,37 +371,7 @@ test('notes travel after the # and never replace ones written here', () => {
   assert.deepEqual(joinNotes({ [a]: 'Mine\nTheirs' }, { [a]: 'Theirs' }), { [a]: 'Mine\nTheirs' })
   assert.deepEqual(joinNotes({ [a]: 'Start' }, { [a]: 'Start left' }), { [a]: 'Start left' })
 })
-test('a date comes with a send, can be corrected and leaves with the mark', () => {
-  const [a, b] = climbs.map((c) => c.id)
-  let marks = toggleSent(noMarks, a, '2026-05-01')
-  assert.equal(sentOn(marks, a), '2026-05-01')
-  marks = writeDate(marks, a, '2024-11-30')
-  // Taking the climb off the list is no change to when it was sent.
-  assert.equal(sentOn(toggleSaved(toggleSaved(marks, a), a), a), '2024-11-30')
-  marks = toggleSent(marks, a)
-  assert.deepEqual([sentOn(marks, a), marks.dates], ['', {}])
-  assert.equal(sentOn(toggleSent(marks, a), a), today())
-  assert.deepEqual(['0202-12-16', '2026-02-30', '2999-01-01', '', today()].map(isDate), [
-    false,
-    false,
-    false,
-    false,
-    true,
-  ])
-
-  const dates = { [a]: '2024-11-30' }
-  const address = fold(writeView({ ...blank, page: 'Saved', list: [a, b], done: [b, a], dates }, ''))
-  const [query, hash] = address.split('#')
-  assert.ok(!query.includes('2024'))
-  const back = readView(query, '#' + hash, climbs)
-  assert.deepEqual([back.done, back.dates], [[b, a], dates])
-  const own = { ...noMarks, saved: [a, b], sent: [a], dates: { [a]: '2020-01-01', [b]: '2020-01-01' } }
-  assert.deepEqual(joinDates(own, { [a]: '2021-01-01', [b]: '2021-01-01' }), {
-    [a]: '2020-01-01',
-    [b]: '2021-01-01',
-  })
-})
-test('a Mountain Project file marks what was climbed and saves the rest', () => {
+test('a Mountain Project file saves every climb in it, with its notes in order', () => {
   const [a, b, c] = climbs.filter((climb) => climb.guide.includes('/route/'))
   const head =
     'Date,Route,Rating,Notes,URL,Pitches,Location,"Avg Stars","Your Stars",Style,"Lead Style","Route Type"'
@@ -449,11 +392,9 @@ test('a Mountain Project file marks what was climbed and saves the rest', () => 
   const marks = marksFrom(ticks, climbs, noMarks)
   assert.deepEqual(marks, {
     saved: [a.id, b.id, c.id],
-    sent: [a.id],
-    dates: { [a.id]: '2023-02-01' },
     notes: { [a.id]: 'Left foot first\nSecond go\r\nCold, "crisp"' },
   })
-  assert.equal(gains(noMarks, joinMarks(noMarks, marks)), '3 saved, 1 marked sent, 1 note')
+  assert.equal(gains(noMarks, joinMarks(noMarks, marks)), '3 saved, 1 note')
   assert.equal(gains(marks, joinMarks(marks, marks)), '')
   // A to-do list has no days or styles.
   const todo = readExport(`Route,Location,URL\n${a.name},Here,${a.guide}\n`)
@@ -462,25 +403,25 @@ test('a Mountain Project file marks what was climbed and saves the rest', () => 
     assert.equal(readExport(other), null)
   }
 })
-test('a page on Mountain Project shared by several climbs marks the one it names', () => {
+test('a page on Mountain Project shared by several climbs saves the one it names', () => {
   const list = portfolios.jaredsartini
   const tick = (name, climb) => ({
-    ...{ name, day: '2024-03-02', sent: true, note: '' },
+    ...{ name, day: '2024-03-02', note: '' },
     route: String(routes[climb.id] ?? climb.guide.match(/route\/(\d+)/)?.[1]),
   })
   const named = (name) => list.find((c) => c.name === name)
   const [posse, right] = [named('Posse'), named('Posse Right')]
-  assert.deepEqual(marksFrom([tick('Posse', posse)], list, noMarks).sent, [posse.id])
-  assert.deepEqual(marksFrom([tick('Posse Right', right)], list, noMarks).sent.length, 1)
+  assert.deepEqual(marksFrom([tick('Posse', posse)], list, noMarks).saved, [posse.id])
+  assert.deepEqual(marksFrom([tick('Posse Right', right)], list, noMarks).saved.length, 1)
   // Two videos of one climb count once, on the one already saved.
   const arch = named('Fallen Arch')
   const angle = named('Fallen Arch (alt. angle)')
-  assert.deepEqual(marksFrom([tick('Fallen Arch', arch)], list, noMarks).sent, [arch.id])
+  assert.deepEqual(marksFrom([tick('Fallen Arch', arch)], list, noMarks).saved, [arch.id])
   const own = { ...noMarks, saved: [angle.id] }
-  assert.deepEqual(marksFrom([tick('Fallen Arch', arch)], list, own).sent, [angle.id])
+  assert.deepEqual(marksFrom([tick('Fallen Arch', arch)], list, own).saved, [angle.id])
   // Two finishes share this page, and the tick doesn't say which was climbed.
   const demon = named('Checkered Demon Crack Finish')
-  assert.deepEqual(marksFrom([tick('Checkered Demon', demon)], list, noMarks).sent, [])
+  assert.deepEqual(marksFrom([tick('Checkered Demon', demon)], list, noMarks).saved, [])
 })
 test('route numbers belong to climbs that link to OpenBeta', () => {
   const all = Object.values(portfolios).flat()
@@ -501,18 +442,15 @@ test('European grades follow the usual table, and leave titles that have one alo
   assert.deepEqual(found('7a'), found('V6'))
   assert.ok(found('6c').length >= found('V5').length)
 })
-test('undoing an import leaves what was marked since', () => {
+test('undoing an import leaves what was saved since', () => {
   const [a, b, c, d] = climbs.map((climb) => climb.id)
-  const before = { saved: [a], sent: [], notes: { [a]: 'Mine' }, dates: {} }
-  const brought = { saved: [a, b, c], sent: [a, b], notes: { [a]: 'Theirs', [c]: 'Low' } }
-  const after = joinMarks(before, { ...brought, dates: { [a]: '2024-05-01', [b]: '2024-05-02' } })
+  const before = { saved: [a], notes: { [a]: 'Mine' } }
+  const after = joinMarks(before, { saved: [a, b, c], notes: { [a]: 'Theirs', [c]: 'Low' } })
   assert.deepEqual(takeBack(after, before, after), before)
-  const since = writeNote(toggleSent(after, d, '2024-06-01'), c, 'Low, then left')
+  const since = writeNote(toggleSaved(after, d), c, 'Low, then left')
   assert.deepEqual(takeBack(since, before, after), {
     saved: [a, c, d],
-    sent: [d],
     notes: { [a]: 'Mine', [c]: 'Low, then left' },
-    dates: { [d]: '2024-06-01' },
   })
 })
 test('the way back to the car follows the trails of the area it is in', () => {
@@ -523,18 +461,15 @@ test('the way back to the car follows the trails of the area it is in', () => {
   const crossing = list.findIndex((c, i) => i && c.area !== list[i - 1].area)
   assert.equal(legs.get(list[crossing].id).back.area, list[crossing - 1].area)
 })
-test('a workbook keeps grades, notes and dates as they are', () => {
+test('a workbook keeps grades and notes as they are', () => {
   const route = jared.find((c) => c.grade === '5.10')
-  let marks = toggleSent(noMarks, route.id, '2026-05-01')
-  marks = writeNote(marks, route.id, '=SUM(A1) & "tres"\nsí\u0007')
+  const marks = writeNote(noMarks, route.id, '=SUM(A1) & "tres"\nsí\u0007')
   const parts = spreadsheet([route, climbs[0]], marks, { includeNotes: true })
   const file = Buffer.concat(parts)
   // Stored without compression, so its contents can be read directly.
   const text = file.toString('utf8')
   assert.ok(text.includes('<t xml:space="preserve">5.10</t>'))
   assert.ok(text.includes('=SUM(A1) &amp; &quot;tres&quot;\nsí</t>'))
-  assert.match(text, /<c r="I2" s="2"><v>46143<\/v>/)
-  assert.ok(!text.includes('<c r="I3"'))
   // The list at the end says where each file starts.
   const end = file.length - 22
   assert.equal(file.readUInt32LE(end), 0x06054b50)

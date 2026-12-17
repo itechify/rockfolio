@@ -238,9 +238,6 @@
   font-size: 13px;
   gap: 5px;
 }
-.circuit-actions .circuit-primary {
-  padding: 0 10px;
-}
 @media (max-width: 780px) {
   .party-size {
     padding: 9px 0;
@@ -266,23 +263,6 @@
   .circuit-actions button {
     flex-direction: column;
   }
-}
-dialog.switch-session {
-  width: min(360px, 92vw);
-  padding: 24px;
-  margin: auto;
-}
-.switch-session h2 {
-  margin: 0;
-  font: 800 21px/1.25 var(--head);
-}
-.switch-session p {
-  margin: 8px 0 20px;
-}
-.switch-session form {
-  display: flex;
-  justify-content: end;
-  gap: 12px;
 }
 .my-grades,
 .stop-heading,
@@ -326,4 +306,12 @@ dialog.switch-session {
 }
 .stop-heading {
   align-items: start;
+}
+.meet-here {
+  min-height: 44px;
+  margin-bottom: -8px;
+  padding: 0;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--muted);
 }

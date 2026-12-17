@@ -6,59 +6,6 @@
   border-bottom: 1px solid var(--line);
   padding: 12px 0;
 }
-.trip-launch .session-start {
-  border: 0;
-  padding: 0;
-  min-width: 0;
-}
-.trip-launch:not(.saved-trip) .session-start > span {
-  display: none;
-}
-.saved-trip:not(:empty) {
-  padding-block: 8px;
-}
-.saved-trip .session-start {
-  flex: 1;
-  gap: 8px;
-}
-.saved-trip .session-start :is(strong, .session-area) {
-  flex: 1;
-  min-width: 0;
-  color: var(--ink);
-  font: var(--action);
-  overflow-wrap: anywhere;
-}
-.session-area {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-}
-.session-area small {
-  display: block;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 400;
-}
-.session-area select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.session-area:focus-within {
-  outline: 2px solid var(--accent);
-}
-.saved-trip .prepare.tertiary {
-  flex-direction: column;
-  gap: 4px;
-  padding: 0;
-  min-width: 44px;
-  font-size: 13px;
-  font-weight: 750;
-}
 .prepare {
   flex-shrink: 0;
 }

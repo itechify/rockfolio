@@ -1,14 +1,10 @@
 import { checkAngles } from './angles.mjs'
 import { checkDeparture } from './departure.mjs'
-import { checkCorrections } from './corrections.mjs'
-import { checkRecognition } from './recognition.mjs'
 import { checkScout } from './scout.mjs'
 import { checkMeetings } from './meeting.mjs'
 import { checkCompromise } from './compromise.mjs'
-import { groupSessions } from './groupSessions.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import sharp from 'sharp'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { areas, channels, climbs as catalog, portfolios, otherBeta } from '../src/catalog.ts'
@@ -16,15 +12,9 @@ import { blank, filterClimbs, matchesGrade, sorts } from '../src/view.ts'
 import { seenKey, whatsNew } from '../src/whatsNew.ts'
 import { planWalk } from '../src/geo.ts'
 import { localOnly } from './local.mjs'
-import { checkNextMove } from './nextMove.mjs'
-import { checkVisits } from './visits.mjs'
-import { checkMyCrag } from './myCrag.mjs'
 import { checkExplore } from './explore.mjs'
-import { checkWarmup } from './warmup.mjs'
 import { checkPlanning } from './planning.mjs'
-import { checkQuickSession } from './quickSession.mjs'
 import { checkSavedLayout } from './savedLayout.mjs'
-import { checkStories } from './story.mjs'
 import { checkScreenReader } from './screenReader.mjs'
 import { service, weather } from './weather.mjs'
 import { suite } from './pool.mjs'
@@ -361,15 +351,9 @@ try {
 
       await page.goto(base + '?area=Joshua+Tree')
       const btn = (name) => page.getByRole('button', { name, exact: true })
-      await btn('Start session').click()
-      await btn('Minimize session').click()
-      const prior = page.url()
       await menu.click()
       await updates.click()
-      await sheet.getByText('Finish your session to take the tour.').waitFor()
-      assert.ok(await btn('Show me Map tour').isDisabled())
-      assert.equal(page.url(), prior)
-
+      await btn('Show me Map tour').waitFor()
       await page.context().setOffline(true)
       await btn('Show me Cruxes').click()
       await btn('Add timed cue').waitFor()
@@ -407,7 +391,7 @@ try {
     ])
     await page.close()
   })
-  // A group can carry the same walking order into a session or another browser.
+  // A group can carry the same walking order into the saved list or another browser.
   for (const width of [1366, 390])
     checks.add('group walking order at ' + width, async () => {
       const settings = {
@@ -433,7 +417,6 @@ try {
       })
       const base = app.resolvedUrls.local[0]
       await page.goto(base + '?channel=jaredsartini&area=Joshua+Tree')
-      await page.getByRole('button', { name: 'Plan', exact: true }).click()
       const launch = page.getByRole('button', { name: 'Plan for a group' })
       assert.ok(
         await launch.evaluate((b) => b.parentElement.scrollWidth === b.parentElement.clientWidth),
@@ -477,7 +460,7 @@ try {
         await page.evaluate(() => document.activeElement.id),
         await stops.nth(1).getAttribute('id'),
       )
-      await page.getByRole('button', { name: 'Save all to do' }).click()
+      await page.getByRole('button', { name: 'Save all', exact: true }).click()
       await page.getByRole('button', { name: 'Share plan' }).click()
       const url = await page.evaluate(() => window.copied)
       const params = new URL(url).searchParams
@@ -488,12 +471,6 @@ try {
       const ids = await page
         .locator('.stop-option')
         .evaluateAll((nodes) => nodes.map((n) => n.dataset.climb))
-      await page.getByRole('button', { name: 'Start session' }).click()
-      await page.getByRole('dialog', { name: 'Climbing session' }).waitFor()
-      const active = await page.evaluate(
-        () => JSON.parse(localStorage.getItem('rockfolio:@jaredsartini:sessions')).active,
-      )
-      assert.deepEqual(active.ids, ids)
       assert.deepEqual(
         await page.evaluate(() => JSON.parse(localStorage.getItem('rockfolio:@jaredsartini'))),
         ids,
@@ -511,7 +488,6 @@ try {
       await guest.close()
     })
   checks.add('checkPlanning', () => checkPlanning(browser, app.resolvedUrls.local[0]), { long: true })
-  checks.add('checkQuickSession', () => checkQuickSession(browser, app.resolvedUrls.local[0]))
   // Friday's forecast must not be presented as an observation or a dry sandstone weekend.
   checks.add('forecast is not an observation', async () => {
     const from = Date.parse('2026-12-17T12:00:00Z')
@@ -716,7 +692,7 @@ try {
       assert.deepEqual(await columns.locator('h2').allTextContents(), names)
       assert.match(
         await dialog.locator('.short-verdict').innerText(),
-        /Joshua Tree is the best bet .*1 of your to-dos/,
+        /Joshua Tree is the best bet .*1 of your saved climbs/,
       )
       assert.match(await dialog.innerText(), /Dec 19–20/)
       for (const [i, [count, season]] of values.entries()) {
@@ -724,7 +700,7 @@ try {
         assert.equal(await col.locator('.short-climbs strong').innerText(), count)
         assert.ok((await col.locator('.short-season').innerText()).includes(season))
         assert.deepEqual(await col.locator('.short-day strong').allTextContents(), ['55°', '55°'])
-        assert.equal(await col.locator('.short-todo > div').innerText(), i === 0 ? '1 to do' : '0 to do')
+        assert.equal(await col.locator('.short-saved > div').innerText(), i === 0 ? '1 saved' : '0 saved')
       }
       await columns.first().locator('.short-name button').click()
       await dialog.getByRole('button', { name: 'Share shortlist' }).click()
@@ -737,8 +713,8 @@ try {
       await friend.locator('.short-compare').waitFor()
       assert.deepEqual(await friend.locator('.short-column h2').allTextContents(), names)
       assert.deepEqual(
-        await friend.locator('.short-todo > div').allTextContents(),
-        names.map(() => '0 to do'),
+        await friend.locator('.short-saved > div').allTextContents(),
+        names.map(() => '0 saved'),
       )
       assert.equal(await friend.locator('.short-name [aria-pressed=true]').count(), 0)
       if (width === 390) {
@@ -817,9 +793,6 @@ try {
         await page.getByRole('button', { name: 'Shortlist Squamish' }).tap()
         await page.locator('.area', { hasText: 'Tramway' }).first().tap()
         await page.getByRole('button', { name: 'Compare areas · 4 areas' }).waitFor()
-        await page.getByRole('button', { name: 'Start session' }).tap()
-        await page.getByRole('button', { name: 'Minimize session' }).tap()
-        await page.locator('.session-pill').waitFor()
         await page
           .locator('article', { hasText: 'White Flight' })
           .evaluate((el) => el.scrollIntoView({ block: 'start' }))
@@ -831,7 +804,6 @@ try {
         )
         await page.locator('.grip').tap()
         await page.locator('.show-map').tap()
-        await page.getByRole('button', { name: 'Plan', exact: true }).tap()
         await page.getByRole('button', { name: 'Plan for a group' }).tap()
         await page.locator('.circuit').waitFor()
       }
@@ -899,28 +871,22 @@ try {
       assert.ok(box.y > 0 && box.y + box.height < row.y)
       await btn('Map options').tap({ trial: true })
     }
-    for (const session of [false, true]) {
+    for (const tray of [false, true]) {
       await page.goto(app.resolvedUrls.local[0] + '?area=Tramway')
       await page.locator('.grip').tap()
-      if (session) {
-        await btn('Start session').tap()
-        await btn('Minimize session').tap()
-        await page.locator('.session-pill').waitFor()
-      }
       const save = page.locator('article', { hasText: 'White Flight' }).locator('.save')
-      if (!session) await save.tap()
+      // Undo brought it back the first time round.
+      if (!tray) await save.tap()
       await tab('Saved')
       await save.tap()
       await toast.waitFor()
       await tab('Explore')
       await clear()
       await btn('Map options').tap()
-      if (!session) {
-        await btn('Tour').waitFor()
-        await btn('Map options').tap()
-        await btn('Undo').tap()
-      } else {
-        assert.equal(await btn('Tour').count(), 0)
+      await btn('Tour').waitFor()
+      await btn('Map options').tap()
+      if (!tray) await btn('Undo').tap()
+      else {
         await tab('Areas')
         await btn('Shortlist Tramway').tap()
         await page.locator('.shortlist-tray').waitFor()
@@ -1133,7 +1099,7 @@ try {
       assert.deepEqual(errors, [])
       await page.close()
     })
-  // Before losing signal, check a whole area, a session and a multi-area to-do list.
+  // Before losing signal, check a whole area and a saved list across areas.
   for (const [width, height] of [
     [1366, 900],
     [390, 844],
@@ -1151,12 +1117,11 @@ try {
       const base = app.resolvedUrls.local[0]
 
       const dialog = page.getByRole('dialog', { name: 'Ready for the trip?' })
-      async function check(place, scope = 'main') {
-        const checks = page.locator(scope + ' .departure-button')
-        if (scope === 'dialog.session' || !page.url().includes('page=saved')) {
-          await checks.click()
+      async function check(place) {
+        if (!page.url().includes('page=saved')) {
+          await page.locator('main .departure-button').click()
           await page.getByRole('button', { name: 'Download details' }).click()
-        } else await page.locator(scope).getByRole('button', { name: 'Get ready offline' }).click()
+        } else await page.locator('main').getByRole('button', { name: 'Get ready offline' }).click()
         await dialog.locator('.trip-place', { hasText: place }).waitFor()
         assert.equal(await dialog.getByRole('progressbar').count(), 5)
         assert.match(await dialog.innerText(), /Missing · [1-9]/)
@@ -1169,126 +1134,15 @@ try {
       }
       await page.goto(base + '?area=Joshua+Tree')
       await check('Joshua Tree')
-      await page.getByRole('button', { name: 'Start session' }).click()
-      await page.getByRole('dialog', { name: 'Climbing session' }).waitFor()
-      await check('Joshua Tree', 'dialog.session')
-      await page.getByRole('button', { name: 'Minimize session' }).click()
       await page.evaluate(
         (ids) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(ids)),
         ['Joshua Tree', 'Bishop'].map((area) => catalog.find((c) => c.area === area).id),
       )
-      await page.goto(base + '?page=saved&show=todo')
+      await page.goto(base + '?page=saved')
       await check('2 areas · 2 climbs')
-      await page.goto(base + '?page=saved&show=todo&area=Bishop')
+      await page.goto(base + '?page=saved&area=Bishop')
       await check('Bishop · 1 climb')
       assert.deepEqual(errors, [])
-      await page.close()
-    })
-  // A day at the crag survives a dropped tab, independently of the saved list.
-  for (const [width, height] of [
-    [1366, 900],
-    [390, 844],
-  ])
-    checks.add('a day at the crag survives a dropped tab at ' + width + 'x' + height, async () => {
-      const page = await browser.newPage({
-        viewport: { width, height },
-        hasTouch: width < 500,
-        reducedMotion: 'reduce',
-      })
-      await localOnly(page.context())
-      await page.route(service, weather())
-      const caught = []
-      page.on('pageerror', (e) => caught.push(e.message))
-      const btn = (name) => page.getByRole('button', { name, exact: true })
-      const start = new Date('2026-12-16T12:00:00Z')
-      await page.clock.setFixedTime(start)
-      await page.goto(app.resolvedUrls.local[0] + '?channel=betabyj&area=Tramway')
-      await btn('Start session').click()
-      await btn('Minimize session').click()
-      await btn('Resume Tramway · 1/20').click()
-      await btn('End session').click()
-      await btn('Start session').waitFor()
-      await page.getByRole('link', { name: /^Saved/ }).click()
-      await page.locator('.empty').waitFor()
-      await page.reload()
-      await page.locator('.empty').waitFor()
-      assert.equal(await page.locator('.session-history, .session-summary, .logbook-start').count(), 0)
-
-      await page.goto(app.resolvedUrls.local[0] + '?channel=betabyj&area=Joshua+Tree')
-      await btn('Start session').click()
-      const session = page.getByRole('dialog', { name: 'Climbing session' })
-      const climb = await session.locator('h2').innerText()
-      const next = await session.locator('.session-list strong').nth(1).innerText()
-      const closeVideo = async () => {
-        await btn('Close video').click()
-        await page.waitForURL((url) => !url.hash)
-      }
-      await btn('Attempt').click()
-      await btn('Play beta').click()
-      const position = page.locator(
-        width === 390 ? '.swipe-bar > span:first-child' : '.strip-heading span',
-      )
-      await btn('Next on walk').waitFor()
-      assert.equal(await position.innerText(), '1 of 19')
-      await btn('Next on walk').click()
-      assert.equal(await page.locator('.video h1').innerText(), next)
-      assert.equal(await position.innerText(), '2 of 19')
-      await closeVideo()
-      assert.equal(await session.locator('h2').innerText(), climb)
-      await btn('Next').click()
-      assert.equal(await session.locator('h2').innerText(), next)
-      await btn('Play beta').click()
-      await btn('Previous').click()
-      assert.equal(await page.locator('.video h1').innerText(), climb)
-      await btn('Mark sent').click()
-      await closeVideo()
-      await session.locator('.session-list button').first().locator('.sent-tag').waitFor()
-      assert.equal(await session.locator('h2').innerText(), next)
-      await session.locator('.session-list button').first().click()
-      await btn('Undo send').click()
-      assert.ok(await btn('Attempt').isEnabled())
-      assert.equal(await session.locator('.live-attempts > span').last().innerText(), '1 attempt')
-      await btn('Play beta').click()
-      await btn('Mark sent').waitFor()
-      await closeVideo()
-      await btn('Sent').click()
-      await btn('Play beta').click()
-      await page.locator('.video .sent.marked').click()
-      await closeVideo()
-      assert.ok(await btn('Attempt').isEnabled())
-      await btn('Play beta').click()
-      await btn('Mark sent').click()
-      await closeVideo()
-      await session.locator('[aria-current] .sent-tag').waitFor()
-      await page.reload()
-      await session.locator('[aria-current] .sent-tag').waitFor()
-      assert.equal(await session.locator('h2').innerText(), climb)
-      assert.equal(await session.locator('.live-attempts > span').last().innerText(), '1 attempt')
-      await page.clock.setFixedTime(new Date(+start + 42 * 60000))
-      await btn('Minimize session').click()
-      await btn('Resume Joshua Tree · 1/19').click()
-      await btn('End session').click()
-      const summary = page.getByRole('dialog', { name: 'Session summary' })
-      await summary.waitFor()
-      assert.deepEqual(await summary.locator('dd').allInnerTexts(), ['00:42:00', '1', '1', '1', '1'])
-      assert.equal(await summary.locator('.session-best strong').innerText(), climb)
-      const picture = page.waitForEvent('download')
-      await btn('Share image').click()
-      const file = await picture
-      assert.match(file.suggestedFilename(), /session.png$/)
-      assert.equal((await sharp(await file.path()).metadata()).height, 1350)
-      await btn('Done').click()
-      await page.getByRole('link', { name: /^Saved/ }).click()
-      await btn(/^My logbook/).click()
-      assert.equal(await page.locator('.logbook dd').first().innerText(), '1')
-      assert.equal(await page.locator('.record strong').innerText(), climb)
-      await page.reload()
-      await btn(/^My logbook/).click()
-      await page.locator('.session-history summary').click()
-      await page.locator('.session-history button').click()
-      await summary.waitFor()
-      assert.equal(await summary.locator('.session-best strong').innerText(), climb)
-      assert.deepEqual(caught, [])
       await page.close()
     })
   const players = (page) =>
@@ -1324,109 +1178,7 @@ try {
       `,
           }),
     )
-  checks.add('checkCorrections', () => checkCorrections(browser, app.resolvedUrls.local[0]), {
-    long: true,
-  })
-  checks.add('checkNextMove', () => checkNextMove(browser, app.resolvedUrls.local[0]), { long: true })
-  checks.add('checkVisits', () => checkVisits(browser, app.resolvedUrls.local[0]))
   checks.add('checkExplore', () => checkExplore(browser, app.resolvedUrls.local[0]))
-  checks.add('checkMyCrag', () => checkMyCrag(browser, app.resolvedUrls.local[0]))
-  checks.add('checkWarmup', () => checkWarmup(browser, app.resolvedUrls.local[0]))
-  // Take a cue to the boulder, find the next stops and plan a return.
-  for (const [width, height] of [
-    [1366, 900],
-    [390, 844],
-  ])
-    checks.add('cue to the boulder and next stops at ' + width + 'x' + height, async () => {
-      const page = await browser.newPage({
-        viewport: { width, height },
-        hasTouch: width === 390,
-        reducedMotion: 'reduce',
-        permissions: ['geolocation'],
-        geolocation: { longitude: -116.155, latitude: 33.984, accuracy: 42 },
-      })
-      await localOnly(page.context())
-      await players(page)
-      await page.route(service, weather())
-      const errors = []
-      page.on('pageerror', (e) => errors.push(e.message))
-      const press = (target) => (width === 390 ? target.tap() : target.click())
-      const btn = (name) => page.getByRole('button', { name, exact: true })
-      const base = app.resolvedUrls.local[0]
-      await page.goto(base + '?channel=betabyj&area=Joshua+Tree')
-      await press(btn('Start session'))
-      const session = page.locator('dialog.session')
-      await session.locator('.session-list strong').nth(2).waitFor()
-      const names = await session.locator('.session-list strong').allTextContents()
-      const [first, second] = await page.evaluate(
-        () => JSON.parse(localStorage.getItem('rockfolio:@BetaByJ:sessions')).active.ids,
-      )
-      await page.evaluate((id) => {
-        const key = 'rockfolio:@BetaByJ'
-        localStorage.setItem(key, JSON.stringify([id]))
-        localStorage.setItem(
-          key + ':notes',
-          JSON.stringify({ [id]: 'Brush the left pocket before pulling on.' }),
-        )
-        localStorage.setItem(
-          key + ':cruxes',
-          JSON.stringify({ [id]: [{ id: 'heel', start: 2, end: 5, cue: 'Keep the right heel low' }] }),
-        )
-      }, first)
-      await page.reload()
-      const card = session.locator('.session-moves')
-      await card.getByText('Brush the left pocket before pulling on.').waitFor()
-      await page.context().setOffline(true)
-      await card.getByText('Keep the right heel low').waitFor()
-      await btn('View climb details').waitFor()
-      assert.equal(await card.getByRole('button').count(), 0)
-      await page.context().setOffline(false)
-      await press(card.getByRole('button', { name: /Keep the right heel low/ }))
-      await btn('Exit loop').waitFor()
-      assert.deepEqual(await page.evaluate(() => [feeds[0].rate, feeds[0].at]), [0.5, 2])
-      await press(btn('Close video'))
-      await page.waitForURL((url) => !url.hash)
-      await press(btn('Pocket topo'))
-      const topo = page.getByRole('dialog', { name: 'Pocket topo' })
-      await topo.locator('.topo-map .way path').first().waitFor({ state: 'attached' })
-      assert.deepEqual(await topo.locator('.topo-stop strong').allTextContents(), names.slice(0, 3))
-      await press(btn('Locate me'))
-      await topo.locator('.topo-accuracy').waitFor()
-      await press(topo.locator('.topo-stop').nth(1))
-      assert.equal(await session.locator('h2').innerText(), names[1])
-      await press(btn('Pocket topo'))
-      await topo.locator('.topo-accuracy').waitFor()
-      await press(btn('Close pocket topo'))
-      await press(btn('Attempt'))
-      await press(btn('Attempt'))
-      await press(btn('Next'))
-      await press(btn('Skip'))
-      await press(btn('End session'))
-      const projects = page.locator('.session-projects')
-      await projects.getByText('Keep these projects').waitFor()
-      assert.equal(await projects.getByRole('checkbox').count(), 1)
-      assert.ok(await projects.getByRole('checkbox', { name: /2 attempts/ }).isChecked())
-      await press(btn('Save as to-do'))
-      await btn('Saved for later').waitFor()
-      assert.deepEqual(
-        await page.evaluate(() => JSON.parse(localStorage.getItem('rockfolio:@BetaByJ'))),
-        [first, second],
-      )
-      await press(btn('Pin list'))
-      await page.getByLabel('Project list name').fill('Next weekend')
-      await press(btn('Pin in Saved'))
-      await projects.getByText(/Next weekend · Pinned/).waitFor()
-      await press(btn('Done'))
-      await session.waitFor({ state: 'detached' })
-      await page.goto(base + '?channel=betabyj&page=saved&show=todo')
-      await page.locator('.session-pinned').getByText('Next weekend').waitFor()
-      await page.locator('article[data-id="' + second + '"]').waitFor()
-      await press(btn('Start list'))
-      await card.getByText(/Last session · 2 attempts/).waitFor()
-      assert.equal(await session.locator('h2').innerText(), names[1])
-      assert.deepEqual(errors, [])
-      await page.close()
-    })
   // Saved moves use the same clock as Compare. A single viewer only needs onReady.
   for (const [width, height] of [
     [1366, 900],
@@ -1452,11 +1204,9 @@ try {
       await page.goto(url)
       await btn('Study moves').waitFor()
       assert.equal(await btn('Mark crux').count(), 0)
-      assert.equal(await btn('Next try').count(), 0)
       for (const selector of [
         '.place-save .location',
         '.place-save .save',
-        '.scout-tools .find-button',
         '.study-toggle',
       ]) {
         assert.ok(
@@ -1536,11 +1286,10 @@ try {
       assert.equal(await row.getByText('1 crux').count(), 0)
 
       // Undo only the import, then check the device's own list after a reload.
-      for (const edit of ['send', 'cue']) {
+      for (const edit of ['note', 'cue']) {
         await press(bring)
         await press(row.locator('.row'))
-        if (edit === 'send') {
-          await press(btn('Mark sent'))
+        if (edit === 'note') {
           await page.getByLabel('Your note').fill('personal beta')
         } else {
           await press(btn('Edit crux at 0:15.5'))
@@ -1553,8 +1302,7 @@ try {
         await page.locator('.list-tools .moves').first().waitFor()
         await page.reload()
         await press(row.locator('.row'))
-        if (edit === 'send') {
-          assert.ok(await page.getByLabel('Sent on').inputValue())
+        if (edit === 'note') {
           assert.equal(await page.getByLabel('Your note').inputValue(), 'personal beta')
           assert.equal(await chip.count(), 0)
         } else await btn('0:15.5 · Match feet first').waitFor()
@@ -1604,12 +1352,12 @@ try {
       assert.deepEqual(errors, [])
       await page.close()
     })
-  // Repeats on two angles. A second tap must never retarget the remaining ascent.
+  // Two chapters of one upload share its absolute video clock.
   for (const [width, height] of [
     [1366, 900],
     [390, 844],
   ])
-    checks.add('repeats on two angles at ' + width + 'x' + height, async () => {
+    checks.add('chapter cruxes share one clock at ' + width + 'x' + height, async () => {
       const phone = width === 390
       const page = await browser.newPage({
         viewport: { width, height },
@@ -1622,44 +1370,6 @@ try {
       const press = (target) => (phone ? target.tap() : target.click())
       const btn = (name) => page.getByRole('button', { name, exact: true })
       const base = app.resolvedUrls.local[0]
-      const ids = 'ArnCfXQyM5M.0IwrfPiQm1Y'
-      await page.goto(
-        base +
-          '?channel=adistefano91&page=saved&list=' +
-          ids +
-          '&done=' +
-          ids +
-          '#dates=20250310.20260311',
-      )
-      await press(btn('Import all 2 · 2 sends'))
-      await press(btn('My saved climbs'))
-      await page.locator('.logbook').waitFor()
-      await page.reload()
-      const row = page.locator('article[data-id="0IwrfPiQm1Y"] .row')
-      await press(row)
-      const date = page.getByLabel('Sent on')
-      assert.equal(await date.inputValue(), '2026-03-11')
-      await press(btn('2 sends'))
-      await press(btn('Remove Mar 11, 2026 send'))
-      await page.getByText(/Removed your Mar 11, 2026 send/).waitFor()
-      assert.equal(await date.inputValue(), '2025-03-10')
-      await press(btn('1 send'))
-      await btn('Remove Mar 10, 2025 send').waitFor()
-      assert.equal(await date.inputValue(), '2025-03-10')
-      await press(btn('Undo'))
-      assert.equal(await date.inputValue(), '2026-03-11')
-      await press(btn('2 sends'))
-      await press(btn('Remove Mar 10, 2025 send'))
-      await press(btn('Close video'))
-      await press(row)
-      await btn('Sent').waitFor()
-      assert.equal(await date.inputValue(), '2026-03-11')
-      await press(btn('Sent'))
-      await page.getByText(/Removed your Mar 11, 2026 send/).waitFor()
-      await press(btn('Undo'))
-      assert.equal(await date.inputValue(), '2026-03-11')
-
-      // Two chapters share the upload's absolute video clock.
       const cruxes = { rFzC2cHpHGo: [{ id: 'foot', start: 30, end: 34, cue: 'High foot' }] }
       await page.goto(
         base +
@@ -1782,15 +1492,11 @@ try {
       await page.close()
     })
   for (const reducedMotion of ['no-preference', 'reduce'])
-    checks.add('send bursts and morphs, motion=' + reducedMotion, async () => {
+    checks.add('viewer morphs, motion=' + reducedMotion, async () => {
       const page = await browser.newPage({ reducedMotion })
       await localOnly(page.context())
       await page.goto(app.resolvedUrls.local[0])
       await page.evaluate(() => {
-        window.bursts = 0
-        document.addEventListener('animationstart', (event) => {
-          if (event.animationName === 'send-burst') window.bursts++
-        })
         window.morphs = []
         const start = document.startViewTransition.bind(document)
         document.startViewTransition = (update) => {
@@ -1807,26 +1513,12 @@ try {
       })
       const row = page.locator('.row').first()
       const dialog = page.locator('dialog')
-      const finish = () =>
-        page.evaluate(async () => {
-          await document.activeViewTransition?.finished
-          await Promise.all(
-            document
-              .getAnimations()
-              .filter((a) => a.animationName === 'send-burst')
-              .map((a) => a.finished),
-          )
-        })
+      const finish = () => page.evaluate(async () => await document.activeViewTransition?.finished)
       await row.press('Enter')
       await dialog.locator('iframe').waitFor()
       await finish()
       assert.match(page.url(), /#climb\//)
       assert.ok(await dialog.evaluate((el) => el.contains(document.activeElement)))
-      await dialog.locator('.sent').click()
-      await finish()
-      await dialog.locator('.sent').click()
-      await finish()
-      assert.equal(await page.evaluate(() => window.bursts), reducedMotion === 'reduce' ? 0 : 1)
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'detached' })
       await finish()
@@ -2270,7 +1962,7 @@ try {
         assert.match(await loc('.manager').innerText(), /Joshua Tree National Park/)
         await loc('.guide-plan > summary').click()
         const areaBar = (grade) =>
-          loc('.grade-plot').getByRole('button', { name: new RegExp('^\\d+ ' + grade + ',') })
+          loc('.grade-plot').getByRole('button', { name: new RegExp('^\\d+ ' + grade + '(,|$)') })
         const expectGrade = async (grade) => {
           const filtered = trees.filter((c) => matchesGrade(c, grade))
           await expectCount(filtered.length)
@@ -2346,95 +2038,30 @@ try {
         await page.goto(link)
         await btn('Close video').click()
         await loc('dialog').waitFor({ state: 'detached' })
-        // Split saved climbs into those to do and those sent.
+        // Save from the viewer and from a row, then take one off and undo it.
         await page.evaluate(() => localStorage.clear())
         await page.goto(app.resolvedUrls.local[0] + '#climb/' + climbs[0].id)
-        await btn('Mark sent').click()
-        assert.equal(
-          await loc('dialog').getByRole('button', { name: 'Saved' }).getAttribute('aria-pressed'),
-          'true',
-        )
+        const viewerSave = loc('dialog .place-save .save')
+        await viewerSave.click()
+        assert.equal(await viewerSave.getAttribute('aria-pressed'), 'true')
         await btn('Close video').click()
-        await loc('.sent-tag').first().waitFor()
         await loc('article[data-id="' + climbs[1].id + '"] .save').click()
         await tab('Saved').click()
         await expectCount(2)
-        await page.getByRole('button', { name: /^To do/ }).click()
-        await expectCount(1)
-        assert.equal(await loc('.summary h1').innerText(), '1 climb to do')
-        await page.getByRole('button', { name: 'Sent ' + climbs[1].name }).click()
-        await page.getByText('Every saved climb is sent').waitFor()
-        await btn('Show all saved climbs').click()
-        await expectCount(2)
+        assert.equal(await loc('.summary h1').innerText(), '2 saved climbs')
         await btn('Save ' + climbs[1].name).click()
         await expectCount(1)
         await btn('Undo').click()
         await expectCount(2)
-        await page.getByRole('button', { name: /^Sent 2/ }).click()
-        await expectCount(2)
-        if (width < 500) await targets(['.parts button', '.list-tools button', '.sends .bars button'])
-        // Move one of today's two sends to yesterday and open that day alone.
-        await btn(/^My logbook/).click()
-        assert.match(await loc('.send-calendar').innerText(), /2 sends on 1 day/)
-        const [today, yesterday] = await page.evaluate(() => {
-          const now = new Date()
-          const today = now.toLocaleDateString('en-CA')
-          now.setDate(now.getDate() - 1)
-          return [today, now.toLocaleDateString('en-CA')]
-        })
-        await loc('article[data-id="' + climbs[0].id + '"] .row').click()
-        await page.getByLabel('Sent on').fill(yesterday)
-        await loc('dialog .place-save .save').click()
-        await page.getByRole('button', { name: /^Restore .* send$/ }).click()
-        assert.equal(await page.getByLabel('Sent on').inputValue(), yesterday)
-        await loc('dialog .place-save .save').click()
-        await loc('dialog .place-save .save').click()
-        assert.equal(await page.getByLabel('Sent on').inputValue(), yesterday)
-        await btn('Close video').click()
-        assert.deepEqual(await loc('.logbook dd').allInnerTexts(), [
-          '2',
-          today.slice(0, 4) === yesterday.slice(0, 4) ? '2' : '1',
-          '0',
-          String(new Set(climbs.slice(0, 2).map((c) => c.area)).size),
-        ])
-        assert.equal(
-          await loc('.logbook p b').innerText(),
-          climbs.slice(0, 2).sort(sorts.Hardest)[0].grade,
-        )
-        assert.match(await loc('.send-calendar').innerText(), /2 sends on 2 days/)
-        assert.equal(await loc('.calendar-grid button').count(), 0)
-        const dayPicker = page.getByLabel('Pick a send day')
-        assert.ok((await dayPicker.boundingBox()).height >= 44)
-        await dayPicker.selectOption(yesterday)
-        await expectCount(1)
-        assert.equal(await loc('article').getAttribute('data-id'), climbs[0].id)
-        assert.equal(new URL(page.url()).hash, '#day=' + yesterday)
-        assert.ok(await loc('.send-day').evaluate((el) => el === document.activeElement))
-        await page.reload()
-        await loc('.send-day').click()
-        await expectCount(2)
-        const picture = page.waitForEvent('download')
-        await btn(/^Season image.*Last 12 months.*2 sends/).click()
-        const png = await picture
-        assert.equal(png.suggestedFilename(), 'rockfolio-betabyj-season.png')
-        const { format, width: cardWidth, height: cardHeight } = await sharp(await png.path()).metadata()
-        assert.deepEqual([format, cardWidth, cardHeight], ['png', 1080, 1350])
-        // Areas count what is saved and not yet sent.
+        if (width < 500) await targets(['.list-tools button'])
+        // Areas count what is saved there.
         const plan = climbs.filter((c) => c.area === 'Bear Ridge')[0]
-        await page.evaluate(
-          ([ids]) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(ids)),
-          [[climbs[0].id, climbs[1].id, plan.id]],
-        )
+        await page.evaluate((id) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify([id])), plan.id)
         await page.goto(app.resolvedUrls.local[0] + '?page=areas')
         await loc('.sort .toggle').click()
-        await btn('Most to do').click()
-        assert.match(await loc('.area').first().innerText(), /^Bear Ridge[^]*1 to do/)
-        assert.equal(await loc('.todo').count(), 1)
-        await page.goto(app.resolvedUrls.local[0] + '?page=saved&show=sent')
-        await expectCount(2)
-        await page.reload()
-        assert.match(page.url(), /show=sent/)
-        await expectCount(2)
+        await btn('Most saved').click()
+        assert.match(await loc('.area').first().innerText(), /^Bear Ridge[^]*1 saved/)
+        assert.equal(await loc('.saved-tag').count(), 1)
         await page.evaluate(() => localStorage.clear())
         // A shared list opens apart from the visitor's own saves.
         const ids = climbs.slice(0, 3).map((c) => c.id)
@@ -2454,15 +2081,8 @@ try {
         await page.goto(await page.evaluate(() => navigator.clipboard.readText()))
         await expectCount(kept)
         await page.goBack()
-        // The link for another device brings sent marks and notes as well.
-        await page.getByRole('button', { name: 'Sent ' + climbs[0].name }).click()
+        // The link for another device brings notes as well.
         await loc('article[data-id="' + climbs[0].id + '"] .row').click()
-        const day = page.getByLabel('Sent on')
-        assert.equal(
-          await day.inputValue(),
-          await page.evaluate(() => new Date().toLocaleDateString('en-CA')),
-        )
-        await day.fill('2024-05-01')
         const written = 'Two pads & a spotter'
         await page.getByRole('textbox', { name: 'Your note' }).fill(written)
         // Moving the cursor must not move to another climb.
@@ -2470,10 +2090,6 @@ try {
         assert.equal(await loc('dialog h1').innerText(), climbs[0].name)
         await btn('Close video').click()
         assert.equal(await loc('.noted').innerText(), written)
-        assert.equal(await loc('article .sent-tag').innerText(), 'Sent May 1, 2024')
-        await loc('.sort .toggle').click()
-        await btn('Last sent').click()
-        assert.equal(await loc('.row strong').first().innerText(), climbs[0].name)
         // Including a note is a choice for this download only.
         for (const format of ['GPX', 'Spreadsheet']) {
           for (const withNotes of [true, false]) {
@@ -2499,15 +2115,13 @@ try {
         await page.evaluate(() => localStorage.clear())
         await page.goto(own)
         await page.reload()
-        await btn('Import all ' + kept + ' · 1 send · 1 note').click()
+        await btn('Import all ' + kept + ' · 1 note').click()
         await loc('.toast')
-          .filter({ hasText: kept + ' saved, 1 marked sent, 1 note' })
+          .filter({ hasText: kept + ' saved, 1 note' })
           .waitFor()
         await btn('My saved climbs').click()
-        await page.getByRole('button', { name: /^Sent 1/ }).waitFor()
         await expectCount(kept)
         assert.equal(await loc('.noted').innerText(), written)
-        assert.equal(await loc('article .sent-tag').innerText(), 'Sent May 1, 2024')
         while (await loc('article .save').count()) await loc('article .save').first().click()
         await tab('Explore').click()
         await loc('article .save').first().click()
@@ -2546,7 +2160,7 @@ try {
         await btn('Close video').click()
         await loc('dialog').waitFor({ state: 'detached' })
         await page.waitForURL((url) => !url.hash)
-        // A climb inside a session starts at its own moment and leads to the others.
+        // A climb inside a longer video starts at its own moment and leads to the others.
         await page.getByRole('searchbox').fill('power windows')
         await loc('.row').filter({ hasText: 'Power Windows' }).click()
         assert.match(await loc('dialog iframe').getAttribute('src'), /embed\/tqgVdnYOeO4\?.*&start=113$/)
@@ -2554,27 +2168,19 @@ try {
         await loc('dialog h1').filter({ hasText: 'Propane' }).waitFor()
         assert.match(await loc('dialog iframe').getAttribute('src'), /&start=170$/)
         await btn('Close video').click()
-        // An area leads to what is left to do there, planned from its parking.
-        const bishop = jared.filter((c) => c.area === 'Bishop' && c.precise).slice(0, 5)
+        // An area leads to what is saved there, planned from its parking.
+        // These four start from parking and cross Buttermilk Country or the Happy Boulders.
+        const bishop = jared.filter((c) => c.area === 'Bishop' && c.precise).slice(1, 5)
         await page.evaluate(
-          ([ids, sent]) => {
-            localStorage.setItem('rockfolio:@jaredsartini', JSON.stringify(ids))
-            localStorage.setItem('rockfolio:@jaredsartini:sent', JSON.stringify(sent))
-          },
-          [bishop.map((c) => c.id), [bishop[0].id]],
+          (ids) => localStorage.setItem('rockfolio:@jaredsartini', JSON.stringify(ids)),
+          bishop.map((c) => c.id),
         )
         await page.goto(app.resolvedUrls.local[0] + '?channel=jaredsartini&area=Bishop')
-        await loc('.guide-marks').waitFor()
-        assert.deepEqual(await loc('.guide-marks > span').allTextContents(), ['1 sent', '4 to do'])
-        const sentBar = loc('.grade-plot button:has(i span)').first()
-        assert.match(await sentBar.getAttribute('aria-label'), /1 of [0-9]+ sent/)
-        const fraction = await sentBar.locator('i span').evaluate((el) => parseFloat(el.style.height))
-        assert.ok(fraction > 0 && fraction < 100)
-        assert.equal(await sentBar.locator('svg').count(), 0)
+        await loc('.grade-plot button').first().waitFor()
         await loc('.sort .toggle').click()
-        await page.getByRole('link', { name: 'Saved to do · Walking order (4)' }).click()
+        await page.getByRole('link', { name: 'Saved · Walking order (4)' }).click()
         await expectCount(4)
-        assert.equal(await loc('.summary h1').innerText(), '4 climbs to do')
+        assert.equal(await loc('.summary h1').innerText(), '4 saved climbs')
         assert.match(
           await loc('.walk-note').first().innerText(),
           /^From .*arking.* on foot .* with the way back to the car$/s,
@@ -2724,10 +2330,7 @@ try {
       { long: true },
     )
   checks.add('checkSavedLayout', () => checkSavedLayout(browser, app.resolvedUrls.local[0]))
-  checks.add('checkStories', () => checkStories(browser, app.resolvedUrls.local[0]))
   checks.add('checkScreenReader', () => checkScreenReader(browser, app.resolvedUrls.local[0]))
-  checks.add('groupSessions', () => groupSessions(browser, app.resolvedUrls.local[0]), { long: true })
-  checks.add('checkRecognition', () => checkRecognition(browser, app.resolvedUrls.local[0]))
   checks.add('checkAngles', () => checkAngles(browser, app.resolvedUrls.local[0]))
   checks.add('checkScout', () => checkScout(browser, app.resolvedUrls.local[0]))
   checks.add('checkDeparture', () => checkDeparture(browser, app.resolvedUrls.local[0]))

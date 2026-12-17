@@ -11,7 +11,7 @@ const date = (time: number) =>
   new Date(time).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
 /** Never reuse an inventory for a different selection, even during a slow cache read. */
-export function TripBadge({ items, compact }: { items: Climb[]; compact?: boolean }) {
+export function TripBadge({ items }: { items: Climb[] }) {
   const trips = useTrips()
   const online = useOnline()
   const key = items
@@ -54,42 +54,29 @@ export function TripBadge({ items, compact }: { items: Climb[]; compact?: boolea
       : 'Checking offline…'
   return (
     <span className={stored ? 'on-device' : undefined}>
-      {status} ·{' '}
-      {compact && status === 'Offline incomplete'
-        ? 'Repair'
-        : compact && status === 'Not saved offline'
-          ? 'Download'
-          : status === 'Other trip saved'
-            ? 'Check ' + count
-            : count}
+      {status} · {status === 'Other trip saved' ? 'Check ' + count : count}
     </span>
   )
 }
 
 export function Prepare({
   items,
-  allAreas,
   label: custom,
   disabled,
   trip,
   compact,
 }: {
   items: Climb[]
-  allAreas?: Climb[]
   label?: string
   disabled?: boolean
   trip?: Trip
   compact?: boolean
 }) {
-  const [open, setOpen] = useState<{
-    ui: typeof import('./TripDialog')
-    items: Climb[]
-    allAreas?: Climb[]
-  }>()
+  const [open, setOpen] = useState<{ ui: typeof import('./TripDialog'); items: Climb[] }>()
   const [failed, fail] = useState(false)
   async function check() {
     try {
-      setOpen({ ui: await import('./TripDialog'), items, allAreas })
+      setOpen({ ui: await import('./TripDialog'), items })
     } catch {
       fail(true)
     }
@@ -114,11 +101,7 @@ export function Prepare({
         {compact ? (failed ? 'Retry' : 'Offline') : failed || !trip ? label : action}
       </button>
       {open && (
-        <open.ui.TripDialog
-          items={open.items}
-          allAreas={open.allAreas}
-          close={() => setOpen(undefined)}
-        />
+        <open.ui.TripDialog items={open.items} close={() => setOpen(undefined)} />
       )}
     </>
   )

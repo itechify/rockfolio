@@ -1,6 +1,5 @@
 import { checkAngles } from './angles.mjs'
 import { offlineDeparture } from './departure.mjs'
-import { recognize } from './recognition.mjs'
 import { offlineMeetings } from './meeting.mjs'
 // Checks on the built site: link previews and browsing without a connection.
 import assert from 'node:assert/strict'
@@ -81,8 +80,8 @@ async function startupBudget(base) {
     const main = bytes(atlas)
     const total = files.reduce((sum, file) => sum + bytes(file), 0)
     console.log('Cold phone', { main, total, rowsMs: Math.round(ms) })
-    assert.ok(main <= 90000, 'Atlas JS exceeds 90 kB gzip: ' + main)
-    assert.ok(total <= 235000, 'Initial JS and CSS exceed 235 kB gzip: ' + files.join(', '))
+    assert.ok(main <= 80000, 'Atlas JS exceeds 80 kB gzip: ' + main)
+    assert.ok(total <= 220000, 'Initial JS and CSS exceed 220 kB gzip: ' + files.join(', '))
     // Leave room for CPU contention on shared runners.
     assert.ok(ms < 4500, 'First row took ' + Math.round(ms) + ' ms')
   } finally {
@@ -208,7 +207,7 @@ async function offlineVideo(base) {
       await tab.goto(base + '?q=' + encodeURIComponent(name))
       const row = tab.locator('article[data-id="' + c.id + '"] .row')
       await row.tap()
-      await tab.getByRole('button', { name: 'Mark sent' }).tap()
+      await tab.locator('dialog .place-save .save').tap()
       await tab.getByRole('button', { name: 'Close video' }).tap()
       await waitForCache(tab, [c.thumb])
       await context.setOffline(true)
@@ -252,15 +251,6 @@ async function offlineVideo(base) {
       await connected()
       assert.equal(await tab.locator('dialog iframe').count(), 2)
     }
-    // The private story and image renderer both open for the first time offline.
-    await context.setOffline(true)
-    await tab.goto(base + '?page=saved&show=sent')
-    await tab.locator('.row-story').first().tap()
-    await tab.waitForFunction(() => document.querySelector('.story-hero img')?.naturalWidth > 0)
-    const story = tab.waitForEvent('download')
-    await tab.getByRole('button', { name: 'Share story' }).tap()
-    assert.equal((await story).suggestedFilename(), 'rockfolio-betabyj-story.png')
-    await context.setOffline(false)
     await tab.setViewportSize({ width: 1366, height: 900 })
     const id = 'o2rO_Xt-Yj0'
     await tab.goto(base + 'compare/' + id + '/')
@@ -319,7 +309,7 @@ async function offlineVideo(base) {
   }
 }
 
-/** Trips can outlive a to-do list and cover a shorter walk without a second download. */
+/** Trips can outlive the saved list and cover a shorter walk without a second download. */
 async function tripReadiness(base) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -333,7 +323,7 @@ async function tripReadiness(base) {
   const ready = page.getByRole('dialog', { name: 'Ready offline' })
   const open = (query) => page.goto(base + '?channel=betabyj&' + query)
   try {
-    // Leave the weather blocked until the only saved climb is sent.
+    // Leave the weather blocked until the only saved climb is taken off the list.
     await open('q=White+Flight')
     await page.waitForFunction(() => navigator.serviceWorker.controller)
     await page.locator('article', { hasText: 'White Flight' }).locator('.save').tap()
@@ -342,7 +332,7 @@ async function tripReadiness(base) {
     await btn(/Download for offline/).tap()
     await btn('Resume download').waitFor()
     await btn('Close offline checklist').tap()
-    await btn('Sent White Flight').tap()
+    await btn('Save White Flight').tap()
     await page.reload()
     const storage = page.locator('main .trip-storage')
     await storage.locator('summary').tap()
@@ -369,15 +359,17 @@ async function tripReadiness(base) {
       .filter({ hasText: /^Ready offline$/ })
       .waitFor()
     await page.locator('dialog.trip').getByRole('button', { name: 'Done' }).tap()
+    // A saved list inside that area needs no download of its own.
+    const walk = climbs.filter((c) => c.area === 'Joshua Tree' && c.filters.includes('V4'))
+    await page.evaluate(
+      (ids) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(ids)),
+      walk.map((c) => c.id),
+    )
     await context.route(/^https:/, (route) => route.abort())
     await context.setOffline(true)
-    await page.reload()
-    await page.locator('.grade-filter .toggle').tap()
-    await btn(/^V4, \d+ climb/).tap()
-    await page.keyboard.press('Escape')
-    await btn('Start session').tap()
-    await page.locator('.session .departure-button').tap()
-    await btn('Download details').tap()
+    await open('page=saved')
+    const prepare = () => btn('Get ready offline').tap()
+    await prepare()
     await ready.waitFor()
     assert.equal(await ready.locator('.trip-place').innerText(), 'Joshua Tree · 6 on this walk')
     assert.equal(await ready.locator('.available').count(), 5)
@@ -389,35 +381,29 @@ async function tripReadiness(base) {
     await ready.locator('.trip-storage > div', { hasText: '19 climbs' }).getByRole('button').tap()
     await ready.locator('.trip-storage summary', { hasText: 'Offline trips · 2' }).waitFor()
     await page.locator('dialog.trip').getByRole('button', { name: 'Done' }).tap()
-    await btn('Close checklist').tap()
-    await page.locator('.session .departure-button').tap()
-    await btn('Download details').tap()
+    await prepare()
     await ready.waitFor()
     assert.doesNotMatch(await ready.innerText(), /Covered by|Reconnect/)
     // If only a browsing copy remains, it still works today. Losing that copy
     // must change both the checklist and the action without changing the trip ID.
     const photo = climbs.find((c) => c.area === 'Joshua Tree' && c.filters.includes('V4')).thumb
     await page.locator('dialog.trip').getByRole('button', { name: 'Done' }).tap()
-    await btn('Close checklist').tap()
     await page.evaluate(async (path) => {
       const trips = await caches.open('rockfolio-trips')
       const browsing = await caches.open('rockfolio-photos')
       await browsing.put(path, await trips.match(path, { ignoreVary: true }))
       await trips.delete(path, { ignoreVary: true })
     }, photo)
-    await page.locator('.session .departure-button').tap()
-    await btn('Download details').tap()
+    await prepare()
     const cached = page.getByRole('dialog', { name: 'Browsing cache only' })
     await cached.getByText(/Cached from browsing/).waitFor()
     assert.doesNotMatch(await cached.innerText(), /Reconnect/)
     await page.locator('dialog.trip').getByRole('button', { name: 'Done' }).tap()
-    await btn('Close checklist').tap()
     await page.evaluate(
       async (path) => (await caches.open('rockfolio-photos')).delete(path, { ignoreVary: true }),
       photo,
     )
-    await page.locator('.session .departure-button').tap()
-    await btn('Download details').tap()
+    await prepare()
     await page.getByText('Reconnect to download missing items.').waitFor()
     await page.locator('.trip li', { hasText: 'Climb photos' }).getByText('Missing · 1').waitFor()
   } finally {
@@ -513,7 +499,7 @@ async function trip(base) {
       (id) => localStorage.setItem('rockfolio:@jaredsartini', JSON.stringify([id])),
       flats[0].id,
     )
-    await tab.goto(site + '?channel=jaredsartini&page=saved&show=todo')
+    await tab.goto(site + '?channel=jaredsartini&page=saved')
     // A previously viewed tile should survive a map release under its normalized key.
     const terrain = planTrip([flats[0]], site, []).map[0]
     const xyz = terrain.split('/terrarium/')[1].replace('.png', '.pbf')
@@ -592,25 +578,6 @@ async function trip(base) {
     await tab.locator('.week li').first().waitFor()
     assert.equal(await tab.locator('.week li span').first().innerText(), 'Today')
     assert.match(await tab.locator('.credit-weather').innerText(), /^Last updated \w+day/)
-    // The session screen is a lazy chunk. Open it for the first time without a signal.
-    await btn('Start session').click()
-    await btn('Attempt').click()
-    await tab.reload()
-    await tab.locator('.session .meta').getByText('1 attempt').waitFor()
-    await tab.locator('.session-list button').filter({ hasText: 'The Falcon' }).click()
-    await recognize(tab, false)
-    await btn('Pocket topo').click()
-    const topo = tab.getByRole('dialog', { name: 'Pocket topo' })
-    await topo.locator('.topo-map canvas').waitFor()
-    await topo.locator('.topo-map .way path').first().waitFor({ state: 'attached' })
-    assert.equal(await topo.locator('.topo-stop').count(), 3)
-    await tab.waitForFunction(() =>
-      [...document.querySelectorAll('.topo-stop img')].every((img) => img.naturalWidth > 0),
-    )
-    await btn('Close pocket topo').click()
-    await btn('End session').click()
-    await btn('Done').click()
-    await tab.locator('.session').waitFor({ state: 'detached' })
     await tab.goto(site + '?channel=jaredsartini&page=areas')
     const area = tab.locator('.area').filter({ has: tab.locator('.on-device') })
     assert.match(await area.innerText(), /Horse Flats/)

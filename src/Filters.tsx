@@ -122,8 +122,7 @@ export function Filters({
           grades={grades}
           items={anyGrade}
           grade={grade}
-          bucket={view.bucket}
-          choose={(next) => update({ grade: next, bucket: false })}
+          choose={(next) => update({ grade: next })}
         />
         {(rated || showType) && (
           <Dropdown

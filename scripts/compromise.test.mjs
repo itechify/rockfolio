@@ -13,7 +13,7 @@ const [roof, migra, pearl, jenna] = ['o2rO_Xt-Yj0', 'qOQTDIcdLO8', 'QC47g2QT08c'
 )
 const sam = { name: 'Sam', area: roof.area, problems: [roof, migra], band: ['V3', 'V5'] }
 const jo = { name: 'Jo', area: pearl.area, problems: [pearl, jenna], band: ['V4', 'V6'] }
-const marks = { ...noMarks, saved: [roof.id, migra.id], sent: [migra.id] }
+const marks = { ...noMarks, saved: [roof.id] }
 const plan = (...included) => compromise([sam, jo], included.map(encodeReply), climbs, marks)
 
 test('a warm-up is below the band or the easiest in-band climb on the same scale', () => {
@@ -26,7 +26,7 @@ test('a warm-up is below the band or the easiest in-band climb on the same scale
   assert.equal(warmUp([route, pearl], ['V2', 'V3'], v), undefined)
 })
 
-test('only shared to-dos start in the plan, and a nearby addition walks back to the same car', () => {
+test('only shared saves start in the plan, and a nearby addition walks back to the same car', () => {
   const original = plan()
   assert.deepEqual(original.climbs, [roof])
   assert.equal(original.meters, 0)

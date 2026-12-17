@@ -1,9 +1,8 @@
 import type { Climb } from './catalog.ts'
-import { sentRows, type Marks } from './marks.ts'
 import { boulderGrade, gradeOrder, sorts } from './view.ts'
 
 /** Count the rows each button would show, including both ends of a split grade. */
-export function gradeBuckets(items: Climb[], marks: Marks) {
+export function gradeBuckets(items: Climb[]) {
   // One pass over the climbs, since the area list draws a chart for every area.
   // A V grade takes every climb with the same value, as `matchesGrade` would.
   const lists = new Map<string | number, Climb[]>()
@@ -20,7 +19,6 @@ export function gradeBuckets(items: Climb[], marks: Marks) {
     return {
       grade,
       count: list.length,
-      sent: sentRows(list, marks).length,
       sources: [...new Set(list.map((c) => c.gradeFrom).filter(Boolean))],
       /** Some grades are the channel's own, from its titles. */
       own: list.some((c) => c.grade && !c.gradeFrom),
