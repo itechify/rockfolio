@@ -1,69 +1,107 @@
-// Keeps a whole area on this device for a trip, and takes it off again.
-import { useEffect, useMemo } from 'react'
-import { Check, Download, Trash2, X } from 'lucide-react'
-import { canKeep, dropArea, isKeeping, keepArea, sizeOf, useKept } from './offline'
-import { Dropdown } from './ui'
+import { useState } from 'react'
+import { ArrowDownToLine, HardDrive, Trash2 } from 'lucide-react'
+import { climbs, type Climb } from './catalog'
+import { useTrips, type Trip } from './offline'
+import './offline.css'
 
-export function KeepArea({ area, say }: { area: string; say: (text: string) => void }) {
-  const part = useKept()[area]
-  const size = useMemo(() => sizeOf(area), [area])
-  useEffect(() => {
-    // Photographs of climbs added since the last visit.
-    if (part === 1 && navigator.onLine) keepArea(area).catch(() => {})
-  }, [area, part])
-  if (!canKeep) return null
-  if (part === 1)
-    return (
-      <Dropdown
-        kind="kept"
-        label={
-          <>
-            <Check size={16} />
-            Kept offline
-          </>
-        }
-      >
-        <p>
-          {area}’s climbs, photographs, terrain, roads and trails open without a signal. Other details of
-          the map are kept where you’ve looked at it.
-        </p>
-        <button
-          onClick={() => {
-            dropArea(area)
-            say(area + ' is no longer kept offline')
-          }}
-        >
-          Remove from this device
-          <Trash2 size={16} />
-        </button>
-      </Dropdown>
-    )
-  if (isKeeping(area))
-    return (
-      <button onClick={() => dropArea(area)} aria-label={'Stop keeping ' + area + ' offline'}>
-        <X size={16} />
-        Keeping {Math.floor((part ?? 0) * 100)}%
-      </button>
-    )
+export const sizeLabel = (bytes: number) =>
+  bytes < 1e6 ? Math.ceil(bytes / 1000) + ' KB' : Math.ceil(bytes / 1e6) + ' MB'
+const date = (time: number) =>
+  new Date(time).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+
+export function TripBadge({ area }: { area: string }) {
+  const trip = useTrips().find((t) => t.ready && t.names.includes(area))
+  if (!trip) return null
+  const inArea = climbs.filter((c) => c.area === area)
+  const count = inArea.filter((c) => trip.ids.includes(c.id)).length
   return (
-    <button
-      title="Store this area’s photographs, terrain and trails for places without a signal"
-      onClick={() => {
-        if (!navigator.onLine) return say('You’re offline. Choose this again once you have a signal.')
-        keepArea(area)
-          .then(() => say(area + ' will open without a signal'))
-          .catch((error) =>
-            say(
-              error instanceof DOMException && error.name === 'QuotaExceededError'
-                ? 'This device has no room left for ' + area
-                : 'The download stopped. Choose it again to go on from there.',
-            ),
-          )
-      }}
-    >
-      <Download size={16} />
-      {part === undefined ? 'Keep offline' : 'Finish keeping offline'}
-      <small>{size} MB</small>
-    </button>
+    <span className="on-device">
+      <ArrowDownToLine size={14} />
+      {trip.legacy
+        ? 'Offline'
+        : trip.expired
+          ? 'Offline · Refresh forecast'
+          : 'Ready offline · ' +
+            (count === inArea.length ? area : count + (count === 1 ? ' climb' : ' climbs')) +
+            ' · ' +
+            date(trip.time)}
+    </span>
+  )
+}
+
+export function Prepare({ items }: { items: Climb[] }) {
+  const [open, setOpen] = useState<{ ui: typeof import('./TripDialog'); items: Climb[] }>()
+  const [failed, fail] = useState(false)
+  if (!items.length) return null
+  return (
+    <>
+      <button
+        className="prepare"
+        onClick={async () => {
+          try {
+            setOpen({ ui: await import('./TripDialog'), items })
+          } catch {
+            fail(true)
+          }
+        }}
+      >
+        <ArrowDownToLine size={17} />
+        {failed ? 'Retry offline check' : 'Get ready offline'}
+      </button>
+      {open && <open.ui.TripDialog items={open.items} close={() => setOpen(undefined)} />}
+    </>
+  )
+}
+
+export function Storage({ busy = false }: { busy?: boolean }) {
+  const trips = useTrips()
+  const [error, setError] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  if (!trips.length) return null
+  async function remove(t: Trip) {
+    setError(false)
+    setRemoving(true)
+    try {
+      const { removeTrip } = await import('./downloadTrip')
+      await removeTrip(t)
+    } catch {
+      setError(true)
+    } finally {
+      setRemoving(false)
+    }
+  }
+  return (
+    <details className="trip-storage">
+      <summary>
+        <HardDrive size={16} /> Offline trips · {trips.length}
+      </summary>
+      {trips.map((t) => {
+        const title = t.names.join(', ')
+        return (
+          <div key={t.key}>
+            <span>
+              {title}
+              <small>
+                {t.legacy
+                  ? 'Earlier download'
+                  : (t.expired ? 'Refresh forecast' : t.ready ? date(t.time) : 'Paused') +
+                    ' · About ' +
+                    sizeLabel(t.bytes)}
+                {' · '}
+                {t.ids.length} {t.ids.length === 1 ? 'climb' : 'climbs'}
+              </small>
+            </span>
+            <button
+              disabled={busy || removing}
+              aria-label={'Remove ' + title + ' from this device'}
+              onClick={() => remove(t)}
+            >
+              <Trash2 size={16} /> Remove
+            </button>
+          </div>
+        )
+      })}
+      {error && <p role="alert">Couldn’t remove this trip. Try again.</p>}
+    </details>
   )
 }

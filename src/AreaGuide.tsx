@@ -7,6 +7,7 @@ import { featuredPhotos, gradeBuckets } from './area'
 import { land, years } from './season'
 import { heightLabel } from './heights'
 import { soaked } from './forecast'
+import { Prepare, TripBadge } from './Offline'
 import './area.css'
 
 type ChartProps = {
@@ -206,9 +207,13 @@ export function AreaGuide({
           Guide <ChevronDown size={18} />
         </span>
       </button>
-      {session}
-      {need && <p className="guide-access">{need}</p>}
       {recovery}
+      <div className="trip-launch">
+        {session}
+        <Prepare items={items} />
+      </div>
+      <TripBadge area={area} />
+      {need && <p className="guide-access">{need}</p>}
       <div id="guide-details" hidden={!open}>
         {chart.anyGrade.length > 0 && <GradeChart {...chart} />}
         <details className="guide-plan">

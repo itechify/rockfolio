@@ -88,14 +88,18 @@ const monthDay = (date: string) =>
   })
 /** Which weekend the forecast describes, with its dates, such as "next weekend, Dec 26–27". */
 export function weekendTitle(days?: Day[]) {
-  const [saturday, sunday] = days ? weekend(days) : []
-  if (!saturday) return 'this weekend'
-  const when = weekday(days![0].date) === 0 ? 'next weekend' : 'this weekend'
+  const dates = days && weekendDates(days)
+  if (!days || !dates) return 'this weekend'
+  return (weekday(days[0].date) === 0 ? 'next weekend, ' : 'this weekend, ') + dates
+}
+function weekendDates(days: Day[]) {
+  const [saturday, sunday] = weekend(days)
+  if (!saturday) return ''
   const first = monthDay(saturday.date)
-  if (!sunday) return when + ', ' + first
+  if (!sunday) return first
   const last = monthDay(sunday.date)
   const sameMonth = first.split(' ')[0] === last.split(' ')[0]
-  return when + ', ' + first + '–' + (sameMonth ? last.split(' ')[1] : last)
+  return first + '–' + (sameMonth ? last.split(' ')[1] : last)
 }
 /** Compare both days. A missing probability isn't a promise of dry rock. */
 export function weekendChance(days?: Day[]) {
@@ -132,9 +136,9 @@ function last(): Reading | null {
     return null
   }
 }
-function load(): Promise<Reading> {
+function load(signal?: AbortSignal): Promise<Reading> {
   const stored = last()
-  if (stored && Date.now() - stored.time < hour) return Promise.resolve(stored)
+  if (!signal && stored && Date.now() - stored.time < hour) return Promise.resolve(stored)
   const along = (axis: 0 | 1) => names.map((name) => areas[name].center![axis].toFixed(3)).join(',')
   const query = new URLSearchParams({
     latitude: along(1),
@@ -148,7 +152,10 @@ function load(): Promise<Reading> {
     past_days: String(past),
     forecast_days: '8',
   })
-  return fetch('https://api.open-meteo.com/v1/forecast?' + query, { signal: AbortSignal.timeout(10000) })
+  const timeout = AbortSignal.timeout(10000)
+  return fetch('https://api.open-meteo.com/v1/forecast?' + query, {
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  })
     .then((response) => {
       if (!response.ok) throw new Error('Forecast unavailable')
       return response.json()
@@ -207,4 +214,25 @@ export function useForecast(needed: boolean) {
     /** When this forecast was made, if that was a while ago. */
     since: failed && reading && Date.now() - reading.time > 6 * hour ? reading.time : 0,
   }
+}
+
+// A reading held only in memory won't survive a reload at the crag.
+export function storedWeekends() {
+  const reading = last()
+  const weather = new Set<string>()
+  let dates = ''
+  if (reading) {
+    const { forecasts } = fromToday(reading.places, Date.now())
+    for (const [area, days] of Object.entries(forecasts)) {
+      if (!weekend(days).length) continue
+      weather.add(area)
+      dates ||= weekendDates(days)
+    }
+  }
+  return { weather, dates }
+}
+
+export async function keepWeekend(signal: AbortSignal) {
+  await load(signal)
+  return storedWeekends().weather
 }

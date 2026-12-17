@@ -68,7 +68,7 @@ import {
   writeNote,
 } from './marks'
 import { keepFirstView, keepPhotos, useKept, watchPhotos } from './offline'
-import { KeepArea } from './Offline'
+import { Prepare, Storage } from './Offline'
 import { About } from './About'
 import { AreaGuide } from './AreaGuide'
 import { AreaList } from './AreaList'
@@ -705,6 +705,7 @@ function App() {
     [page, inArea],
   )
   const planned = todoIn(areaItems)
+  const remaining = tracked && part !== 'sent' ? results.filter((c) => todo.has(c.id)) : []
   // The open area, and those on this device, which have to make do without the map's own roads.
   const grounds = Object.keys(kept).filter((area) => kept[area] === 1)
   const around = scope?.kind === 'spot' ? scope.area : inArea
@@ -982,9 +983,13 @@ function App() {
                 ))}
               </div>
             )}
-            {tracked && part !== 'sent' && !session.active && (
-              <StartSession saved items={results.filter((c) => todo.has(c.id))} start={startDay} />
+            {remaining.length > 0 && (
+              <div className="trip-launch">
+                {!session.active && <StartSession saved items={remaining} start={startDay} />}
+                <Prepare items={remaining} />
+              </div>
             )}
+            {tracked && <Storage />}
             {page === 'Saved' && results.length > 0 && (
               <div className="list-tools">
                 {incoming && <ImportActions {...{ incoming, results, marks, keep, setToast }} />}
@@ -1042,11 +1047,8 @@ function App() {
                   />
                 )}
                 {count > 0 && <About area={inArea} guide={areaItems.length > 0} />}
-                {(count > 0 || inArea in kept) && (
-                  <div className="list-tools">
-                    <KeepArea area={inArea} say={say} />
-                    {!tracked && waypoints(inArea, slug(inArea))}
-                  </div>
+                {!tracked && count > 0 && (
+                  <div className="list-tools">{waypoints(inArea, slug(inArea))}</div>
                 )}
                 {count > 0 && <CatalogStatus status={status} />}
                 {count > 0 &&

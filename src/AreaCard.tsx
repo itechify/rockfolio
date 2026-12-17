@@ -1,13 +1,5 @@
 import { memo, useEffect, useId, useRef, useState } from 'react'
-import {
-  ArrowDownToLine,
-  Bookmark,
-  BookOpen,
-  CalendarDays,
-  Check,
-  ChevronRight,
-  Droplets,
-} from 'lucide-react'
+import { Bookmark, BookOpen, CalendarDays, Check, ChevronRight, Droplets } from 'lucide-react'
 import { gradeBuckets } from './area'
 import type { AreaSummary } from './bestBets'
 import { areaInfo, regions, sandstone, type Climb, type Point } from './catalog'
@@ -18,6 +10,7 @@ import { sentRows, type Marks } from './marks'
 import { Grade, GradeSources } from './ui'
 import { inSeason, seasonName, years } from './season'
 import { areaLink, follow } from './share'
+import { TripBadge } from './Offline'
 import { Weekend } from './Weather'
 
 const AreaGrades = memo(function AreaGrades({
@@ -172,11 +165,7 @@ export function AreaCard({
             <Check size={14} /> {sent} sent
           </span>
         )}
-        {kept && (
-          <span className="on-device">
-            <ArrowDownToLine size={14} /> Offline
-          </span>
-        )}
+        {kept && <TripBadge area={area} />}
       </span>
     </a>
   )

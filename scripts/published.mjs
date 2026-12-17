@@ -8,6 +8,7 @@ import { chromium } from 'playwright'
 import sharp from 'sharp'
 import { build, preview } from 'vite'
 import { allBeta, channels, climbs, otherBeta, portfolios } from '../src/catalog.ts'
+import { planTrip } from '../src/trip.ts'
 import { localOnly } from './local.mjs'
 import { service, weather } from './weather.mjs'
 
@@ -271,31 +272,89 @@ async function trip(base) {
     await tab.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
     await tab.reload()
     const stored = () =>
-      tab.evaluate(async () => {
-        const name = (await caches.keys()).find((n) => n.startsWith('rockfolio-area-'))
-        return name ? (await (await caches.open(name)).keys()).length : 0
-      })
-    // A lost signal stops the download, and choosing it again goes on from there.
-    await tab.locator('.guide-plan > summary').click()
-    await btn('Keep offline').click()
-    await tab.waitForFunction(() =>
-      /Keeping [1-9]/.test(document.querySelector('.list-tools').innerText),
-    )
-    await context.setOffline(true)
-    await btn('Finish keeping offline').waitFor()
+      tab.evaluate(async () =>
+        (await caches.has('rockfolio-trips'))
+          ? (await (await caches.open('rockfolio-trips')).keys()).length
+          : 0,
+      )
+    const prepare = () => btn('Get ready offline').click()
+    const download = () => btn('Download for offline').click()
+    const remove = async (area) => {
+      await tab.locator('dialog .trip-storage summary').click()
+      await btn('Remove ' + area + ' from this device').click()
+      await tab.locator('dialog .trip-storage').waitFor({ state: 'detached' })
+    }
+    await tab.evaluate(() => {
+      Object.defineProperty(navigator.connection, 'saveData', { value: true, configurable: true })
+      navigator.storage.estimate = async () => ({ usage: 500, quota: 510 })
+    })
+    await prepare()
+    await tab.getByText(/Data Saver is on/).waitFor()
+    await download()
+    await tab.getByText(/Not enough space/).waitFor()
+    assert.equal(await stored(), 0)
+    await tab.evaluate(() => {
+      delete navigator.storage.estimate
+    })
+    // Pause in the middle, then lose signal on the second attempt.
+    await download()
+    await btn(/Cancel download · [1-9]/).click()
+    await btn('Resume download').waitFor()
     const part = await stored()
-    assert.ok(part > 0 && part < 400, String(part))
+    assert.ok(part > 0 && part < 650, String(part))
+    await btn('Resume download').click()
+    await btn(/Cancel download/).waitFor()
+    await context.setOffline(true)
+    await btn('Resume download').waitFor()
+    assert.ok((await stored()) >= part)
     await context.setOffline(false)
-    await btn('Finish keeping offline').click()
-    await btn('Stop keeping Joshua Tree offline').click()
-    await btn('Keep offline').waitFor()
+    await remove('Joshua Tree')
     assert.equal(await stored(), 0)
 
+    // First prepare just one saved climb. Its photos and tiles are shared by the area trip.
+    const flats = portfolios.jaredsartini.filter((c) => c.area === 'Horse Flats')
+    await tab.evaluate(
+      (id) => localStorage.setItem('rockfolio:@jaredsartini', JSON.stringify([id])),
+      flats[0].id,
+    )
+    await tab.goto(site + '?channel=jaredsartini&page=saved&show=todo')
+    // A previously viewed tile should survive a map release under its normalized key.
+    const terrain = planTrip([flats[0]], site, []).map[0]
+    const xyz = terrain.split('/terrarium/')[1].replace('.png', '.pbf')
+    const earth = 'https://tiles.openfreemap.org/planet/'
+    await tab.evaluate((url) => fetch(url).then((r) => r.ok), earth + 'version/' + xyz)
+    await waitForCache(tab, [earth + xyz])
+    await prepare()
+    await download()
+    await tab.getByRole('dialog', { name: 'Ready offline' }).waitFor()
+    const single = await stored()
+    assert.ok(single > 2)
     await tab.goto(site + '?channel=jaredsartini&area=Horse+Flats')
     await tab.locator('.guide-plan > summary').click()
-    await btn('Keep offline').click()
-    await btn('Kept offline').waitFor()
-    const flats = portfolios.jaredsartini.filter((c) => c.area === 'Horse Flats')
+    await tab.locator('.week li').first().waitFor()
+    await prepare()
+    await download()
+    await tab.getByRole('dialog', { name: 'Ready offline' }).waitFor()
+    assert.equal(await tab.locator('.trip .available').count(), 5)
+    assert.equal(await tab.locator('.trip [role=alert]').count(), 0)
+    const whole = await stored()
+    assert.ok(whole > single)
+    await tab.locator('dialog .trip-storage summary').click()
+    await tab
+      .locator('dialog .trip-storage > div')
+      .filter({ hasText: /1 climb\b/ })
+      .getByRole('button')
+      .click()
+    await tab.locator('dialog .trip-storage summary', { hasText: 'Offline trips · 1' }).waitFor()
+    assert.ok(
+      await tab.evaluate(
+        async (file) => !!(await caches.match(file, { cacheName: 'rockfolio-trips' })),
+        flats[0].thumb,
+      ),
+    )
+    assert.ok((await stored()) >= whole - 2)
+    await btn('Done').click()
+    await tab.locator('.area-guide .on-device', { hasText: 'Ready offline · Horse Flats' }).waitFor()
     // The trails of Joshua Tree were only looked at.
     const trails = ['./trails/horse-flats.json', './trails/joshua-tree.json']
     const files = [...trails, ...flats.flatMap((c) => [c.small, c.thumb])]
@@ -312,8 +371,22 @@ async function trip(base) {
         files,
       )
     await tab.locator('.week li').first().waitFor()
+    await context.route(/^https:/, (route) => route.abort())
     await context.setOffline(true)
-    await context.route(service, (route) => route.abort())
+    // Nothing from normal browsing should be needed at Horse Flats.
+    await tab.evaluate(async () => {
+      for (const name of ['photos', 'tiles', 'terrain']) await caches.delete('rockfolio-' + name)
+      await (await caches.open('rockfolio-trails')).delete('./trails/horse-flats.json')
+    })
+    await tab.goto(site + '?channel=jaredsartini&area=Horse+Flats&sort=Walking+order')
+    await tab.reload()
+    await tab.locator('.walk-note small', { hasText: 'along trails' }).first().waitFor()
+    await tab.waitForFunction(() => document.querySelector('.thumbnail img')?.naturalWidth > 0)
+    await tab.waitForFunction(
+      () => document.querySelector('.way path:last-child')?.getAttribute('d').split('L').length > 20,
+    )
+    for (const tile of [terrain, earth + 'next/' + xyz])
+      assert.ok(await tab.evaluate((url) => fetch(url).then((r) => r.ok), tile), tile)
     assert.equal(await missing(), 0, 'Photographs and trails of a kept area open offline')
     // The forecast stays readable the next day, and says how old it is.
     await tab.clock.install({ time: new Date(Date.now() + 25 * 3600000) })
@@ -352,9 +425,9 @@ async function trip(base) {
     assert.ok(seconds > 3 && seconds < 10, 'Opened after ' + seconds + ' seconds')
     stalled = false
     await tab.locator('.guide-plan > summary').click()
-    await btn('Kept offline').click()
-    await btn('Remove from this device').click()
-    await btn('Keep offline').waitFor()
+    await prepare()
+    await remove('Horse Flats')
+    await tab.locator('.area-guide .on-device').waitFor({ state: 'detached' })
     assert.equal(await stored(), 0)
     assert.deepEqual(caught, [])
   } finally {
