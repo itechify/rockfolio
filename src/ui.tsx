@@ -156,10 +156,12 @@ export function SaveButton({
   saved,
   toggle,
   large = false,
-}: SaveProps & { c: Climb; large?: boolean }) {
+  tabIndex,
+}: SaveProps & { c: Climb; large?: boolean; tabIndex?: number }) {
   return (
     <button
       className={'save ' + (saved ? 'marked' : '')}
+      tabIndex={tabIndex}
       aria-label={large ? undefined : 'Save ' + c.name}
       title={saved ? 'Remove from saved' : 'Save climb'}
       aria-pressed={saved}
@@ -175,15 +177,18 @@ export function SentButton({
   sent,
   toggle,
   large = false,
+  tabIndex,
 }: {
   c: Climb
   sent: boolean
   toggle: () => void
   large?: boolean
+  tabIndex?: number
 }) {
   return (
     <button
       className={'sent ' + (sent ? 'marked' : '')}
+      tabIndex={tabIndex}
       aria-label={large ? undefined : 'Sent ' + c.name}
       title={sent ? 'Mark as not sent' : 'Mark as sent'}
       aria-pressed={sent}

@@ -30,6 +30,7 @@ export function Header({
   across,
   random,
   search,
+  shortcuts,
   about,
 }: {
   page: Page
@@ -44,6 +45,7 @@ export function Header({
   across: (profile: Channel) => string
   random: () => void
   search: () => void
+  shortcuts: () => void
   about: () => void
 }) {
   return (
@@ -69,6 +71,16 @@ export function Header({
           )
         })}
       </nav>
+      <button
+        className="shortcut-hint"
+        title="Keyboard shortcuts (?)"
+        aria-label="Keyboard shortcuts"
+        aria-haspopup="dialog"
+        aria-keyshortcuts="?"
+        onClick={shortcuts}
+      >
+        <kbd>?</kbd>
+      </button>
       <button
         className="quick-jump"
         aria-label="Quick jump, search all channels"

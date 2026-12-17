@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Flipbook } from './Flipbook'
 import { Play } from 'lucide-react'
 import { areaInfo } from './catalog'
 import type { Cluster } from './geo'
@@ -70,7 +71,9 @@ function Card({ pin, paired, width, height, select }: Props) {
       <div className="peek-photos">
         {photos.map((c) => (
           <div key={c.id}>
-            <img src={c.small} alt="" style={{ objectPosition: c.crop }} />
+            <Flipbook videoId={c.videoId}>
+              <img src={c.small} alt="" style={{ objectPosition: c.crop }} />
+            </Flipbook>
             {!single && c.grade && <Grade grade={c.grade} from={c.gradeFrom} />}
           </div>
         ))}

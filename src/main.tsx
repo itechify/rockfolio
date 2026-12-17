@@ -81,6 +81,7 @@ import { Credit, Week } from './Weather'
 import { download, follow, gpx, pageLink, share, sharesNatively } from './share'
 import { spreadsheet } from './sheet'
 import { dateLabel, Dropdown, Options } from './ui'
+import { rowIndex, shortcut } from './keys'
 import { Row, type RowActions } from './Row'
 import { Sends } from './Sends'
 import { Logbook } from './Logbook'
@@ -189,6 +190,15 @@ function App() {
   const [toast, setToast] = useState<Message | null>(null)
   const say = (text: string) => setToast({ text })
   const welcome = useWelcome(say)
+  const [help, setHelp] = useState<typeof import('./Shortcuts')>()
+  async function shortcuts() {
+    try {
+      const sheet = await import('./Shortcuts')
+      if (!linked() && !document.querySelector('dialog[open]')) setHelp(sheet)
+    } catch {
+      say('Keyboard shortcuts unavailable. Reload to try again.')
+    }
+  }
   const [jump, setJump] = useState<typeof import('./Palette')>()
   async function togglePalette() {
     welcome.close()
@@ -356,14 +366,18 @@ function App() {
 
   // Counted for one list, so that a new one starts short even after scrolling far down the last.
   const listKey = [filterKey, sort, byDistance].join()
+  const [cursor, setCursor] = useState<Climb>()
+  const cursorIndex = cursor ? results.indexOf(cursor) : -1
   const [drawn, setDrawn] = useState({ listKey, rows: first })
   const limit = drawn.listKey === listKey ? drawn.rows : first
+  const tabStop = cursorIndex < 0 || cursorIndex >= limit ? 0 : cursorIndex
   const draw = (rows: number) => setDrawn({ listKey, rows: Math.max(limit, rows) })
   /** A climb to move to as soon as its row is drawn. */
   const wanted = useRef('')
   const steady = useRef(false)
   useEffect(() => {
     wanted.current = ''
+    setCursor(undefined)
     setDrawn({ listKey, rows: first })
     list.current?.scrollTo(0, 0)
   }, [listKey])
@@ -408,6 +422,7 @@ function App() {
   const change = useEffectEvent(() => {
     welcome.close()
     setJump(undefined)
+    setHelp(undefined)
     coming.current = null
     if (!rightChannel()) return
     const next = currentView()
@@ -423,21 +438,47 @@ function App() {
     else if (!now && !climb) turnPage(view, next, restore)
     else restore()
   })
-  useEffect(() => {
-    const keys = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        if (!e.repeat) togglePalette()
-        return
+  const keys = useEffectEvent((e: KeyboardEvent) => {
+    const target = e.target
+    if (e.defaultPrevented || e.isComposing || !(target instanceof HTMLElement)) return
+    const typing = target.matches('input, select, textarea') || target.isContentEditable
+    if (typing || linked() || document.querySelector('dialog[open]')) return
+    const row = target.closest('article[data-id]')
+    const action = shortcut(e, !!list.current?.contains(target), !!row)
+    if (!action) return
+    if (action === 'next' || action === 'previous') {
+      if (isAreas || waiting || !results.length) return
+      e.preventDefault()
+      const next = rowIndex(row ? cursorIndex : -1, results.length, action)
+      const id = results[next].id
+      expand(false)
+      if (wide || next >= limit) {
+        wanted.current = id
+        steady.current = false
+        if (next >= limit) draw(limit + more)
+      } else {
+        const link = list.current?.querySelector<HTMLElement>(`[data-id="${id}"] .row`)
+        link?.focus({ preventScroll: true })
+        link?.scrollIntoView({ block: 'nearest' })
       }
-      const typing = e.target instanceof Element && e.target.matches('input, select, textarea')
-      if (e.key === '/' && !linked() && !typing) {
-        e.preventDefault()
-        expand(false)
-        listOnly(true)
-        input.current?.focus()
-      }
+      return
     }
+    e.preventDefault()
+    if (action === 'jump') return void togglePalette()
+    if (action === 'help') return void shortcuts()
+    if (action === 'search') {
+      expand(false)
+      listOnly(true)
+      if (wide) requestAnimationFrame(() => input.current?.focus())
+      else input.current?.focus()
+      return
+    }
+    if (!cursor || cursorIndex < 0) return
+    if (action === 'save') toggle(cursor)
+    if (action === 'open') play(cursor)
+    if (action === 'compare' && otherBeta(cursor)) play(cursor, false, true)
+  })
+  useEffect(() => {
     window.addEventListener('keydown', keys)
     window.addEventListener('popstate', change)
     window.addEventListener('hashchange', change)
@@ -590,7 +631,7 @@ function App() {
     if (part) navigate('Saved', { show: part })
   }
   const actions = useRef<RowActions>(null!)
-  actions.current = { play, toggle, toggleSent: mark, hover: setHover }
+  actions.current = { play, toggle, toggleSent: mark, hover: setHover, focus: setCursor }
   /** The same search on another channel, in the same area if that channel has been there. */
   const abroad = (profile: Channel): View => {
     const theirs = catalogInfo[profile.key]
@@ -725,9 +766,11 @@ function App() {
         saved={saved.length}
         empty={!count}
         search={togglePalette}
+        shortcuts={shortcuts}
         about={welcome.open}
       />
       {welcome.Welcome && <welcome.Welcome close={welcome.close} across={across} />}
+      {help && <help.Shortcuts close={() => setHelp(undefined)} />}
       {jump && (
         <jump.Palette
           close={() => setJump(undefined)}
@@ -1045,6 +1088,7 @@ function App() {
                   {walk?.legs.get(c.id)?.drive && <Drive leg={walk.legs.get(c.id)!} />}
                   <Row
                     priority={i < 3}
+                    tabIndex={i === tabStop ? 0 : -1}
                     c={c}
                     saved={saved.includes(c.id)}
                     sent={isSent(marks, c.id)}

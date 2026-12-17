@@ -61,7 +61,7 @@
   gap: 2px;
   background: white;
 }
-.split img {
+.split .flipbook {
   width: calc(50% - 1px);
 }
 article.over .split img {

@@ -1,0 +1,127 @@
+.shortcuts {
+  width: min(700px, 94vw);
+  border-radius: 18px;
+  scroll-padding: 0;
+}
+.shortcuts::backdrop {
+  background: #21231f99;
+}
+.shortcut-title,
+.shortcut-footer,
+.shortcut-footer span,
+.shortcut-groups h3,
+.shortcut-groups dl > div,
+.shortcut-groups dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.shortcut-title,
+.shortcut-footer,
+.shortcut-groups dl > div {
+  justify-content: space-between;
+}
+.shortcut-title {
+  padding: 16px 18px 16px 28px;
+  border-bottom: 1px solid var(--line);
+}
+.shortcut-title h2 {
+  font: 800 21px var(--head);
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.shortcut-title button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #f6f7f4;
+}
+.shortcut-groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 40px;
+  padding: 24px 28px;
+}
+.shortcut-groups h3 {
+  margin: 0 0 10px;
+  font: 800 17px var(--head);
+  letter-spacing: -0.025em;
+}
+.shortcut-groups h3 svg {
+  color: var(--accent);
+  stroke-width: 2.2;
+}
+.shortcut-groups dl,
+.shortcut-groups dd {
+  margin: 0;
+}
+.shortcut-groups dl > div {
+  min-height: 34px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.shortcut-groups dd {
+  gap: 5px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.shortcuts kbd {
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: 0 1px var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+  width: auto;
+  min-width: 26px;
+  padding: 0 7px;
+  height: 25px;
+  white-space: nowrap;
+}
+.shortcut-footer {
+  padding: 16px 28px;
+  background: #f6f7f4;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
+}
+.shortcuts .arrow-key {
+  padding: 0 5px;
+}
+@media (min-width: 681px) {
+  .map-keys {
+    grid-column: 1 / -1;
+  }
+  .map-keys dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 40px;
+    grid-template-rows: repeat(3, auto);
+    grid-auto-flow: column;
+  }
+}
+@media (max-width: 680px) {
+  .shortcuts {
+    width: min(420px, 94vw);
+  }
+  .shortcut-title {
+    background: white;
+    position: sticky;
+    top: 0;
+    padding: 12px 12px 12px 20px;
+  }
+  .shortcut-title button {
+    width: 44px;
+    height: 44px;
+  }
+  .shortcut-groups {
+    grid-template-columns: 1fr;
+    padding: 20px;
+  }
+  .shortcut-footer {
+    padding: 16px 20px;
+    flex-wrap: wrap;
+  }
+}

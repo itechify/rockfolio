@@ -33,6 +33,8 @@ export function watchPhotos() {
   const lost = new Set<HTMLImageElement>()
   const failed = (e: Event) => {
     if (!(e.target instanceof HTMLImageElement) || lost.has(e.target)) return
+    // Flipbook stills are discarded on failure and retried on the next hover.
+    if (e.target.closest('.frames')) return
     e.target.style.visibility = 'hidden'
     lost.add(e.target)
   }
