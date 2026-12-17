@@ -19,6 +19,7 @@ import { accessibility } from './a11y.mjs'
 import { localOnly } from './local.mjs'
 import { savedSearch } from './savedSearch.mjs'
 import { service, weather } from './weather.mjs'
+import { suite } from './pool.mjs'
 
 // waitForFunction sees a promise as truthy before Cache Storage has answered.
 async function waitForCache(tab, files) {
@@ -761,10 +762,11 @@ async function coldSearch(browser, base) {
 }
 
 const outDir = mkdtempSync(join(tmpdir(), 'rockfolio-'))
+const checks = suite('Published build')
+const page = (id) => readFileSync(join(outDir, 'climb', id, 'index.html'), 'utf8')
 let server, browser
 try {
   await build({ build: { outDir, emptyOutDir: true }, logLevel: 'error' })
-  const page = (id) => readFileSync(join(outDir, 'climb', id, 'index.html'), 'utf8')
   for (const c of [...climbs, ...portfolios.jaredsartini]) {
     assert.match(page(c.id), /<meta property="og:image" content="https:\/\/[^"]+\.webp" \/>/)
     assert.ok(page(c.id).includes('#climb/' + c.id + '"'))
@@ -779,12 +781,30 @@ try {
     executablePath: process.env.CHROMIUM_PATH,
     args: ['--enable-unsafe-swiftshader'],
   })
-  await startupBudget(base)
-  await photoIndex(browser, base)
-  await offlinePhotos(browser, base)
-  await accessibility(browser, base)
-  await offlineMeetings(browser, base)
-  await coldSearch(browser, base)
+  // Timed on its own: it throttles the CPU and budgets milliseconds.
+  await checks.alone('cold phone startup budget', () => startupBudget(base))
+  checks.add('trip', () => trip(base))
+  checks.add('offlineVideo', () => offlineVideo(base))
+  checks.add('installed shell', () => installedShell(base))
+  checks.add('accessibility', () => accessibility(browser, base), { long: true })
+  checks.add('photoIndex', () => photoIndex(browser, base))
+  checks.add('offlinePhotos', () => offlinePhotos(browser, base))
+  checks.add('offlineMeetings', () => offlineMeetings(browser, base))
+  checks.add('coldSearch', () => coldSearch(browser, base))
+  checks.add('firstVisit', () => firstVisit(base))
+  checks.add('savedSearch', () => savedSearch(browser, base))
+  checks.add('checkAngles', () => checkAngles(browser, base, { published: true }))
+  checks.add('offlineDeparture', () => offlineDeparture(browser, base))
+  checks.add('tripReadiness', () => tripReadiness(base))
+  await checks.run()
+} finally {
+  await browser?.close()
+  await server?.close()
+  rmSync(outDir, { recursive: true, force: true })
+}
+
+/** The installed shell: pages of their own for climbs and areas, then the whole app offline. */
+async function installedShell(base) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } })
   await localOnly(context)
   await context.route(service, weather())
@@ -793,10 +813,6 @@ try {
   tab.setDefaultTimeout(8000)
   const errors = []
   tab.on('pageerror', (e) => errors.push(e.message))
-  await firstVisit(base)
-  await savedSearch(browser, base)
-  await checkAngles(browser, base, { published: true })
-  await offlineVideo(base)
   // A climb's own page opens the app in place, in one load, and Back leaves it.
   const guest = portfolios.jaredsartini.find((c) => c.id.includes('~2'))
   await tab.goto(base)
@@ -972,12 +988,4 @@ try {
   await tab.goto(base + 'area/jaredsartini/moes-valley/')
   await tab.locator('.reset button').filter({ hasText: "Moe's Valley" }).waitFor()
   await context.close()
-  await offlineDeparture(browser, base)
-  await tripReadiness(base)
-  await trip(base)
-  console.log('Published build passed')
-} finally {
-  await browser?.close()
-  await server?.close()
-  rmSync(outDir, { recursive: true, force: true })
 }
