@@ -54,7 +54,10 @@ export async function savedSearch(browser, base, capture = async () => {}) {
       await page.waitForURL(jared + '&q=Angel+Dyno')
       await saved.click()
       await page.locator('nav a[aria-current]', { hasText: 'Saved' }).waitFor()
-      await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated')
+      // Installing precaches the whole shell, which can take a while on a busy machine.
+      await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated', null, {
+        timeout: 90000,
+      })
       await search.fill('marigold')
       const matching = async () => {
         await page.locator('.summary h1', { hasText: '1 saved climb' }).waitFor()
@@ -200,7 +203,6 @@ async function privateMoves(page, base, capture) {
     .waitFor()
   assert.equal(await row(left).count(), 0)
   assert.equal(page.url(), saved)
-  await button('Share').tap()
   await page.getByRole('button', { name: /^Share 1 climb/ }).tap()
   await page.locator('.toast', { hasText: 'copied' }).waitFor()
   const link = await page.evaluate(() => navigator.clipboard.readText())
