@@ -2,9 +2,16 @@
 // context, so checks share nothing but the browser process and the local server.
 // BROWSER_JOBS sets how many run at once (default 3; 1 runs them one by one, in order).
 // TIMING=1 prints how long each check took.
+// CHECKS=a,b runs only the checks with those names; REPEAT=n queues each check n times,
+// to chase a flaky one. Both default to everything, once.
 
 const jobs = Math.max(1, Number(process.env.BROWSER_JOBS) || 3)
 const timing = !!process.env.TIMING
+const only = process.env.CHECKS?.split(',')
+  .map((name) => name.trim())
+  .filter(Boolean)
+const chosen = (name) => !only?.length || only.includes(name)
+const repeat = Math.max(1, Number(process.env.REPEAT) || 1)
 const seconds = (ms) => (ms / 1000).toFixed(1) + 's'
 
 export function suite(title) {
@@ -27,11 +34,16 @@ export function suite(title) {
     /** Queue a check that is safe to run beside others. Long ones start first, so
      * that they do not end up running alone at the end. */
     add(name, run, { long = false } = {}) {
-      const at = long && jobs > 1 ? queue.findIndex((c) => !c.long) : -1
-      queue.splice(at < 0 ? queue.length : at, 0, { name, run, long })
+      if (!chosen(name)) return
+      for (let i = 0; i < repeat; i++) {
+        const at = long && jobs > 1 ? queue.findIndex((c) => !c.long) : -1
+        queue.splice(at < 0 ? queue.length : at, 0, { name, run, long })
+      }
     },
     /** Run a check by itself, for example one that budgets milliseconds. */
-    alone: (name, run) => time(name, run),
+    async alone(name, run) {
+      if (chosen(name)) for (let i = 0; i < repeat; i++) await time(name, run)
+    },
     /** Run everything queued. The first failure stops new checks from starting. */
     async run() {
       const pending = queue.splice(0)
@@ -54,6 +66,7 @@ export function suite(title) {
           console.log('[slowest] ' + seconds(ms) + ' ' + name)
       console.log(
         title + ' passed in ' + seconds(performance.now() - started) + ', ' + jobs + ' at once',
+        ...(only?.length ? ['(' + times.length + ' runs of ' + only.join(', ') + ')'] : []),
       )
     },
   }

@@ -80,8 +80,16 @@ export async function offlinePhotos(browser, base) {
     assert.equal(await first.locator('.missing-photo').count(), 0)
     await page.locator('.grip').tap()
     await context.setOffline(false)
-    // Playwright brings the page online before its service worker, so the page's own
-    // retry can still meet an offline worker. Announce the signal again once both have it.
+    // Playwright brings the page online before its service worker. In between, the page's own
+    // retry and any photo drawn as the page reacts to the signal can meet an offline worker.
+    // Once both are online and every such request has failed or loaded, announce the signal again.
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('img[src]')].every(
+        (img) =>
+          img.closest('.frames') ||
+          (img.complete && (img.naturalWidth > 0 || img.hasAttribute('data-missing'))),
+      ),
+    )
     await page.evaluate(() => dispatchEvent(new Event('online')))
     await hint.waitFor({ state: 'detached' })
     await page.locator('.missing-photo').first().waitFor({ state: 'detached' })

@@ -166,7 +166,8 @@ export const downloadTrip = (items: Climb[], signal: AbortSignal, update: (check
       if (!trip.ready) throw new Error('Incomplete trip')
     } finally {
       trip.bytes = estimate(plan.files.filter((file) => pinned.has(file)))
-      await save()
-      await refreshTrips()
+      // Storage that ran out can refuse even this small update. The record saved above still
+      // lists the trip as unfinished, so show it either way.
+      await save().finally(refreshTrips)
     }
   })
