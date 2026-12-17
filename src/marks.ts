@@ -220,6 +220,22 @@ export function writeCrux(marks: Marks, c: Climb, item: Crux, remove = false): M
     cruxes,
   }
 }
+/** The event time also identifies the editor, even when the device clock stands still. */
+export function practiceTime(marks: Marks, id: string, now = Date.now()) {
+  return Math.max(now, (marks.practice?.[id]?.at(-1)?.at ?? -1) + 1)
+}
+
+export function undoDraft(marks: Marks, id: string, at: number): Marks {
+  const practice = { ...marks.practice }
+  const events = practice[id]
+  if (!events) return marks
+  const kept = events.filter((event) => event.kind !== 'correction' || event.at !== at)
+  if (kept.length === events.length) return marks
+  if (kept.length) practice[id] = kept
+  else delete practice[id]
+  return { ...marks, practice }
+}
+
 /** Keystrokes in one correction replace the same event. A new attempt starts another. */
 export function writePractice(marks: Marks, id: string, event: CueEvent): Marks {
   const practice = { ...marks.practice }

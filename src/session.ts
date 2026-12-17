@@ -6,7 +6,14 @@ import { progress } from './sendStats.ts'
 
 // Old sessions stored just true. They have no proof of ownership of a logbook send.
 type Ascent = { owner: string; day: string; implicit: boolean }
-type Entry = { attempts: number; sent?: true | Ascent; removedDay?: string; skipped?: boolean }
+type Entry = {
+  attempts: number
+  /** The last live attempts' editor timestamps, in order. A Scout attempt has no editor. */
+  drafts?: (number | null)[]
+  sent?: true | Ascent
+  removedDay?: string
+  skipped?: boolean
+}
 /** One numbered stop can have several climbs. Distances are on foot, in meters. */
 export type CircuitStop = {
   anchor?: string
@@ -33,7 +40,8 @@ export type Session = {
   pin?: { name: string; ids: string[] }
 }
 export type Action =
-  | { type: 'attempt' | 'undoAttempt' | 'skip' | 'next' | 'clearLegacy' }
+  | { type: 'attempt'; draft?: number | null }
+  | { type: 'undoAttempt' | 'skip' | 'next' | 'clearLegacy' }
   | { type: 'choose'; id: string }
   | { type: 'end'; time: number }
 
@@ -94,7 +102,12 @@ export function reduceSession(session: Session, action: Action): Session {
       quick: undefined,
       ended: Math.max(session.started, action.time),
       ids: tried,
-      entries: Object.fromEntries(tried.map((id) => [id, entries[id]])),
+      entries: Object.fromEntries(
+        tried.map((id) => {
+          const { drafts: _, ...entry } = entries[id]
+          return [id, entry]
+        }),
+      ),
     }
   }
   const path = session.group?.mine
@@ -109,12 +122,18 @@ export function reduceSession(session: Session, action: Action): Session {
   if (entry.sent && !(action.type === 'clearLegacy' && entry.sent === true)) return session
   if (action.type === 'undoAttempt') {
     if (!entry.attempts) return session
-    return { ...session, entries: { ...entries, [current]: { ...entry, attempts: entry.attempts - 1 } } }
+    const updated = { ...entry, attempts: entry.attempts - 1 }
+    if (entry.drafts) updated.drafts = entry.drafts.slice(0, -1)
+    return { ...session, entries: { ...entries, [current]: updated } }
   }
   const updated =
     action.type === 'skip'
       ? { ...entry, skipped: true }
-      : { attempts: entry.attempts + Number(action.type === 'attempt') }
+      : {
+          attempts: entry.attempts + Number(action.type === 'attempt'),
+          ...(action.type === 'attempt' &&
+            action.draft !== undefined && { drafts: [...(entry.drafts ?? []), action.draft] }),
+        }
   return {
     ...session,
     current: action.type === 'skip' ? next : current,
@@ -152,7 +171,12 @@ export function syncSend(session: Session, video: string, before: Marks, after: 
     const day = owner && after.dates[owner]
     if (owner && day && day >= start) entries[id] = { ...entry, sent: { ...sent, owner, day } }
     else if (sent.implicit && !entry.skipped) delete entries[id]
-    else entries[id] = { attempts: sent.implicit ? 0 : entry.attempts, skipped: entry.skipped }
+    else
+      entries[id] = {
+        attempts: sent.implicit ? 0 : entry.attempts,
+        skipped: entry.skipped,
+        ...(entry.drafts && { drafts: entry.drafts }),
+      }
   } else {
     const day = sendDays(after, video).find((day) => !sendDays(before, video).includes(day))
     if (!credit || !day || day < start) return session
@@ -392,6 +416,12 @@ export function restoreSession(value: unknown, known: Set<string>): Session | un
           typeof send.implicit === 'boolean')
       entries[id] = {
         attempts: (prior?.attempts ?? 0) + e.attempts,
+        ...(s.ended === undefined &&
+          video === id &&
+          !Object.hasOwn(entries, id) &&
+          Array.isArray(e.drafts) &&
+          e.drafts.length <= e.attempts &&
+          e.drafts.every((at) => at === null || Number.isSafeInteger(at)) && { drafts: e.drafts }),
         sent: prior?.sent ?? (valid && e.attempts ? send : undefined),
         removedDay: typeof e.removedDay === 'string' && isDate(e.removedDay) ? e.removedDay : undefined,
         skipped: prior?.skipped || e.skipped === true,

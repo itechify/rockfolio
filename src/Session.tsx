@@ -26,7 +26,7 @@ import { nextMove } from './crux'
 import { Correction, Reminder, type Prompt } from './NextMove'
 import { interval } from './Cruxes'
 import { type useHere, useOnline } from './here'
-import { sendDays, sendId, siblingSend, today, type Marks, type useMarks } from './marks'
+import { practiceTime, sendDays, sendId, siblingSend, today, type Marks, type useMarks } from './marks'
 import { lastAttempts, movesFor, projects, saveProjects } from './sessionStops'
 import { celebrate } from './motion'
 import { FindButton } from './FindButton'
@@ -513,9 +513,10 @@ export default function SessionScreen({
   const already = logged && (days.includes(today()) || !!siblingSend(marks, owner, today()))
   const scout = useScout()
   const hidden = scout.only(c)
+  const canStudy = !scout.still.has(c.videoId)
   const focus = nextMove(marks, c, prompt?.at)
   // A cue can change in the viewer while this session stays open underneath.
-  useLayoutEffect(() => showPrompt(undefined), [day.current, focus.move?.id, hidden])
+  useLayoutEffect(() => showPrompt(undefined), [day.current, focus.move?.id, canStudy])
   const count = items.filter((item) => day.entries[item.id]?.sent).length
   return (
     <dialog
@@ -636,9 +637,24 @@ export default function SessionScreen({
                       c.type
                     )}
                     <Rating value={c.rating} />
-                    <span aria-live="polite">{attemptLabel(entry?.attempts ?? 0)}</span>
+                    <span className="live-attempts">
+                      <span aria-live="polite">{attemptLabel(entry?.attempts ?? 0)}</span>
+                      {!!entry?.attempts && !sent && (
+                        <button
+                          className="tertiary undo-attempt"
+                          aria-label="Undo attempt"
+                          onClick={() => {
+                            dispatch({ type: 'undoAttempt' })
+                            showPrompt(undefined)
+                            attempt.current?.focus()
+                          }}
+                        >
+                          <Undo2 size={16} /> Undo
+                        </button>
+                      )}
+                    </span>
                   </div>
-                  {!scout.still.has(c.videoId) && (
+                  {canStudy && (
                     <>
                       <Moves key={c.id} {...{ c, marks, finished, play, online }} />
                       <Reminder
@@ -659,8 +675,9 @@ export default function SessionScreen({
                       ref={attempt}
                       disabled={!!sent}
                       onClick={(e) => {
-                        if (dispatch({ type: 'attempt' }) && !hidden)
-                          showPrompt({ at: Date.now(), keyboard: e.detail === 0, move: focus.move?.id })
+                        const draft = canStudy ? practiceTime(marks, c.id) : null
+                        if (dispatch({ type: 'attempt', draft }) && draft !== null)
+                          showPrompt({ at: draft, keyboard: e.detail === 0, move: focus.move?.id })
                       }}
                     >
                       <Plus size={22} />
@@ -696,15 +713,10 @@ export default function SessionScreen({
                       <ArrowRight size={19} />
                     </button>
                   </div>
-                  {!hidden && prompt && (
+                  {canStudy && prompt && (
                     <Correction
                       key={prompt.at}
                       {...{ c, keep, prompt }}
-                      undo={() => {
-                        dispatch({ type: 'undoAttempt' })
-                        showPrompt(undefined)
-                        attempt.current?.focus()
-                      }}
                       close={() => {
                         showPrompt(undefined)
                         attempt.current?.focus()

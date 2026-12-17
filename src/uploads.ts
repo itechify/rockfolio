@@ -16,6 +16,7 @@ export type Directory = Record<
   string,
   {
     ids: string[]
+    siblings: string[][]
     areas: Record<string, number>
     mapped: number
     mapRegions: string[]

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { CirclePlay, EyeOff } from 'lucide-react'
 import type { Climb } from './catalog'
 import { FindButton } from './FindButton'
-import { scoutClimb } from './scout'
+import { revealScope, scoutClimb } from './scout'
 import './scout.css'
 
 export function ScoutTools({ c, hidden, solo }: { c: Climb; hidden: boolean; solo: () => void }) {
@@ -20,7 +20,11 @@ export function ScoutTools({ c, hidden, solo }: { c: Climb; hidden: boolean; sol
       show(await import('./Reveal'))
     } catch {
       // The confirmation chunk may not have reached the offline cache yet.
-      if (button.current && window.confirm('Show the full video? This shows the moves.')) reveal()
+      if (
+        button.current &&
+        window.confirm('Reveal beta for ' + revealScope(c) + '? This turns off Scout only.')
+      )
+        reveal()
     }
   }
   return (
@@ -31,7 +35,7 @@ export function ScoutTools({ c, hidden, solo }: { c: Climb; hidden: boolean; sol
           ref={button}
           className="secondary"
           aria-haspopup={hidden ? 'dialog' : undefined}
-          title={hidden ? 'Reveal beta' : 'Hide video, previews and move cues for this climb'}
+          title={hidden ? 'Reveal beta' : 'Hide video, previews and move cues for ' + revealScope(c)}
           onClick={choose}
         >
           {hidden ? (

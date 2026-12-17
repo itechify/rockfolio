@@ -127,3 +127,19 @@ test('using a correction appends a dated reminder for the current focus without 
   const unstarred = repeatCorrection(marks(previous), c, previous, now)
   assert.deepEqual(nextMove(unstarred, c).correction, change(now, '2025-03-04', '', previous.text))
 })
+
+test('restoring the original move adds a star and reminder without rewriting either visit', () => {
+  const now = new Date('2025-03-04T09:00').getTime()
+  const event = change(2, first, 'heel', 'Press through the left heel')
+  const data = marks(star(1, first, 'heel', 'Heel'), event, star(3, second, 'toe', toe.cue))
+  const result = repeatCorrection(data, c, event, now, event.move)
+  assert.deepEqual(lastVisits(c, result, days), lastVisits(c, data, days))
+  assert.deepEqual(nextMove(result, c), {
+    move: heel,
+    correction: change(now, '2025-03-04', 'heel', event.text),
+  })
+  assert.equal(repeatCorrection(data, c, event, now, 'before'), data)
+  const whole = repeatCorrection(data, c, change(2, first, '', 'Rest'), now, '')
+  assert.equal(nextMove(whole, c).move, undefined)
+  assert.equal(nextMove(whole, c).correction.text, 'Rest')
+})

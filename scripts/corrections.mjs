@@ -220,6 +220,8 @@ export async function checkCorrections(browser, base, shots) {
       await click('Start session')
       await click('Attempt')
       await click('Attempt')
+      const abandoned = 'Keep the right hip in'
+      await page.getByRole('textbox', { name: 'Next try' }).fill(abandoned)
       await shoot('live')
       await click('Undo attempt')
       await page.locator('.session .meta').getByText('1 attempt').waitFor()
@@ -245,6 +247,7 @@ export async function checkCorrections(browser, base, shots) {
       await press(btn(/^My logbook/))
       await press(page.locator('.record button'))
       await page.locator('.story-summary', { hasText: '1 attempt · same day' }).waitFor()
+      assert.doesNotMatch(await page.locator('.send-story').innerText(), /Keep the right hip in/)
       await shoot('corrected-story')
     }
     if (!phone) {

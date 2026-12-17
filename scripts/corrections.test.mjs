@@ -15,6 +15,9 @@ import {
   undoCorrection,
   undoSent,
   writeDate,
+  writePractice,
+  practiceTime,
+  undoDraft,
 } from '../src/marks.ts'
 import {
   correctSession,
@@ -214,4 +217,27 @@ test('attempt corrections persist at zero or the successful try minimum and upda
   const again = correctSession(restored, removed.marks, a.id)
   assert.equal(stats(again.session, again.marks).attempts, 1)
   assert.equal(again.session.entries[a.id].sent.implicit, true)
+})
+
+test('live Undo survives reload and Scout and removes only the selected attempt’s correction', () => {
+  const day = reduceSession(start, { type: 'attempt', draft: time })
+  const next = reduceSession(day, { type: 'attempt', draft: null })
+  const restored = restoreSession(JSON.parse(JSON.stringify(next)), new Set(start.ids))
+  assert.deepEqual(restored.entries[a.id].drafts, [time, null])
+  const visible = reduceSession(restored, { type: 'undoAttempt' })
+  const at = visible.entries[a.id].drafts.at(-1)
+  assert.equal(at, time)
+  const event = { at, kind: 'correction', day: saturday, move: '', text: 'Discard me' }
+  const original = writePractice(noMarks, a.id, { ...event, at: time - 1, text: 'Keep this' })
+  const edited = writePractice(original, a.id, event)
+  assert.equal(practiceTime(edited, a.id, time), time + 1)
+  const newer = writePractice(edited, a.id, { ...event, at: time + 1, text: 'Another correction' })
+  const undone = undoDraft(newer, a.id, at)
+  assert.deepEqual(
+    undone.practice[a.id].map((e) => e.text),
+    ['Keep this', 'Another correction'],
+  )
+  assert.deepEqual(undoDraft(edited, a.id, at), original)
+  assert.equal(reduceSession(visible, { type: 'undoAttempt' }).entries[a.id].attempts, 0)
+  assert.equal(finish(visible).entries[a.id].drafts, undefined)
 })

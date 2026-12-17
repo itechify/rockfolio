@@ -232,6 +232,10 @@
 .focus-move button {
   color: var(--active);
 }
+.focus-move > button {
+  flex: none;
+  white-space: nowrap;
+}
 .focus-move strong {
   display: block;
   margin-top: 4px;

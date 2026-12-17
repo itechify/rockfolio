@@ -648,12 +648,6 @@ export function problemKey({ guide, name, type, id }: Climb) {
     ? [key, type, bareName({ name })].join('|')
     : id
 }
-// Index only siblings, within each channel as it loads. Video IDs (including chapter
-// suffixes) stay the keys in bookmarks, links and storage.
-const equivalents = new Map<string, string[]>()
-export const anglesOf = (id: string) => equivalents.get(id)
-export const problemOf = (id: string) => anglesOf(id)?.[0] ?? id
-
 function read(profile: Channel) {
   const { key } = profile
   if (!pending.has(key)) {
@@ -663,11 +657,6 @@ function read(profile: Channel) {
       load(key)
         .then(({ videos, partners }) => {
           portfolios[key] = parse[key](videos)
-          for (const [, group] of groupBy(portfolios[key], problemKey)) {
-            if (group.length < 2) continue
-            const ids = group.map((c) => c.id)
-            for (const id of ids) equivalents.set(id, ids)
-          }
           if (profile === channel && partners) {
             for (const [id, entries] of Object.entries(partners))
               found.set(
@@ -697,10 +686,14 @@ export const catalogInfo: Directory =
   Object.fromEntries(
     channels.map(({ key }) => {
       const items = portfolios[key]
+      const siblings = groupBy(items, problemKey)
+        .filter(([, group]) => group.length > 1)
+        .map(([, group]) => group.map((c) => c.id))
       return [
         key,
         {
           ids: items.map((c) => c.id),
+          siblings,
           areas: Object.fromEntries(
             groupBy(items, (c) => c.area).map(([area, list]) => [area, list.length]),
           ),
@@ -722,6 +715,13 @@ export const catalogInfo: Directory =
       ]
     }),
   )
+// Scout needs sibling IDs before comparison partners' catalogs load.
+const equivalents = new Map<string, string[]>()
+for (const info of Object.values(catalogInfo))
+  for (const ids of info.siblings) for (const id of ids) equivalents.set(id, ids)
+export const anglesOf = (id: string) => equivalents.get(id)
+export const problemOf = (id: string) => anglesOf(id)?.[0] ?? id
+
 export const climbs = portfolios[channel.key]
 /** Not every channel gives its climbs stars. */
 export const rated = climbs.some((c) => c.rating !== null)

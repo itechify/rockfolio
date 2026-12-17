@@ -1,8 +1,9 @@
 import { useState, type RefObject } from 'react'
 import { Columns2 } from 'lucide-react'
-import { channel, channels, catalogInfo, type Climb } from './catalog'
+import { channel, channels, climbs, catalogInfo, type Climb } from './catalog'
 import { overlaps, type Crux } from './crux'
-import type { useMarks } from './marks'
+import { shelfOf, writeCrux, type useMarks } from './marks'
+import { detachPeer } from './angles'
 import { connect } from './players'
 import { useScout } from './scout'
 
@@ -20,6 +21,7 @@ export function useAngles(
     Dialog: typeof import('./AnotherAngle').default
   }>()
   const [failed, setFailed] = useState('')
+  const [deleteError, setDeleteError] = useState<Climb>()
   function eligible(item: Crux) {
     if (!c.timed || !overlaps(c, item) || scout.still.has(c.videoId)) return false
     const link = item.angle
@@ -52,7 +54,7 @@ export function useAngles(
       <>
         <button className="tertiary cue-angle" onClick={() => show(item.id)}>
           <Columns2 size={16} />
-          {item.angle ? '2 angles' : 'Pair with another angle'}
+          {item.angle ? 'View paired move' : 'Pair this move'}
         </button>
         {failed === item.id && <p role="alert">Comparison unavailable. Reconnect and try again.</p>}
       </>
@@ -62,5 +64,30 @@ export function useAngles(
   const dialog = open && move && eligible(move) && (
     <open.Dialog {...{ c, move, partners, keep }} close={() => setOpen(undefined)} />
   )
-  return { angle, dialog }
+  function change(item: Crux, remove = false) {
+    setDeleteError(undefined)
+    keep((own) => {
+      if (remove) {
+        const current = own.cruxes?.[c.videoId]?.find((m) => m.id === item.id)
+        const link = current?.angle
+        const owner =
+          link && climbs.find((other) => other.id === link.owner && other.videoId === c.videoId)
+        const peer =
+          link &&
+          channels.find((p) => p.key === link.channel && catalogInfo[p.key].ids.includes(link.climb))
+        if (current && owner && peer) {
+          const shelf = shelfOf(peer)
+          const other = shelf.read()
+          try {
+            shelf.writeAngle(other, detachPeer({ channel, climb: owner, move: current }, peer, other))
+          } catch {
+            setDeleteError(c)
+            return own
+          }
+        }
+      }
+      return writeCrux(own, c, item, remove)
+    })
+  }
+  return { angle, dialog, change, deleteFailed: deleteError === c }
 }
