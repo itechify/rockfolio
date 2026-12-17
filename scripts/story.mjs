@@ -7,7 +7,9 @@ export async function checkStories(browser, base, screenshots) {
   const [other, c] = portfolios.boulderinggems.filter((c) => c.name === 'Tour de France')
   const thin = portfolios.boulderinggems.find((c) => c.name === 'White Mamba')
   const note = 'The right foot finally stayed on the smear.'
-  const cue = 'Keep the heel low'
+  const cue = 'Left heel before the pinch'
+  const correction = 'Keep my hips low'
+  const otherCue = 'Breathe before the reach'
   for (const [width, height] of [
     [1366, 900],
     [390, 844],
@@ -23,7 +25,7 @@ export async function checkStories(browser, base, screenshots) {
     const press = (target) => (phone ? target.tap() : target.click())
     await localOnly(page.context())
     await page.addInitScript(
-      ({ c, other, thin, note, cue }) => {
+      ({ c, other, thin, note, cue, correction, otherCue }) => {
         const key = 'rockfolio:@BoulderingGems'
         const ids = [c.id, other.id, thin.id]
         const put = (suffix, value) => localStorage.setItem(key + suffix, JSON.stringify(value))
@@ -33,8 +35,14 @@ export async function checkStories(browser, base, screenshots) {
         put(':notes', { [c.id]: note })
         put(':cruxes', {
           [c.videoId]: [
-            { id: 'a', start: 4.5, end: 8, cue },
-            { id: 'b', start: 11, end: 14, cue: 'Breathe before the reach' },
+            { id: 'a', start: 31, end: 34, cue },
+            { id: 'b', start: 11, end: 14, cue: otherCue },
+          ],
+        })
+        put(':practice', {
+          [c.id]: [
+            { at: 1, day: '2025-02-22', kind: 'star', move: 'a', text: cue },
+            { at: 2, day: '2025-02-28', kind: 'correction', move: 'a', text: correction },
           ],
         })
         function session(id, date, attempts) {
@@ -63,7 +71,7 @@ export async function checkStories(browser, base, screenshots) {
           draw.call(this, value, ...args)
         }
       },
-      { c, other, thin, note, cue },
+      { c, other, thin, note, cue, correction, otherCue },
     )
     await page.goto(base + '?channel=boulderinggems&page=saved&show=sent')
     const url = page.url()
@@ -85,7 +93,13 @@ export async function checkStories(browser, base, screenshots) {
     ])
     assert.deepEqual(await sheet.locator('li strong').allTextContents(), ['Sent', 'Repeat'])
     assert.ok(await sheet.getByText(note).isVisible())
-    assert.ok(await sheet.getByText('0:04.5–0:08').isVisible())
+    const move = sheet.getByRole('region', { name: 'Starred move' })
+    assert.ok(await move.getByText('The move · 0:31–0:34').isVisible())
+    assert.ok(await move.getByText(cue).isVisible())
+    assert.equal(await sheet.getByText(cue).count(), 1)
+    assert.ok(await sheet.getByText(otherCue).isVisible())
+    const day = sheet.locator('li').filter({ hasText: 'Feb 28, 2025' })
+    assert.ok(await day.getByText('Correction · ' + correction).isVisible())
     assert.equal(await sheet.getByRole('checkbox', { checked: true }).count(), 0)
     assert.ok(
       await sheet.evaluate(
@@ -115,10 +129,17 @@ export async function checkStories(browser, base, screenshots) {
       const printed = await page.evaluate(() => window.printed.splice(0).join(' '))
       for (const value of [c.name, c.grade, c.gradeFrom, '12 attempts · 16 days'])
         assert.ok(printed.includes(value), printed)
-      for (const value of [note, c.crag, c.sector, ...c.point.map(String)])
+      for (const value of [
+        correction,
+        otherCue,
+        '0:31–0:34',
+        note,
+        c.crag,
+        c.sector,
+        ...c.point.map(String),
+      ])
         assert.ok(!printed.includes(value), printed)
-      for (const value of [cue, c.area, '0:04.5–0:08'])
-        assert.equal(printed.includes(value), extra, printed)
+      for (const value of [cue, c.area]) assert.equal(printed.includes(value), extra, printed)
       if (screenshots)
         await png.saveAs(screenshots + '/share-' + (extra ? 'extras' : 'default') + '.png')
     }

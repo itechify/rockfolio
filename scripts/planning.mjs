@@ -83,24 +83,6 @@ export async function checkPlanning(browser, base) {
     assert.deepEqual(await persisted(), both)
     assert.equal(await date.inputValue(), '2026-03-10')
 
-    await page.goto(
-      base +
-        '?channel=boulderinggems&page=areas&shortlist=joshua-tree.mt-woodson.idyllwild.smith-rock&type=Route',
-    )
-    await click(page, 'Reply with my pick')
-    await page.getByLabel('Lowest grade').selectOption('5.11a/b')
-    await page.getByLabel('Highest grade').selectOption('5.12a/b')
-    await page.evaluate(() => document.fonts.ready)
-    for (const select of await page.locator('.reply-fields select').all()) {
-      assert.ok(
-        await select.evaluate((el) => {
-          const ctx = document.createElement('canvas').getContext('2d')
-          const style = getComputedStyle(el)
-          ctx.font = style.fontSize + ' ' + style.fontFamily
-          return style.fontSize === '16px' && el.clientWidth >= ctx.measureText(el.value).width + 32
-        }),
-      )
-    }
     await page.evaluate(() =>
       localStorage.setItem(
         'rockfolio:@BetaByJ:shortlist',
@@ -117,6 +99,60 @@ export async function checkPlanning(browser, base) {
     assert.equal((await mine(page)).length, 3)
     await click(page, /^Merge/)
     assert.deepEqual(await mine(page), ['Tramway', 'Joshua Tree', 'Bishop', 'Squamish'])
+    await page.context().close()
+  }
+  for (const width of [360, 390, 1366]) {
+    const page = await setup(width)
+    const press = (target) => (width < 400 ? target.tap() : target.click())
+    await page.goto(
+      base +
+        '?channel=boulderinggems&page=areas&shortlist=joshua-tree.mt-woodson.idyllwild.smith-rock&type=Route',
+    )
+    await press(btn(page, 'Reply with my pick'))
+    const form = page.locator('.reply-form')
+    await form.getByLabel(/Name/).fill('Sam')
+    await page.getByLabel('Lowest grade').selectOption('5.11a/b')
+    await page.getByLabel('Highest grade').selectOption('5.12a/b')
+    await page.evaluate(() => document.fonts.ready)
+    for (const select of await page.locator('.reply-fields select').all()) {
+      assert.ok(
+        await select.evaluate((el) => {
+          const ctx = document.createElement('canvas').getContext('2d')
+          const style = getComputedStyle(el)
+          ctx.font = style.fontSize + ' ' + style.fontFamily
+          return style.fontSize === '16px' && el.clientWidth >= ctx.measureText(el.value).width + 32
+        }),
+      )
+    }
+    const low = form.getByLabel('Lowest grade')
+    const high = form.getByLabel('Highest grade')
+    await low.selectOption('5.11a')
+    assert.equal(await high.inputValue(), '5.12a/b')
+    const hercules = form.getByLabel(/Hercules/)
+    await press(hercules)
+    await press(btn(form, 'Idyllwild'))
+    assert.equal(await form.getByRole('checkbox', { checked: true }).count(), 0)
+    await press(form.getByRole('checkbox').first())
+    await press(btn(form, 'Joshua Tree'))
+    assert.ok(await hercules.isChecked())
+    assert.equal(
+      await form.locator('section p').innerText(),
+      'Sam · Joshua Tree · 5.11a–5.12a/b · Hercules',
+    )
+    await press(btn(form, 'Copy reply link'))
+    await btn(form, 'Link copied').waitFor()
+    const link = new URL(await page.evaluate(() => window.copied))
+    const reply = JSON.parse(new URLSearchParams(link.hash.slice(1)).get('reply'))
+    assert.deepEqual(reply.slice(0, 5), [
+      'boulderinggems',
+      'joshua-tree',
+      ['yOiyt218okc'],
+      'Sam',
+      ['5.11a', '5.12a/b'],
+    ])
+    await low.selectOption('5.11a/b')
+    await high.selectOption('5.11a')
+    assert.equal(await low.inputValue(), '5.11a')
     await page.context().close()
   }
   const a = await setup(1024)

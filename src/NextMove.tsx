@@ -29,10 +29,11 @@ export function Reminder({
   move,
   correction,
   replay,
-}: ReturnType<typeof nextMove> & { replay?: () => void }) {
+  label = 'Next attempt',
+}: ReturnType<typeof nextMove> & { replay?: () => void; label?: string }) {
   if (!move && !correction) return null
   return (
-    <section className="next-move" aria-label="Next attempt">
+    <section className="next-move" aria-label={label}>
       {move && (
         <div className="focus-move">
           <div>

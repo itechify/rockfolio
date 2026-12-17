@@ -24,7 +24,7 @@ dialog.send-story[open] {
 .story-hero {
   position: relative;
   isolation: isolate;
-  min-height: clamp(198px, 29dvh, 280px);
+  min-height: clamp(198px, 26dvh, 280px);
   padding: 86px var(--inset) 20px;
   display: flex;
   flex-direction: column;
@@ -49,7 +49,7 @@ dialog.send-story[open] {
 .story-private,
 .story-place,
 .story-summary,
-.send-story li,
+.story-day,
 .story-share div,
 .story-share label {
   display: flex;
@@ -97,18 +97,21 @@ dialog.send-story[open] {
 }
 .send-story li {
   position: relative;
+}
+.story-day {
   min-height: 46px;
   gap: 12px;
 }
 .send-story li:not(:last-child)::before {
   content: '';
   position: absolute;
-  top: 50%;
+  top: 23px;
   height: 100%;
   left: 10px;
   border-left: 2px dotted var(--line);
 }
-.send-story li i {
+.story-day i {
+  flex: none;
   width: 10px;
   height: 10px;
   margin: 0 6px;
@@ -117,7 +120,9 @@ dialog.send-story[open] {
   box-shadow: 0 0 0 4px white;
   position: relative;
 }
-.story-content svg {
+.story-summary svg,
+.story-day svg {
+  flex: none;
   position: relative;
   color: color-mix(in srgb, var(--ink) 55%, #a7c99a);
   fill: #a7c99a;
@@ -143,6 +148,16 @@ dialog.send-story[open] {
   background: repeating-linear-gradient(90deg, var(--accent) 0 3px, transparent 3px 6px);
   transform: skew(-12deg);
 }
+.send-story li p {
+  margin-left: 34px;
+  padding-bottom: 8px;
+  line-height: 1.4;
+}
+.send-story li small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 750;
+}
 .story-note {
   margin-top: 12px;
   padding: 12px 16px;
@@ -151,19 +166,19 @@ dialog.send-story[open] {
   border-radius: 12px;
   line-height: 1.45;
 }
-.story-content section {
+.story-cues {
   margin-top: 16px;
 }
 .story-content h3 {
   font: 800 17px/1.28 var(--head);
   letter-spacing: -0.025em;
 }
-.story-content section p {
+.story-cues p {
   display: flex;
   gap: 12px;
   margin-top: 8px;
 }
-.story-content section span {
+.story-cues span {
   color: var(--muted);
   white-space: nowrap;
   font-size: 14px;

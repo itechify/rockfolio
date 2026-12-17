@@ -1,4 +1,5 @@
 import { anglesOf, type Climb } from './catalog.ts'
+import { cueHistory, nextMove } from './crux.ts'
 import { isDate, today, type Marks } from './marks.ts'
 import type { Session } from './session.ts'
 import { movesFor } from './sessionStops.ts'
@@ -7,8 +8,8 @@ const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: '
 export const storyDate = (day: string) => (day ? date.format(new Date(day)) : 'Date unknown')
 export const tries = (n: number) => n + (n === 1 ? ' attempt' : ' attempts')
 
-/** Sessions count tries across angles. The logbook owns the dates (including
- * corrections), while notes and video times belong to the selected angle. */
+/** Tries and sends span angles. Notes, video cues and practice history
+ * belong to the selected angle. */
 export function sendStory(c: Climb, marks: Marks, sessions: Session[]) {
   const ids = anglesOf(c.id) ?? [c.id]
   const sends = new Set<string>()
@@ -19,20 +20,28 @@ export function sendStory(c: Climb, marks: Marks, sessions: Session[]) {
   }
   const dated = [...sends].filter(Boolean).sort()
   const last = dated.at(-1)
+  // A later outing isn't part of the build-up to this send.
+  const inStory = (day: string) => !last || day <= last || sends.has('')
+  const corrections = new Map<string, string[]>()
+  for (const event of cueHistory(marks, c.id)) {
+    if (event.kind !== 'correction' || !event.day || !inStory(event.day)) continue
+    if (!corrections.has(event.day)) corrections.set(event.day, [])
+    corrections.get(event.day)!.push(event.text)
+  }
   const attemptsByDay = new Map<string, number>()
   for (const session of sessions) {
     const day = today(new Date(session.started))
-    // A later outing isn't part of the build-up to this send.
-    if (last && day > last && !sends.has('')) continue
+    if (!inStory(day)) continue
     for (const id of ids) {
       const entry = session.entries[id]
       if (entry?.attempts) attemptsByDay.set(day, (attemptsByDay.get(day) ?? 0) + entry.attempts)
     }
   }
-  const days = [...new Set([...attemptsByDay.keys(), ...dated])].sort()
+  const days = [...new Set([...attemptsByDay.keys(), ...corrections.keys(), ...dated])].sort()
   if (sends.has('')) days.push('')
   const timeline = days.map((day) => ({
     day,
+    corrections: corrections.get(day) ?? [],
     attempts: attemptsByDay.get(day) ?? 0,
     milestone: !sends.has(day) ? '' : day && day !== dated[0] ? 'Repeat' : 'Sent',
   }))
@@ -50,5 +59,15 @@ export function sendStory(c: Climb, marks: Marks, sessions: Session[]) {
           : ' · ' + elapsed + (elapsed === 1 ? ' day' : ' days'))
     : (sends.size > 1 ? sends.size + ' sends' : last ? 'Sent ' + storyDate(last) : 'Sent') +
       ' · no attempts logged'
-  return { timeline, attempts, elapsed, summary, note: marks.notes[c.id], cues: movesFor(c, marks) }
+  const cues = movesFor(c, marks)
+  const { move } = nextMove(marks, c)
+  return {
+    timeline,
+    attempts,
+    elapsed,
+    summary,
+    note: marks.notes[c.id],
+    move: move && cues.includes(move) ? move : undefined,
+    cues: cues.filter((cue) => cue !== move),
+  }
 }

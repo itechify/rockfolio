@@ -2,7 +2,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, Share2, X } from 'lucide-react'
 import { channel, climbs, ratingName, type Climb } from './catalog'
 import { scales } from './circuit'
-import { decodeReply, encodeReply, receiveReply, weekendLabel, type Choice, type Reply } from './replies'
+import {
+  decodeReply,
+  editBand,
+  encodeReply,
+  receiveReply,
+  weekendLabel,
+  type Choice,
+  type Reply,
+} from './replies'
 import { sessionClimbs } from './session'
 import { pageLink, share, sharesNatively } from './share'
 import { fold, gradeLabel, writeView, type Band, type View } from './view'
@@ -78,12 +86,12 @@ export function ReplyForm({
   const dialog = useRef<HTMLDialogElement>(null)
   const [area, pick] = useState(columns[0].area)
   const [name, rename] = useState('')
-  const [problems, choose] = useState<Climb[]>([])
+  const [picks, setPicks] = useState<Record<string, Climb[]>>({})
+  const problems = picks[area] ?? []
   const [band, setBand] = useState<Band | null>(null)
   const [copied, setCopied] = useState('')
   const sent = useRef(new Map<string, { id: string; revision: number }>())
   const items = sessionClimbs(columns.find((c) => c.area === area)!.items)
-  const scale = grades.find((g) => g.includes(band?.[0] ?? ''))
   const draft = encodeReply({ area, name, problems, band })
   const filters = [plan.grade, plan.q, plan.type, plan.rating !== -1 && ratingName(plan.rating)].filter(
     Boolean,
@@ -142,16 +150,7 @@ export function ReplyForm({
         {columns.map((c) => {
           const photo = c.items[0] ?? climbs.find((p) => p.area === c.area)!
           return (
-            <button
-              key={c.area}
-              aria-pressed={area === c.area}
-              onClick={() => {
-                if (area !== c.area) {
-                  pick(c.area)
-                  choose([])
-                }
-              }}
-            >
+            <button key={c.area} aria-pressed={area === c.area} onClick={() => pick(c.area)}>
               <img src={photo.small} alt="" style={{ objectPosition: photo.crop }} />
               {area === c.area && <Check size={20} />}
               {c.area}
@@ -171,7 +170,10 @@ export function ReplyForm({
               checked={problems.includes(c)}
               disabled={problems.length === 2 && !problems.includes(c)}
               onChange={(e) =>
-                choose(e.target.checked ? [...problems, c] : problems.filter((p) => p !== c))
+                setPicks({
+                  ...picks,
+                  [area]: e.target.checked ? [...problems, c] : problems.filter((p) => p !== c),
+                })
               }
             />
             <img src={c.small} alt="" loading="lazy" style={{ objectPosition: c.crop }} />
@@ -194,7 +196,7 @@ export function ReplyForm({
             <select
               aria-label="Lowest grade"
               value={band?.[0] ?? ''}
-              onChange={(e) => setBand(e.target.value ? [e.target.value, e.target.value] : null)}
+              onChange={(e) => setBand(editBand(band, 0, e.target.value, grades))}
             >
               <option value="">None</option>
               {grades.flat().map((g) => (
@@ -206,9 +208,10 @@ export function ReplyForm({
               aria-label="Highest grade"
               disabled={!band}
               value={band?.[1] ?? ''}
-              onChange={(e) => setBand([band![0], e.target.value])}
+              onChange={(e) => setBand(editBand(band, 1, e.target.value, grades))}
             >
-              {scale?.slice(scale.indexOf(band![0])).map((g) => (
+              {!band && <option value="">None</option>}
+              {grades.flat().map((g) => (
                 <option key={g}>{g}</option>
               ))}
             </select>

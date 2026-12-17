@@ -258,7 +258,7 @@ export async function shareSession(session: Session, stats: ReturnType<typeof se
 type StoryCard = Pick<Climb, 'name' | 'grade' | 'gradeFrom' | 'thumb' | 'small' | 'crop'> & {
   summary: string
   area: string
-  cues: [string, string][]
+  cue?: string
 }
 
 /** Receives only what the visitor chose to print. */
@@ -267,7 +267,7 @@ export async function shareStory(story: StoryCard) {
     card(),
     image(story.thumb).then((img) => img ?? image(story.small)),
   ])
-  const height = 776 - story.cues.length * 54
+  const height = story.cue ? 722 : 776
   if (frame) photo(frame, 60, 150, 960, height, parseFloat(story.crop.split(' ')[1]) / 100, 18)
   else {
     ctx.fillStyle = land
@@ -280,11 +280,7 @@ export async function shareStory(story: StoryCard) {
     ? story.grade + (story.gradeFrom ? ' from ' + story.gradeFrom : '')
     : 'Ungraded'
   text([grade, story.area].filter(Boolean).join('   ·   '), 60, top + 159, 36, land)
-  story.cues.forEach(([time, cue], i) => {
-    const y = top + 225 + i * 54
-    text(time, 60, y, 30, land, 'left', 230)
-    text(cue || 'Crux', 312, y, 32, paper, 'left', 708)
-  })
+  if (story.cue) text(story.cue, 60, top + 225, 32)
   ctx.fillStyle = land
   box(60, 1150, 960, 140, 18)
   ctx.fillStyle = '#a7c99a'

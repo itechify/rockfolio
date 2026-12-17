@@ -14,6 +14,16 @@ export type Reply = {
   stamp?: Revision
 }
 
+/** Keep the other endpoint unless the edit crosses it or switches grading systems. */
+export function editBand(band: Band | null, end: 0 | 1, grade: string, grades: string[][]): Band | null {
+  const scale = grades.find((s) => s.includes(grade))
+  if (!scale) return null
+  const low = end === 0 ? grade : (band?.[0] ?? grade)
+  const high = end === 1 ? grade : (band?.[1] ?? grade)
+  const from = scale.indexOf(low)
+  return from >= 0 && from <= scale.indexOf(high) ? [low, high] : [grade, grade]
+}
+
 /** If the forecast is unavailable, use the coming Saturday on the visitor's calendar. */
 export function nextSaturday(now = new Date()) {
   const day = new Date(now)

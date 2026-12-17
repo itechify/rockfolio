@@ -5,6 +5,7 @@ import { scales } from '../src/circuit.ts'
 import { noMarks } from '../src/marks.ts'
 import {
   decodeReply,
+  editBand,
   encodeReply,
   overlap,
   nextSaturday,
@@ -88,4 +89,19 @@ test('dated replies use a real Saturday and a scoped revision, while old picks r
   assert.deepEqual(newer, [edited, sameName])
   assert.deepEqual(receiveReply(newer, pick), newer)
   assert.equal(receiveReply(newer, { ...pick, stamp: { ...stamp, weekend: '2026-12-26' } }).length, 3)
+})
+
+test('editing either end keeps a valid grade band on a single scale', () => {
+  const scales = [
+    ['V9', 'V10'],
+    ['5.11a', '5.11a/b', '5.12a/b'],
+  ]
+  const band = ['5.11a/b', '5.12a/b']
+  assert.deepEqual(editBand(null, 0, 'V9', scales), ['V9', 'V9'])
+  assert.deepEqual(editBand(['V9', 'V10'], 0, 'V9', scales), ['V9', 'V10'])
+  assert.deepEqual(editBand(band, 0, '5.11a', scales), ['5.11a', '5.12a/b'])
+  assert.deepEqual(editBand(band, 1, '5.11a', scales), ['5.11a', '5.11a'])
+  assert.deepEqual(editBand(['5.11a', '5.11a/b'], 0, '5.12a/b', scales), ['5.12a/b', '5.12a/b'])
+  for (const end of [0, 1]) assert.deepEqual(editBand(band, end, 'V9', scales), ['V9', 'V9'])
+  assert.equal(editBand(band, 0, '', scales), null)
 })
