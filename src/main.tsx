@@ -401,13 +401,16 @@ function App() {
     setComparing(pair)
     watch(c)
   }
-  function step(items: Climb[], n: number, pair: boolean) {
+  function adjacent(items: Climb[], n: number) {
     const index = items.indexOf(now!)
     const at = index < 0 ? place.current - (n > 0 ? 1 : 0) : index
-    const next = (at + n + items.length) % items.length
-    if (!items[next]) return
-    stepped.current = items[next]
-    play(items[next], true, pair)
+    return items[(at + n + items.length) % items.length]
+  }
+  function step(items: Climb[], n: number, pair: boolean) {
+    const next = adjacent(items, n)
+    if (!next) return
+    stepped.current = next
+    play(next, true, pair)
   }
   function close() {
     if (depth()) history.go(-depth())
@@ -1002,6 +1005,9 @@ function App() {
             c={now}
             close={close}
             total={results.length + (results.includes(now) ? 0 : 1)}
+            position={Math.min(place.current, results.length) + 1}
+            previous={adjacent(results, -1)}
+            next={adjacent(results, 1)}
             saved={saved.includes(now.id)}
             toggle={() => toggle(now)}
             sent={isSent(marks, now.id)}

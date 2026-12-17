@@ -149,6 +149,7 @@ try {
   })
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } })
   await context.route(service, weather())
+  await context.route(/youtube/, (route) => route.abort())
   const tab = await context.newPage()
   tab.setDefaultTimeout(8000)
   const errors = []
