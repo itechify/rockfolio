@@ -49,13 +49,15 @@ type Card = {
   /** The address search engines should list, when this page repeats another. */
   canonical?: string
   data?: object
+  /** The photograph shown first: the climb's own, or the one leading an area's list. */
+  photo?: string
 }
 /**
  * The app's own page, opened at one climb, pair or area. Apps that unfurl links and search engines
  * never see the part after #, so each gets an address and a description of its own.
  */
 function appPage(template: string, card: Card) {
-  const { path, title, summary, image, alt, app, body, canonical = path, data } = card
+  const { path, title, summary, image, alt, app, body, canonical = path, data, photo } = card
   const up = '../'.repeat(path.split('/').length - 1)
   const meta = `<meta name="description" content="${html(summary)}" />
     <meta property="og:site_name" content="Rockfolio" />
@@ -84,6 +86,14 @@ function appPage(template: string, card: Card) {
     ['</head>', `  ${start}\n  </head>`],
     [/<div id="root">.*?<\/div>\s*<\/div>/s, `<div id="root"><div class="page">${body}</div></div>`],
   ]
+  if (photo) {
+    // Ahead of the app's modules, but after the stylesheet the page is drawn with.
+    const [sheet] = template.match(/ *<link rel="stylesheet"[^>]*>\n/) ?? ['<link rel="stylesheet"']
+    parts.push([
+      sheet,
+      sheet + `    <link rel="preload" as="image" fetchpriority="high" href="${photo}" />\n`,
+    ])
+  }
   return parts.reduce((page, [from, to]) => {
     const next = page.replace(from, () => to)
     if (next === page) throw new Error('index.html no longer has ' + from)
@@ -112,6 +122,7 @@ export function climbPage(template: string, c: Climb, channel: Channel) {
     image: c.thumb.slice(2),
     alt: photoAlt(c),
     app: '?channel=' + channel.key + '#climb/' + c.id,
+    photo: c.small,
     body:
       `<img src="${c.small}" alt="${html(photoAlt(c))}" /><h1>${html(heading(c))}</h1>` +
       `<p>${html(summary)}</p><p>${link(youtube(c), 'Watch on YouTube')}` +
@@ -168,6 +179,7 @@ export function areaPage(template: string, area: string, items: Climb[], channel
     title: locationName(cover) + ' climbing videos · ' + channel.name,
     summary,
     image: cover.thumb.slice(2),
+    photo: cover.small,
     alt: photoAlt(cover),
     app: '?channel=' + channel.key + '&area=' + encodeURIComponent(area),
     body:
@@ -294,8 +306,9 @@ export function publish(): Plugin {
         const modules = built
           .filter((f) => /^assets\/(atlas|react|catalog)-.*\.js$/.test(f))
           .map((f) => `<link rel="modulepreload" href="./${f}" />`)
+        // After the stylesheet and entry, which an HTTP/1.1 connection would otherwise queue behind them.
         const template = String(index.source).replace(
-          /(?= *<title>)/,
+          /(?=  <\/head>)/,
           () => '    ' + [...fonts, ...modules].join('\n    ') + '\n',
         )
         // The ordinary landing page can start both requests while the main module is
@@ -329,23 +342,60 @@ export function publish(): Plugin {
         index.source = template
           .replace(/ *<!-- \/?card -->\n/g, '')
           .replace('<title>', preload + '\n    <title>')
+        // A landing page knows its channel and the view the app opens first, whose first render
+        // waits for that view's module. Ask for both with the rest, not once the app has started.
+        function feature(name: string) {
+          const entry = Object.values(bundle).find(
+            (file) => file.type === 'chunk' && file.facadeModuleId?.endsWith('/src/' + name + '.ts'),
+          )
+          if (entry?.type !== 'chunk') throw new Error('Missing the ' + name + ' chunk')
+          const scripts = new Set<string>()
+          const styles = new Set<string>()
+          const visit = (file: string) => {
+            const chunk = bundle[file]
+            if (scripts.has(file) || chunk?.type !== 'chunk') return
+            scripts.add(file)
+            for (const style of chunk.viteMetadata?.importedCss ?? []) styles.add(style)
+            chunk.imports.forEach(visit)
+          }
+          visit(entry.fileName)
+          return [
+            ...[...scripts].map((file) => `<link rel="modulepreload" href="./${file}" />`),
+            // The app adds these stylesheets itself, with crossorigin, and then uses the preloaded copy.
+            ...[...styles].map(
+              (file) => `<link rel="preload" as="style" crossorigin href="./${file}" />`,
+            ),
+          ].filter((link) => !template.includes(link.match(/href="(.*?)"/)![1]))
+        }
+        const features = { playback: feature('playback'), places: feature('places') }
+        const landing = (channel: Channel, view: keyof typeof features) =>
+          template.replace(
+            /(?=  <\/head>)/,
+            () =>
+              '    ' +
+              [`<link rel="modulepreload" href="${starts[channel.key][0]}" />`, ...features[view]].join(
+                '\n    ',
+              ) +
+              '\n',
+          )
         const listed = ['']
         for (const channel of channels) {
           const allBeta = betaBeyond(channel)
           const climbs = portfolios[channel.key]
+          const [player, guide] = [landing(channel, 'playback'), landing(channel, 'places')]
           for (const [area, items] of groupBy(climbs, (c) => c.area)) {
             if (!areas[area]) continue
             const path = paths.area(channel, area)
-            emit(path + 'index.html', areaPage(template, area, items, channel))
+            emit(path + 'index.html', areaPage(guide, area, items, channel))
             listed.push(path)
           }
           for (const c of climbs) {
-            emit(paths.climb(c) + 'index.html', climbPage(template, c, channel))
+            emit(paths.climb(c) + 'index.html', climbPage(player, c, channel))
             listed.push(paths.climb(c))
             const others = allBeta(c)
             if (!others.length || !c.timed) continue
             const page = pairPage(
-              template,
+              player,
               c,
               channel,
               others.map((other) => other.channel),

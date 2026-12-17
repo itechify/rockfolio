@@ -95,7 +95,7 @@ import { useRows } from './useRows'
 import { useElsewhere } from './useElsewhere'
 import { useMarking } from './useMarking'
 import { usePlayer } from './usePlayer'
-import { MapView, SessionScreen } from './screens'
+import { loadMap, MapView, SessionScreen } from './screens'
 import './compare.css'
 import './motion.css'
 
@@ -1299,4 +1299,9 @@ for (const type of ['pointerdown', 'keydown'])
     { capture: true, passive: true },
   )
 nameChannel()
-if (rightChannel()) createRoot(document.getElementById('root')!).render(<App />)
+if (rightChannel()) {
+  // Everything the list needs has arrived by now. Fetch the map while the list draws,
+  // unless a linked video should have the connection to itself first.
+  if (!linked() || !navigator.onLine) void loadMap()
+  createRoot(document.getElementById('root')!).render(<App />)
+}
