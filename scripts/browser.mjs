@@ -100,6 +100,105 @@ try {
     ])
     await page.close()
   }
+  // A row is one stop in the list, with its own link and action buttons.
+  for (const [width, height] of [
+    [1366, 900],
+    [390, 844],
+  ]) {
+    const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390 })
+    await localOnly(page.context())
+    page.setDefaultTimeout(8000)
+    const errors = []
+    const frames = []
+    const frameURL = /^https:\/\/i\.ytimg\.com\//
+    page.on('pageerror', (error) => errors.push(error.message))
+    page.on('request', (request) => {
+      if (frameURL.test(request.url())) frames.push(request.url())
+    })
+    await page.goto(app.resolvedUrls.local[0])
+    const hint = page.getByRole('button', { name: 'Keyboard shortcuts', exact: true })
+    const first = page.locator('article .thumbnail').first()
+    await first.locator('img.loaded').waitFor()
+    assert.equal(await hint.isVisible(), width === 1366)
+    if (width === 390) {
+      assert.deepEqual(frames, [])
+      await page.close()
+      continue
+    }
+    const press = (key) => page.keyboard.press(key)
+    const focused = (n) => page.locator(`article[data-id="${climbs[n].id}"] .row:focus`).waitFor()
+    await press('j')
+    await focused(0)
+    await page.locator('.highlight .pin-label').filter({ hasText: climbs[0].name }).waitFor()
+    await press('j')
+    await focused(1)
+    assert.equal(await page.locator('.row[tabindex="0"]').count(), 1)
+    await press('s')
+    const saved = page.locator('article .save').nth(1)
+    assert.equal(await saved.getAttribute('aria-pressed'), 'true')
+    await press('Enter')
+    const video = page.getByRole('button', { name: 'Close video' })
+    await video.waitFor()
+    const sheet = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
+    await press('?')
+    await press('s')
+    assert.equal(await sheet.count(), 0)
+    assert.equal(await saved.getAttribute('aria-pressed'), 'true')
+    await press('Escape')
+    await video.waitFor({ state: 'detached' })
+    await focused(1)
+    await press('?')
+    await sheet.waitFor()
+    assert.match(await sheet.innerText(), /Quick jump[\s\S]*Change pair/)
+    await press('s')
+    await press('j')
+    await press('Escape')
+    await focused(1)
+    assert.equal(await saved.getAttribute('aria-pressed'), 'true')
+    await press('ArrowUp')
+    await focused(0)
+    await press('ArrowDown')
+    await focused(1)
+    await press('x')
+    await page.locator('.comparison').waitFor()
+    await press('Escape')
+    await focused(1)
+    await press('/')
+    await page.locator('.search input:focus').waitFor()
+    await page.keyboard.type('jks?')
+    assert.equal(await page.locator('.search input').inputValue(), 'jks?')
+    await press('Escape')
+    await first.locator('img.loaded').waitFor()
+    assert.deepEqual(frames, [])
+    // Local-only routing blocks all three frames. The original must stay put.
+    const bounds = await first.boundingBox()
+    const blocked = page.waitForEvent('requestfailed', (r) => frameURL.test(r.url()))
+    await first.hover()
+    await blocked
+    await first.locator('.frames').waitFor({ state: 'detached' })
+    assert.ok(frames.every((url) => url.startsWith('https://i.ytimg.com/vi/' + climbs[0].videoId + '/')))
+    assert.deepEqual(await first.boundingBox(), bounds)
+    assert.ok(await first.locator('img').evaluate((img) => img.naturalWidth > 0))
+    await page.mouse.move(0, 0)
+    await page.route(frameURL, (r) => r.fulfill({ path: 'public/avatar.jpg' }))
+    await first.hover()
+    await first.locator('.frames:not([hidden])').waitFor()
+    assert.equal(await first.locator('.frames img').count(), 3)
+    await page.mouse.move(0, 0)
+    await first.locator('.frames').waitFor({ state: 'detached' })
+    // Scroll under the resting pointer. Its row must not steal the keyboard highlight.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const requested = frames.length
+    await first.hover()
+    for (let i = 0; i < 8; i++) await press('j')
+    await focused(7)
+    await page.waitForFunction(() => document.querySelector('.row:focus')?.closest('.over'))
+    const visible = await page.locator('.row:focus').boundingBox()
+    assert.ok(visible.y + visible.height <= height + 1)
+    assert.equal(frames.length, requested)
+    assert.deepEqual(errors, [])
+    await page.close()
+  }
   // Two controllable clocks. Hold the second ready event until the page has
   // shown that shared commands can't reach a partially connected pair.
   for (const [width, height] of [
@@ -1001,6 +1100,11 @@ try {
     await jump.press('Enter')
     await loc('dialog h1').filter({ hasText: 'MF Doom Memorial Problem' }).waitFor()
     assert.ok(await btn('Next climb').isEnabled())
+    // Global shortcuts wait for the video to close.
+    await page.keyboard.press('Control+k')
+    assert.equal(await jump.count(), 0)
+    await page.keyboard.press('Escape')
+    await loc('dialog').waitFor({ state: 'detached' })
     await page.keyboard.press('Control+k')
     await jump.fill('Joystick')
     await jump.press('Enter')
@@ -1009,9 +1113,7 @@ try {
     assert.ok(await btn('Previous').isDisabled())
     assert.equal(await loc('.filmstrip').count(), 0)
     await page.goBack()
-    await loc('dialog h1').filter({ hasText: 'MF Doom Memorial Problem' }).waitFor()
-    assert.ok(await btn('Next climb').isEnabled())
-    await page.goBack()
+    await loc('dialog').waitFor({ state: 'detached' })
     await btn('Blair Valley, leave this place').waitFor()
     await expectCount(3)
     await page.keyboard.press('Meta+k')

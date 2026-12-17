@@ -1,6 +1,7 @@
 import { memo, type RefObject } from 'react'
 import { CircleCheck, Columns2, MapPin, Play } from 'lucide-react'
 import { duration, locationName, otherBeta, type Climb } from './catalog'
+import { Flipbook } from './Flipbook'
 import { climbLink, compareLink, follow } from './share'
 import { dateLabel, Grade, GradeCredit, Rating, SaveButton, SentButton } from './ui'
 
@@ -8,6 +9,7 @@ export type RowActions = {
   play: (c: Climb, replace?: boolean, pair?: boolean) => void
   toggle: (c: Climb) => void
   toggleSent: (c: Climb) => void
+  focus: (c: Climb) => void
   hover: (id: string) => void
 }
 // New batches may arrive on scroll. Filtering a familiar climb out and back in should be instant.
@@ -47,6 +49,7 @@ function photo(src: string, priority: boolean) {
 export const Row = memo(function Row({
   c,
   priority,
+  tabIndex,
   saved,
   sent,
   tracking,
@@ -60,6 +63,7 @@ export const Row = memo(function Row({
 }: {
   c: Climb
   priority: boolean
+  tabIndex: number
   saved: boolean
   sent: boolean
   /** Offer the sent control in place of the shortcut to compare. */
@@ -82,24 +86,39 @@ export const Row = memo(function Row({
       ref={firstPaint}
       data-id={c.id}
       className={over ? 'over' : ''}
-      onMouseEnter={() => actions.current.hover(c.id)}
-      onMouseLeave={() => actions.current.hover('')}
+      onFocus={(e) => {
+        actions.current.focus(c)
+        if (e.target.matches(':focus-visible')) actions.current.hover(c.id)
+      }}
+      onBlur={() => actions.current.hover('')}
+      // Scrolling with the keys can move a new row under a stationary pointer.
+      onPointerMove={(e) => {
+        if (!over && e.pointerType !== 'touch') actions.current.hover(c.id)
+      }}
+      onPointerLeave={() => {
+        if (over) actions.current.hover('')
+      }}
     >
       <a
         className="row"
+        tabIndex={tabIndex}
         href={paired ? compareLink(c) : climbLink(c)}
         onClick={follow(() => actions.current.play(c))}
       >
         <span className={'thumbnail' + (paired ? ' split' : '')}>
-          <img {...photo(c.small, priority)} style={{ objectPosition: c.crop }} alt="" />
+          <Flipbook videoId={c.videoId}>
+            <img {...photo(c.small, priority)} style={{ objectPosition: c.crop }} alt="" />
+          </Flipbook>
           {paired && other ? (
-            <img
-              {...photo(other.climb.small, priority)}
-              style={{ objectPosition: other.climb.crop }}
-              alt=""
-            />
+            <Flipbook videoId={other.climb.videoId}>
+              <img
+                {...photo(other.climb.small, priority)}
+                style={{ objectPosition: other.climb.crop }}
+                alt=""
+              />
+            </Flipbook>
           ) : (
-            <span aria-hidden="true">
+            <span className="duration" aria-hidden="true">
               <Play size={10} fill="white" />
               {duration(c.length)}
             </span>
@@ -133,11 +152,14 @@ export const Row = memo(function Row({
           {note && <span className="noted">{note}</span>}
         </span>
       </a>
-      <SaveButton c={c} saved={saved} toggle={() => actions.current.toggle(c)} />
-      {tracking && <SentButton c={c} sent={sent} toggle={() => actions.current.toggleSent(c)} />}
+      <SaveButton tabIndex={tabIndex} c={c} saved={saved} toggle={() => actions.current.toggle(c)} />
+      {tracking && (
+        <SentButton tabIndex={tabIndex} c={c} sent={sent} toggle={() => actions.current.toggleSent(c)} />
+      )}
       {!paired && !tracking && other && (
         <button
           className="compare-row"
+          tabIndex={tabIndex}
           title="Compare both videos"
           aria-label={'Compare beta for ' + c.name}
           onClick={() => actions.current.play(c, false, true)}

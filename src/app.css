@@ -412,7 +412,7 @@ kbd {
   object-position: 50% 47%;
   transition: transform 0.32s ease-out;
 }
-.thumbnail > span {
+.thumbnail > .duration {
   position: absolute;
   bottom: 6px;
   right: 6px;
@@ -2675,5 +2675,108 @@ body:has(.page) {
   }
   .details a:not(.author) {
     margin-block: 2px;
+  }
+}
+
+.shortcut-hint {
+  display: none;
+}
+@media (min-width: 781px) and (hover: hover) and (pointer: fine) {
+  .shortcut-hint {
+    display: flex;
+    margin-left: auto;
+    height: 39px;
+    min-width: 32px;
+    border-radius: 9px;
+  }
+  .shortcut-hint kbd {
+    color: var(--muted);
+    font-weight: 650;
+    border-radius: 6px;
+    box-shadow: 0 1px var(--line);
+  }
+  .shortcut-hint:hover kbd {
+    color: #c73b14;
+    border-color: var(--accent);
+  }
+  header .shortcut-hint + .quick-jump {
+    margin-left: -10px;
+  }
+}
+
+@media (min-width: 781px) and (max-width: 880px) {
+  body header {
+    gap: 12px;
+    padding-inline: 12px;
+  }
+  body header nav {
+    gap: 8px;
+  }
+}
+.results article:has(.row:focus-visible) {
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 6%, white);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.results .row:focus-visible {
+  outline: none;
+}
+.flipbook {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.peek .flipbook {
+  border-radius: 9px;
+}
+.thumbnail > .duration,
+.peek-photos .grade {
+  pointer-events: none;
+}
+.frames,
+.frames img {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .frames img {
+    opacity: 0;
+    animation: flip-frame 4s linear infinite;
+  }
+  .frames img:nth-child(2) {
+    animation-delay: 1s;
+  }
+  .frames img:last-child {
+    animation-delay: 2s;
+  }
+  .frames::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    background: var(--accent);
+    box-shadow: 0 -1px 2px #21231f33;
+    transform-origin: left;
+    animation: flip-progress 4s linear infinite;
+  }
+}
+@keyframes flip-frame {
+  0%,
+  35%,
+  100% {
+    opacity: 0;
+  }
+  5%,
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes flip-progress {
+  from {
+    transform: scaleX(0);
   }
 }
