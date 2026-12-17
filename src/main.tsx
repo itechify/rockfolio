@@ -15,7 +15,6 @@ import { useScout } from './scout'
 import {
   ArrowDownWideNarrow,
   ChevronRight,
-  Download,
   Footprints,
   List,
   MapPinned,
@@ -115,7 +114,7 @@ import { rescue } from './rescue'
 import { Filters, grades } from './Filters'
 import { Header } from './Header'
 import { Toast, type Message } from './Toast'
-import { bringTicks, ImportMenu, ImportActions, Reminder, ShareMenu } from './Transfer'
+import { bringTicks, ImportActions, Reminder, SavedTools } from './Transfer'
 import { animateChart, morph, turnPage } from './motion'
 import { Watch } from './Watch'
 import './compare.css'
@@ -908,7 +907,6 @@ function App() {
   }
   /** The saved climbs that the other filters leave, whichever part is open. */
   const parts = tracked ? filterClimbs(climbs, { ...filter, show: 'all' }, marks) : []
-  const sentCount = saved.filter((id) => isSent(marks, id)).length
   const count = isAreas ? byArea.length : results.length
   const empty = suggestions && (
     <Empty
@@ -1191,11 +1189,20 @@ function App() {
                   review={session.open}
                   day={view.day}
                   viewing={now?.id}
-                  compact={part === 'todo' || filtered}
+                  tools={
+                    results.length > 0 && (
+                      <SavedTools {...{ count, say, bring }} list={shareList} marks={shareMarks}>
+                        {waypoints(channel.name, channel.key)}
+                        {exportSheet()}
+                        {waypoints(channel.name, channel.key, true)}
+                        {results.some((c) => noted[c.id]) && exportSheet(true)}
+                      </SavedTools>
+                    )
+                  }
                   select={(day) => show({ ...blank, page: 'Saved', show: 'sent', sort, day })}
                 />
               )}
-              {tracked && (filtered || view.day) && (sentCount > 0 || part !== 'all') && (
+              {tracked && (filtered || view.day) && (saved.length > 0 || part !== 'all') && (
                 <div className="parts-label">
                   {view.day
                     ? 'All saved climbs'
@@ -1204,7 +1211,7 @@ function App() {
                       : 'Matching climbs'}
                 </div>
               )}
-              {tracked && (sentCount > 0 || part !== 'all') && (
+              {tracked && (saved.length > 0 || part !== 'all') && (
                 <div className="parts" role="group" aria-label="Saved climbs to show">
                   {(
                     [
@@ -1241,50 +1248,28 @@ function App() {
                 </button>
               )}
               {remaining.length > 0 && (
-                <div className="trip-launch">
-                  {!session.active && <StartSession saved items={remaining} start={startDay} />}
-                  <Prepare items={remaining} />
+                <div className="trip-launch saved-trip">
+                  {session.active ? (
+                    <Prepare items={remaining} />
+                  ) : (
+                    <StartSession saved items={remaining} start={startDay} />
+                  )}
                 </div>
               )}
               {tracked && <Storage />}
-              {page === 'Saved' && results.length > 0 && (
+              {page === 'Saved' && incoming && results.length > 0 && (
                 <div className="list-tools">
-                  {incoming && <ImportActions {...{ incoming, results, marks, keep, setToast }} />}
-                  {shared ? (
-                    <button
-                      onClick={() => {
-                        setReturnPlan(dayPlan ?? undefined)
-                        navigate('Saved')
-                      }}
-                    >
-                      <List size={16} />
-                      My saved climbs
-                    </button>
-                  ) : (
-                    <>
-                      <ShareMenu count={count} list={shareList} marks={shareMarks} />
-                      <ImportMenu {...{ say, bring }} />
-                    </>
-                  )}
-                  {shared ? (
-                    waypoints(channel.name, channel.key)
-                  ) : (
-                    <Dropdown
-                      kind="export"
-                      name="Export"
-                      label={
-                        <>
-                          <Download size={16} />
-                          Export
-                        </>
-                      }
-                    >
-                      {waypoints(channel.name, channel.key)}
-                      {exportSheet()}
-                      {waypoints(channel.name, channel.key, true)}
-                      {results.some((c) => noted[c.id]) && exportSheet(true)}
-                    </Dropdown>
-                  )}
+                  <ImportActions {...{ incoming, results, marks, keep, setToast }} />
+                  <button
+                    onClick={() => {
+                      setReturnPlan(dayPlan ?? undefined)
+                      navigate('Saved')
+                    }}
+                  >
+                    <List size={16} />
+                    My saved climbs
+                  </button>
+                  {waypoints(channel.name, channel.key)}
                 </div>
               )}
               {tracked && saved.length > 0 && <Reminder send={shareMarks} />}

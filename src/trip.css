@@ -28,6 +28,15 @@ dialog.trip {
   font-size: 13px;
   line-height: 1.4;
 }
+.trip-all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font: var(--action);
+  cursor: pointer;
+  accent-color: var(--active);
+}
 .trip p.trip-place {
   margin: 4px 0 16px;
   font-weight: 650;

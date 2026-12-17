@@ -31,20 +31,26 @@ export function TripBadge({ area }: { area: string }) {
 
 export function Prepare({
   items,
+  allAreas,
   preview,
   trip,
   compact,
 }: {
   items: Climb[]
+  allAreas?: Climb[]
   preview?: boolean
   trip?: Trip
   compact?: boolean
 }) {
-  const [open, setOpen] = useState<{ ui: typeof import('./TripDialog'); items: Climb[] }>()
+  const [open, setOpen] = useState<{
+    ui: typeof import('./TripDialog')
+    items: Climb[]
+    allAreas?: Climb[]
+  }>()
   const [failed, fail] = useState(false)
   async function check() {
     try {
-      setOpen({ ui: await import('./TripDialog'), items })
+      setOpen({ ui: await import('./TripDialog'), items, allAreas })
     } catch {
       fail(true)
     }
@@ -68,7 +74,13 @@ export function Prepare({
         <ArrowDownToLine size={18} />
         {compact ? (failed ? 'Retry' : 'Offline') : failed || !trip ? label : action}
       </button>
-      {open && <open.ui.TripDialog items={open.items} close={() => setOpen(undefined)} />}
+      {open && (
+        <open.ui.TripDialog
+          items={open.items}
+          allAreas={open.allAreas}
+          close={() => setOpen(undefined)}
+        />
+      )}
     </>
   )
 }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, CircleCheck, Share2, X } from 'lucide-react'
 import { channel, climbs, type Climb } from './catalog'
 import { sendDays, sendId, sentOn, today, type Marks } from './marks'
@@ -81,7 +81,7 @@ export function Logbook({
   review,
   day,
   viewing,
-  compact,
+  tools,
   select,
   say,
   openStory,
@@ -91,7 +91,7 @@ export function Logbook({
   marks: Marks
   day: string
   viewing?: string
-  compact: boolean
+  tools: ReactNode
   select: (day: string) => void
   openStory: (c: Climb) => void
   say: (text: string) => void
@@ -125,9 +125,8 @@ export function Logbook({
     control.current?.focus()
     say(moved ? 'Moved to ' + dateLabel(moved) : 'Removed from ' + dateLabel(day))
   }, [day, viewing, marks])
-  const [collapsed, setCollapsed] = useState<boolean>()
+  const [open, setOpen] = useState(!!day)
   const [busy, setBusy] = useState(false)
-  const open = !(collapsed ?? compact)
 
   async function share() {
     setBusy(true)
@@ -141,17 +140,6 @@ export function Logbook({
     }
   }
 
-  if (day)
-    return (
-      <button
-        ref={control}
-        className="send-day"
-        aria-label={'Clear send day, ' + dateLabel(day)}
-        onClick={() => select('')}
-      >
-        Sent {dateLabel(day)} <X size={16} />
-      </button>
-    )
   const history = sessions.length > 0 && (
     <details className="session-history">
       <summary>Sessions · {sessions.length}</summary>
@@ -166,75 +154,98 @@ export function Logbook({
       ))}
     </details>
   )
-  // With no bookmarks, Empty owns the first-send introduction.
-  if (!marks.saved.length) return history
-  if (!sent.length)
-    return (
-      <>
-        {history}
-        <p className="logbook-start">
-          <CircleCheck size={21} />
-          Mark your first send with the check beside a climb to start your calendar and share your
-          season.
-        </p>
-      </>
-    )
   return (
     <section className="logbook" aria-label="My logbook">
       <div className="logbook-header">
-        <button ref={control} aria-expanded={open} onClick={() => setCollapsed(open)}>
-          <span>
-            My logbook <ChevronDown size={16} />
-          </span>
-          <small>All saves · {channel.name}</small>
-        </button>
-        <button disabled={busy} onClick={share}>
-          <span>
-            <Share2 size={15} /> {busy ? 'Making card…' : 'Season image'}
-          </span>
-          <small>
-            {period} · {sends(calendar.total || sent.length)}
-          </small>
-        </button>
+        {day ? (
+          <button
+            ref={control}
+            className="send-day"
+            aria-label={'Clear send day, ' + dateLabel(day)}
+            onClick={() => select('')}
+          >
+            Sent {dateLabel(day)} <X size={16} />
+          </button>
+        ) : (
+          <button
+            className="book-toggle"
+            ref={control}
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            <span>
+              My logbook <ChevronDown size={16} />
+            </span>
+            <small>
+              {sends(sent.length)}
+              {sessions.length > 0 &&
+                ' · ' + sessions.length + (sessions.length === 1 ? ' session' : ' sessions')}
+            </small>
+          </button>
+        )}
+        {tools}
       </div>
-      {open && (
-        <>
-          <dl>
-            {[
-              [sent.length, 'Sends'],
-              [book.thisYear, 'This year'],
-              [book.todo, 'To do'],
-              [book.areas, 'Areas'],
-            ].map(([value, label]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="disciplines">
-            {book.boulders} {book.boulders === 1 ? 'boulder' : 'boulders'} · {book.routes}{' '}
-            {book.routes === 1 ? 'route' : 'routes'} · {book.ungraded} ungraded
-          </p>
-          {records.map(({ label, climb }) => (
-            <div className="record" key={label}>
-              <p>
-                <CircleCheck size={16} />
-                Hardest {label} <b>{climb.grade}</b> <strong>{climb.name}</strong>
-                <button
-                  className="tertiary"
-                  aria-label={'Send story for ' + climb.name}
-                  onClick={() => openStory(climb)}
-                >
-                  Story <ChevronRight size={16} />
+      {!day && open && (
+        <div className="book-content">
+          {sent.length ? (
+            <>
+              <div className="book-season">
+                <strong>All saves · {channel.name}</strong>
+                <button className="secondary" disabled={busy} onClick={share}>
+                  <span>
+                    <Share2 size={15} /> {busy ? 'Making card…' : 'Season image'}
+                  </span>
+                  <small>
+                    {period} · {sends(calendar.total || sent.length)}
+                  </small>
                 </button>
+              </div>
+              <dl>
+                {[
+                  [sent.length, 'Sends'],
+                  [book.thisYear, 'This year'],
+                  [book.todo, 'To do'],
+                  [book.areas, 'Areas'],
+                ].map(([value, label]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="disciplines">
+                {book.boulders} {book.boulders === 1 ? 'boulder' : 'boulders'} · {book.routes}{' '}
+                {book.routes === 1 ? 'route' : 'routes'} · {book.ungraded} ungraded
               </p>
-              {climb.gradeFrom && <small>Grade from {climb.gradeFrom}</small>}
-            </div>
-          ))}
-          <Calendar year={calendar} select={select} />
+              {records.map(({ label, climb }) => (
+                <div className="record" key={label}>
+                  <p>
+                    <CircleCheck size={16} />
+                    Hardest {label} <b>{climb.grade}</b> <strong>{climb.name}</strong>
+                    <button
+                      className="tertiary"
+                      aria-label={'Send story for ' + climb.name}
+                      onClick={() => openStory(climb)}
+                    >
+                      Story <ChevronRight size={16} />
+                    </button>
+                  </p>
+                  {climb.gradeFrom && <small>Grade from {climb.gradeFrom}</small>}
+                </div>
+              ))}
+              <Calendar year={calendar} select={select} />
+            </>
+          ) : (
+            marks.saved.length > 0 && (
+              <p className="logbook-start">
+                <CircleCheck size={21} />
+                Mark your first send with the check beside a climb to start your calendar and share your
+                season.
+              </p>
+            )
+          )}
           {history}
-        </>
+        </div>
       )}
     </section>
   )

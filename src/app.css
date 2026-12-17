@@ -1183,6 +1183,10 @@ iframe {
     /* Fit the action labels on a 740px phone. Reserve 226px for the compact map tools. */
     min-height: min(max(61%, 456px), 500px, 100% - 226px);
   }
+  /* Keep a saved photograph in reach below the session controls. */
+  main:not(.full-list) aside:has(.logbook) {
+    min-height: min(max(61%, 456px), 100% - 226px);
+  }
   .full-list aside {
     height: 100%;
     border-radius: 0;
@@ -2485,43 +2489,66 @@ body:has(.page) {
 .sent-on input:focus {
   outline: 0;
 }
-/* Measured from the whole row of buttons, since this one can wrap to the left edge. */
-.list-tools:has(.moves) {
+.logbook-header {
   position: relative;
-  gap: 8px;
 }
-.list-tools:has(.moves) .toggle,
-.list-tools:has(.moves) > button {
+.logbook-header .list-tools {
+  padding: 0;
+  gap: 4px;
+}
+.logbook-header .list-tools .toggle,
+.logbook-header .list-tools > button {
   padding: 0 8px;
+  gap: 5px;
+  background: none;
 }
-.list-tools :is(.moves, .export) {
+.logbook-header .moves {
   position: static;
 }
-.list-tools :is(.moves, .export) .popover {
-  top: calc(100% - 5px);
-}
-.export .popover {
-  right: 0;
-  width: min(260px, 100%);
-}
 .moves .popover {
-  left: 0;
-  width: min(290px, 100%);
+  right: 0;
+  width: min(310px, 100%);
+  top: 100%;
 }
-:is(.moves, .export) .popover button {
+.moves summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font: var(--action);
+  padding-inline: 11px;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+}
+.moves summary::-webkit-details-marker {
+  display: none;
+}
+.moves summary svg:last-child {
+  margin-left: auto;
+}
+.moves details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.moves details[open] {
+  background: var(--field);
+}
+.moves .popover button {
   justify-content: flex-start;
   margin: 0;
   background: none;
   color: var(--ink);
   font-weight: 600;
-}
-:is(.moves, .export) .popover button:hover {
-  background: #f1f2ee;
-}
-.moves .popover button {
-  align-items: flex-start;
-  gap: 9px;
+  gap: 8px;
   padding: 9px 11px;
+}
+@media (hover: hover) {
+  .moves summary:hover,
+  .logbook-header .list-tools button:enabled:hover {
+    background: var(--field);
+  }
+}
+.moves .popover button:has(small) {
+  align-items: flex-start;
 }
 .moves .popover button svg {
   flex: none;
@@ -2539,6 +2566,7 @@ body:has(.page) {
   margin-inline: auto;
 }
 .empty .moves .popover {
+  right: auto;
   left: 50%;
   transform: translateX(-50%);
   width: 290px;

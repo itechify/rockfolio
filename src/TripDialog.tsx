@@ -131,12 +131,26 @@ export function useTrip(items: Climb[], forecastTime?: number) {
       setControl(undefined)
     }
   }
-  return { check, message, control, busy, online, saver, start }
+  function reset() {
+    setCheck(undefined)
+    say('')
+  }
+  return { check, message, control, busy, online, saver, start, reset }
 }
 
-export function TripDialog({ items, close }: { items: Climb[]; close: () => void }) {
+export function TripDialog({
+  items: selected,
+  allAreas,
+  close,
+}: {
+  items: Climb[]
+  allAreas?: Climb[]
+  close: () => void
+}) {
+  const [includeAll, setIncludeAll] = useState(false)
+  const items = includeAll && allAreas ? allAreas : selected
   const ref = useRef<HTMLDialogElement>(null)
-  const { check, message, control, busy, online, saver, start } = useTrip(items)
+  const { check, message, control, busy, online, saver, start, reset } = useTrip(items)
   const photos = useMemo(() => featuredPhotos(items), [items])
   useLayoutEffect(() => {
     const el = ref.current!
@@ -180,6 +194,20 @@ export function TripDialog({ items, close }: { items: Climb[]; close: () => void
           <X size={21} />
         </button>
       </div>
+      {allAreas && (
+        <label className="trip-all">
+          <input
+            type="checkbox"
+            checked={includeAll}
+            disabled={busy}
+            onChange={(e) => {
+              reset()
+              setIncludeAll(e.target.checked)
+            }}
+          />
+          Include all areas · {allAreas.length} climbs to do
+        </label>
+      )}
       {check && (
         <>
           <p className="trip-place">

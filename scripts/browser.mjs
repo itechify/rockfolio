@@ -19,6 +19,7 @@ import { checkNextMove } from './nextMove.mjs'
 import { checkWarmup } from './warmup.mjs'
 import { checkPlanning } from './planning.mjs'
 import { checkQuickSession } from './quickSession.mjs'
+import { checkSavedLayout } from './savedLayout.mjs'
 import { checkStories } from './story.mjs'
 import { service, weather } from './weather.mjs'
 
@@ -1241,10 +1242,11 @@ try {
     assert.equal((await sharp(await file.path()).metadata()).height, 1350)
     await btn('Done').click()
     await page.getByRole('link', { name: /^Saved/ }).click()
-    await page.locator('.logbook').waitFor()
+    await btn(/^My logbook/).click()
     assert.equal(await page.locator('.logbook dd').first().innerText(), '1')
     assert.equal(await page.locator('.record strong').innerText(), climb)
     await page.reload()
+    await btn(/^My logbook/).click()
     await page.locator('.session-history summary').click()
     await page.locator('.session-history button').click()
     await summary.waitFor()
@@ -1367,7 +1369,7 @@ try {
       first,
       second,
     ])
-    await press(btn('Pin as list'))
+    await press(btn('Pin list'))
     await page.getByLabel('Project list name').fill('Next weekend')
     await press(btn('Pin in Saved'))
     await projects.getByText(/Next weekend · Pinned/).waitFor()
@@ -1454,7 +1456,7 @@ try {
     await row.getByText('1 crux').waitFor()
     await page.goto(base + '?page=saved&sort=Most+cruxes')
     await btn('Sort: Most cruxes').waitFor()
-    await press(btn('Share'))
+    await press(btn('Manage'))
     await press(page.getByRole('button', { name: /^My other device/ }))
     await page.locator('.toast').filter({ hasText: 'Link copied' }).waitFor()
     const backup = await page.evaluate(() => navigator.clipboard.readText())
@@ -2285,6 +2287,7 @@ try {
     await expectCount(2)
     if (width < 500) await targets(['.parts button', '.list-tools button', '.sends .bars button'])
     // Move one of today's two sends to yesterday and open that day alone.
+    await btn(/^My logbook/).click()
     assert.match(await loc('.send-calendar').innerText(), /2 sends on 1 day/)
     const [today, yesterday] = await page.evaluate(() => {
       const now = new Date()
@@ -2354,7 +2357,6 @@ try {
     await btn('My saved climbs').click()
     const kept = await loc('.row').count()
     assert.ok(kept >= 3)
-    await btn('Share').click()
     await btn(new RegExp('^Share ' + kept + ' climbs')).click()
     await loc('.toast')
       .filter({ hasText: kept + ' climbs copied' })
@@ -2385,7 +2387,8 @@ try {
     // Including a note is a choice for this download only.
     for (const format of ['GPX', 'Spreadsheet']) {
       for (const withNotes of [true, false]) {
-        await btn('Export').click()
+        await btn('Manage').click()
+        await page.locator('.moves summary', { hasText: 'Export' }).click()
         const [file] = await Promise.all([
           page.waitForEvent('download'),
           btn(format + (withNotes ? ' with my notes' : '')).click(),
@@ -2399,7 +2402,7 @@ try {
     await expectCount(1)
     await btn('Clear search').click()
     await expectCount(kept)
-    await btn('Share').click()
+    await btn('Manage').click()
     await btn(/^My other device/).click()
     await loc('.toast').filter({ hasText: 'Link copied' }).waitFor()
     const own = await page.evaluate(() => navigator.clipboard.readText())
@@ -2616,6 +2619,7 @@ try {
     console.log(width + 'px passed')
     await page.close()
   }
+  await checkSavedLayout(browser, app.resolvedUrls.local[0])
   await checkStories(browser, app.resolvedUrls.local[0])
   await groupSessions(browser, app.resolvedUrls.local[0])
   await checkRecognition(browser, app.resolvedUrls.local[0])

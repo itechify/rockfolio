@@ -104,7 +104,8 @@ function fit(map: GLMap, items: Climb[], from?: Point) {
     0,
     -parseFloat(getComputedStyle(map.getContainer().parentElement!).marginBottom),
   )
-  const inset = Math.min(110, w * 0.21, h * 0.24)
+  // On a short phone map, keep the walk from parking close enough to see the route.
+  const inset = Math.min(110, w * 0.21, h * (from ? 0.16 : 0.24))
   // Labels hang below their pins, so keep the lowest ones clear of the buttons on small maps.
   const below = Math.min(inset + 30 + overlap, h * 0.4)
   const camera = map.cameraForBounds(bounds, {
