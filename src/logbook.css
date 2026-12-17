@@ -1,12 +1,13 @@
-.logbook,
-.logbook-start {
-  border-bottom: 1px solid var(--line);
-  margin: 0 0 12px;
-  padding: 6px 0 12px;
+.logbook {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-.logbook-start,
+.book-content {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 12px;
+  padding: 12px 0;
+}
+.book-season,
 .logbook-header,
 .logbook p,
 .send-calendar > div:not(.calendar-grid),
@@ -19,31 +20,48 @@
 .send-calendar > div:not(.calendar-grid) {
   justify-content: space-between;
 }
-.logbook-header button:first-child {
-  font: 800 17px/1.28 var(--head);
-  letter-spacing: -0.025em;
-  min-height: 44px;
-  gap: 4px;
+.logbook-header {
+  flex-wrap: wrap;
+  margin-bottom: 4px;
 }
-.logbook-header [aria-expanded='true'] svg {
+.book-toggle,
+.book-season button {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+}
+.book-toggle {
+  align-items: flex-start;
+  font: var(--action);
+}
+.book-toggle span,
+.book-season button span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.book-toggle[aria-expanded='true'] svg {
   transform: rotate(180deg);
 }
-.logbook-header button:last-child,
+.book-season {
+  justify-content: space-between;
+}
+.book-season button {
+  padding: 8px 12px;
+}
 .send-day {
-  font-size: 13px;
-  font-weight: 650;
+  min-height: 44px;
+  font: var(--action);
   background: var(--ink);
   color: white;
-  padding: 10px 12px;
+  padding: 0 12px;
   border-radius: 9px;
 }
-.logbook-header button:last-child:enabled:hover,
-.send-day:enabled:hover {
-  background: #c73b14;
-  color: white;
-}
-.send-day {
-  margin: 6px 0 10px;
+@media (hover: hover) {
+  .send-day:enabled:hover {
+    background: var(--active);
+    color: white;
+  }
 }
 .logbook dl {
   display: grid;
@@ -184,29 +202,9 @@
   margin-top: 6px;
 }
 
-.logbook-header button {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-}
-.logbook-header button span {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.logbook-header button:last-child {
-  align-items: center;
-  padding: 7px 10px;
-}
-.logbook-header button small {
-  color: inherit;
-  font:
-    500 12px/1.25 'DM Sans Variable',
-    sans-serif;
-  letter-spacing: normal;
-}
-.logbook-header button:first-child small {
-  color: var(--muted);
+.book-season small,
+.book-toggle small {
+  font-weight: 500;
 }
 .logbook .disciplines {
   justify-content: center;
@@ -220,9 +218,6 @@
 }
 .record p {
   white-space: nowrap;
-}
-.send-day {
-  min-height: 44px;
 }
 .parts-label,
 .sends h2,

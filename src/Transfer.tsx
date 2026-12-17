@@ -1,10 +1,11 @@
 // Saves live in one browser. These move them to another or bring them in from Mountain Project, and say
 // when this browser will not keep them.
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useScout } from './scout'
 import {
   ChevronDown,
   ClipboardPaste,
+  Download,
   FileUp,
   Import,
   Link2,
@@ -45,7 +46,7 @@ export async function pasteLink(say: (text: string) => void) {
     list = listIn(typed)
   }
   if (list) location.assign(location.pathname + list)
-  else say('There’s no list in that link. Where your saves are, choose Share, then My other device.')
+  else say('There’s no list in that link. Where your saves are, choose Manage, then My other device.')
 }
 
 /**
@@ -172,48 +173,75 @@ export function ImportActions({
   )
 }
 
-/** What a link is for decides what it holds. */
-export function ShareMenu({
+export type Bring = { say: (text: string) => void; bring: (file: File) => void }
+
+export function SavedTools({
   count,
   list,
   marks,
-}: {
+  children,
+  ...imports
+}: Bring & {
   count: number
   list: () => void
   marks: () => void
+  children: ReactNode
 }) {
   const Icon = sharesNatively() ? Share2 : Link2
   return (
-    <Dropdown
-      kind="moves"
-      name="Share"
-      label={
-        <>
-          <Icon size={16} />
-          Share
-        </>
-      }
-    >
-      <button onClick={list}>
+    <div className="list-tools">
+      <button
+        onClick={list}
+        title="A link for anyone"
+        aria-label={'Share ' + count + (count === 1 ? ' climb' : ' climbs')}
+      >
         <Icon size={16} />
-        <span>
-          Share {count} {count === 1 ? 'climb' : 'climbs'}
-          <small>A link for anyone</small>
-        </span>
+        Share
       </button>
-      <button onClick={marks}>
-        <MonitorSmartphone size={16} />
-        <span>
-          My other device
-          <small>Private link with saves, sends, dates, notes, cruxes and corrections</small>
-        </span>
-      </button>
-    </Dropdown>
+      <ImportMenu {...imports} transfer={marks}>
+        {children}
+      </ImportMenu>
+    </div>
   )
 }
-export type Bring = { say: (text: string) => void; bring: (file: File) => void }
-export function ImportMenu({ say, bring }: Bring) {
+
+/** Empty lists offer just Import. Once there are climbs, group transfers and files under Manage. */
+export function ImportMenu({
+  say,
+  bring,
+  transfer,
+  children,
+}: Bring & {
+  transfer?: () => void
+  children?: ReactNode
+}) {
   const input = useRef<HTMLInputElement>(null)
+  // A short sheet can fit the headings but not the file choices underneath them.
+  function revealFiles({ currentTarget }: { currentTarget: HTMLDetailsElement }) {
+    if (currentTarget.open) currentTarget.scrollIntoView({ block: 'nearest' })
+  }
+  const imports = (
+    <>
+      <button onClick={() => pasteLink(say)}>
+        <ClipboardPaste size={16} />
+        <span>
+          Paste a link
+          <small>From Manage on your other device</small>
+        </span>
+      </button>
+      <button onClick={() => input.current?.click()}>
+        <FileUp size={16} />
+        <span>
+          Mountain Project file
+          <small>Your ticks or to-dos</small>
+        </span>
+      </button>
+      <p>
+        On Mountain Project, open your profile, view all your ticks or to-dos and choose Export CSV. The
+        file is read on this device and goes nowhere else.
+      </p>
+    </>
+  )
   return (
     <>
       {/* Outside the menu, which is gone by the time a file is chosen. */}
@@ -231,32 +259,50 @@ export function ImportMenu({ say, bring }: Bring) {
       />
       <Dropdown
         kind="moves"
-        name="Import"
+        name={transfer ? 'Manage' : 'Import'}
         label={
-          <>
-            <Import size={16} />
-            Import
-          </>
+          transfer ? (
+            'Manage'
+          ) : (
+            <>
+              <Import size={16} />
+              Import
+            </>
+          )
         }
       >
-        <button onClick={() => pasteLink(say)}>
-          <ClipboardPaste size={16} />
-          <span>
-            Paste a link
-            <small>From Share on your other device</small>
-          </span>
-        </button>
-        <button onClick={() => input.current?.click()}>
-          <FileUp size={16} />
-          <span>
-            Mountain Project file
-            <small>Your ticks or to-dos</small>
-          </span>
-        </button>
-        <p>
-          On Mountain Project, open your profile, view all your ticks or to-dos and choose Export CSV.
-          The file is read on this device and goes nowhere else.
-        </p>
+        {transfer ? (
+          <>
+            <button onClick={transfer}>
+              <MonitorSmartphone size={16} />
+              <span>
+                My other device
+                <small>
+                  Private link with all saves, sends, dates, notes, cruxes and corrections. Session
+                  history stays on this device.
+                </small>
+              </span>
+            </button>
+            <details name="files" onToggle={revealFiles}>
+              <summary>
+                <Import size={16} />
+                Import
+                <ChevronDown size={16} />
+              </summary>
+              {imports}
+            </details>
+            <details name="files" onToggle={revealFiles}>
+              <summary>
+                <Download size={16} />
+                Export
+                <ChevronDown size={16} />
+              </summary>
+              {children}
+            </details>
+          </>
+        ) : (
+          imports
+        )}
       </Dropdown>
     </>
   )
@@ -287,7 +333,10 @@ export function Reminder({ send }: { send: () => void }) {
       <p>
         This browser can delete your saves after a week without a visit.{' '}
         <button onClick={send}>{phone ? 'Send yourself' : 'Copy'} a backup link</button>
-        {phone ? ', or add Rockfolio to your Home Screen and paste the link there.' : ' to be safe.'}
+        {phone
+          ? ', or add Rockfolio to your Home Screen and paste the link there.'
+          : ' to be safe.'}{' '}
+        Session history stays on this device.
       </p>
       <button
         aria-label="Dismiss"

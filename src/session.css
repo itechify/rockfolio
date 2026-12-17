@@ -566,4 +566,8 @@ dialog.session {
   .session-layout .session-moves {
     max-height: 14dvh;
   }
+  /* Leave room for the last correction and the Next button below a long note. */
+  .session-layout .session-moves:has(+ .next-move) {
+    max-height: 4.2em;
+  }
 }

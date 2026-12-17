@@ -107,7 +107,6 @@ export async function checkNextMove(browser, base, capture = async () => {}) {
     await page.locator('.session .next-move').getByText('Rest longer between tries.').waitFor()
     await page.context().setOffline(false)
     await press(button('Minimize session'))
-    await press(button('Share'))
     await press(page.getByRole('button', { name: /^Share 1 climb/ }))
     await page.locator('.toast').filter({ hasText: 'copied' }).waitFor()
     const copied = () => page.evaluate(() => navigator.clipboard.readText())
@@ -115,7 +114,7 @@ export async function checkNextMove(browser, base, capture = async () => {}) {
     assert.equal(publicLink.hash, '')
     assert.equal(publicLink.searchParams.get('list'), id)
     assert.doesNotMatch(publicLink.search, /practice|crux|heel|Rest/)
-    await press(button('Share'))
+    await press(button('Manage'))
     await press(page.getByRole('button', { name: /^My other device/ }))
     await page.locator('.toast').filter({ hasText: 'Link copied' }).waitFor()
     const backup = await copied()
@@ -141,6 +140,7 @@ export async function checkNextMove(browser, base, capture = async () => {}) {
         }
       })
       const download = page.waitForEvent('download')
+      await press(page.getByRole('button', { name: /^My logbook/ }))
       await press(page.getByRole('button', { name: /^Season image/ }))
       await download
       const printed = await page.evaluate(() => window.printed.join(' '))

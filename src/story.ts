@@ -57,7 +57,7 @@ export function sendStory(c: Climb, marks: Marks, sessions: Session[]) {
           ? ' · same day'
           : ' · ' + elapsed + (elapsed === 1 ? ' day' : ' days'))
     : (sends.size > 1 ? sends.size + ' sends' : last ? 'Sent ' + storyDate(last) : 'Sent') +
-      ' · no attempts logged'
+      ' · No attempts on this device'
   const cues = movesFor(c, marks)
   const { move } = nextMove(marks, c)
   return {

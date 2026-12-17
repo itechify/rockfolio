@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Timer, ChevronRight } from 'lucide-react'
+import { Timer, ChevronDown, ChevronRight } from 'lucide-react'
 import { channel, climbs, groupBy, type Climb } from './catalog'
 import {
   recordSend,
@@ -28,6 +28,7 @@ import {
   type Action,
   type Session,
 } from './session'
+import { Prepare } from './Offline'
 import { PinnedStart } from './Warmup'
 import './sessionTools.css'
 
@@ -295,22 +296,38 @@ export function StartSession({
   const [area, list] = groups.find(([name]) => name === chosen) ?? groups[0]
   return (
     <div className="session-start">
+      {groups.length > 1 ? (
+        <label className="session-area">
+          <span aria-hidden="true">
+            {area}
+            <small>{list.length} to do</small>
+          </span>
+          <ChevronDown size={16} />
+          <select aria-label="Session area" value={area} onChange={(e) => choose(e.target.value)}>
+            {groups.map(([name, rows]) => (
+              <option key={name} value={name}>
+                {name} · {rows.length} to do
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : saved ? (
+        <strong>{area}</strong>
+      ) : (
+        <span>
+          {list.length} {list.length === 1 ? 'climb' : 'climbs'}
+        </span>
+      )}
       <button className="primary" onClick={() => start(list)}>
         <Timer size={18} />
         Start session
       </button>
-      {groups.length > 1 ? (
-        <select aria-label="Session area" value={area} onChange={(e) => choose(e.target.value)}>
-          {groups.map(([name, rows]) => (
-            <option key={name} value={name}>
-              {name} · {rows.length} to do
-            </option>
-          ))}
-        </select>
-      ) : (
-        <span>
-          {list.length} {saved ? 'to do' : list.length === 1 ? 'climb' : 'climbs'}
-        </span>
+      {saved && (
+        <Prepare
+          compact
+          items={groups.length > 1 ? items.filter((c) => c.area === area) : items}
+          allAreas={groups.length > 1 ? items : undefined}
+        />
       )}
     </div>
   )

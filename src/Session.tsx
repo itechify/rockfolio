@@ -224,7 +224,7 @@ function Projects({ day, items: choices, keep, pin }: ProjectProps) {
             </button>
             <button ref={edit} disabled={!selected.length} onClick={() => nameList(true)}>
               <Pin size={16} />
-              {day.pin ? 'Edit list' : 'Pin as list'}
+              {day.pin ? 'Edit list' : 'Pin list'}
             </button>
           </div>
         ))}

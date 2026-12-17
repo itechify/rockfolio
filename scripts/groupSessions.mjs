@@ -167,9 +167,9 @@ export async function groupSessions(browser, base, shots) {
           name,
         )
       }
-      await click('Pin as list')
+      await click('Pin list')
       await click('Cancel')
-      await focused('Pin as list')
+      await focused('Pin list')
       await page.keyboard.press('Enter')
       await page.keyboard.press('Tab')
       await focused('Cancel')

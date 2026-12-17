@@ -139,6 +139,7 @@ try {
       await page.getByRole('link', { name: /^Saved/ }).click()
       await page.locator('.logbook').waitFor()
       assert.equal(await page.locator('article').count(), 2)
+      await btn(/^My logbook/).click()
       assert.equal(await page.locator('.logbook dd').first().innerText(), '1')
       assert.match(await page.locator('.disciplines').innerText(), /^1 boulder /)
       await btn(/^Sent 1$/).click()
@@ -154,6 +155,7 @@ try {
       await page.goto(transfer)
       await btn('Import all 2 · 2 sends · 1 note').click()
       await btn('My saved climbs').click()
+      await btn(/^My logbook/).click()
       await page.getByLabel('Pick a send day').selectOption('2026-07-05')
       await page.locator('.send-day').waitFor()
       await page.locator('.row').focus()
@@ -247,7 +249,8 @@ try {
     // Something else was copied, so it asks.
     await copy('Two pads')
     page.once('dialog', (dialog) => dialog.accept('not a link'))
-    await btn('Import').click()
+    await btn('Manage').click()
+    await page.locator('.moves summary', { hasText: 'Import' }).click()
     await btn(/^Paste a link/).click()
     await page.getByText('There’s no list in that link.').waitFor()
   })
@@ -272,8 +275,11 @@ try {
   await check('ticks come in from Mountain Project', {}, async ({ page, btn }) => {
     const jared = portfolios.jaredsartini.find((c) => c.name === 'The Shark')
     const number = JSON.parse(readFileSync('src/routes.json'))[jared.id]
-    const bring = async (name, text) => {
-      await btn('Import').click()
+    const bring = async (name, text, saved = false) => {
+      if (saved) {
+        await btn('Manage').click()
+        await page.locator('.moves summary', { hasText: 'Import' }).click()
+      } else await btn('Import').click()
       const choosing = page.waitForEvent('filechooser')
       await btn(/^Mountain Project file/).click()
       const buffer = Buffer.from(text)
@@ -312,7 +318,7 @@ try {
     await page.goto(base + '?page=saved')
     await bring('ticks.csv', ticks)
     await toast.filter({ hasText: added }).waitFor()
-    await bring('ticks.csv', ticks)
+    await bring('ticks.csv', ticks, true)
     await toast.filter({ hasText: 'Nothing in that file is new here.' }).waitFor()
     assert.deepEqual(await stored(page, ':sent'), [a.id])
   })
@@ -833,7 +839,7 @@ try {
     await page.waitForTimeout(300)
     assert.ok(await regions.isVisible())
   })
-  await check('a plan names the parking for each drive', {}, async ({ page }) => {
+  await check('a plan names the parking for each drive', {}, async ({ page, btn }) => {
     const far = trees.map((c) => c.point[1])
     const ends = [far.indexOf(Math.min(...far)), far.indexOf(Math.max(...far))].map((i) => trees[i])
     await page.goto(base)
@@ -849,7 +855,8 @@ try {
     assert.match(await page.locator('.walk-note').first().innerText(), /, with 1 drive\n/)
     // Its walks follow the trails once they have loaded, here and in the file for a GPS app.
     await page.locator('.walk-note', { hasText: 'along trails' }).waitFor()
-    await page.locator('.export .toggle').click()
+    await btn('Manage').click()
+    await page.locator('.moves summary', { hasText: 'Export' }).click()
     const [file] = await Promise.all([
       page.waitForEvent('download'),
       page.getByRole('button', { name: 'GPX' }).click(),
@@ -966,10 +973,10 @@ try {
     await page.locator('.row').nth(2).waitFor({ state: 'detached' })
     assert.match(page.url(), /grade=V3/)
     assert.equal(await btn('V3, 2 sent').getAttribute('aria-pressed'), 'true')
-    assert.match(await page.locator('.logbook-header').innerText(), /All saves · Beta by J/)
+    await btn(/^My logbook/).click()
+    assert.match(await page.locator('.book-season').innerText(), /All saves · Beta by J/)
     assert.equal(await page.locator('.parts-label').innerText(), 'Matching climbs')
     assert.match(await page.locator('.sends').innerText(), /All grades · 3 sent/)
-    await btn('Share').click()
     await btn(/^Share 2 climbs/).waitFor()
   })
   await check('a send bar shows exactly its own climbs', phone, async ({ page, btn }) => {

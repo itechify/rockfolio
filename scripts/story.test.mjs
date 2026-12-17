@@ -38,10 +38,10 @@ test('elapsed calendar days include leap days across years, with a same-day asce
 
 test('thin and undated stories never infer an attempt, a send date or a duration', () => {
   const thin = sendStory(a, sent('2025-03-10'), [])
-  assert.equal(thin.summary, 'Sent Mar 10, 2025 · no attempts logged')
+  assert.equal(thin.summary, 'Sent Mar 10, 2025 · No attempts on this device')
   assert.equal(thin.elapsed, null)
   const unknown = sendStory(a, sent(''), [])
-  assert.equal(unknown.summary, 'Sent · no attempts logged')
+  assert.equal(unknown.summary, 'Sent · No attempts on this device')
   const undated = sendStory(a, sent(''), [session(a, '2025-04-01', 2)])
   assert.equal(undated.elapsed, null)
   assert.equal(undated.summary, '2 attempts')

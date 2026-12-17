@@ -72,7 +72,6 @@ export async function savedSearch(browser, base, capture = async () => {}) {
       const navigations = requests.filter(({ url }) => url.startsWith(jared + '&page=saved'))
       assert.ok(navigations.some((r) => !r.worker))
       assert.ok(navigations.some((r) => r.worker))
-      await page.getByRole('button', { name: 'Share', exact: true }).click()
       await page.getByRole('button', { name: /^Share 1 climb/ }).click()
       await page.locator('.toast', { hasText: 'copied' }).waitFor()
       const link = await page.evaluate(() => navigator.clipboard.readText())
