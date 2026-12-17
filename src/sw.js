@@ -6,19 +6,33 @@ const SHELL_FILES = __SHELL__
 const PREFIX = 'rockfolio-'
 const SHELL = PREFIX + 'shell-' + VERSION
 const TRIPS = PREFIX + 'trips'
+const MOVED = PREFIX + 'moved'
 const limits = { photos: 1500, terrain: 600, tiles: 900, trails: 100 }
 
+async function install() {
+  const cache = await caches.open(SHELL)
+  // Hashed files can come from the browser cache. The page itself must be current.
+  const page = await fetch('./', { cache: 'reload' })
+  if (!page.ok) throw new Error('The page is unavailable')
+  // A CDN edge can still hand out the last deploy's page beside this worker. Stored together,
+  // that page would ask for files this shell doesn't have and break without a signal. Fail
+  // instead: the browser tries again on the next visit, and the last shell stays in charge.
+  for (const [file] of (await page.clone().text()).matchAll(/\.\/assets\/[^"'\s)]+/g))
+    if (!SHELL_FILES.includes(file)) throw new Error('The page belongs to another version')
+  await cache.addAll(SHELL_FILES.filter((file) => file !== './'))
+  // Last, so a shell with a page is a complete one.
+  await cache.put('./', page)
+}
 self.addEventListener('install', (event) => {
   self.skipWaiting()
   event.waitUntil(
-    caches
-      .open(SHELL)
-      // Hashed files can come from the browser cache. The page itself must be current.
-      .then((cache) =>
-        cache.addAll(
-          SHELL_FILES.map((file) => new Request(file, { cache: file === './' ? 'reload' : 'default' })),
-        ),
-      ),
+    install().catch(async (error) => {
+      // An empty cache would otherwise pass for the newest shell, and at the next update push
+      // out the one that open pages still use. The version is a hash of this file's contents,
+      // so no active worker shares this cache.
+      await caches.delete(SHELL)
+      throw error
+    }),
   )
 })
 self.addEventListener('activate', (event) => {
@@ -43,15 +57,33 @@ async function store(name, key, response) {
   // The oldest entries come first.
   await Promise.all(keys.slice(0, Math.max(0, keys.length - limits[name])).map((k) => cache.delete(k)))
 }
-/** Areas kept for a trip have caches of their own, which later browsing can't push out. */
-async function find(name, key) {
-  const hit =
-    (await caches.match(key, lookup(PREFIX + name))) ?? (await caches.match(key, lookup(TRIPS)))
-  if (hit) return hit
-  for (const other of await caches.keys()) {
-    const kept = other.startsWith(PREFIX + 'area-') && (await caches.match(key, lookup(other)))
-    if (kept) return kept
+/** Areas kept for a trip have caches of their own, which later browsing can't push out.
+ * Each file has one copy, so say which cache holds it. */
+async function locate(name, key) {
+  for (const cacheName of [TRIPS, PREFIX + name]) {
+    const response = await caches.match(key, lookup(cacheName))
+    if (response) return { response, cacheName }
   }
+  for (const other of await caches.keys()) {
+    if (!other.startsWith(PREFIX + 'area-')) continue
+    const response = await caches.match(key, lookup(other))
+    if (response) return { response, cacheName: other }
+  }
+}
+const find = async (name, key) => (await locate(name, key))?.response
+/** A newer copy replaces the stored one where it is. A trip's copy isn't also kept for browsing. */
+async function renew(name, key, response, where) {
+  if (!where || where === PREFIX + name) return store(name, key, response)
+  if (where !== TRIPS) return
+  // Pages add and remove trip files while holding this lock. Replace a file only while a trip still
+  // has it, or a removed trip would leave it behind.
+  const replace = async () => {
+    if (!(await caches.has(TRIPS))) return
+    const trips = await caches.open(TRIPS)
+    if (await trips.match(key, { ignoreVary: true })) await trips.put(key, response)
+  }
+  const locks = self.navigator?.locks
+  await (locks ? locks.request(TRIPS, replace) : replace())
 }
 const after = (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000))
 async function cacheFirst(event, name, key = event.request) {
@@ -63,14 +95,23 @@ async function cacheFirst(event, name, key = event.request) {
 }
 /** With one bar of signal a request can hang for minutes, so a stored copy doesn't wait for it. */
 async function networkFirst(event, name, key) {
+  const stored = locate(name, key)
   const fresh = fetch(event.request).then((response) => {
-    if (response.ok) event.waitUntil(store(name, key, response.clone()).catch(() => {}))
+    // Copy before the page can start reading the body.
+    const copy = response.ok && response.clone()
+    if (copy)
+      event.waitUntil(stored.then((found) => renew(name, key, copy, found?.cacheName)).catch(() => {}))
     return response
   })
   event.waitUntil(fresh.catch(() => {}))
-  const hit = await find(name, key)
+  const hit = (await stored)?.response
   if (!hit) return fresh
-  return Promise.race([fresh.catch(() => hit), after(3).then(() => hit)])
+  // A server error is no better than no signal while a good copy is on hand.
+  const answer = fresh.then(
+    (response) => (response.ok ? response : hit),
+    () => hit,
+  )
+  return Promise.race([answer, after(3).then(() => hit)])
 }
 // Tile addresses change with each map release. Offline, any release will do.
 const tileKey = (url) => url.href.replace(/\/planet\/[\w-]+\/(?=\d+\/\d+\/\d+)/, '/planet/')
@@ -93,14 +134,23 @@ async function backfill(href, trip, signal) {
           : null
   if (!name) return
   const key = name === 'tiles' ? tileKey(url) : href
-  const hit = await find(name, key)
+  const found = await locate(name, key)
+  const hit = found?.response
   if (hit && !trip) return
   // Only keep OpenFreeMap detail already seen. MapLibre tiles our own walking map locally.
   if (trip && name === 'tiles' && !hit) return
   const response = hit ?? (await fetch(href, { cache: 'force-cache', signal }))
   if (!response.ok) throw new Error('Download failed')
-  if (trip) await trip.put(key, response)
-  else await store(name, key, response)
+  if (!trip) await store(name, key, response)
+  else {
+    await trip.put(key, response)
+    // Move a browsing copy rather than keep the same file twice. Note where it came from, so that
+    // removing the trip hands it back instead of losing what was seen (downloadTrip.ts).
+    if (found?.cacheName === PREFIX + name) {
+      await (await caches.open(MOVED)).put(key, new Response(found.cacheName))
+      await (await caches.open(found.cacheName)).delete(key, { ignoreVary: true })
+    }
+  }
   return key
 }
 
@@ -181,7 +231,11 @@ async function openPage(request, url) {
   const params = url.searchParams
   const legacy = params.has('q') && (params.get('page')?.toLowerCase() === 'saved' || params.has('list'))
   if (legacy) params.delete('q')
-  const fresh = fetch(legacy ? url : request, { cache: 'no-cache' })
+  const fresh = fetch(legacy ? url : request, { cache: 'no-cache' }).then(async (response) =>
+    // A host or a carrier's proxy in trouble answers with its own error page. The stored app
+    // serves better. A missing page (404) stays, since the stored app has nothing to show for it.
+    response.status >= 500 ? ((await storedPage(url)) ?? response) : response,
+  )
   const slow = after(4).then(async () => (await storedPage(url)) ?? fresh)
   try {
     return await Promise.race([fresh, slow])
