@@ -36,10 +36,11 @@ import { Autoplay } from './Autoplay'
 import { awayLabel, distanceLabel, nearby, parkingNear } from './geo'
 import { heightLabel, heightOf, warmth } from './heights'
 import { metric, useOnline } from './here'
-import { isDate, sendId, siblingSend, today, type Marks } from './marks'
+import { isDate, sendId, siblingSend, today, type Marks, type useMarks } from './marks'
 import { connect, controlled } from './players'
 import { climbLink, directions, follow, share, sharesNatively, youtube } from './share'
 import { CruxTimeline, type CruxProps } from './Cruxes'
+import { ViewerMove, focusProps } from './NextMove'
 import { Study } from './Study'
 import { SwipeBar, SwipePhoto, useSwipe } from './Swipe'
 import { Theater } from './Theater'
@@ -63,6 +64,7 @@ export function Watch({
   writeDate,
   cruxes,
   writeCrux,
+  keep,
   note,
   write,
   close,
@@ -80,6 +82,7 @@ export function Watch({
   ready,
 }: SendProps &
   CruxProps & {
+    keep: ReturnType<typeof useMarks>['keep']
     note: string
     write: (text: string) => void
     close: () => void
@@ -273,7 +276,12 @@ export function Watch({
                 <ChevronRight size={16} />
               </button>
             )}
-            <Study key={c.id} {...{ c, frame, playable, mark, cruxes, writeCrux, setLooping }} />
+            <ViewerMove key={'move-' + c.id} {...{ c, marks, keep }} />
+            <Study
+              key={c.id}
+              {...focusProps({ c, marks, keep })}
+              {...{ c, frame, playable, mark, cruxes, writeCrux, setLooping }}
+            />
             <button className="location" onClick={locate} disabled={!c.point}>
               <MapPin size={18} />
               <span>

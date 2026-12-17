@@ -1,7 +1,8 @@
 import { useContext, useEffect, useRef, useState, type RefObject } from 'react'
-import { Check, Link2, Minus, Pencil, Play, Plus, Share2, Trash2 } from 'lucide-react'
+import { Check, Link2, Minus, Pencil, Play, Plus, Share2, Star, Trash2 } from 'lucide-react'
 import { duration, type Climb } from './catalog'
 import { cruxCount, cruxHash, cueLimit, nudge, timedRange, type Crux, type Range } from './crux'
+import type { FocusProps } from './NextMove'
 import { VideoCruxes } from './marks'
 import { pageLink, share, sharesNatively } from './share'
 import './crux.css'
@@ -115,19 +116,22 @@ export function CruxList({
   c,
   cruxes,
   writeCrux,
+  starred,
+  star,
   play,
   editing,
   keyboard,
   edit,
   active,
-}: CruxProps & {
-  c: Climb
-  play?: (item: Crux) => void
-  keyboard: boolean
-  editing: string
-  edit: (id: string) => void
-  active?: string
-}) {
+}: CruxProps &
+  FocusProps & {
+    c: Climb
+    play?: (item: Crux) => void
+    keyboard: boolean
+    editing: string
+    edit: (id: string) => void
+    active?: string
+  }) {
   const pencil = useRef<HTMLButtonElement>(null)
   return [...cruxes]
     .sort((a, b) => a.start - b.start)
@@ -148,6 +152,15 @@ export function CruxList({
                 {time(start)}
                 {cue.trim() && ' · ' + cue}
               </span>
+            </button>
+            <button
+              className="star-crux"
+              aria-pressed={starred === id}
+              aria-label={'Star crux at ' + time(start) + ' for next attempt'}
+              title={starred === id ? 'Unstar this move' : 'Star for next attempt'}
+              onClick={() => star(item)}
+            >
+              <Star size={17} fill={starred === id ? 'currentColor' : 'none'} />
             </button>
             <button
               ref={open ? pencil : undefined}

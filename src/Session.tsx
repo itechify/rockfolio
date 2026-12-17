@@ -19,6 +19,8 @@ import {
   X,
 } from 'lucide-react'
 import { channel, climbs, type Climb } from './catalog'
+import { nextMove } from './crux'
+import { Correction, Reminder, type Prompt } from './NextMove'
 import { interval } from './Cruxes'
 import { type useHere, useOnline } from './here'
 import { type Marks, type useMarks } from './marks'
@@ -88,7 +90,8 @@ function Moves({
 }: Pick<Props, 'marks' | 'finished' | 'play'> & { c: Climb; online: boolean }) {
   const last = lastAttempts(finished, c.id)
   const note = marks.notes[c.id]
-  const moves = movesFor(c, marks)
+  const focus = nextMove(marks, c)
+  const moves = movesFor(c, marks).filter((item) => item.id !== focus.move?.id)
   if (!last && !note && !moves.length) return null
   return (
     <section className="session-moves" aria-label="Move card">
@@ -350,6 +353,8 @@ export default function SessionScreen({
   position,
 }: Props) {
   const online = useOnline()
+  const [prompt, showPrompt] = useState<Prompt>()
+  const attempt = useRef<HTMLButtonElement>(null)
   const [topo, showTopo] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const current = useRef<HTMLButtonElement>(null)
@@ -382,6 +387,9 @@ export default function SessionScreen({
   const c = byId.get(day.current)!
   const entry = day.entries[day.current]
   const sent = entry?.sent
+  const focus = nextMove(marks, c, prompt?.at)
+  // A cue can change in the viewer while this session stays open underneath.
+  useLayoutEffect(() => showPrompt(undefined), [day.current, focus.move?.id])
   const count = items.filter((item) => day.entries[item.id]?.sent).length
   return (
     <dialog
@@ -485,14 +493,26 @@ export default function SessionScreen({
                     <span aria-live="polite">{attemptLabel(entry?.attempts ?? 0)}</span>
                   </div>
                   <Moves key={c.id} {...{ c, marks, finished, play, online }} />
+                  <Reminder
+                    {...focus}
+                    replay={online && focus.move ? () => play(c, focus.move?.id) : undefined}
+                  />
                   <div className="session-actions">
-                    <button disabled={!!sent} onClick={() => dispatch({ type: 'attempt' })}>
+                    <button
+                      ref={attempt}
+                      disabled={!!sent}
+                      onClick={(e) => {
+                        if (dispatch({ type: 'attempt' }))
+                          showPrompt({ at: Date.now(), keyboard: e.detail === 0, move: focus.move?.id })
+                      }}
+                    >
                       <Plus size={22} />
                       Attempt
                     </button>
                     <button
                       disabled={!sent && logged}
                       onClick={(e) => {
+                        showPrompt(undefined)
                         send(c)
                         if (!sent) celebrate(e.currentTarget)
                       }}
@@ -500,7 +520,13 @@ export default function SessionScreen({
                       {sent ? <Undo2 size={20} /> : !logged && <CircleCheck size={22} />}
                       {sent ? 'Undo send' : logged ? 'Already logged' : 'Sent'}
                     </button>
-                    <button disabled={!!sent} onClick={() => dispatch({ type: 'skip' })}>
+                    <button
+                      disabled={!!sent}
+                      onClick={() => {
+                        showPrompt(undefined)
+                        dispatch({ type: 'skip' })
+                      }}
+                    >
                       <SkipForward size={17} />
                       Skip
                     </button>
@@ -509,6 +535,16 @@ export default function SessionScreen({
                       <ArrowRight size={19} />
                     </button>
                   </div>
+                  {prompt && (
+                    <Correction
+                      key={prompt.at}
+                      {...{ c, keep, prompt }}
+                      close={() => {
+                        showPrompt(undefined)
+                        attempt.current?.focus()
+                      }}
+                    />
+                  )}
                 </>
               )}
             </div>

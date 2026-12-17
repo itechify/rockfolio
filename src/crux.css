@@ -183,3 +183,101 @@
     height: calc(100dvh - 30px);
   }
 }
+
+.study .crux-chip .star-crux[aria-pressed='true'] {
+  background: var(--field);
+  color: var(--active);
+}
+.next-move {
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: var(--field);
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.next-move + .session-actions {
+  margin-top: 16px;
+}
+.focus-move,
+.focus-move b,
+.correction label,
+.correction small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.focus-move {
+  justify-content: space-between;
+}
+.focus-move b,
+.next-move small,
+.correction label {
+  font-size: 13px;
+  font-weight: 750;
+}
+.focus-move b,
+.focus-move button {
+  color: var(--active);
+}
+.focus-move strong {
+  display: block;
+  margin-top: 4px;
+  font: 800 17px/1.28 var(--head);
+  letter-spacing: -0.025em;
+}
+.next-move p {
+  line-height: 1.4;
+  font-size: 15px;
+}
+.focus-move + p {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  margin-top: 8px;
+}
+.next-move small {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.viewer-move {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.viewer-move > button {
+  padding-left: 0;
+}
+.viewer-move > button svg {
+  color: var(--active);
+}
+.correction {
+  margin: 12px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  scroll-margin: 16px;
+}
+.correction label {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+}
+.correction small {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+  gap: 4px;
+}
+.correction input {
+  width: 100%;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding-inline: 12px;
+  font-size: 16px;
+}
+.session-body:has(.next-move) .session-photo {
+  max-height: max(160px, 26dvh);
+}
+.session-body:has(.next-move):has(.correction) .session-photo {
+  max-height: max(130px, 20dvh);
+}
