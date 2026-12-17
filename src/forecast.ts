@@ -12,7 +12,7 @@ export type Day = {
   /** Chance of rain or snow in percent. */
   rain: number | null
   /** How much of it, as water, in inches or millimeters. */
-  fell: number
+  fell: number | null
   wind: number
 }
 /** Days start from today in the area's own time zone. */
@@ -39,7 +39,7 @@ export function readForecast(names: string[], replies: Reply[]): Places {
           daily.precipitation_probability_max?.[day] == null
             ? null
             : at('precipitation_probability_max', day),
-        fell: amount('precipitation_sum', day),
+        fell: daily.precipitation_sum?.[day] == null ? null : amount('precipitation_sum', day),
         wind: at('wind_speed_10m_max', day),
         known: daily.temperature_2m_max?.[day] != null,
       }))
@@ -53,13 +53,24 @@ export function readForecast(names: string[], replies: Reply[]): Places {
 export function fromToday(places: Places, now: number) {
   const forecasts: Forecasts = {}
   const fell: Record<string, number> = {}
+  const partial = new Set<string>()
   for (const [name, { offset, days }] of Object.entries(places)) {
-    const today = new Date(now + offset * 1000).toISOString().slice(0, 10)
-    const before = days.filter((day) => day.date < today).slice(-past)
+    const local = now + offset * 1000
+    const today = new Date(local).toISOString().slice(0, 10)
+    const start = new Date(local - past * 86400000).toISOString().slice(0, 10)
+    const before = days.filter(
+      (day) => day.date >= start && day.date < today && Number.isFinite(day.fell),
+    )
     forecasts[name] = days.filter((day) => day.date >= today)
-    fell[name] = before.reduce((sum, day) => sum + day.fell, 0)
+    const total = before.reduce((sum, day) => sum + day.fell!, 0)
+    if (before.length < past) {
+      // A gap can't establish dry conditions, but it mustn't hide known rain on sandstone.
+      if (!soaked(total)) continue
+      partial.add(name)
+    }
+    fell[name] = total
   }
-  return { forecasts, fell }
+  return { forecasts, fell, partial }
 }
 /** A millimeter is enough to wet the rock. */
 export const soaked = (fell = 0) => fell >= (metric ? 1 : 0.04)
@@ -92,7 +103,7 @@ export function weekendTitle(days?: Day[]) {
   if (!days || !dates) return 'this weekend'
   return (weekday(days[0].date) === 0 ? 'next weekend, ' : 'this weekend, ') + dates
 }
-function weekendDates(days: Day[]) {
+export function weekendDates(days: Day[]) {
   const [saturday, sunday] = weekend(days)
   if (!saturday) return ''
   const first = monthDay(saturday.date)
@@ -124,7 +135,7 @@ export function sky(code: number): Sky {
 const names = [...new Set(climbs.map((c) => c.area))].filter((name) => areas[name]?.center)
 const hour = 3600000
 type Reading = { time: number; places: Places }
-const key = 'rockfolio:forecast:' + channel.key + (celsius ? ':c' : ':f') + (metric ? ':km' : ':mi')
+const key = 'rockfolio:forecast:v2:' + channel.key + (celsius ? ':c' : ':f') + (metric ? ':km' : ':mi')
 let request: Promise<Reading> | undefined
 let asked = 0
 /** The last forecast on this device. Four days later it says too little. */
@@ -210,6 +221,7 @@ export function useForecast(needed: boolean) {
     forecasts: split?.forecasts ?? null,
     /** Rain and melted snow at each area over the last three days. */
     fell: split?.fell ?? {},
+    partial: split?.partial,
     pending: needed && !reading && !failed,
     /** When this forecast was made, if that was a while ago. */
     since: failed && reading && Date.now() - reading.time > 6 * hour ? reading.time : 0,

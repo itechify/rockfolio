@@ -8,6 +8,8 @@ export const years: Record<string, Year> = climate
 export type Access = {
   /** Who looks after the land, with their own page about it. */
   manager: string
+  /** Closures or permission requirements rule out an automatic recommendation. */
+  restricted?: boolean
   page?: string
   /** Something to arrange before turning up. */
   need?: string

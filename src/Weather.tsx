@@ -58,6 +58,7 @@ export function Week({
   area,
   days,
   fell,
+  partial,
   sandstone,
   since,
 }: {
@@ -65,6 +66,7 @@ export function Week({
   days: Day[]
   /** Over the last three days. */
   fell: number
+  partial?: boolean
   sandstone: boolean
   since: number
 }) {
@@ -91,11 +93,14 @@ export function Week({
           <span>{elsewhere}</span>
         </p>
       )}
+      {fell == null && <p className="fell">No recent rain data</p>}
       {soaked(fell) && (
         <p className="fell">
           <Droplets size={16} />
           <span>
-            {amount(fell)} of rain or snow in the last 3 days.
+            {partial
+              ? 'Rain or snow in the last 3 days. Some readings missing.'
+              : amount(fell) + ' of rain or snow in the last 3 days.'}
             {sandstone && (
               <>
                 {' '}

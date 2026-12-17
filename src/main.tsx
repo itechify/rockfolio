@@ -280,7 +280,7 @@ function App() {
             : null,
       )
   }
-  const shortlist = useShortlist(view, show, setToast)
+  const shortlist = useShortlist(view, show, setToast, weather)
   const update = (patch: Partial<View>) => show({ ...(coming.current ?? view), ...patch })
   const reset = () => {
     show({ ...blank, page, sort, list: shared, done, dates, notes, cruxes, show: part })
@@ -1156,6 +1156,7 @@ function App() {
                       area={inArea}
                       days={week}
                       fell={fell[inArea]}
+                      partial={weather.partial?.has(inArea)}
                       sandstone={sandstone(inArea)}
                       since={since}
                     />

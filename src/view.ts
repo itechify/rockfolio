@@ -31,6 +31,7 @@ export type View = {
   circuit?: Band[]
   page: Page
   shortlist?: string[]
+  reply?: string
   q: string
   grade: string
   /** A sends chart counts a split climb only at its first grade. */
@@ -275,6 +276,7 @@ export const isFiltered = (v: View) => !!(v.grade || v.type || v.q || v.rating !
 const keys = [
   'page',
   'shortlist',
+  'reply',
   'circuit',
   'q',
   'grade',
@@ -298,7 +300,7 @@ const keys = [
 ]
 const note = 'note.'
 /** Parts of a view that `fold` moved behind the #. */
-export const folded = /^#(list=|day=|dates=|cruxes=|note\.)/
+export const folded = /^#(reply=|list=|day=|dates=|cruxes=|note\.)/
 /** Write a view into the current query, leaving the channel and unrelated parameters alone. */
 export function writeView(view: View, query: string) {
   const params = new URLSearchParams(query)
@@ -310,6 +312,7 @@ export function writeView(view: View, query: string) {
   if (scope?.kind === 'area' && view.page === 'Explore' && view.circuit)
     set('circuit', view.circuit.map((b) => b.join('~')).join(',') || 'setup')
   if (view.shortlist) set('shortlist', view.shortlist.map(slug).join('.'))
+  if (view.shortlist && view.reply) set('reply', view.reply)
   set('q', view.q.trim())
   set('grade', view.grade)
   if (view.bucket && view.grade && view.page === 'Saved' && !view.list) set('bucket', '1')
@@ -359,7 +362,7 @@ export function fold(query: string) {
     return taken
   }
   const notes = take((key) => key.startsWith(note))
-  const dates = take((key) => key === 'dates' || key === 'day' || key === 'cruxes')
+  const dates = take((key) => key === 'reply' || key === 'dates' || key === 'day' || key === 'cruxes')
   const long = params.toString().length >= 6000
   const lists = long ? take((key) => key === 'list' || key === 'done') : []
   // Versions from before there were dates only know the other two by the start of this.
@@ -430,6 +433,7 @@ export function readView(query: string, hash: string, list: Climb[]): View {
   return {
     page: shared.length ? 'Saved' : page,
     ...(shortlist.length >= 2 && { shortlist }),
+    ...(shortlist.length >= 2 && get('reply') && { reply: get('reply') }),
     q: get('q'),
     grade: gradeRange(grade) || list.some((c) => c.filters.includes(grade)) ? grade : '',
     ...(page === 'Saved' &&

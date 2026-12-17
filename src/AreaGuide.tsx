@@ -8,6 +8,7 @@ import { land, years } from './season'
 import { heightLabel } from './heights'
 import { soaked } from './forecast'
 import { Prepare, TripBadge } from './Offline'
+import { DryAlternative } from './DryAlternative'
 import { ShortlistToggle } from './ShortlistTray'
 import './area.css'
 
@@ -230,6 +231,7 @@ export function AreaGuide({
           <summary>
             Trip planning &amp; more <ChevronDown size={16} />
           </summary>
+          <DryAlternative area={area} />
           {children}
         </details>
       </div>

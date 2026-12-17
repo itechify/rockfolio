@@ -826,6 +826,26 @@ try {
   await tab.goto(base + '?channel=jaredsartini&page=areas&shortlist=bishop.joshua-tree')
   await tab.locator('.short-compare').waitFor()
   assert.deepEqual(await tab.locator('.short-column h2').allTextContents(), ['Bishop', 'Joshua Tree'])
+  // Create a reply entirely offline and reopen it after leaving the comparison.
+  await tab.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (link) => {
+          window.replyLink = link
+        },
+      },
+    })
+  })
+  await tab.getByRole('button', { name: 'Reply with my pick' }).click()
+  await tab.locator('.reply-items input').first().check()
+  await tab.locator('.reply-form').getByLabel(/Name/).fill('Val')
+  await tab.getByRole('button', { name: 'Copy reply link' }).click()
+  const reply = await tab.evaluate(() => window.replyLink)
+  assert.match(reply, /channel=jaredsartini.*#reply=/)
+  await tab.goto(base + '?channel=betabyj')
+  await tab.goto(reply)
+  await tab.locator('.partner-picks').getByText('Val picked Bishop').waitFor()
+  assert.equal(await tab.locator('.partner-picks a').count(), 1)
   // The lazy planner and the correct channel both come from the installed shell.
   await tab.goto(base + '?channel=jaredsartini&area=Joshua+Tree&circuit=V1~V3,V4~V6')
   await tab.locator('.circuit .stop-option').first().waitFor()

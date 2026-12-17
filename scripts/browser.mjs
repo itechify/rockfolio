@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
-import { channels, climbs as catalog, portfolios, otherBeta } from '../src/catalog.ts'
+import { areas, channels, climbs as catalog, portfolios, otherBeta } from '../src/catalog.ts'
 import { blank, filterClimbs, matchesGrade, sorts } from '../src/view.ts'
 import { seenKey, whatsNew } from '../src/whatsNew.ts'
 import { planWalk } from '../src/geo.ts'
@@ -451,6 +451,105 @@ try {
     )
     assert.match(await guest.locator('.circuit li').first().innerText(), /Climber 1/)
     await guest.close()
+  }
+  // A wet crag, a shortlist and two independent replies on the sender's device.
+  for (const width of [1366, 390]) {
+    const from = Date.parse('2026-12-16T12:00:00Z')
+    const places = [...new Set(catalog.map((c) => c.area))].filter((a) => areas[a]?.center)
+    const setup = async () => {
+      const page = await browser.newPage({
+        viewport: { width, height: width === 390 ? 844 : 900 },
+        hasTouch: width === 390,
+        reducedMotion: 'reduce',
+      })
+      await localOnly(page.context())
+      await page.clock.setFixedTime(new Date(from))
+      await page.route(
+        service,
+        weather({
+          from,
+          day: (i) =>
+            places[i] === 'Red Rock'
+              ? { precipitation_sum: 0.2, precipitation_probability_max: 80, weather_code: 61 }
+              : {},
+        }),
+      )
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'clipboard', {
+          value: {
+            writeText: async (url) => {
+              window.copied = url
+            },
+          },
+        })
+      })
+      return page
+    }
+    const page = await setup()
+    const base = app.resolvedUrls.local[0] + '?channel=betabyj&page=areas&grade=V3-V6'
+    await page.addInitScript(() => {
+      localStorage.setItem('rockfolio:@BetaByJ:shortlist', JSON.stringify(['Red Rock', 'Joshua Tree']))
+      localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(['o2rO_Xt-Yj0']))
+    })
+    await page.goto(base)
+    if (width === 390) await page.locator('.grip').tap()
+    const card = page
+      .locator('.area-choice')
+      .filter({ has: page.getByRole('button', { name: 'Shortlist Red Rock' }) })
+    const dry = card.locator('.dry-alternative')
+    await dry.waitFor()
+    assert.match(await card.innerText(), /Recent rain/)
+    assert.match(await dry.innerText(), /Joshua Tree.*Dry forecast Dec 19–20/)
+    assert.match(await dry.innerText(), /V3–V6/)
+    await dry.click()
+    await page.getByRole('region', { name: 'Joshua Tree guide' }).waitFor()
+    assert.equal(new URL(page.url()).searchParams.get('grade'), 'V3-V6')
+    await page.goto(base.replace('page=areas', 'area=Red+Rock'))
+    if (width === 390) await page.locator('.guide-toggle').tap()
+    await page.locator('.guide-plan > summary').click()
+    await page.locator('.guide-plan .dry-alternative').waitFor()
+    await page.goto(base + '&shortlist=red-rock.joshua-tree')
+    const dialog = page.locator('.short-compare')
+    await dialog.locator('.dry-alternative').waitFor()
+    await dialog.getByRole('button', { name: 'Share shortlist' }).click()
+    const link = await page.evaluate(() => window.copied)
+    const friend = await setup()
+    await friend.goto(link)
+    await friend.getByRole('button', { name: 'Reply with my pick' }).click()
+    const form = friend.locator('.reply-form')
+    await form.getByRole('button', { name: 'Joshua Tree' }).click()
+    await form.getByLabel(/Roof Romp/).check()
+    await form.getByLabel(/La Migra/).check()
+    assert.ok(await form.getByRole('checkbox').nth(2).isDisabled())
+    await form.getByLabel(/Name/).fill('Sam')
+    await form.getByLabel('Lowest grade').selectOption('V3')
+    await form.getByLabel('Highest grade').selectOption('V5')
+    assert.match(
+      await form.locator('section').innerText(),
+      /Sam · Joshua Tree · V3–V5 · Roof Romp · La Migra/,
+    )
+    await form.getByRole('button', { name: 'Copy reply link' }).click()
+    const reply = await friend.evaluate(() => window.copied)
+    assert.equal(reply.split('#')[0], link)
+    await page.goto(base)
+    await page.goto(reply)
+    const picks = dialog.locator('.partner-picks').filter({ hasText: 'Sam picked Joshua Tree' })
+    await picks.waitFor()
+    assert.match(await picks.innerText(), /Roof Romp.*V4\s*Both want this/)
+    assert.match(await picks.innerText(), /La Migra/)
+    assert.ok((await picks.locator('small a').count()) > 0)
+    const bounds = await picks.boundingBox()
+    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width)
+    assert.ok(await picks.evaluate((el) => el.clientHeight >= el.scrollHeight))
+    await form.getByLabel(/Name/).fill('Jo')
+    await form.getByRole('button', { name: 'Copy reply link' }).click()
+    await page.goto(await friend.evaluate(() => window.copied))
+    await picks.getByText(/Jo picked/).waitFor()
+    assert.equal(await picks.locator('strong').count(), 2)
+    await dialog.getByRole('button', { name: 'Share shortlist' }).click()
+    assert.equal(await page.evaluate(() => window.copied), link)
+    await friend.close()
+    await page.close()
   }
   // Weekend comparisons travel as area names and filters. Marks and votes stay here.
   for (const width of [1366, 390]) {
