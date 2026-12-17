@@ -10,7 +10,7 @@ export type Day = {
   high: number
   low: number
   /** Chance of rain or snow in percent. */
-  rain: number
+  rain: number | null
   /** How much of it, as water, in inches or millimeters. */
   fell: number
   wind: number
@@ -35,7 +35,10 @@ export function readForecast(names: string[], replies: Reply[]): Places {
         code: at('weather_code', day),
         high: at('temperature_2m_max', day),
         low: at('temperature_2m_min', day),
-        rain: at('precipitation_probability_max', day),
+        rain:
+          daily.precipitation_probability_max?.[day] == null
+            ? null
+            : at('precipitation_probability_max', day),
         fell: amount('precipitation_sum', day),
         wind: at('wind_speed_10m_max', day),
         known: daily.temperature_2m_max?.[day] != null,
@@ -67,9 +70,14 @@ const short = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export const dayName = (days: Day[], day: Day) => (days[0] === day ? 'Today' : short[weekday(day.date)])
 /** The next two days off, counting today. */
 export const weekend = (days: Day[]) => days.filter((d) => [0, 6].includes(weekday(d.date))).slice(0, 2)
-/** The wetter of the two weekend days. Areas without a forecast sort last. */
-export const weekendRain = (days?: Day[]) =>
-  days?.length ? Math.max(0, ...weekend(days).map((d) => d.rain)) : 101
+/** Compare both days. A missing probability isn't a promise of dry rock. */
+export function weekendChance(days?: Day[]) {
+  const [first, second] = days ? weekend(days) : []
+  if (first?.rain == null || second?.rain == null) return undefined
+  return Math.max(first.rain, second.rain)
+}
+/** Areas without a complete weekend forecast sort last. */
+export const weekendRain = (days?: Day[]) => weekendChance(days) ?? 101
 
 export type Sky = 'Clear' | 'Partly cloudy' | 'Cloudy' | 'Fog' | 'Rain' | 'Snow' | 'Thunderstorms'
 /** WMO weather codes. */

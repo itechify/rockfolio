@@ -73,7 +73,7 @@ import { keepPhotos, useKept, watchPhotos } from './offline'
 import { KeepArea } from './Offline'
 import { About } from './About'
 import { AreaGuide } from './AreaGuide'
-import { AreaCard } from './AreaCard'
+import { AreaList } from './AreaList'
 import { heightLabel, sharedHeight, warmth } from './heights'
 import { inSeason } from './season'
 import { useForecast, weekendRain } from './forecast'
@@ -170,6 +170,7 @@ function useSame<T>(next: T[]) {
   return kept.current
 }
 function App() {
+  const [region, setRegion] = useState('Southwest')
   const [home, recenter] = useState(0)
   const [view, setView] = useState(currentView)
   const { page, q, grade, rating, type, sort, scope, list: shared, show: part } = view
@@ -214,7 +215,8 @@ function App() {
   const orders = useRef<Partial<Record<Page, string>>>({})
   orders.current[page] = sort === walking ? blank.sort : sort
   const orderOf = (to: Page) => orders.current[to] ?? blank.sort
-  const { forecasts, fell, pending, since } = useForecast(page === 'Areas' || scope?.kind === 'area')
+  const weather = useForecast(page === 'Areas' || scope?.kind === 'area')
+  const { forecasts, fell, since } = weather
   /** Frame this climb alone, though the list holds its whole area. */
   const [center, centerOn] = useState<Climb | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -320,7 +322,9 @@ function App() {
   // Back restores its queue, and removing a save during playback still allows stepping.
   const queue = now && history.state?.standalone ? [now] : results
   const pairs = useMemo(() => queue.filter(otherBeta), [queue])
-  const byArea = groupBy(results, (c) => c.area)
+  // Keep each area's grade chart stable on pin hover.
+  const grouped = useMemo(() => groupBy(results, (c) => c.area), [results])
+  const byArea = grouped.slice()
   const driest = sort === 'Driest weekend' && !!forecasts
   if (!nearest) byArea.sort((a, b) => b[1].length - a[1].length)
   const seasonal = sort === 'In season'
@@ -983,64 +987,56 @@ function App() {
                 none={!saved.length}
               />
             )}
-            {isAreas
-              ? byArea.map(([area, items]) => (
-                  <AreaCard
-                    key={area}
-                    area={area}
-                    items={items}
-                    days={forecasts?.[area]}
-                    waiting={pending}
-                    fell={fell[area]}
-                    todo={todoIn(items)}
-                    kept={kept[area] === 1}
-                    here={here}
-                    hover={setHover}
-                    open={() => {
-                      show(
-                        {
-                          ...view,
-                          page: 'Explore',
-                          sort: orderOf('Explore'),
-                          scope: { kind: 'area', label: area },
-                        },
-                        'push',
-                        true,
-                      )
-                      listOnly(false)
-                      setHover('')
-                      toResults()
-                    }}
-                  />
-                ))
-              : results.slice(0, waiting ? 0 : limit).map((c, i) => (
-                  <Fragment key={c.id}>
-                    {walk && stretch(c) !== stretch(results[i - 1]) && (
-                      <Stretch
-                        name={stretch(c)}
-                        items={results.filter((r) => stretch(r) === stretch(c))}
-                      />
-                    )}
-                    {walk?.legs.get(c.id)?.drive && <Drive leg={walk.legs.get(c.id)!} />}
-                    <Row
-                      priority={i < 3}
-                      c={c}
-                      saved={saved.includes(c.id)}
-                      sent={isSent(marks, c.id)}
-                      tracking={page === 'Saved' && !shared}
-                      over={hover === c.id || hover === 'pin-' + c.id}
-                      paired={paired}
-                      spot={spotOf(c)}
-                      away={walk ? legLabel(walk, c, metric) : awayLabel(here, c, metric)}
-                      note={(page === 'Saved' && noted[c.id]) || ''}
-                      date={tracked ? sentOn(marks, c.id) : ''}
-                      actions={actions}
+            {isAreas ? (
+              <AreaList
+                {...{ byArea, month, region, weather, todoIn, marks, kept, here }}
+                hover={setHover}
+                open={(area) => {
+                  show(
+                    {
+                      ...view,
+                      page: 'Explore',
+                      sort: orderOf('Explore'),
+                      scope: { kind: 'area', label: area },
+                    },
+                    'push',
+                    true,
+                  )
+                  listOnly(false)
+                  setHover('')
+                  toResults()
+                }}
+              />
+            ) : (
+              results.slice(0, waiting ? 0 : limit).map((c, i) => (
+                <Fragment key={c.id}>
+                  {walk && stretch(c) !== stretch(results[i - 1]) && (
+                    <Stretch
+                      name={stretch(c)}
+                      items={results.filter((r) => stretch(r) === stretch(c))}
                     />
-                    {walk?.home && walk.legs.has(c.id) && !walk.legs.has(results[i + 1]?.id) && (
-                      <Home meters={walk.home.meters} />
-                    )}
-                  </Fragment>
-                ))}
+                  )}
+                  {walk?.legs.get(c.id)?.drive && <Drive leg={walk.legs.get(c.id)!} />}
+                  <Row
+                    priority={i < 3}
+                    c={c}
+                    saved={saved.includes(c.id)}
+                    sent={isSent(marks, c.id)}
+                    tracking={page === 'Saved' && !shared}
+                    over={hover === c.id || hover === 'pin-' + c.id}
+                    paired={paired}
+                    spot={spotOf(c)}
+                    away={walk ? legLabel(walk, c, metric) : awayLabel(here, c, metric)}
+                    note={(page === 'Saved' && noted[c.id]) || ''}
+                    date={tracked ? sentOn(marks, c.id) : ''}
+                    actions={actions}
+                  />
+                  {walk?.home && walk.legs.has(c.id) && !walk.legs.has(results[i + 1]?.id) && (
+                    <Home meters={walk.home.meters} />
+                  )}
+                </Fragment>
+              ))
+            )}
             {isAreas && forecasts && count > 0 && <Credit since={since} />}
             {tracked && count > 0 && <SavedThere />}
             {!isAreas && !waiting && limit < results.length && (
@@ -1077,6 +1073,7 @@ function App() {
           ) : (
             <MapView
               home={home}
+              {...{ region, setRegion }}
               items={results}
               paired={paired}
               searchView={(box) => {

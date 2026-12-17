@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { bestBets, weekendScore } from '../src/bestBets.ts'
+import { years } from '../src/season.ts'
+
+test('conditions dominate the capped bonuses for more climbs and unfinished saves', () => {
+  assert.equal(weekendScore(true, 0, 50, 5), 100)
+  assert.equal(weekendScore(true, 0, 200, 50), 100)
+  assert.equal(weekendScore(false, 100, 5, 1), 3)
+  assert.ok(weekendScore(true, 0, 1, 0) > weekendScore(false, 0, 200, 50))
+  assert.ok(weekendScore(true, 0, 1, 0) > weekendScore(true, 80, 200, 50))
+})
+
+const weekend = (rain) => [
+  { date: '2026-12-19', rain: 0 },
+  { date: '2026-12-20', rain },
+]
+const group = (area, days, todo = 0) => ({ area, items: [{ region: 'CA' }], days, todo })
+test('use typical wet days until both days are known, then rank by the wetter day', () => {
+  const tree = group('Joshua Tree', weekend(90).slice(0, 1))
+  const bishop = group('Bishop')
+  const rank = () => bestBets([bishop, tree], 11, 'Southwest')
+  assert.equal(rank()[0].area, tree.area)
+  assert.equal(rank()[0].wet, years[tree.area].wet[11])
+  assert.equal(rank()[0].rain, undefined)
+  tree.days = weekend(null)
+  assert.equal(rank()[0].rain, undefined)
+  tree.days = weekend(90)
+  bishop.days = weekend(0)
+  assert.equal(rank()[0].area, bishop.area)
+  assert.equal(rank()[1].rain, 90)
+  tree.days = weekend(0)
+  tree.todo = 1
+  assert.equal(rank()[0].area, tree.area)
+})
+
+test('respect region, skip wet sandstone and unknown places, and keep the list order intact', () => {
+  const groups = [
+    { ...group('Red Rock', weekend(0)), fell: 5 },
+    group('Area unknown'),
+    group('Bishop'),
+    { ...group('Squamish'), items: [{ region: 'BC' }] },
+  ]
+  const names = groups.map((g) => g.area)
+  assert.deepEqual(
+    bestBets(groups, 11, 'Southwest').map((p) => p.area),
+    ['Bishop'],
+  )
+  assert.deepEqual(
+    bestBets(groups, 11, 'Pacific Northwest').map((p) => p.area),
+    ['Squamish'],
+  )
+  assert.deepEqual(
+    groups.map((g) => g.area),
+    names,
+  )
+})

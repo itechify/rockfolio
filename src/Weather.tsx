@@ -29,7 +29,7 @@ const describe = (days: Day[], day: Day) =>
     sky(day.code),
     'high ' + day.high + '°',
     'low ' + day.low + '°',
-    day.rain + '% chance of precipitation',
+    day.rain == null ? 'Chance of precipitation unknown' : day.rain + '% chance of precipitation',
     'wind ' + day.wind + (metric ? ' km/h' : ' mph'),
   ].join(', ')
 function SkyIcon({ code, size }: { code: number; size: number }) {
@@ -44,7 +44,11 @@ export function Weekend({ days }: { days: Day[] }) {
         <span key={day.date} title={describe(days, day)}>
           <SkyIcon code={day.code} size={16} />
           {dayName(days, day)} {day.high}°
-          {day.rain >= 20 ? <b>{day.rain}%</b> : day.wind >= windy ? <b>Windy</b> : null}
+          {day.rain != null && day.rain >= 20 ? (
+            <b>{day.rain}%</b>
+          ) : day.wind >= windy ? (
+            <b>Windy</b>
+          ) : null}
         </span>
       ))}
     </span>
@@ -74,8 +78,9 @@ export function Week({
             <SkyIcon code={day.code} size={19} />
             <strong>{day.high}°</strong>
             <small>{day.low}°</small>
-            <em className={day.rain >= 20 ? 'wet' : ''}>
-              {day.rain}%<span className="sr"> chance of rain or snow</span>
+            <em className={day.rain != null && day.rain >= 20 ? 'wet' : ''}>
+              {day.rain == null ? '—' : day.rain + '%'}
+              <span className="sr"> chance of rain or snow</span>
             </em>
           </li>
         ))}

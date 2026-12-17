@@ -69,6 +69,34 @@ try {
     assert.equal(downloads, 0)
     await page.close()
   }
+  {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await localOnly(page.context())
+    await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'))
+    await page.route(service, (route) => route.abort())
+    await page.goto(app.resolvedUrls.local[0] + '?channel=jaredsartini&page=areas')
+    const bets = page.getByRole('region', { name: 'Best bets this weekend' })
+    await bets.getByRole('status').filter({ hasText: 'Using typical monthly weather' }).waitFor()
+    assert.equal(await bets.getByRole('link').count(), 3)
+    assert.match(
+      await bets.getByRole('link').first().innerText(),
+      /Joshua Tree[^]*In season · Usually dry/,
+    )
+    const grades = page.locator('.area').filter({ hasText: 'Joshua Tree' }).locator('.area-grades')
+    const credit = grades.locator('.grade-sources')
+    assert.ok(await credit.isHidden())
+    await grades.hover()
+    await credit.waitFor()
+    assert.match(await credit.innerText(), /OpenBeta|Mountain Project/)
+    await page.locator('.region-btn').click()
+    await page.getByRole('button', { name: 'Colorado', exact: true }).click()
+    await bets.getByText('Estes Park').waitFor()
+    assert.deepEqual((await bets.locator('strong').allInnerTexts()).sort(), [
+      'Estes Park',
+      'Satellite Boulders',
+    ])
+    await page.close()
+  }
   for (const reducedMotion of ['no-preference', 'reduce']) {
     const page = await browser.newPage({ reducedMotion })
     await localOnly(page.context())
@@ -426,6 +454,19 @@ try {
     await btn('Clear filters').click()
     await tab('Areas').click()
     await loc('.weekend').filter({ hasText: '80%' }).first().waitFor()
+    const bets = page.getByRole('region', { name: 'Best bets this weekend' })
+    const why = bets.getByText('Why these?')
+    await why.click()
+    await bets.getByText(/40 points for being in season/).waitFor()
+    await why.press('Enter')
+    assert.ok(await bets.getByText(/40 points for being in season/).isHidden())
+    const top = bets.getByRole('link').first()
+    const pick = await top.locator('strong').innerText()
+    await top.click()
+    await loc('.guide-toggle strong').filter({ hasText: pick }).waitFor()
+    assert.equal(new URL(page.url()).searchParams.get('area'), pick)
+    await page.goBack()
+    await bets.waitFor()
     await loc('.sort .toggle').click()
     await btn('Driest weekend').click()
     assert.doesNotMatch(await loc('.area').first().innerText(), /%/)

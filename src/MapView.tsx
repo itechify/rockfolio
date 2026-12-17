@@ -25,6 +25,8 @@ import { channel, climbs, type Climb, type Point } from './catalog'
 import { distance, mapRegion, waysOf, type Box, type Cluster, type Walk } from './geo'
 
 type Props = {
+  region: string
+  setRegion: (place: string) => void
   home: number
   paired: boolean
   searchView: (box: Box) => void
@@ -118,6 +120,8 @@ function path(lines: Point[][], map: GLMap) {
 }
 export function MapView({
   home,
+  region,
+  setRegion,
   paired,
   searchView,
   box,
@@ -147,7 +151,6 @@ export function MapView({
   // The satellite view has no names of its own, and neither does a map that can't load.
   const online = useOnline()
   const named = satellite || !online
-  const [region, setRegion] = useState('Southwest')
   const [moved, setMoved] = useState(false)
   const [menu, setMenu] = useState(false)
   /** The sign whose name is shown. */
