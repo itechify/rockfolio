@@ -1051,6 +1051,7 @@ function App() {
           <Watch
             c={now}
             close={close}
+            results={results}
             total={results.length + (results.includes(now) ? 0 : 1)}
             position={Math.min(place.current, results.length) + 1}
             previous={adjacent(results, -1)}

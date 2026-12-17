@@ -153,6 +153,7 @@ try {
       assert.ok(page.url().endsWith('#climb/' + c.id))
     }
     if (width < 500) {
+      assert.equal(await loc('dialog .reel').count(), 0)
       const session = await page.context().newCDPSession(page)
       const touch = (type, x, y) =>
         session.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x, y }] : [] })
@@ -196,10 +197,25 @@ try {
       assert.equal(await btn('Dismiss swipe hint').count(), 0)
       await session.detach()
     } else {
-      await page.keyboard.press('j')
-      await showing(filtered[1])
+      const strip = loc('dialog .filmstrip')
+      const current = async (n) => {
+        await showing(filtered[n])
+        assert.equal(await strip.locator('[aria-current] b').innerText(), filtered[n].name)
+        assert.equal(await strip.locator('.strip-heading span').innerText(), n + 1 + ' of ' + classics)
+      }
+      await strip.waitFor()
+      await current(0)
+      await strip.locator('a').nth(1).click()
+      await current(1)
+      assert.ok(
+        (await loc('dialog iframe').getAttribute('src')).includes('/embed/' + filtered[1].videoId),
+      )
       await page.keyboard.press('k')
-      await showing(filtered[0])
+      await current(0)
+      await page.keyboard.press('j')
+      await current(1)
+      await btn('Previous').click()
+      await current(0)
       await loc('dialog textarea').focus()
       await page.keyboard.press('j')
       await showing(filtered[0])

@@ -38,6 +38,7 @@ import { connect, controlled } from './players'
 import { climbLink, directions, follow, share, sharesNatively, youtube } from './share'
 import { Study } from './Study'
 import { SwipeBar, SwipePhoto, useSwipe } from './Swipe'
+import { Theater } from './Theater'
 import { Grade, gradeText, Rating, SaveButton, SentButton, type SaveProps } from './ui'
 
 export function Watch({
@@ -52,6 +53,7 @@ export function Watch({
   write,
   close,
   step,
+  results,
   total,
   position,
   previous,
@@ -72,6 +74,7 @@ export function Watch({
   write: (text: string) => void
   close: () => void
   step: (by: number) => void
+  results: Climb[]
   total: number
   position: number
   previous?: Climb
@@ -83,7 +86,7 @@ export function Watch({
   /** The player has loaded. */
   ready: () => void
 }) {
-  const { handlers, hint, dismiss } = useSwipe(c, position, total, step, close)
+  const { handlers, hint, dismiss, swiping } = useSwipe(c, position, total, step, close)
   const panel = useRef<HTMLDivElement>(null)
   const ref = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
@@ -140,7 +143,8 @@ export function Watch({
   const away = awayLabel(here, c, metric)
   const chapters = chaptersOf(c)
   const height = heightOf(c)
-  const related = chapters.length > 0 || neighbors.length > 0
+  const related = chapters.length > 0 || (swiping && neighbors.length > 0)
+  const theater = !swiping && (total > 1 || neighbors.length > 0)
   return (
     <dialog
       aria-label={c.name + ' beta video'}
@@ -159,11 +163,16 @@ export function Watch({
       onKeyDown={(e) => {
         if (total < 2 || (e.target as Element).matches('input, textarea')) return
         if (e.altKey || e.ctrlKey || e.metaKey) return
+        if ((e.target as Element).closest('.filmstrip') && ['ArrowLeft', 'ArrowRight'].includes(e.key))
+          e.preventDefault()
         if (e.key === 'ArrowRight' || e.key === 'j') step(1)
         if (e.key === 'ArrowLeft' || e.key === 'k') step(-1)
       }}
     >
-      <div {...handlers} className={'watch' + (c.short || !related ? ' alone' : '')}>
+      <div
+        {...handlers}
+        className={theater ? 'watch theater' : c.short || !related ? 'watch alone' : 'watch'}
+      >
         {position > 1 && previous && <SwipePhoto c={previous} previous />}
         {total > 1 && next && <SwipePhoto c={next} />}
         <button className="close" onClick={close} aria-label="Close video">
@@ -417,7 +426,7 @@ export function Watch({
                   ))}
                 </section>
               )}
-              {neighbors.length > 0 && (
+              {swiping && neighbors.length > 0 && (
                 <section className="neighbors" aria-label="Nearby climbs">
                   <h2>Nearby climbs</h2>
                   {neighbors.map(({ climb, meters }) => (
@@ -441,6 +450,7 @@ export function Watch({
             </div>
           )}
         </div>
+        {theater && <Theater {...{ c, results, position, total, next, neighbors, watch, step }} />}
         <div className="next">
           <button disabled={total < 2} onClick={() => step(-1)}>
             <ChevronLeft size={17} />

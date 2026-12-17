@@ -1,0 +1,301 @@
+/* Keep the player and controls in view while the details and recommendations scroll. */
+.watch.theater {
+  --screen: min(60vw, 95dvh, 780px);
+  --side: min(340px, 44vw);
+  --edge: clamp(16px, 2vw, 24px);
+  grid-template:
+    'screen info' auto
+    'reel info' minmax(0, 1fr)
+    'reel controls' auto / var(--screen) var(--side);
+  height: min(94dvh, var(--screen) * 9 / 16 + 410px);
+  min-height: 0;
+}
+.landscape .theater:not(:has(.neighbors)) {
+  height: min(94dvh, var(--screen) * 9 / 16 + 246px);
+}
+.landscape .theater:has(.neighbors:only-child) {
+  height: min(94dvh, var(--screen) * 9 / 16 + 166px);
+}
+.theater .stage {
+  grid-area: screen;
+  position: static;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+}
+.watch.theater .player {
+  width: 100%;
+}
+.theater .watch-scroll {
+  display: block;
+  grid-area: info;
+  min-height: 0;
+  overflow: auto;
+  scroll-padding-top: 64px;
+}
+.theater .watch-scroll .details {
+  padding-bottom: 12px;
+}
+.theater .watch-scroll .related {
+  padding: 0 var(--edge) 16px;
+}
+.theater .close {
+  grid-area: info;
+}
+.theater .next {
+  grid-area: controls;
+  position: static;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.theater .next button {
+  padding-block: 8px;
+}
+/* A tall video keeps its full height. Give recommendations their own column
+   only when there is room and both sections have climbs to show. */
+.short .theater {
+  grid-template:
+    'screen info' minmax(0, 1fr)
+    'screen reel' min(32dvh, 218px)
+    'screen controls' auto / min(46dvh, 44vw, 420px) min(50vw, 460px);
+  height: min(94dvh, 820px);
+}
+.short .reel {
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+}
+@media (min-width: 1000px) {
+  .short .theater:has(.filmstrip + .neighbors) {
+    --portrait: min(46dvh, 32vw, 420px);
+    grid-template:
+      'screen reel info' 1fr
+      'screen reel controls' auto / var(--portrait) min(94vw - var(--side) - var(--portrait), 400px) var(
+        --side
+      );
+  }
+  .short .reel:has(.filmstrip + .neighbors) {
+    padding-block: 16px;
+    border-top: 0;
+    border-right: 1px solid var(--line);
+  }
+}
+@media (max-width: 1120px) {
+  .landscape .theater {
+    --screen: min(94vw - var(--side), 95dvh);
+  }
+}
+
+.reel {
+  grid-area: reel;
+  overflow: auto;
+  container-type: size;
+  padding: 16px var(--edge) 20px;
+}
+.reel h2 {
+  font: 800 17px/1.28 var(--head);
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+.strip-heading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 32px;
+}
+.strip-heading span {
+  margin-right: auto;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.strip-heading button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+}
+.strip-heading button:enabled:hover {
+  background: #f6f7f4;
+}
+.filmstrip ol {
+  display: flex;
+  list-style: none;
+  margin: 4px -6px -6px;
+  padding: 6px;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-padding: 6px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .filmstrip ol {
+    scroll-behavior: smooth;
+  }
+}
+.filmstrip li {
+  flex: 0 0 calc((100% - 36px) / 4);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.filmstrip a {
+  display: block;
+  border-radius: 10px;
+}
+.reel .still {
+  display: block;
+  position: relative;
+}
+.reel .still img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.still .grade {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+}
+.still svg {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 5px;
+  border-radius: 50%;
+  background: #c73b14;
+  color: white;
+}
+.filmstrip .still {
+  height: clamp(72px, 28cqh, 116px);
+}
+.filmstrip:only-child .still {
+  height: clamp(68px, 100cqh - 108px, 132px);
+}
+.filmstrip [aria-current] {
+  color: #c73b14;
+}
+.filmstrip [aria-current] img {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.reel b,
+.reel .neighbors b {
+  display: block;
+  font: 800 15px/1.28 var(--head);
+  letter-spacing: -0.025em;
+}
+.filmstrip b,
+.filmstrip a > span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.filmstrip b {
+  margin-top: 8px;
+}
+.filmstrip a > span:last-child,
+.reel .neighbors small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.reel .neighbors {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.reel .filmstrip + .neighbors {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 16px;
+}
+.reel .neighbors h2 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 17px;
+}
+.reel .neighbors a {
+  grid-row: 2;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  gap: 12px;
+}
+.reel .neighbors a:hover {
+  background: none;
+}
+.reel .neighbors .still {
+  flex: none;
+  width: min(44%, 136px);
+  height: clamp(68px, 24cqh, 108px);
+}
+.reel .neighbors small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.reel .neighbors b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.reel .neighbors a:only-of-type b {
+  font-size: 17px;
+}
+.reel .neighbors a:only-of-type .still {
+  width: min(44%, 174px);
+}
+@container (max-width: 640px) {
+  .reel .neighbors a {
+    gap: 8px;
+  }
+  .reel .neighbors small svg {
+    display: none;
+  }
+}
+@container (max-width: 530px) {
+  .reel .neighbors a {
+    grid-row: auto;
+    grid-column: 1;
+  }
+}
+@container (max-width: 500px) {
+  .filmstrip li {
+    flex-basis: calc((100% - 24px) / 3);
+  }
+}
+@container (max-width: 380px) {
+  .filmstrip li {
+    flex-basis: calc((100% - 12px) / 2);
+  }
+}
+@media (max-height: 820px) {
+  .landscape .reel {
+    padding-block: 10px;
+  }
+}
+@container (max-height: 320px) {
+  .filmstrip:has(+ .neighbors) .still {
+    height: 68px;
+  }
+  .reel .filmstrip + .neighbors {
+    margin-top: 12px;
+    padding-top: 10px;
+    row-gap: 8px;
+  }
+  .reel .neighbors .still {
+    height: 60px;
+    max-width: 108px;
+  }
+}
