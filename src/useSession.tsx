@@ -16,6 +16,7 @@ import {
   type Action,
   type Session,
 } from './session'
+import { PinnedStart } from './Warmup'
 import './sessionTools.css'
 
 const key = 'rockfolio:' + channel.handle + ':sessions'
@@ -106,6 +107,7 @@ export function useSession(keep: ReturnType<typeof useMarks>['keep']) {
       active: day,
     })
     open(day)
+    return day
   }
   function pin(item: Session, pin?: Session['pin']) {
     const latest = temporary ? shelf : read()
@@ -253,7 +255,7 @@ export function PinnedProjects({
     if (!pin) return null
     const remaining = remainingProjects(pin.ids, marks)
     return (
-      <div className="session-start session-pinned" key={day.started}>
+      <PinnedStart key={day.started} ids={active ? [] : remaining} marks={marks} start={start}>
         <button onClick={() => open(day)}>
           <strong>{pin.name}</strong>
           <span>
@@ -261,13 +263,7 @@ export function PinnedProjects({
             {remaining.length ? remaining.length + ' of ' + pin.ids.length + ' to do' : 'Complete'}
           </span>
         </button>
-        {!active && remaining.length > 0 && (
-          <button onClick={() => start(remaining.map((id) => climbs.find((c) => c.id === id)!))}>
-            <Timer size={16} />
-            Start list
-          </button>
-        )}
-      </div>
+      </PinnedStart>
     )
   })
 }

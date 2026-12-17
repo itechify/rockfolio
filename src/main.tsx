@@ -1488,6 +1488,7 @@ function App() {
               }
               previous={adjacent(queue, -1)}
               next={adjacent(queue, 1)}
+              pinned={session.finished.some((day) => day.pin?.ids.includes(now.id))}
               saved={saved.includes(now.id)}
               toggle={() => toggle(now)}
               marks={marks}
