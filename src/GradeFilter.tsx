@@ -32,6 +32,8 @@ export function GradeFilter({
   const tallest = Math.max(1, ...bars.map(count))
   const current = bucket ? '' : grade
   const covered = (g: string) => !!current && matchesGrade({ filters: [g] }, current)
+  // With only routes left, the V plot is empty and only single grades can be chosen.
+  const plotted = bars.some((g) => count(g) || covered(g))
   return (
     <Dropdown
       stay
@@ -68,23 +70,27 @@ export function GradeFilter({
         )}
       </div>
       <GradeSources items={items} />
-      <div className="bars" role="group" aria-label="Boulder grades">
-        {bars.map((g) => (
-          <button
-            key={g}
-            disabled={!count(g) && !covered(g)}
-            aria-pressed={covered(g)}
-            aria-label={[g, bothGrades && european(g), plural(count(g))].filter(Boolean).join(', ')}
-            title={plural(count(g))}
-            onClick={() => choose(extendGrade(current, g))}
-          >
-            <i style={{ height: Math.round((count(g) / tallest) * 70) }} />
-            <span>{g === 'V-Easy' ? 'Easy' : g}</span>
-            {bothGrades && <small>{european(g).split('/')[0]}</small>}
-          </button>
-        ))}
-      </div>
-      <p className="grade-hint">Choose one grade, or two for a range.</p>
+      {plotted && (
+        <div className="bars" role="group" aria-label="Boulder grades">
+          {bars.map((g) => (
+            <button
+              key={g}
+              disabled={!count(g) && !covered(g)}
+              aria-pressed={covered(g)}
+              aria-label={[g, bothGrades && european(g), plural(count(g))].filter(Boolean).join(', ')}
+              title={plural(count(g))}
+              onClick={() => choose(extendGrade(current, g))}
+            >
+              <i style={{ height: Math.round((count(g) / tallest) * 70) }} />
+              <span>{g === 'V-Easy' ? 'Easy' : g}</span>
+              {bothGrades && <small>{european(g).split('/')[0]}</small>}
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="grade-hint">
+        {plotted ? 'Choose one grade, or two for a range.' : 'Choose one grade.'}
+      </p>
       {others.length > 0 && (
         <div className="chips" role="group" aria-label="Other grades">
           {others.map((g) => (

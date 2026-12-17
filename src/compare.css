@@ -348,8 +348,9 @@ article.over .split img {
   min-width: 44px;
 }
 .transport .start-pair {
-  background: var(--accent);
-  color: var(--ink);
+  /* The darker vermilion keeps white text above 4.5:1 at this size. */
+  background: #c73b14;
+  color: white;
   min-width: 131px;
   font-weight: 800;
 }

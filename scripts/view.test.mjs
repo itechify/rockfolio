@@ -55,7 +55,9 @@ import {
   sky,
   soaked,
   weekend,
+  weekendChance,
   weekendRain,
+  weekendTitle,
 } from '../src/forecast.ts'
 
 const jared = portfolios.jaredsartini
@@ -585,7 +587,7 @@ test('forecasts read in order, find the weekend and rank dry areas first', () =>
   )
   assert.ok(weekendRain(data.Dry) < weekendRain(data.Wet))
   assert.ok(weekendRain(data.Wet) < weekendRain(data.Missing))
-  // On a Sunday, today comes first and next Saturday follows.
+  // On a Sunday, the weekend to plan is the next one, not today and a Saturday six days on.
   const sunday = ['20', '21', '22', '23', '24', '25', '26', '27'].map((d) => '2026-12-' + d)
   const { A } = read(
     ['A'],
@@ -597,9 +599,31 @@ test('forecasts read in order, find the weekend and rank dry areas first', () =>
     ],
   )
   assert.deepEqual(
-    weekend(A).map((d) => dayName(A, d)),
-    ['Today', 'Sat'],
+    weekend(A).map((d) => [dayName(A, d), d.date]),
+    [
+      ['Sat', '2026-12-26'],
+      ['Sun', '2026-12-27'],
+    ],
   )
+  // Without the Sunday, Saturday stands alone and the weekend counts as incomplete.
+  const short = read(
+    ['A'],
+    [
+      daily(
+        sunday.slice(0, 7),
+        sunday.slice(0, 7).map(() => 0),
+      ),
+    ],
+  ).A
+  assert.deepEqual(
+    weekend(short).map((d) => d.date),
+    ['2026-12-26'],
+  )
+  assert.equal(weekendChance(short), undefined)
+  assert.equal(weekendTitle(A), 'next weekend, Dec 26–27')
+  assert.equal(weekendTitle(data.Wet), 'this weekend, Dec 19–20')
+  assert.equal(weekendTitle(short), 'next weekend, Dec 26')
+  assert.equal(weekendTitle(undefined), 'this weekend')
   const gap = daily(week, [0, 0, 0, 0, 0])
   gap.daily.temperature_2m_max[4] = null
   assert.equal(read(['A'], [gap]).A.length, 4)

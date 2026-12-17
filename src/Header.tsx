@@ -71,7 +71,7 @@ export function Header({
       </nav>
       <button
         className="quick-jump"
-        aria-label="Search all channels"
+        aria-label="Quick jump, search all channels"
         aria-haspopup="dialog"
         aria-keyshortcuts="Control+k Meta+k"
         title={'Search all channels (' + shortcut + ')'}

@@ -68,8 +68,35 @@ export const amount = (fell: number) =>
 const weekday = (date: string) => new Date(date + 'T12:00:00Z').getUTCDay()
 const short = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export const dayName = (days: Day[], day: Day) => (days[0] === day ? 'Today' : short[weekday(day.date)])
-/** The next two days off, counting today. */
-export const weekend = (days: Day[]) => days.filter((d) => [0, 6].includes(weekday(d.date))).slice(0, 2)
+const nextDay = (date: string) =>
+  new Date(Date.parse(date + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10)
+/**
+ * The coming Saturday and the Sunday after it, counting today. On a Sunday that is next weekend,
+ * so two days a week apart never stand in for one weekend. Sunday is left out if it isn't known.
+ */
+export function weekend(days: Day[]) {
+  const at = days.findIndex((d) => weekday(d.date) === 6)
+  if (at < 0) return []
+  const sunday = days[at + 1]
+  return sunday?.date === nextDay(days[at].date) ? [days[at], sunday] : [days[at]]
+}
+const monthDay = (date: string) =>
+  new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
+/** Which weekend the forecast describes, with its dates, such as "next weekend, Dec 26–27". */
+export function weekendTitle(days?: Day[]) {
+  const [saturday, sunday] = days ? weekend(days) : []
+  if (!saturday) return 'this weekend'
+  const when = weekday(days![0].date) === 0 ? 'next weekend' : 'this weekend'
+  const first = monthDay(saturday.date)
+  if (!sunday) return when + ', ' + first
+  const last = monthDay(sunday.date)
+  const sameMonth = first.split(' ')[0] === last.split(' ')[0]
+  return when + ', ' + first + '–' + (sameMonth ? last.split(' ')[1] : last)
+}
 /** Compare both days. A missing probability isn't a promise of dry rock. */
 export function weekendChance(days?: Day[]) {
   const [first, second] = days ? weekend(days) : []

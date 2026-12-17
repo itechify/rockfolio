@@ -290,6 +290,8 @@ function Comparison({
         if (arrow) move(2 * arrow)
         else if (e.key === ',' || e.key === '.') move(e.key === ',' ? -0.1 : 0.1)
         else if (e.key === ' ') {
+          // A focused button or link takes Space for itself.
+          if (e.target instanceof Element && e.target.closest('button, a, [role="button"]')) return
           if (!e.repeat) toggle()
         } else if (e.key.toLowerCase() === 's') {
           if (!e.repeat) slow()

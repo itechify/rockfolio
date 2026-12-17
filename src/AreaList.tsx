@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import type { Climb, Point } from './catalog'
-import type { useForecast } from './forecast'
+import { weekendTitle, type useForecast } from './forecast'
 import type { Marks } from './marks'
 import { bestBets, type AreaSummary } from './bestBets'
 import { areaLink, follow } from './share'
@@ -32,7 +32,7 @@ function BestBets({
   const place = region === 'Regions' || region === 'World' ? 'all regions' : 'the ' + region + ' region'
   return (
     <section className="best-bets" aria-labelledby="best-heading">
-      <h2 id="best-heading">Best bets this weekend</h2>
+      <h2 id="best-heading">Best bets {weekendTitle(groups.find((g) => g.days?.length)?.days)}</h2>
       <details>
         <summary>
           Why these? <ChevronDown size={15} />

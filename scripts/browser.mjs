@@ -78,7 +78,7 @@ try {
     await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'))
     await page.route(service, (route) => route.abort())
     await page.goto(app.resolvedUrls.local[0] + '?channel=jaredsartini&page=areas')
-    const bets = page.getByRole('region', { name: 'Best bets this weekend' })
+    const bets = page.getByRole('region', { name: /^Best bets (this|next) weekend/ })
     await bets.getByRole('status').filter({ hasText: 'Using typical monthly weather' }).waitFor()
     assert.equal(await bets.getByRole('link').count(), 3)
     assert.match(
@@ -231,6 +231,10 @@ try {
     await press('Shift+ArrowRight')
     await page.waitForFunction((hash) => !location.href.startsWith(hash), hash)
     assert.match(page.url(), /#compare\//)
+    // Space on a focused button presses that button, not Play both.
+    await btn('Close comparison').focus()
+    await press('Space')
+    await dialog.waitFor({ state: 'hidden' })
     assert.deepEqual(errors, [])
     await page.close()
   }
@@ -542,6 +546,11 @@ try {
     await loc('.type-filter .toggle').click()
     await btn('Route').click()
     await expectCount(climbs.filter((c) => c.type === 'Route').length)
+    // Routes have no V grades to plot, and their grades can't make a range.
+    await loc('.grade-filter .toggle').click()
+    await loc('.grade-hint').filter({ hasText: /^Choose one grade\.$/ }).waitFor()
+    assert.equal(await page.getByRole('group', { name: 'Boulder grades' }).count(), 0)
+    await loc('.grade-filter .toggle').click()
     await btn('Clear filters').click()
     await page.getByRole('searchbox').fill('albarracin')
     await expectCount(climbs.filter((c) => c.area === 'Albarracín').length)
@@ -592,7 +601,7 @@ try {
     await btn('Clear filters').click()
     await tab('Areas').click()
     await loc('.weekend').filter({ hasText: '80%' }).first().waitFor()
-    const bets = page.getByRole('region', { name: 'Best bets this weekend' })
+    const bets = page.getByRole('region', { name: /^Best bets (this|next) weekend/ })
     const why = bets.getByText('Why these?')
     await why.click()
     await bets.getByText(/40 points for being in season/).waitFor()
@@ -981,7 +990,7 @@ try {
     // Jump outside the current list, then follow another channel's version of the same climb.
     await page.goto(app.resolvedUrls.local[0] + '?channel=betabyj')
     const jump = page.getByRole('combobox', { name: 'Search all channels' })
-    const trigger = btn('Search all channels')
+    const trigger = btn('Quick jump, search all channels')
     await trigger.focus()
     await page.keyboard.press('Control+k')
     await jump.press('Tab')
