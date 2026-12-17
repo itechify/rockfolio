@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import type { Plugin } from 'vite'
+import { cache, key, pool, toolchain } from './buildCache.ts'
 import {
   areaInfo,
   areas,
@@ -212,6 +213,36 @@ export const smallPhoto = (file: URL | string) =>
     .webp({ quality: 68, effort: 4 })
     .toBuffer()
 
+/**
+ * Photographs are re-encoded on every build otherwise, which is most of its time. Each product is
+ * stored under a hash of its source bytes, the code that renders it and the encoder's version, so
+ * a changed photograph, setting or sharp release finds nothing and is made again.
+ */
+const store = cache(new URL('node_modules/.cache/rockfolio/', root))
+const encoder = toolchain(sharp.versions)
+const digests = new Map<string, string>()
+const digest = (file: URL) => {
+  let hash = digests.get(file.href)
+  if (!hash) digests.set(file.href, (hash = key(readFileSync(file))))
+  return hash
+}
+export const storedSmallPhoto = (file: URL) =>
+  store(
+    'small-' + key(encoder, smallPhoto.toString(), digest(file)) + '.webp',
+    () => smallPhoto(file),
+  )
+export const storedPairPhoto = (left: Climb, right: Climb) =>
+  store(
+    'pair-' +
+      key(
+        encoder,
+        pairPhoto.toString(),
+        ...[left, right].flatMap((c) => [digest(new URL('public/' + c.thumb.slice(2), root)), c.crop]),
+      ) +
+      '.jpg',
+    () => pairPhoto(left, right),
+  )
+
 export function publish(): Plugin {
   return {
     name: 'rockfolio-site',
@@ -247,15 +278,7 @@ export function publish(): Plugin {
             .replace('__SHELL__', JSON.stringify(files, null, 2)),
         })
         const photos = new Set(Object.values(portfolios).flatMap((list) => list.map((c) => c.videoId)))
-        await Promise.all(
-          [...photos].map(async (id) =>
-            this.emitFile({
-              type: 'asset',
-              fileName: 'small/' + id + '.webp',
-              source: await smallPhoto(new URL('public/thumbs/' + id + '.webp', root)),
-            }),
-          ),
-        )
+        const pairs: [string, Climb, Climb][] = []
         const emit = (fileName: string, source: string | Uint8Array) =>
           this.emitFile({ type: 'asset', fileName, source })
         const index = bundle['index.html']
@@ -327,9 +350,26 @@ export function publish(): Plugin {
               others.map((other) => other.channel),
             )
             emit(paths.pair(c) + 'index.html', page)
-            emit(paths.pair(c) + 'pair.jpg', await pairPhoto(c, others[0].climb))
+            pairs.push([paths.pair(c) + 'pair.jpg', c, others[0].climb])
           }
         }
+        // Neither kind of photograph depends on another, so they share one bounded set of workers.
+        await pool(
+          [
+            ...[...photos].map((id) => async () =>
+              emit(
+                'small/' + id + '.webp',
+                await storedSmallPhoto(new URL('public/thumbs/' + id + '.webp', root)),
+              ),
+            ),
+            ...pairs.map(([path, left, right]) => async () =>
+              emit(path, await storedPairPhoto(left, right)),
+            ),
+          ],
+          (job) => job(),
+        )
+        // The published build runs on a fresh machine, so it keeps only what the site uses.
+        if (process.env.PRUNE_PHOTO_CACHE) store.prune()
         emit(
           'sitemap.xml',
           '<?xml version="1.0" encoding="UTF-8"?>\n' +

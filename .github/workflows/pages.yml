@@ -25,7 +25,29 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Re-encoding photographs is most of a cold build. Entries are named by a hash of what
+      # produced them, so any restored cache is safe to use and the key only decides which one
+      # to start from. Each run restores the newest and saves a new one only if it added entries.
+      - id: photos
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/rockfolio
+          key: rockfolio-photos-${{ runner.os }}-${{ github.sha }}
+          restore-keys: rockfolio-photos-${{ runner.os }}-
+      - run: touch "$RUNNER_TEMP/before-build"
       - run: npm run build
+        env:
+          PRUNE_PHOTO_CACHE: 1
+      - id: added
+        run: |
+          if [ -n "$(find node_modules/.cache/rockfolio -type f -newer "$RUNNER_TEMP/before-build" 2>/dev/null | head -n 1)" ]; then
+            echo "any=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.added.outputs.any == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/rockfolio
+          key: rockfolio-photos-${{ runner.os }}-${{ github.sha }}
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist

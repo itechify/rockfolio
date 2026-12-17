@@ -50,7 +50,7 @@ Search engines can follow the links, but submitting `sitemap.xml` in [Google Sea
 
 A link to one video loads that video first. The list, the map and the offline copy follow once it is ready or closed.
 
-The build also makes a smaller copy of each photograph for lists and pins, which cuts the first visit's photographs by more than half. Development serves the originals.
+The build also makes a smaller copy of each photograph for lists and pins, which cuts the first visit's photographs by more than half. Development serves the originals. Those copies and the side-by-side comparison photographs are the slow part of a build, so they are kept in `node_modules/.cache/rockfolio/` under a hash of the source photographs, the code that renders them and the sharp version. A changed photograph, setting or sharp release makes new entries, and `rm -rf node_modules/.cache/rockfolio` forces a full rebuild. The published build restores that folder between runs.
 
 ## Explore terrain
 
