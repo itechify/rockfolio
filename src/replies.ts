@@ -48,6 +48,26 @@ export function encodeReply({ area, problems, name, band, stamp }: Reply) {
   return JSON.stringify(stamp ? [...fields, stamp.weekend, stamp.id, stamp.revision] : fields)
 }
 
+export type Draft = { included: string[]; area: string }
+
+/** Encoded picks include the sender ID and revision. A revised pick needs a new opt-in. */
+export function restoreDraft(raw: string | null, replies: Reply[]): Draft {
+  const empty = { included: [], area: '' }
+  if (!raw) return empty
+  try {
+    const draft = JSON.parse(raw)
+    if (!Array.isArray(draft?.included)) return empty
+    const included = replies.map(encodeReply).filter((key) => draft.included.includes(key))
+    const area =
+      included.length === draft.included.length && replies.some((r) => r.area === draft.area)
+        ? draft.area
+        : ''
+    return { included, area }
+  } catch {
+    return empty
+  }
+}
+
 /** Opening an earlier link again must not roll back a revised pick. */
 export function receiveReply(existing: Reply[], incoming: Reply) {
   const stamp = incoming.stamp

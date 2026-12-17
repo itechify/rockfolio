@@ -24,7 +24,7 @@ export function warmUp(items: Climb[], band: Band, scale: string[]) {
 // starting lot and the direction of the walk, so compare complete round trips.
 function route(items: Climb[]) {
   const walk = planWalk(items.slice().sort(sorts[walking]), null)
-  const stops: { parking?: string; climbs: Climb[] }[] = []
+  const stops: { parking?: string; driveMeters?: number; climbs: Climb[] }[] = []
   const unknown: Climb[] = []
   for (const c of walk.list) {
     const leg = walk.legs.get(c.id)
@@ -34,24 +34,34 @@ function route(items: Climb[]) {
     }
     if (!stops.length || leg.drive) {
       const lot = leg.drive ? leg.drive.lot : walk.start
-      stops.push({ parking: lot ? lot.name || 'Mapped parking' : undefined, climbs: [] })
+      stops.push({
+        parking: lot ? lot.name || 'Mapped parking' : undefined,
+        driveMeters: leg.drive?.from ? leg.drive.meters : undefined,
+        climbs: [],
+      })
     }
     stops.at(-1)!.climbs.push(c)
   }
   return { walk, stops, unknown, partial: !!unknown.length || stops.some((s) => !s.parking) }
 }
 
-export function compromise(replies: Reply[], included: string[], catalog: Climb[], marks: Marks) {
+export function compromise(
+  replies: Reply[],
+  included: string[],
+  catalog: Climb[],
+  marks: Marks,
+  only?: string,
+) {
   const shared = new Map<string, Climb>()
   const picks = replies.map((reply) => {
     const key = encodeReply(reply)
     const match = overlap(reply, catalog, marks)
-    for (const c of match.shared) shared.set(problemOf(c.id), c)
+    if (!only || reply.area === only) for (const c of match.shared) shared.set(problemOf(c.id), c)
     return { reply, key, selected: included.includes(key), ...match }
   })
   const chosen = new Map(shared)
   for (const { selected, reply } of picks) {
-    if (!selected) continue
+    if (!selected || (only && reply.area !== only)) continue
     for (const c of reply.problems) if (!chosen.has(problemOf(c.id))) chosen.set(problemOf(c.id), c)
   }
   const base = route([...shared.values()])
@@ -90,6 +100,8 @@ export function compromise(replies: Reply[], included: string[], catalog: Climb[
   return {
     partners,
     stops,
+    driveMeters: stops.reduce((sum, s) => sum + (s.driveMeters ?? 0), 0),
+    longDrive: stops.some((s) => (s.driveMeters ?? 0) > 60 * 1609.344),
     unknown: day.unknown,
     partial: base.partial || day.partial,
     climbs: day.walk.list,

@@ -1,0 +1,27 @@
+.shared-day {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0 12px;
+  font-size: 14px;
+}
+.shared-day > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.shared-day strong {
+  font: 800 17px/1.28 var(--head);
+  letter-spacing: -0.025em;
+}
+.shared-day button:not(.prepare) {
+  width: 100%;
+  margin-top: 4px;
+}
+.shared-day p {
+  margin-top: 8px;
+}
+.shared-day summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font: var(--action);
+  color: var(--muted);
+}

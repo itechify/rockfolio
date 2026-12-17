@@ -231,8 +231,9 @@ function Summary({
   items,
   close,
   correct,
+  dayPlan,
   ...projectProps
-}: ProjectProps & Pick<Props, 'close' | 'correct'>) {
+}: ProjectProps & Pick<Props, 'close' | 'correct' | 'dayPlan'>) {
   const [editing, edit] = useState(false)
   const [undo, setUndo] = useState<() => void>()
   const choices = projects(day, items, projectProps.marks)
@@ -373,7 +374,7 @@ function Summary({
           <Share2 size={19} />
           {busy ? 'Making image…' : 'Share image'}
         </button>
-        <button onClick={close}>Done</button>
+        <button onClick={close}>{dayPlan ? 'Back to day plan' : 'Done'}</button>
       </div>
     </div>
   )
@@ -381,6 +382,7 @@ function Summary({
 
 const attemptLabel = (n: number) => n + (n === 1 ? ' attempt' : ' attempts')
 type Props = {
+  dayPlan?: boolean
   day: Session
   close: () => void
   dispatch: (action: Action) => Session | undefined
@@ -396,6 +398,7 @@ type Props = {
 }
 
 export default function SessionScreen({
+  dayPlan,
   day,
   close,
   dispatch,
@@ -466,12 +469,12 @@ export default function SessionScreen({
         <div className="notice">Storage unavailable. Keep this tab open to retain your session.</div>
       )}
       {!active ? (
-        <Summary {...{ day, items, close, marks, keep, pin, correct }} />
+        <Summary {...{ dayPlan, day, items, close, marks, keep, pin, correct }} />
       ) : (
         <>
           <div className="session-bar">
-            <button onClick={close} aria-label="Minimize session">
-              <ChevronDown size={24} />
+            <button onClick={close} aria-label={dayPlan ? 'Back to day plan' : 'Minimize session'}>
+              {dayPlan ? 'Day plan' : <ChevronDown size={24} />}
             </button>
             <Clock started={day.started} />
             <button onClick={() => dispatch({ type: 'end', time: Date.now() })}>End session</button>

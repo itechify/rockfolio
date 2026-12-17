@@ -91,6 +91,7 @@ import { rowIndex, shortcut } from './keys'
 import { Row, type RowActions } from './Row'
 import { Sends } from './Sends'
 import { PinnedProjects, SessionPill, StartSession, useSession } from './useSession'
+import { SharedDay } from './SharedDay'
 import { Logbook } from './Logbook'
 import { Drive, Home, WalkNote } from './WalkNote'
 import {
@@ -349,6 +350,8 @@ function App() {
     () => (grade ? filterClimbs(climbs, filter, marks, 'grade').filter(eligible) : listed),
     [filterKey, onSaved, listed],
   )
+  const [returnPlan, setReturnPlan] = useState<string[]>()
+  const dayPlan = page === 'Saved' && sort === walking ? shared : null
   const tracked = page === 'Saved' && !shared
   const datable = tracked && listed.some((c) => sentOn(marks, c.id))
   const mostCruxes = tracked && sort === 'Most cruxes'
@@ -389,8 +392,8 @@ function App() {
   // Remembers the ways it has found, so that marking a climb plans the rest again in no time.
   const finder = useMemo(() => trailFinder(trails), [trails])
   const walk = useMemo(
-    () => (planning ? planWalk(ordered, here, finder) : null),
-    [planning, ordered, here, finder],
+    () => (planning ? planWalk(ordered, shared ? null : here, finder) : null),
+    [planning, ordered, shared, here, finder],
   )
   const group = useMemo(
     () => (view.circuit?.length ? circuit(listed, view.circuit, grades, finder, type) : null),
@@ -1016,6 +1019,7 @@ function App() {
           <Suspense fallback={null}>
             <SessionScreen
               day={session.shown}
+              dayPlan={!!dayPlan}
               {...{ marks, keep, position }}
               finished={session.finished}
               pin={session.pin}
@@ -1217,6 +1221,20 @@ function App() {
                   ))}
                 </div>
               )}
+              {dayPlan && <SharedDay key={dayPlan.join('.')} ids={dayPlan} session={session} />}
+              {tracked && returnPlan && (
+                <button
+                  className="elsewhere"
+                  onClick={() => {
+                    setByDistance(false)
+                    show({ ...blank, page: 'Saved', list: returnPlan, sort: walking }, 'push')
+                    toResults()
+                  }}
+                >
+                  <Footprints size={18} />
+                  Back to day plan · {returnPlan.length} {returnPlan.length === 1 ? 'climb' : 'climbs'}
+                </button>
+              )}
               {remaining.length > 0 && (
                 <div className="trip-launch">
                   {!session.active && <StartSession saved items={remaining} start={startDay} />}
@@ -1228,7 +1246,12 @@ function App() {
                 <div className="list-tools">
                   {incoming && <ImportActions {...{ incoming, results, marks, keep, setToast }} />}
                   {shared ? (
-                    <button onClick={() => navigate('Saved')}>
+                    <button
+                      onClick={() => {
+                        setReturnPlan(dayPlan ?? undefined)
+                        navigate('Saved')
+                      }}
+                    >
                       <List size={16} />
                       My saved climbs
                     </button>
