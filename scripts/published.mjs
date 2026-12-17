@@ -485,7 +485,7 @@ async function trip(base) {
       navigator.storage.estimate = async () => ({ usage: 500, quota: 510 })
     })
     await prepare()
-    await tab.getByText(/Data Saver is on/).waitFor()
+    await tab.locator('dialog.trip').getByText(/Data Saver is on/).waitFor()
     await download()
     await tab.getByText(/Not enough space/).waitFor()
     assert.equal(await stored(), 0)
@@ -764,6 +764,15 @@ async function fullDuringTrip(base) {
     // Estimates are rough, and some browsers don't give one.
     await tab.evaluate(() => {
       navigator.storage.estimate = async () => ({ usage: 0, quota: 1e10 })
+      // Full storage can refuse even the trip's small record. Whether it does depends on what
+      // the files left, so refuse every update after the first: the list must make do with it.
+      const put = Cache.prototype.put
+      let records = 0
+      Cache.prototype.put = function (key, response) {
+        if (/\/trip\//.test(key.url ?? key) && records++ && !window.roomy)
+          return Promise.reject(new DOMException('Quota exceeded.', 'QuotaExceededError'))
+        return put.call(this, key, response)
+      }
     })
     await btn('Before you leave').click()
     await btn('Download details').click()
@@ -772,7 +781,9 @@ async function fullDuringTrip(base) {
     assert.equal(await tab.getByRole('dialog', { name: 'Ready offline' }).count(), 0)
     await btn('Resume download').waitFor()
     await tab.locator('dialog .trip-storage summary', { hasText: 'Offline trips · 1' }).waitFor()
+    assert.match(await tab.locator('dialog .trip-storage small').textContent(), /^Paused/)
     await client.send('Storage.overrideQuotaForOrigin', { origin })
+    await tab.evaluate(() => (window.roomy = true))
     await btn('Resume download').click()
     await tab.getByRole('dialog', { name: 'Ready offline' }).waitFor()
   } finally {

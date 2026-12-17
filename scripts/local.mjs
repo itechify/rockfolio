@@ -32,3 +32,17 @@ export async function localOnly(context, { firstVisit = false, showUpdates = fal
     return route.abort()
   })
 }
+
+/** The system clipboard is shared by every check running in the browser, so one check could read
+ * a link another just copied. Keep copied text in the tab instead. */
+export async function ownClipboard(context) {
+  await context.addInitScript(() => {
+    // Frames without a clipboard, such as embedded players, have nothing to replace.
+    if (!navigator.clipboard) return
+    const key = 'test:clipboard'
+    Object.assign(navigator.clipboard, {
+      writeText: async (text) => sessionStorage.setItem(key, String(text)),
+      readText: async () => sessionStorage.getItem(key) ?? '',
+    })
+  })
+}

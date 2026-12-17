@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { localOnly } from './local.mjs'
+import { localOnly, ownClipboard } from './local.mjs'
 
 export async function checkAngles(browser, base, { published = false, capture = async () => {} } = {}) {
   for (const [width, height] of [
@@ -18,6 +18,7 @@ export async function checkAngles(browser, base, { published = false, capture = 
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     await localOnly(page.context())
+    await ownClipboard(page.context())
     const button = (name) => page.getByRole('button', { name, exact: true })
     const press = (el) => (phone ? el.tap() : el.click())
     const dialog = page.getByRole('dialog', { name: 'Another angle' })
