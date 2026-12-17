@@ -488,6 +488,8 @@ export default function SessionScreen({
     if (focusHeading.current) {
       focusHeading.current = false
       heading.current?.focus()
+      // Keep the next keyboard target in view too, even when notices sit above the climb.
+      el.querySelector('.session-actions')?.scrollIntoView({ block: 'nearest' })
     } else el.scrollTop = 0
   }, [day.current, active])
 
