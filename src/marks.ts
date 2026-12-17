@@ -1,5 +1,17 @@
 // A visitor's saved and sent climbs and their notes, kept on this device for each channel.
-import { cruxCount, joinCruxes, readCruxes, type Crux, type Cruxes } from './crux.ts'
+import {
+  type Practice,
+  type CueEvent,
+  joinPractice,
+  cueLimit,
+  readPractice,
+  undoPractice,
+  cruxCount,
+  joinCruxes,
+  readCruxes,
+  type Crux,
+  type Cruxes,
+} from './crux.ts'
 import { createContext, useEffect, useRef, useState } from 'react'
 import {
   channel,
@@ -15,7 +27,14 @@ import {
 export type Notes = Record<string, string>
 /** The day each climb was sent, such as 2026-12-16. Climbs marked before dates were kept have none. */
 export type Dates = Record<string, string>
-export type Marks = { saved: string[]; sent: string[]; notes: Notes; dates: Dates; cruxes?: Cruxes }
+export type Marks = {
+  saved: string[]
+  sent: string[]
+  notes: Notes
+  dates: Dates
+  cruxes?: Cruxes
+  practice?: Practice
+}
 export const VideoCruxes = createContext<Cruxes | undefined>(undefined)
 export const noMarks: Marks = { saved: [], sent: [], notes: {}, dates: {} }
 
@@ -148,6 +167,26 @@ export function writeCrux(marks: Marks, c: Climb, item: Crux, remove = false): M
     cruxes,
   }
 }
+/** Keystrokes in one correction replace the same event. A new attempt starts another. */
+export function writePractice(marks: Marks, id: string, event: CueEvent): Marks {
+  const practice = { ...marks.practice }
+  const events = (practice[id] ?? []).filter((e) => e.at !== event.at || e.kind !== event.kind)
+  const text = event.text.slice(0, cueLimit).trim()
+  if (event.kind === 'star' || text) events.push({ ...event, text })
+  if (events.length) practice[id] = events.sort((a, b) => a.at - b.at)
+  else delete practice[id]
+  return {
+    ...marks,
+    saved: marks.saved.includes(id) || !events.length ? marks.saved : [...marks.saved, id],
+    practice,
+  }
+}
+
+function practiceCount(marks: Marks) {
+  return Object.values(marks.practice ?? {}).reduce((n, events) => n + events.length, 0)
+}
+const changes = (n: number) => n + (n === 1 ? ' cue update' : ' cue updates')
+
 /** Notes from another device. Where both have one, keep both rather than choose. */
 export function joinNotes(own: Notes, brought: Notes): Notes {
   const notes = { ...own }
@@ -176,8 +215,10 @@ export function gains(before: Marks, after: Marks) {
   const notes = Object.keys(after.notes).filter((id) => after.notes[id] !== before.notes[id]).length
   const total = (m: Marks) => Object.values(m.cruxes ?? {}).reduce((n, list) => n + list.length, 0)
   const added = total(after) - total(before)
+  const updates = practiceCount(after) - practiceCount(before)
   return [
     added && cruxCount(added),
+    updates && changes(updates),
     saved && saved + ' saved',
     sent && sent + ' marked sent',
     dates && dates + (dates === 1 ? ' date' : ' dates'),
@@ -204,6 +245,12 @@ export function takeBack(marks: Marks, before: Marks, after: Marks): Marks {
   )
   for (const id of before.sent) if (!after.sent.includes(id) && !sent.includes(id)) sent.push(id)
 
+  const practice = marks.practice && undoPractice(marks.practice, before.practice, after.practice)
+  const retained = new Set(
+    Object.entries(practice ?? {}).flatMap(([id, events]) =>
+      events.map((e) => id.split('~')[0] + ':' + e.move),
+    ),
+  )
   // Editing an interval or cue keeps its ID. Only remove untouched imports.
   const cruxes = { ...marks.cruxes }
   const edited = new Set<string>()
@@ -216,7 +263,7 @@ export function takeBack(marks: Marks, before: Marks, after: Marks): Marks {
         edited.add(video)
         return true
       }
-      return previous.has(id)
+      return previous.has(id) || retained.has(video + ':' + id)
     })
     if (kept.length) cruxes[video] = kept
     else delete cruxes[video]
@@ -228,6 +275,7 @@ export function takeBack(marks: Marks, before: Marks, after: Marks): Marks {
     (id) =>
       before.saved.includes(id) ||
       !after.saved.includes(id) ||
+      practice?.[id]?.length ||
       (notes[id] && notes[id] !== before.notes[id]) ||
       (sent.includes(id) && (!before.sent.includes(id) || dates[id] !== before.dates[id])),
   )
@@ -241,6 +289,7 @@ export function takeBack(marks: Marks, before: Marks, after: Marks): Marks {
     notes,
     dates,
     ...(marks.cruxes && { cruxes }),
+    ...(practice && { practice }),
   }
 }
 /** Marks from another device or app, added to the ones here. Nothing is taken away. */
@@ -250,6 +299,9 @@ export const joinMarks = (own: Marks, brought: Marks): Marks =>
     sent: [...new Set([...own.sent, ...brought.sent])],
     notes: joinNotes(own.notes, brought.notes),
     dates: joinDates(own, brought.dates),
+    ...((own.practice || brought.practice) && {
+      practice: joinPractice(own.practice, brought.practice),
+    }),
     ...((own.cruxes || brought.cruxes) && { cruxes: joinCruxes(own.cruxes, brought.cruxes) }),
   })
 
@@ -282,6 +334,7 @@ export function importPreview(marks: Marks, saved = marks.saved) {
     dates,
     notes,
     ...(cruxes && { cruxes }),
+    ...(marks.practice && { practice: pick(marks.practice, (id) => selected.has(id)) }),
   })
   const sends = brought.sent.length
   const count = Object.keys(notes).length
@@ -290,6 +343,7 @@ export function importPreview(marks: Marks, saved = marks.saved) {
     sends && sends + (sends === 1 ? ' send' : ' sends'),
     count && count + (count === 1 ? ' note' : ' notes'),
     marked && cruxCount(marked),
+    practiceCount(brought) && changes(practiceCount(brought)),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -321,6 +375,7 @@ function shelf(of: Channel) {
     notes: key + ':notes',
     dates: key + ':dates',
     cruxes: key + ':cruxes',
+    practice: key + ':practice',
   }
   const known = new Set(catalogInfo[of.key].ids)
   const lengths = new Map(of === channel ? climbs.map((c) => [c.videoId, c.seconds]) : [])
@@ -345,6 +400,7 @@ function shelf(of: Channel) {
     read: (): Marks =>
       dedupeSends({
         saved: read(keys.saved),
+        practice: readPractice(stored(keys.practice), (id) => known.has(id)),
         cruxes: readCruxes(
           stored(keys.cruxes),
           (id) => lengths.get(id) ?? (known.has(id) ? Infinity : 0),
@@ -358,6 +414,8 @@ function shelf(of: Channel) {
       writeIds(keys.sent, marks.sent)
       writeTexts(keys.notes, marks.notes)
       writeTexts(keys.dates, marks.dates)
+      const unknown = readPractice(stored(keys.practice), (id) => !known.has(id))
+      localStorage.setItem(keys.practice, JSON.stringify({ ...unknown, ...marks.practice }))
       const newer = readCruxes(stored(keys.cruxes), (id) => (known.has(id) ? 0 : Infinity))
       localStorage.setItem(keys.cruxes, JSON.stringify({ ...newer, ...marks.cruxes }))
     },

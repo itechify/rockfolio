@@ -9,6 +9,7 @@ import { blank, filterClimbs, matchesGrade, sorts } from '../src/view.ts'
 import { seenKey, whatsNew } from '../src/whatsNew.ts'
 import { planWalk } from '../src/geo.ts'
 import { localOnly } from './local.mjs'
+import { checkNextMove } from './nextMove.mjs'
 import { checkPlanning } from './planning.mjs'
 import { service, weather } from './weather.mjs'
 
@@ -1262,6 +1263,7 @@ try {
       `,
           }),
     )
+  await checkNextMove(browser, app.resolvedUrls.local[0])
   // Take a cue to the boulder, find the next stops and plan a return.
   for (const [width, height] of [
     [1366, 900],
@@ -1857,14 +1859,14 @@ try {
     const expectCount = async (n) => {
       // Longer lists draw more rows on the way down.
       const drawn = Math.min(n, 30)
-      // The list can trail the search box by a frame.
-      await page
-        .waitForFunction((n) => document.querySelectorAll('.row').length === n, drawn, {
-          timeout: 2000,
-        })
-        .catch(() => {})
-      assert.equal(await loc('.row').count(), drawn)
-      assert.equal(parseInt((await loc('.summary h1').innerText()).replace(',', '')), n)
+      // A deferred search can leave the previous results visible, even with the
+      // same number of drawn rows. Wait for both counts in the same render.
+      await page.waitForFunction(
+        ({ drawn, n }) =>
+          document.querySelectorAll('.row').length === drawn &&
+          parseInt(document.querySelector('.summary h1')?.innerText.replace(',', '') ?? '') === n,
+        { drawn, n },
+      )
     }
     await page.goto(app.resolvedUrls.local[0])
     await loc('.pin').first().waitFor({ state: 'attached' })

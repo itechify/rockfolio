@@ -94,3 +94,97 @@ export function joinCruxes(own: Cruxes = {}, brought: Cruxes = {}) {
   return result
 }
 export const cruxCount = (n: number) => n + (n === 1 ? ' crux' : ' cruxes')
+
+/** A chapter can have its own focus, even when the video has no timed cues.
+ * A star records the cue as it was then. An empty move clears the star. */
+export type CueEvent = {
+  at: number
+  day: string
+  kind: 'star' | 'correction'
+  move: string
+  text: string
+}
+export type Practice = Record<string, CueEvent[]>
+
+/** Private timeline, oldest first. Pass the climb ID (including any ~chapter).
+ * Correction events without a move belong to the whole climb. */
+export function cueHistory(marks: { practice?: Practice }, id: string): readonly CueEvent[] {
+  return marks.practice?.[id] ?? []
+}
+
+export function nextMove(
+  marks: { practice?: Practice; cruxes?: Cruxes },
+  c: { id: string; videoId: string },
+  editing?: number,
+) {
+  const events = [...cueHistory(marks, c.id)].reverse()
+  const star = events.find((event) => event.kind === 'star')
+  const move = marks.cruxes?.[c.videoId]?.find((item) => item.id === star?.move)
+  const lastFor = (id: string) =>
+    events.find((event) => event.kind === 'correction' && event.at !== editing && event.move === id)
+  const correction = (move && lastFor(move.id)) ?? lastFor('')
+  return { move, correction }
+}
+
+const eventKey = ({ at, day, kind, move, text }: CueEvent) => JSON.stringify([at, day, kind, move, text])
+
+function combined(events: CueEvent[]) {
+  const unique = new Map(events.map((event) => [eventKey(event), event]))
+  return [...unique.values()].sort((a, b) => a.at - b.at)
+}
+
+export function readPractice(value: unknown, wanted: (id: string) => boolean): Practice {
+  const result: Practice = {}
+  if (!value || typeof value !== 'object') return result
+  for (const [id, events] of Object.entries(value)) {
+    if (!wanted(id) || id === '__proto__' || !Array.isArray(events)) continue
+    const valid: CueEvent[] = []
+    for (const event of events) {
+      if (!event || typeof event !== 'object') continue
+      const { at, day, kind, move, text } = event
+      if (
+        !Number.isSafeInteger(at) ||
+        at < 0 ||
+        !Number.isFinite(new Date(at).getTime()) ||
+        typeof day !== 'string' ||
+        !/^\d{4}-\d\d-\d\d$/.test(day) ||
+        !Number.isFinite(Date.parse(day)) ||
+        !new Date(day).toISOString().startsWith(day) ||
+        (kind !== 'star' && kind !== 'correction') ||
+        typeof move !== 'string' ||
+        typeof text !== 'string'
+      )
+        continue
+      const short = text.slice(0, cueLimit).trim()
+      if (kind === 'star' || short) valid.push({ at, day, kind, move, text: short })
+    }
+    if (valid.length) result[id] = combined(valid)
+  }
+  return result
+}
+
+export function joinPractice(own: Practice = {}, brought: Practice = {}): Practice {
+  const result = { ...own }
+  for (const [id, events] of Object.entries(brought))
+    result[id] = combined([...(own[id] ?? []), ...events])
+  return result
+}
+
+/** Remove imported events, preserving a starred cue used for a later correction. */
+export function undoPractice(now: Practice, before: Practice = {}, after: Practice = {}) {
+  const result: Practice = {}
+  for (const [id, events] of Object.entries(now)) {
+    const previous = new Set(before[id]?.map(eventKey))
+    const imported = new Set(after[id]?.map(eventKey).filter((key) => !previous.has(key)))
+    const kept = events.filter((event) => !imported.has(eventKey(event)))
+    const latest = events.filter((e) => e.kind === 'star').at(-1)
+    if (
+      latest?.move &&
+      !kept.includes(latest) &&
+      kept.some((e) => e.at >= latest.at && e.move === latest.move)
+    )
+      kept.push(latest)
+    if (kept.length) result[id] = combined(kept)
+  }
+  return result
+}

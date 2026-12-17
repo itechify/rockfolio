@@ -192,7 +192,7 @@ function App() {
   const [home, recenter] = useState(0)
   const [view, setView] = useState(currentView)
   const { page, q, grade, rating, type, sort, scope, list: shared, show: part } = view
-  const { done, dates, notes, cruxes } = view
+  const { done, dates, notes, cruxes, practice } = view
   const [hover, setHover] = useState('')
   const { marks, keep, temporary } = useMarks()
   const { saved } = marks
@@ -286,7 +286,7 @@ function App() {
   const shortlist = useShortlist(view, show, setToast, weather)
   const update = (patch: Partial<View>) => show({ ...(coming.current ?? view), ...patch })
   const reset = () => {
-    show({ ...blank, page, sort, list: shared, done, dates, notes, cruxes, show: part })
+    show({ ...blank, page, sort, list: shared, done, dates, notes, cruxes, practice, show: part })
     toResults()
   }
   function navigate(to: Page, patch: Partial<View> = {}, mode: 'push' | 'replace' = 'push') {
@@ -700,7 +700,12 @@ function App() {
   /** Saves stay in one browser, so this link carries all of them, which were sent and when, and any notes. */
   async function shareMarks() {
     const sent = marks.sent.filter((id) => saved.includes(id))
-    const texts = { dates: marks.dates, notes: marks.notes, cruxes: marks.cruxes }
+    const texts = {
+      dates: marks.dates,
+      notes: marks.notes,
+      cruxes: marks.cruxes,
+      practice: marks.practice,
+    }
     const own: View = { ...blank, page: 'Saved', list: saved, done: sent, ...texts }
     const link = pageLink(fold(writeView(own, '')).replace('?', '&'))
     if (!(await share(link, 'My climbs on Rockfolio'))) prompt('Copy this link', link)
@@ -836,8 +841,8 @@ function App() {
     </button>
   )
   const incoming = useMemo(
-    () => (shared ? dedupeSends({ saved: shared, sent: done, notes, dates, cruxes }) : null),
-    [shared, done, notes, dates, cruxes],
+    () => (shared ? dedupeSends({ saved: shared, sent: done, notes, dates, cruxes, practice }) : null),
+    [shared, done, notes, dates, cruxes, practice],
   )
   function random() {
     const others = results.filter((c) => c !== now)
@@ -1446,6 +1451,7 @@ function App() {
                 )
               }
               cruxes={marks.cruxes?.[now.videoId] ?? []}
+              keep={keep}
               writeCrux={(item, remove) => keep((marks) => writeCrux(marks, now, item, remove))}
               note={marks.notes[now.id] ?? ''}
               write={(text) => keep((marks) => writeNote(marks, now.id, text))}

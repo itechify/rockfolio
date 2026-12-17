@@ -202,7 +202,7 @@ export function ShareMenu({
         <MonitorSmartphone size={16} />
         <span>
           My other device
-          <small>A link with everything you saved and sent, your dates, notes and cruxes</small>
+          <small>Private link with saves, sends, dates, notes, cruxes and corrections</small>
         </span>
       </button>
     </Dropdown>

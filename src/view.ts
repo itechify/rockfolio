@@ -1,7 +1,7 @@
 // What the index shows. A view lives in the query string so it can be shared, reloaded and
 // stepped through with the browser's Back button.
 import { groupBy, mapRegion, normalize, slug, type Climb } from './catalog.ts'
-import { transferred, type Cruxes } from './crux.ts'
+import { readPractice, type Practice, transferred, type Cruxes } from './crux.ts'
 import { europeanTest } from './grades.ts'
 import { clusters, unplaced, type Box } from './geo.ts'
 import {
@@ -52,6 +52,7 @@ export type View = {
   dates: Dates
   notes: Notes
   cruxes?: Cruxes
+  practice?: Practice
 }
 
 /** For one place or a saved list. Elsewhere the list keeps its featured order. */
@@ -297,10 +298,11 @@ const keys = [
   'done',
   'dates',
   'cruxes',
+  'practice',
 ]
 const note = 'note.'
 /** Parts of a view that `fold` moved behind the #. */
-export const folded = /^#(reply=|list=|day=|dates=|cruxes=|note\.)/
+export const folded = /^#(reply=|list=|day=|dates=|cruxes=|practice=|note\.)/
 /** Write a view into the current query, leaving the channel and unrelated parameters alone. */
 export function writeView(view: View, query: string) {
   const params = new URLSearchParams(query)
@@ -342,6 +344,10 @@ export function writeView(view: View, query: string) {
       const entries = Object.entries(view.cruxes).filter(([id]) => videos.has(id))
       if (entries.length) set('cruxes', JSON.stringify(Object.fromEntries(entries)))
     }
+    if (view.practice) {
+      const entries = Object.entries(view.practice).filter(([id]) => view.list!.includes(id))
+      if (entries.length) set('practice', JSON.stringify(Object.fromEntries(entries)))
+    }
     // In the same order as the sent climbs.
     if (view.done.some((id) => view.dates[id]))
       set('dates', view.done.map((id) => (view.dates[id] ?? '').replaceAll('-', '')).join('.'))
@@ -362,7 +368,10 @@ export function fold(query: string) {
     return taken
   }
   const notes = take((key) => key.startsWith(note))
-  const dates = take((key) => key === 'reply' || key === 'dates' || key === 'day' || key === 'cruxes')
+  const dates = take(
+    (key) =>
+      key === 'reply' || key === 'dates' || key === 'day' || key === 'cruxes' || key === 'practice',
+  )
   const long = params.toString().length >= 6000
   const lists = long ? take((key) => key === 'list' || key === 'done') : []
   // Versions from before there were dates only know the other two by the start of this.
@@ -402,6 +411,14 @@ export function readView(query: string, hash: string, list: Climb[]): View {
   const ids = new Set(list.map((c) => c.id))
   const listed = (key: string) => [...new Set(get(key).split('.'))].filter((id) => ids.has(id))
   const shared = listed('list')
+  let practice: Practice | undefined
+  if (shared.length && get('practice')) {
+    try {
+      practice = readPractice(JSON.parse(get('practice')), (id) => shared.includes(id))
+    } catch {
+      // A damaged history should not prevent importing the rest of the list.
+    }
+  }
   const type = list.some((c) => c.type === get('type')) ? get('type') : ''
   if (get('circuit') && scope?.kind === 'area' && page === 'Explore' && !shared.length) {
     const value = get('circuit')
@@ -456,6 +473,7 @@ export function readView(query: string, hash: string, list: Climb[]): View {
     list: shared.length ? shared : null,
     done: listed('done').filter((id) => shared.includes(id)),
     dates: Object.fromEntries(dated.filter(([id, day]) => shared.includes(id) && isDate(day))),
+    ...(practice && { practice }),
     ...(get('cruxes') && {
       cruxes: transferred(
         get('cruxes'),

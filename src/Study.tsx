@@ -6,6 +6,7 @@ import { linkedCrux } from './address'
 import { duration, type Climb } from './catalog'
 import { capture, type Crux, type Range } from './crux'
 import { CruxList, TimedCue, interval, type CruxProps } from './Cruxes'
+import type { FocusProps } from './NextMove'
 import { connect } from './players'
 
 const span = 5
@@ -21,14 +22,17 @@ export function Study({
   mark,
   cruxes,
   writeCrux,
+  starred,
+  star,
   setLooping,
-}: CruxProps & {
-  c: Climb
-  frame: RefObject<HTMLIFrameElement | null>
-  playable: boolean
-  mark: RefObject<HTMLButtonElement | null>
-  setLooping: (on: boolean) => void
-}) {
+}: CruxProps &
+  FocusProps & {
+    c: Climb
+    frame: RefObject<HTMLIFrameElement | null>
+    playable: boolean
+    mark: RefObject<HTMLButtonElement | null>
+    setLooping: (on: boolean) => void
+  }) {
   const exit = useRef<HTMLButtonElement>(null)
   const jumped = useRef(0)
   const [range, setRange] = useState<(Range & { crux?: string }) | null>(null)
@@ -222,7 +226,7 @@ export function Study({
         />
       )}
       <CruxList
-        {...{ c, cruxes, editing }}
+        {...{ c, cruxes, editing, starred, star }}
         keyboard={keyboard}
         edit={(id) => {
           setKeyboard(false)
