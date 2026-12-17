@@ -28,7 +28,7 @@
   height: 100%;
   object-fit: cover;
   border-radius: 50%;
-  background: #eff0ec;
+  background: var(--grade);
 }
 .meeting-route b {
   display: grid;
@@ -48,7 +48,7 @@
   box-shadow: 0 0 0 3px var(--accent);
 }
 .meeting-route [aria-current] b {
-  background: #c73b14;
+  background: var(--active);
 }
 .meeting-caption {
   gap: 12px;
@@ -62,7 +62,7 @@
   flex: none;
 }
 .meeting-caption svg {
-  color: #c73b14;
+  color: var(--active);
 }
 .meet-only {
   font-size: 15px;

@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  background: #f6f7f4;
+  background: var(--field);
   border-radius: 12px;
   padding: 12px 12px 8px;
   gap: 0 12px;
@@ -58,7 +58,7 @@
   height: 42px;
   border-radius: 9px;
   object-fit: cover;
-  background: #eff0ec;
+  background: var(--grade);
 }
 .best-bets a > span {
   display: grid;
@@ -72,9 +72,11 @@
   font: 800 15px/1.25 var(--head);
   letter-spacing: -0.025em;
 }
-.best-bets a:hover strong,
-.best-bets summary:hover {
-  color: #c73b14;
+@media (hover: hover) {
+  .best-bets a:hover strong,
+  .best-bets summary:hover {
+    color: var(--active);
+  }
 }
 .best-bets a > svg {
   margin-left: auto;
@@ -99,11 +101,11 @@
 .area .weekend > span {
   padding: 4px 6px;
   border-radius: 6px;
-  background: #f6f7f4;
+  background: var(--field);
   font-weight: 650;
 }
 .area .season.now {
-  background: #f3efdf;
+  background: var(--land);
 }
 .area .weekend {
   gap: 6px;
@@ -177,7 +179,7 @@ a.dry-alternative {
   border-radius: 9px;
   text-align: left;
   justify-content: start;
-  background: #f6f7f4;
+  background: var(--field);
   font-size: 13px;
   font-weight: 400;
   line-height: 1.4;
@@ -185,15 +187,17 @@ a.dry-alternative {
 }
 .dry-alternative svg:last-child {
   margin-left: auto;
-  color: #c73b14;
+  color: var(--active);
 }
 .dry-alternative small {
   display: block;
   color: var(--muted);
   font-size: 13px;
 }
-.dry-alternative:hover strong {
-  color: #c73b14;
+@media (hover: hover) {
+  .dry-alternative:hover strong {
+    color: var(--active);
+  }
 }
 .short-cell .dry-alternative {
   margin-top: 8px;

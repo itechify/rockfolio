@@ -34,6 +34,10 @@ dialog.palette {
   height: 64px;
   border-bottom: 1px solid var(--line);
 }
+.jump-field:focus-within {
+  box-shadow: inset 0 -1px var(--accent);
+  border-bottom-color: var(--accent);
+}
 .jump-field input {
   border: none;
   outline: none;
@@ -89,7 +93,7 @@ dialog.palette {
 }
 .palette [role='option'] > svg {
   visibility: hidden;
-  color: #c73b14;
+  color: var(--active);
 }
 .palette [aria-selected='true'] > svg {
   visibility: visible;
@@ -146,7 +150,7 @@ dialog.palette {
   margin-top: 3px;
 }
 .palette mark {
-  color: #c73b14;
+  color: var(--active);
   background: transparent;
   font-weight: 800;
 }

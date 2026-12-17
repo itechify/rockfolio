@@ -62,7 +62,7 @@
 }
 .party-size button {
   width: 46px;
-  background: #f6f7f4;
+  background: var(--field);
   border-radius: 9px;
 }
 .party-size button:first-of-type {
@@ -86,7 +86,7 @@
 .party-fields :is(input, select) {
   min-width: 0;
   border: 1px solid var(--line);
-  background: #f6f7f4;
+  background: var(--field);
   padding: 0 8px;
   border-radius: 9px;
   color: var(--ink);
@@ -109,7 +109,7 @@
 }
 .party-help button,
 .circuit p button {
-  color: #c73b14;
+  color: var(--active);
   font-size: 13px;
 }
 .circuit form .circuit-primary {
@@ -155,14 +155,14 @@
   left: -16px;
   width: 30px;
   height: 30px;
-  background: #d43e10;
+  background: var(--count);
   color: white;
   border-radius: 50%;
   font-weight: 800;
   font-size: 14px;
 }
 .circuit li:is(:focus, .at-stop) h2 {
-  color: #c73b14;
+  color: var(--active);
 }
 .circuit h2 {
   font: 800 19px/1.28 var(--head);
@@ -177,7 +177,7 @@
 .stop-detail strong {
   gap: 4px;
   font-weight: 650;
-  color: #c73b14;
+  color: var(--active);
 }
 .stop-choices h3 {
   margin: 14px 0 6px;
@@ -197,7 +197,7 @@
   width: 100%;
   border-radius: 9px;
   padding: 6px 9px 6px 6px;
-  background: #f6f7f4;
+  background: var(--field);
   text-align: left;
   gap: 10px;
   margin-bottom: 4px;
@@ -207,7 +207,7 @@
   height: 44px;
   object-fit: cover;
   border-radius: 6px;
-  background: #eff0ec;
+  background: var(--grade);
 }
 .stop-option span {
   flex: 1;
@@ -222,7 +222,7 @@
   letter-spacing: 0;
 }
 .stop-option b {
-  background: #eff0ec;
+  background: var(--grade);
   border-radius: 6px;
   padding: 3px 7px;
   font-size: 13px;
@@ -304,7 +304,7 @@ dialog.switch-session {
   padding: 0 8px;
   border-radius: 9px;
   color: var(--ink);
-  background: #f6f7f4;
+  background: var(--field);
   font: inherit;
   font-size: 16px;
 }
@@ -313,7 +313,7 @@ dialog.switch-session {
 }
 .meet-invite strong {
   display: block;
-  color: #c73b14;
+  color: var(--active);
 }
 .stop-heading img,
 .meet-invite img {
@@ -322,7 +322,7 @@ dialog.switch-session {
   height: 68px;
   object-fit: cover;
   border-radius: 10px;
-  background: #eff0ec;
+  background: var(--grade);
 }
 .stop-heading {
   align-items: start;

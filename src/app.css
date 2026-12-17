@@ -1,6 +1,6 @@
 :root {
   font-family: 'DM Sans Variable', sans-serif;
-  color: #21231f;
+  color: var(--ink);
   --ink: #21231f;
   --muted: #686c66;
   --line: #e6e7e2;
@@ -8,6 +8,12 @@
   --active: #c73b14;
   --action: 650 14px/1.25 'DM Sans Variable', sans-serif;
   --accent: #ed5122;
+  --count: #d43e10;
+  --stars: #f7a916;
+  --grade: #eff0ec;
+  --land: #f3efdf;
+  --wood: #a7c99a;
+  --water: #a9d7e6;
   --good: #eef0ea;
   --shadow: 0 2px 6px #2928171a, 0 5px 18px #29281714;
   --head: 'Manrope Variable', sans-serif;
@@ -62,9 +68,11 @@ input:focus-visible {
 [data-pointer] :is(button, a):focus-visible {
   outline: none;
 }
-button:not(:disabled):hover,
-a:hover {
-  color: #c73b14;
+@media (hover: hover) {
+  button:not(:disabled):hover,
+  a:hover {
+    color: var(--active);
+  }
 }
 /* Main decisions, companion actions, and unfilled tools share a target and type scale. */
 .primary,
@@ -79,9 +87,11 @@ a:hover {
   color: white;
   background: var(--ink);
 }
-.primary:enabled:hover {
-  color: white;
-  background: var(--active);
+@media (hover: hover) {
+  .primary:enabled:hover {
+    color: white;
+    background: var(--active);
+  }
 }
 .secondary {
   color: var(--ink);
@@ -90,8 +100,10 @@ a:hover {
 .tertiary {
   color: var(--ink);
 }
-:is(.secondary, .tertiary):enabled:hover {
-  background: #eff0ec;
+@media (hover: hover) {
+  :is(.secondary, .tertiary):enabled:hover {
+    background: var(--grade);
+  }
 }
 svg {
   flex-shrink: 0;
@@ -127,8 +139,10 @@ header {
   width: 42px;
   height: 38px;
 }
-.brand:not(:disabled):hover {
-  color: inherit;
+@media (hover: hover) {
+  .brand:not(:disabled):hover {
+    color: inherit;
+  }
 }
 nav {
   display: flex;
@@ -145,7 +159,7 @@ nav a {
   padding: 2px 3px 0;
 }
 nav a[aria-current] {
-  color: #c73b14;
+  color: var(--active);
 }
 nav a[aria-current]::after {
   content: '';
@@ -156,7 +170,7 @@ nav a[aria-current]::after {
   border-radius: 3px;
 }
 nav small {
-  background: #eff0ec;
+  background: var(--grade);
   color: var(--ink);
   font-size: 12px;
   padding: 2px 6px;
@@ -183,11 +197,10 @@ nav small {
   width: 36px;
   height: 36px;
   object-fit: cover;
-  border-radius: 100%;
+  border-radius: 50%;
 }
 .profile .popover {
   right: 0;
-  width: 236px;
   top: calc(100% + 13px);
 }
 main {
@@ -218,9 +231,9 @@ aside {
   padding: 0 13px;
   gap: 11px;
   border-radius: 12px;
-  background: #f6f7f4;
-  border: 1px solid #e4e5df;
-  color: #666c63;
+  background: var(--field);
+  border: 1px solid var(--line);
+  color: var(--muted);
 }
 .search:focus-within {
   background: white;
@@ -318,9 +331,11 @@ kbd {
   width: 100%;
   border-radius: 9px;
 }
-.popover button:not(:disabled):hover,
-.popover a:hover {
-  background: var(--field);
+@media (hover: hover) {
+  .popover button:not(:disabled):hover,
+  .popover a:hover {
+    background: var(--field);
+  }
 }
 .popover button[aria-pressed='true'] {
   background: #fff2e9;
@@ -477,7 +492,7 @@ main:not(:has(.missing-photo)) .photo-hint {
   display: grid;
   place-items: center;
   color: var(--muted);
-  background: #eff0ec;
+  background: var(--grade);
   width: 100%;
   height: 100%;
 }
@@ -532,7 +547,7 @@ main:not(:has(.missing-photo)) .photo-hint {
 .grade {
   font-size: 13px;
   font-weight: 750;
-  background: #eff0ec;
+  background: var(--grade);
   color: #363b33;
   border-radius: 6px;
   padding: 3px 8px;
@@ -559,7 +574,7 @@ main:not(:has(.missing-photo)) .photo-hint {
 }
 .stars {
   display: inline-flex;
-  color: #f7a916;
+  color: var(--stars);
   gap: 1px;
 }
 .stars svg {
@@ -593,7 +608,7 @@ article .save {
 article .save.marked,
 .save.marked,
 article.over strong {
-  color: #c73b14;
+  color: var(--active);
 }
 article.over .thumbnail img {
   transform: scale(1.075);
@@ -663,7 +678,7 @@ article.over .thumbnail img {
   position: absolute;
   pointer-events: auto;
   transform: translate(-50%, -50%);
-  border-radius: 100%;
+  border-radius: 50%;
   box-shadow:
     0 2px 6px #2d291c4a,
     0 5px 13px #2d291c20;
@@ -692,7 +707,7 @@ article.over .thumbnail img {
   line-height: 22px;
   border-radius: 20px;
   border: 2px solid white;
-  background: #d43e10;
+  background: var(--count);
   font-size: 13px;
   font-weight: 800;
   color: white;
@@ -714,7 +729,7 @@ article.over .thumbnail img {
   letter-spacing: -0.01em;
   line-height: 1.28;
   background: #fff;
-  color: #24261f;
+  color: var(--ink);
   padding: 4px 9px;
   box-shadow: 0 1px 4px #29281733;
 }
@@ -722,11 +737,16 @@ article.over .thumbnail img {
   padding: 1px;
   border: 2px dashed #7b7568;
 }
-.pin:hover,
 .highlight .pin,
 .pin:focus-visible {
   transform: translate(-50%, -50%) scale(1.09);
   background: var(--accent);
+}
+@media (hover: hover) {
+  .pin:hover {
+    transform: translate(-50%, -50%) scale(1.09);
+    background: var(--accent);
+  }
 }
 .highlight .pin-label,
 .pin:focus-visible .pin-label {
@@ -1073,7 +1093,7 @@ iframe {
   margin: 18px 16px 0 0;
   width: 34px;
   height: 34px;
-  background: #f4f5f1;
+  background: var(--field);
   border-radius: 50%;
   /* Above the video, which is above what scrolls under it. */
   z-index: 2;
@@ -1287,9 +1307,6 @@ iframe {
   .region-btn {
     font-size: 13px;
     padding: 0 10px;
-  }
-  .maplibregl-ctrl-bottom-right {
-    bottom: 12px !important;
   }
   .wide .maplibregl-ctrl-bottom-right {
     bottom: 0 !important;
@@ -1511,7 +1528,7 @@ iframe {
 }
 .channels img,
 .other-beta img {
-  border-radius: 100%;
+  border-radius: 50%;
   object-fit: cover;
   height: 34px;
   width: 34px;
@@ -1521,7 +1538,7 @@ iframe {
   gap: 9px;
   text-align: left;
   width: 100%;
-  background: #f5f6f2;
+  background: var(--field);
   border-radius: 10px;
   padding: 11px;
   font-weight: 500;
@@ -1600,8 +1617,10 @@ iframe {
   background: #d3d6cd;
   transition: height 0.2s ease-out;
 }
-.bars button:not(:disabled):hover i {
-  background: #b4b8ac;
+@media (hover: hover) {
+  .bars button:not(:disabled):hover i {
+    background: #b4b8ac;
+  }
 }
 .popover .bars button[aria-pressed='true'] {
   background: #fff2e9;
@@ -1636,11 +1655,13 @@ iframe {
   min-height: 32px;
   padding: 5px 10px;
   gap: 6px;
-  background: #f6f7f4;
+  background: var(--field);
   font-size: 13px;
 }
-.popover .chips button:hover {
-  background: #eceee8;
+@media (hover: hover) {
+  .popover .chips button:hover {
+    background: #eceee8;
+  }
 }
 .popover .chips button[aria-pressed='true'] {
   background: #fff2e9;
@@ -1666,8 +1687,10 @@ iframe {
   background: var(--field);
   font: var(--action);
 }
-.list-tools button:where(:not(.primary)):hover {
-  background: #eff0ec;
+@media (hover: hover) {
+  .list-tools button:where(:not(.primary)):hover {
+    background: var(--grade);
+  }
 }
 .list-tools > .primary {
   width: 100%;
@@ -1679,12 +1702,7 @@ iframe {
 .results > .list-tools {
   padding: 8px 0 12px;
 }
-.kept .popover {
-  left: 0;
-  width: 250px;
-}
-.moves .popover p,
-.kept .popover p {
+.moves .popover p {
   padding: 8px 11px 10px;
   color: #4d524b;
   font-size: 13px;
@@ -1727,8 +1745,10 @@ iframe {
   text-align: left;
   border-radius: 9px;
 }
-.chapters a:hover {
-  background: #f7f6f2;
+@media (hover: hover) {
+  .chapters a:hover {
+    background: var(--field);
+  }
 }
 .chapters [aria-current] {
   background: #f1f2ee;
@@ -1794,8 +1814,10 @@ iframe {
   text-align: left;
   border-radius: 9px;
 }
-.neighbors a:hover {
-  background: #f7f6f2;
+@media (hover: hover) {
+  .neighbors a:hover {
+    background: var(--field);
+  }
 }
 .neighbors img {
   width: 54px;
@@ -2143,7 +2165,7 @@ article .sent.marked {
   margin: 4px 0 2px;
   padding: 3px;
   border-radius: 10px;
-  background: #eff0ec;
+  background: var(--grade);
 }
 .parts button {
   flex: 1;
@@ -2185,8 +2207,10 @@ article .sent.marked {
 main:not(.full-list) + [role='status'] .toast {
   bottom: calc(anchor(--map-controls top, 66px) + 12px);
 }
-.toast button:not(:disabled):hover {
-  color: white;
+@media (hover: hover) {
+  .toast button:not(:disabled):hover {
+    color: white;
+  }
 }
 /* On a split screen, keep Undo over the map and clear of the index footer. */
 @media (min-width: 781px) {
@@ -2328,7 +2352,7 @@ button.elsewhere {
   margin: 10px var(--pad) 0;
   min-height: 36px;
   border-radius: 9px;
-  background: #eff0ec;
+  background: var(--grade);
   font-size: 14px;
   font-weight: 650;
 }
@@ -2418,7 +2442,7 @@ body:has(.page) {
   margin-bottom: 8px;
   padding: 9px 11px;
   border-radius: 9px;
-  background: #f7f7f4;
+  background: var(--field);
   cursor: text;
 }
 .note svg {
@@ -2758,7 +2782,7 @@ body:has(.page) {
   min-height: 44px;
   font-size: 14px;
   font-weight: 650;
-  color: #c73b14;
+  color: var(--active);
 }
 .startup button {
   background: var(--ink);
@@ -2767,9 +2791,11 @@ body:has(.page) {
   padding: 10px 24px;
   margin: 8px 0 16px;
 }
-.startup button:hover {
-  background: #c73b14;
-  color: white;
+@media (hover: hover) {
+  .startup button:hover {
+    background: var(--active);
+    color: white;
+  }
 }
 .catalog-status {
   flex-shrink: 0;
@@ -2782,7 +2808,7 @@ body:has(.page) {
 .empty .catalog-status button {
   margin: 0;
   min-height: 44px;
-  color: #c73b14;
+  color: var(--active);
   font-weight: 650;
 }
 .grade-credit {
@@ -2947,8 +2973,10 @@ body:has(.page) {
   text-decoration: underline;
   font-weight: 750;
 }
-.send-undo button:hover {
-  color: white;
+@media (hover: hover) {
+  .send-undo button:hover {
+    color: white;
+  }
 }
 
 .viewer-title {
@@ -2976,7 +3004,7 @@ body:has(.page) {
 
 .crux-hint,
 .peek .crux-hint {
-  color: #c73b14;
+  color: var(--active);
   font-weight: 750;
   font-size: 13px;
   white-space: nowrap;

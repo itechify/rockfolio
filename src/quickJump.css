@@ -20,7 +20,7 @@
 }
 @media (hover: hover) {
   .header-tools button:enabled:hover {
-    background: #eff0ec;
+    background: var(--grade);
   }
   .shortcut-hint:hover kbd {
     color: var(--active);

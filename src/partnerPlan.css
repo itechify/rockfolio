@@ -80,7 +80,7 @@
   border-radius: 6px;
   color: var(--ink);
   font-weight: 750;
-  background: #eff0ec;
+  background: var(--grade);
   padding: 3px 8px;
   white-space: nowrap;
 }
@@ -98,7 +98,7 @@
   height: 40px;
   object-fit: cover;
   border-radius: 6px;
-  background: #eff0ec;
+  background: var(--grade);
 }
 .pick-climb .grade {
   margin-left: 3px;
@@ -166,22 +166,6 @@
 .plan-areas .secondary {
   background: white;
   padding: 0 10px;
-}
-/* A tap on Review can leave a simulated hover over an unselected area. */
-@media (hover: none) {
-  .partner-plan .plan-areas .secondary {
-    color: var(--ink);
-    background: white;
-  }
-  .partner-plan .partner-picks .include-picks,
-  .partner-plan .review-plan.secondary {
-    color: var(--ink);
-    background: var(--field);
-  }
-  .partner-plan .plan-share .primary {
-    color: white;
-    background: var(--ink);
-  }
 }
 .partner-plan .plan-areas .secondary[aria-pressed='true'] {
   background: color-mix(in srgb, var(--accent) 9%, white);

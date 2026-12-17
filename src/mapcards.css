@@ -18,7 +18,7 @@
   height: 32px;
   border-radius: 50%;
   background: white;
-  color: #c73b14;
+  color: var(--active);
   box-shadow: 0 2px 8px #21231f33;
   z-index: 3;
 }
@@ -134,7 +134,7 @@
 .peek b {
   gap: 4px;
   margin-left: auto;
-  color: #c73b14;
+  color: var(--active);
 }
 .peek small {
   display: block;

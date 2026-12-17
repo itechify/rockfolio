@@ -34,7 +34,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #f6f7f4;
+  background: var(--field);
 }
 .shortcut-groups {
   display: grid;
@@ -81,7 +81,7 @@
 }
 .shortcut-footer {
   padding: 16px 28px;
-  background: #f6f7f4;
+  background: var(--field);
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 13px;

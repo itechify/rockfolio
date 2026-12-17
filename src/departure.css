@@ -123,15 +123,3 @@ dialog.departure {
     flex: 1.6;
   }
 }
-@media (hover: none) {
-  .departure :is(button:not(.primary), a):hover,
-  .departure-button:enabled:hover {
-    color: inherit;
-  }
-  .departure .secondary:enabled:hover {
-    background: var(--field);
-  }
-  .departure .primary:enabled:hover {
-    background: var(--ink);
-  }
-}
