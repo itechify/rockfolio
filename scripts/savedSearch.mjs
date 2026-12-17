@@ -159,7 +159,7 @@ async function privateMoves(page, base, capture) {
   await page.getByRole('heading', { name: 'Bachar Problem Right', exact: true }).waitFor()
   await button('Star crux at 1:08 for next attempt').tap()
   await button('Add correction').tap()
-  await page.getByLabel('What to change next time?').fill(correction)
+  await page.getByLabel('Next try').fill(correction)
   await button('Done with correction').tap()
   await button('Close video').tap()
   await page.waitForURL(saved)
