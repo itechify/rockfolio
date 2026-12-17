@@ -1,5 +1,5 @@
 import { sandstone, type Climb } from './catalog.ts'
-import { soaked, weekendChance, type Day } from './forecast.ts'
+import { rainWindow, weekendChance, type Day } from './forecast.ts'
 import { inSeason, years } from './season.ts'
 
 export type AreaSummary = {
@@ -19,7 +19,11 @@ export function bestBets(groups: AreaSummary[], month: number) {
   return groups
     .flatMap(({ area, items, days, fell, todo }) => {
       const year = years[area]
-      if (!year || (sandstone(area) && soaked(fell))) return []
+      if (!year) return []
+      if (sandstone(area)) {
+        const { wet, incomplete } = rainWindow(days, fell)
+        if (wet || incomplete || (days?.length && fell == null)) return []
+      }
       const seasonal = inSeason(area, month)
       const rain = weekendChance(days)
       const wet = rain ?? year.wet[month]

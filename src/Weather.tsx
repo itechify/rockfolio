@@ -11,7 +11,17 @@ import {
 } from 'lucide-react'
 import { spread } from './heights'
 import { metric } from './here'
-import { amount, dayName, sky, soaked, weekend, type Day, type Sky } from './forecast'
+import {
+  amount,
+  dayName,
+  sky,
+  rainAdvice,
+  rainWindow,
+  type RainTiming,
+  weekend,
+  type Day,
+  type Sky,
+} from './forecast'
 
 const icons: Record<Sky, typeof Sun> = {
   Clear: Sun,
@@ -59,6 +69,7 @@ export function Week({
   days,
   fell,
   partial,
+  timing,
   sandstone,
   since,
 }: {
@@ -67,10 +78,12 @@ export function Week({
   /** Over the last three days. */
   fell: number
   partial?: boolean
+  timing?: RainTiming
   sandstone: boolean
   since: number
 }) {
   const elsewhere = spread(area)
+  const { recent, forecast } = rainWindow(days, fell)
   return (
     <section className="week" aria-label="Forecast">
       <ol>
@@ -94,17 +107,18 @@ export function Week({
         </p>
       )}
       {fell == null && <p className="fell">No recent rain data</p>}
-      {soaked(fell) && (
+      {(recent || (sandstone && forecast)) && (
         <p className="fell">
           <Droplets size={16} />
           <span>
-            {partial
-              ? 'Rain or snow in the last 3 days. Some readings missing.'
-              : amount(fell) + ' of rain or snow in the last 3 days.'}
+            {recent &&
+              (partial
+                ? 'Rain or snow in the last 3 days. Some readings missing.'
+                : amount(fell) + ' of rain or snow in the last 3 days.')}
             {sandstone && (
               <>
                 {' '}
-                <b>Wet sandstone breaks.</b> Wait at least 72 hours, longer in cold or shade.{' '}
+                <b>Wet sandstone breaks.</b> Wait at least 72 hours after rain, longer in cold or shade.{' '}
                 <a
                   href="https://accessfund.org/latest-news/open-gate-blog/how-to-assess-sandstone-after-rain-or-snow"
                   target="_blank"
@@ -112,6 +126,12 @@ export function Week({
                 >
                   How to check it
                 </a>
+                {timing && (
+                  <>
+                    <br />
+                    {rainAdvice(days, fell, timing, true)}
+                  </>
+                )}
               </>
             )}
           </span>

@@ -1,7 +1,7 @@
 import { gradeBuckets } from './area.ts'
 import { bestBets } from './bestBets.ts'
 import { sandstone, type Climb } from './catalog.ts'
-import { soaked, weekend, weekendChance, weekendTitle, type Forecasts } from './forecast.ts'
+import { rainWindow, weekend, weekendChance, weekendTitle, type Weather } from './forecast.ts'
 import { parkingNear } from './geo.ts'
 import { isSent, type Marks } from './marks.ts'
 import { inSeason, land, seasonName, years } from './season.ts'
@@ -19,7 +19,7 @@ export function compareAreas(
   catalog: Climb[],
   view: View,
   marks: Marks,
-  { forecasts, fell }: { forecasts: Forecasts | null; fell: Record<string, number> },
+  { forecasts, fell }: Weather,
   month: number,
 ) {
   const { filters, omitted } = comparisonFilters(view)
@@ -40,7 +40,7 @@ export function compareAreas(
       photo: items[0] ?? all[0],
       pair: weekend(days ?? []),
       chance: weekendChance(days),
-      warning: sandstone(area) && soaked(fell[area]),
+      warning: sandstone(area) && rainWindow(days, fell[area]).wet,
       seasonal: year && inSeason(area, month),
       season: year && seasonName(year),
       usual: year?.wet[month],

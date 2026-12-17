@@ -50,7 +50,8 @@ export function readForecast(names: string[], replies: Reply[]): Places {
   return result
 }
 /** Split each area's days at its own midnight, and add up what fell in the three before today. */
-export function fromToday(places: Places, now: number) {
+export function fromToday(places: Places, now: number, updated = now) {
+  const timing: Record<string, RainTiming> = {}
   const forecasts: Forecasts = {}
   const fell: Record<string, number> = {}
   const partial = new Set<string>()
@@ -58,10 +59,17 @@ export function fromToday(places: Places, now: number) {
     const local = now + offset * 1000
     const today = new Date(local).toISOString().slice(0, 10)
     const start = new Date(local - past * 86400000).toISOString().slice(0, 10)
+    // A prediction kept overnight is still a prediction, never a rain observation.
+    const issued = new Date(updated + offset * 1000).toISOString().slice(0, 10)
     const before = days.filter(
-      (day) => day.date >= start && day.date < today && Number.isFinite(day.fell),
+      (day) => day.date >= start && day.date < issued && day.date < today && Number.isFinite(day.fell),
     )
     forecasts[name] = days.filter((day) => day.date >= today)
+    const arrival = weekend(forecasts[name])[0]
+    timing[name] = {
+      last: before.filter((day) => day.fell! > 0).at(-1)?.date,
+      check: checkAgain(arrival, local, now - updated),
+    }
     const total = before.reduce((sum, day) => sum + day.fell!, 0)
     if (before.length < past) {
       // A gap can't establish dry conditions, but it mustn't hide known rain on sandstone.
@@ -70,7 +78,7 @@ export function fromToday(places: Places, now: number) {
     }
     fell[name] = total
   }
-  return { forecasts, fell, partial }
+  return { forecasts, fell, partial, timing }
 }
 /** A millimeter is enough to wet the rock. */
 export const soaked = (fell = 0) => fell >= (metric ? 1 : 0.04)
@@ -118,6 +126,64 @@ export function weekendChance(days?: Day[]) {
   if (first?.rain == null || second?.rain == null) return undefined
   return Math.max(first.rain, second.rain)
 }
+export type RainTiming = { last?: string; check: string }
+export type Weather = {
+  forecasts: Forecasts | null
+  fell: Record<string, number>
+  timing?: Record<string, RainTiming>
+}
+
+const fullDay = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const dateOf = (date: string) => Date.parse(date + 'T00:00:00Z')
+const dayMs = 86400000
+/** Suggest a check at the crag's local time, allowing for the one-hour forecast cache. */
+function checkAgain(arrival: Day | undefined, local: number, age: number) {
+  if (age > 6 * hour) return 'Check again when online'
+  if (!arrival) return 'Check again before leaving'
+  const morning = dateOf(arrival.date) + 6 * hour
+  const refresh = local + Math.max(0, hour - age)
+  if (refresh <= morning - 12 * hour) return 'Check again Friday evening'
+  if (refresh <= morning) return 'Check again Saturday morning'
+  return 'Check again before climbing'
+}
+
+export const precipitation = (day: Day) => (day.rain ?? 0) >= 20 || day.code >= 51 || (day.fell ?? 0) > 0
+
+/** Daily data can't resolve the hour rain stops. Include all three calendar days before arrival. */
+export function rainWindow(days: Day[] = [], fell?: number, arrival = weekend(days)[0]) {
+  const recent = soaked(fell)
+  const start = arrival && dateOf(arrival.date) - past * dayMs
+  const before = arrival ? days.filter((d) => d.date < arrival.date && dateOf(d.date) >= start) : []
+  const forecast = before.filter(precipitation).at(-1)
+  const incomplete =
+    !!arrival &&
+    (before.length <
+      (dateOf(arrival.date) - Math.max(start, dateOf(days[0]?.date ?? arrival.date))) / dayMs ||
+      before.some((d) => d.rain == null || d.fell == null))
+  return { recent, forecast, incomplete, wet: recent || !!forecast, before }
+}
+
+export function rainAdvice(days: Day[], fell: number, timing: RainTiming, sandstone: boolean) {
+  const { forecast, incomplete, before } = rainWindow(days, fell)
+  const observed = timing.last
+    ? 'Last rain or snow ' + fullDay[weekday(timing.last)]
+    : fell == null
+      ? 'Recent rain unknown'
+      : 'No rain recorded in 3 days'
+  const span = before.length > 1 ? short[weekday(before[0].date)] + '–Fri' : 'Friday'
+  const outlook = forecast
+    ? (sky(forecast.code) === 'Snow' ? 'Snow' : 'Rain') +
+      (forecast.code >= 51 || (forecast.fell ?? 0) > 0 ? ' forecast ' : ' possible ') +
+      fullDay[weekday(forecast.date)] +
+      (sandstone ? ' · sandstone may still be wet Saturday' : '')
+    : incomplete
+      ? 'Forecast incomplete'
+      : before.length
+        ? 'Low rain chance ' + span
+        : ''
+  return [observed, outlook, timing.check].filter(Boolean).join(' · ')
+}
+
 /** Areas without a complete weekend forecast sort last. */
 export const weekendRain = (days?: Day[]) => weekendChance(days) ?? 101
 
@@ -216,12 +282,13 @@ export function useForecast(needed: boolean) {
       document.removeEventListener('visibilitychange', refresh)
     }
   }, [needed])
-  const split = useMemo(() => reading && fromToday(reading.places, Date.now()), [reading])
+  const split = useMemo(() => reading && fromToday(reading.places, Date.now(), reading.time), [reading])
   return {
     forecasts: split?.forecasts ?? null,
     /** Rain and melted snow at each area over the last three days. */
     fell: split?.fell ?? {},
     partial: split?.partial,
+    timing: split?.timing,
     pending: needed && !reading && !failed,
     /** When this forecast was made, if that was a while ago. */
     since: failed && reading && Date.now() - reading.time > 6 * hour ? reading.time : 0,
@@ -234,7 +301,7 @@ export function storedWeekends() {
   const weather = new Set<string>()
   let dates = ''
   if (reading) {
-    const { forecasts } = fromToday(reading.places, Date.now())
+    const { forecasts } = fromToday(reading.places, Date.now(), reading.time)
     for (const [area, days] of Object.entries(forecasts)) {
       if (!weekend(days).length) continue
       weather.add(area)

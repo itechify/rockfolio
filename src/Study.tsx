@@ -202,6 +202,7 @@ export function Study({
       )}
       <button
         className="mark-crux"
+        data-cue-mode={!playable ? 'offline' : manual ? 'manual' : 'video'}
         ref={mark}
         aria-keyshortcuts="m"
         onClick={(e) => add(e.detail === 0)}

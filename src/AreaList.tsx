@@ -43,7 +43,7 @@ function BestBets({
         </p>
         <p>
           Each climb adds 0.2 points (up to 10). Each to-do adds 2 more (up to 10). We skip sandstone
-          after recent rain.
+          after recent rain or when rain is forecast in the three days before Saturday.
         </p>
       </details>
       {since > 0 && (
@@ -105,7 +105,7 @@ function BestBets({
 export function AreaList({
   byArea,
   month,
-  weather: { forecasts, fell, pending, since },
+  weather: { forecasts, fell, pending, since, timing },
   todoIn,
   marks,
   kept,
@@ -135,6 +135,7 @@ export function AreaList({
         <div className="area-choice" key={group.area}>
           <AreaCard
             {...group}
+            timing={timing?.[group.area]}
             {...{ month, marks, here, hover }}
             kept={kept[group.area] === 1}
             open={() => open(group.area)}

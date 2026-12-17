@@ -65,3 +65,19 @@ test('a missing observation cannot turn into three dry days', () => {
   assert.equal(fell[source], 1)
   assert.ok(partial.has(source))
 })
+
+test('Friday rain disqualifies sandstone as a fallback and prompts an alternative for it', () => {
+  const friday = { date: '2026-12-18', rain: 95, code: 63, fell: 0.75 }
+  const forecasts = { [source]: [friday, ...dry], [nearby]: dry, [far]: [friday, ...dry] }
+  const fell = { [source]: 0, [nearby]: 1, [far]: 0 }
+  const timing = { [far]: { check: 'Check again Friday evening' } }
+  const picks = alternatives(catalog, blank, [source], { forecasts, fell, timing })
+  for (const area of [source, nearby]) {
+    const pick = picks.get(area)
+    assert.equal(pick.area, far)
+    assert.match(pick.advice, /Rain forecast Friday · Check again Friday evening/)
+    assert.doesNotMatch(pick.advice, /sandstone/)
+  }
+  forecasts[far] = [{ ...friday, fell: null, rain: null, code: 0 }, ...dry]
+  assert.equal(alternatives(catalog, blank, [], { forecasts, fell }).size, 0)
+})

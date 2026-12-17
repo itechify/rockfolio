@@ -1,6 +1,14 @@
 import { gradeBuckets } from './area.ts'
-import { areas, groupBy, type Climb } from './catalog.ts'
-import { soaked, weekend, weekendDates, weekendChance, type Forecasts } from './forecast.ts'
+import { areas, groupBy, sandstone, type Climb } from './catalog.ts'
+import {
+  rainAdvice,
+  rainWindow,
+  precipitation,
+  weekend,
+  weekendDates,
+  weekendChance,
+  type Weather,
+} from './forecast.ts'
 import { distance } from './geo.ts'
 import { noMarks } from './marks.ts'
 import { land } from './season.ts'
@@ -23,23 +31,27 @@ export function alternatives(
   catalog: Climb[],
   view: View,
   shortlist: string[],
-  { forecasts, fell }: { forecasts: Forecasts | null; fell: Record<string, number> },
+  { forecasts, fell, timing }: Weather,
 ) {
   const { filters } = comparisonFilters(view)
   const grade = !!(filters.grade || filters.q)
-  const picks = new Map<string, { area: string; items: Climb[]; meters: number; dates: string }>()
+  const picks = new Map<
+    string,
+    { area: string; items: Climb[]; meters: number; dates: string; advice?: string }
+  >()
   if (!forecasts) return picks
   const groups = groupBy(filterClimbs(catalog, filters), (c) => c.area).map(([area, items]) => {
     const days = forecasts[area] ?? []
     const pair = weekend(days)
     const chance = weekendChance(days)
-    const wet =
-      soaked(fell[area]) || pair.some((d) => (d.rain ?? 0) >= 20 || d.code >= 51 || soaked(d.fell ?? 0))
+    const { recent, forecast, incomplete } = rainWindow(days, fell[area])
+    const wet = recent || (sandstone(area) && !!forecast) || pair.some(precipitation)
     const access = land[area]
     const dry =
       access?.manager &&
       !access.restricted &&
       !wet &&
+      !incomplete &&
       Number.isFinite(fell[area]) &&
       chance != null &&
       chance < 20 &&
@@ -72,6 +84,9 @@ export function alternatives(
         items: best.items,
         meters: best.meters,
         dates: weekendDates(best.pair),
+        advice:
+          timing?.[best.area] &&
+          rainAdvice(forecasts[best.area], fell[best.area], timing[best.area], false),
       })
   }
   return picks

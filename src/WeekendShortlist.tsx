@@ -19,7 +19,7 @@ import {
   X,
 } from 'lucide-react'
 import { climbs, rated, regions } from './catalog'
-import { amount, type useForecast } from './forecast'
+import { amount, rainAdvice, type useForecast } from './forecast'
 import { distanceLabel } from './geo'
 import { metric } from './here'
 import type { Marks } from './marks'
@@ -323,11 +323,16 @@ export default function WeekendShortlist({
                     ? 'No recent data'
                     : fell > 0
                       ? amount(fell) + ' of rain or snow'
-                      : 'No rain or snow'}
-                {warning && (
-                  <small className="damp">
-                    Wet sandstone breaks. Wait at least 72 hours, longer in cold or shade.
-                  </small>
+                      : !warning && 'No rain or snow'}
+                {warning && column.days && weather.timing?.[area] && (
+                  <>
+                    <small className="damp">
+                      {rainAdvice(column.days, fell, weather.timing[area], true)}
+                    </small>
+                    <small>
+                      Wait at least 72 hours after rain on sandstone, longer in cold or shade.
+                    </small>
+                  </>
                 )}
                 <DryAlternative area={area} />
               </>
@@ -440,7 +445,11 @@ export default function WeekendShortlist({
                 />
               )}
               {labels.map(([key, Icon, label]) => {
-                const lead = key !== 'access' && (key !== 'classics' || rated) && best[key].has(area)
+                const lead =
+                  !(warning && (key === 'forecast' || key === 'recent')) &&
+                  key !== 'access' &&
+                  (key !== 'classics' || rated) &&
+                  best[key].has(area)
                 return (
                   <div
                     key={key}

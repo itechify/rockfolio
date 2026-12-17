@@ -3,7 +3,7 @@ import { Bookmark, BookOpen, CalendarDays, Check, ChevronRight, Droplets } from 
 import { gradeBuckets } from './area'
 import type { AreaSummary } from './bestBets'
 import { areaInfo, regions, sandstone, type Climb, type Point } from './catalog'
-import { soaked } from './forecast'
+import { rainWindow, rainAdvice, type RainTiming } from './forecast'
 import { distance, distanceLabel } from './geo'
 import { metric } from './here'
 import { sentRows, type Marks } from './marks'
@@ -92,6 +92,7 @@ export function AreaCard({
   items,
   days,
   fell,
+  timing,
   todo,
   kept,
   month,
@@ -100,6 +101,7 @@ export function AreaCard({
   hover,
   open,
 }: AreaSummary & {
+  timing?: RainTiming
   kept: boolean
   month: number
   marks: Marks
@@ -112,7 +114,7 @@ export function AreaCard({
   const year = years[area]
   const seasonal = inSeason(area, month)
   const sent = sentRows(items, marks).length
-  const damp = sandstone(area) && soaked(fell)
+  const damp = sandstone(area) && rainWindow(days, fell).wet
   return (
     <a
       className="area"
@@ -151,9 +153,9 @@ export function AreaCard({
         )}
         {days && <Weekend days={days} />}
         {days && fell == null && <span>No recent rain data</span>}
-        {damp && (
+        {damp && days && timing && (
           <span className="damp">
-            <Droplets size={14} /> Recent rain
+            <Droplets size={14} /> {rainAdvice(days, fell, timing, true)}
           </span>
         )}
         {todo > 0 && (

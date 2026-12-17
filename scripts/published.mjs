@@ -127,6 +127,18 @@ async function offlineVideo(base) {
   try {
     await tab.goto(base)
     await tab.waitForFunction(() => !!navigator.serviceWorker.controller)
+    // Open the release sheet for the first time from the cached shell and save a move offline.
+    await context.setOffline(true)
+    await tab.locator('.profile .toggle').tap()
+    await tab.getByRole('button', { name: /What’s new/ }).tap()
+    await tab.getByRole('button', { name: 'Show me Crux bookmarks' }).tap()
+    await tab.locator('.coach', { hasText: 'Replay it when you reconnect.' }).waitFor()
+    await tab.getByRole('button', { name: 'Add timed cue' }).tap()
+    await tab.getByLabel('Start', { exact: true }).fill('4')
+    await tab.getByLabel('End', { exact: true }).fill('9')
+    await tab.getByRole('button', { name: 'Save cue' }).tap()
+    assert.ok(await tab.locator('.crux-chip button').first().isDisabled())
+    await context.setOffline(false)
     for (const name of ['Joystick', 'Black Dot']) {
       const c = climbs.find((climb) => climb.name === name)
       await tab.goto(base + '?q=' + encodeURIComponent(name))

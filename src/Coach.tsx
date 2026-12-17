@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Feature } from './whatsNew'
 
@@ -12,18 +12,41 @@ const tips = {
   shortcuts: ['.shortcut-groups dd', 'Press J for the next climb and ? for this list.'],
 }
 
-export function Coach({ feature, dismiss }: { feature: Feature; dismiss: () => void }) {
-  const [selector, tip] = tips[feature]
+export function Coach({
+  feature,
+  dismiss,
+  unavailable,
+}: {
+  feature: Feature
+  dismiss: () => void
+  unavailable: () => void
+}) {
+  const [selector, instruction] = tips[feature]
+  const [mode, setMode] = useState<string>()
+  const tip =
+    mode === 'offline'
+      ? 'Save a timed cue now. Replay it when you reconnect.'
+      : mode === 'manual'
+        ? 'Enter start and end times to save a cue.'
+        : instruction
+  const missing = useEffectEvent(unavailable)
   const [target, setTarget] = useState<HTMLElement>()
   const bubble = useRef<HTMLDivElement>(null)
   useEffect(() => {
     // A map or dialog can still be loading. Stop waiting if the visitor moves on.
+    const timeout = window.setTimeout(() => missing(), 5000)
     const observer = new MutationObserver(find)
     function find() {
       const el = document.querySelector<HTMLElement>(selector)
       if (el) {
+        clearTimeout(timeout)
         observer.disconnect()
         setTarget(el)
+        if (feature === 'crux') {
+          // Study keeps a loaded video playable even when the connection drops.
+          setMode(el.dataset.cueMode)
+          observer.observe(el, { attributeFilter: ['data-cue-mode'] })
+        }
       }
     }
     observer.observe(document.body, { childList: true, subtree: true })
@@ -31,6 +54,7 @@ export function Coach({ feature, dismiss }: { feature: Feature; dismiss: () => v
     const events = ['pointerdown', 'keydown', 'wheel']
     for (const event of events) window.addEventListener(event, dismiss, true)
     return () => {
+      clearTimeout(timeout)
       observer.disconnect()
       for (const event of events) window.removeEventListener(event, dismiss, true)
     }

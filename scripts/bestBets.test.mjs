@@ -51,3 +51,16 @@ test('rank the supplied areas, skip wet sandstone and unknown places, and keep t
     names,
   )
 })
+
+test('a dry weekend does not outweigh Friday rain on sandstone', () => {
+  const friday = { date: '2026-12-18', rain: 95, code: 63, fell: 0.75 }
+  const days = [friday, ...weekend(0)]
+  const rock = { ...group('Red Rock', days), fell: 0 }
+  const tree = { ...group('Joshua Tree', days), fell: 0 }
+  assert.deepEqual(
+    bestBets([rock, tree], 11).map((p) => p.area),
+    ['Joshua Tree'],
+  )
+  rock.days = [{ ...friday, rain: 0, code: 0, fell: 0 }, ...weekend(0)]
+  assert.equal(bestBets([rock], 11)[0].rain, 0)
+})
