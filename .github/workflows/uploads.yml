@@ -61,9 +61,24 @@ jobs:
           fi
       - name: Test and build with the new videos
         if: steps.changes.outputs.found == 'true'
+        env:
+          REPORT: ${{ runner.temp }}/uploads/report.md
         run: |
           npm ci
-          npm test
+          # The catalog checks guard publishing, not whether the pull request opens. A new area or a
+          # pair the channels name differently is listed in the pull request to fix before merging.
+          node --test $(ls scripts/*.test.mjs | grep -v '/data\.test\.mjs$')
+          if ! node --test --test-reporter=spec scripts/data.test.mjs > "$RUNNER_TEMP/catalog.txt" 2>&1; then
+            {
+              echo
+              echo '### Catalog checks to fix before merging'
+              echo
+              echo '```'
+              sed -n '/failing tests:/,$p' "$RUNNER_TEMP/catalog.txt" | grep -v '^ *at ' | head -n 80
+              echo '```'
+            } >> "$REPORT"
+            echo "::warning::Some catalog checks failed. They are listed in the pull request."
+          fi
           npm run build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.changes.outputs.found == 'true'
@@ -100,6 +115,6 @@ jobs:
           git push origin "$branch"
           {
             cat "$RUNNER_TEMP/uploads/report.md"
-            echo 'The tests and build passed with these videos. New climbs sit at the center of their area until someone adds a position. Merging publishes the site.'
+            echo 'The build passed with these videos, and so did the tests apart from any catalog checks listed above. New climbs sit at the center of their area until someone adds a position. Merging publishes the site.'
           } > "$RUNNER_TEMP/body.md"
           gh pr create --base "$GITHUB_REF_NAME" --head "$branch" --title 'Add new uploads' --body-file "$RUNNER_TEMP/body.md"

@@ -237,6 +237,7 @@ export const storedPairPhoto = (left: Climb, right: Climb) =>
       key(
         encoder,
         pairPhoto.toString(),
+        source.toString(),
         ...[left, right].flatMap((c) => [digest(new URL('public/' + c.thumb.slice(2), root)), c.crop]),
       ) +
       '.jpg',
