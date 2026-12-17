@@ -1,0 +1,193 @@
+.logbook,
+.logbook-start {
+  border-bottom: 1px solid var(--line);
+  margin: 0 0 12px;
+  padding: 6px 0 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.logbook-start,
+.logbook-header,
+.logbook p,
+.send-calendar > div:not(.calendar-grid),
+.send-calendar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.logbook-header,
+.send-calendar > div:not(.calendar-grid) {
+  justify-content: space-between;
+}
+.logbook-header button:first-child {
+  font: 800 17px/1.28 var(--head);
+  letter-spacing: -0.025em;
+  min-height: 36px;
+  gap: 4px;
+}
+.logbook-header [aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.logbook-header button:last-child,
+.send-day {
+  font-size: 13px;
+  font-weight: 650;
+  background: var(--ink);
+  color: white;
+  padding: 10px 12px;
+  border-radius: 9px;
+}
+.logbook-header button:last-child:enabled:hover,
+.send-day:hover {
+  background: #c73b14;
+  color: white;
+}
+.send-day {
+  margin: 6px 0 10px;
+}
+.logbook dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 14px 0;
+}
+.logbook dl div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+}
+.logbook dl div + div {
+  border-left: 1px solid var(--line);
+}
+.logbook dd {
+  font: 800 28px/1.17 var(--head);
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  margin: 0;
+}
+.logbook p {
+  margin: 0;
+  color: var(--muted);
+}
+.logbook p strong {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: 14px;
+  color: var(--ink);
+}
+.logbook p b {
+  background: #eff0ec;
+  color: var(--ink);
+  border-radius: 6px;
+  white-space: nowrap;
+  padding: 3px 8px;
+}
+.logbook small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.send-calendar {
+  margin-top: 8px;
+  font-weight: 600;
+}
+.send-calendar label {
+  position: relative;
+  color: #c73b14;
+  min-height: 36px;
+  gap: 2px;
+  white-space: nowrap;
+}
+.send-calendar label:focus-within {
+  outline: 2px solid var(--accent);
+}
+.send-calendar select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.calendar-grid {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  aspect-ratio: 53/8;
+  margin-top: 3px;
+}
+.calendar-grid > * {
+  background: #eff0ec;
+  border: solid white;
+  border-width: 0 1px 1px 0;
+  min-width: 0;
+}
+.calendar-grid button {
+  background: #a7c99a;
+  outline: 1px solid var(--muted);
+  outline-offset: -1px;
+}
+.calendar-grid [data-level='2'] {
+  background: var(--muted);
+}
+.calendar-grid [data-level='3'] {
+  background: var(--ink);
+}
+.calendar-grid button:hover,
+.calendar-grid button:focus-visible {
+  background: var(--accent);
+  outline: 2px solid #c73b14;
+  z-index: 1;
+}
+.calendar-months {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+  margin-top: 3px;
+}
+.sends {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sends p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+}
+.sends .bars {
+  margin: 8px 0 0;
+  flex-direction: column-reverse;
+}
+.sends .bars button {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  min-height: 28px;
+  justify-items: center;
+  border-radius: 6px;
+}
+.sends .bars button i {
+  height: 16px;
+  border-radius: 6px;
+  background: #a7c99a;
+}
+.sends .bars button:enabled:hover i,
+.sends .bars button[aria-pressed='true'] i {
+  background: var(--ink);
+}
+.sends .bars button[aria-pressed='true'] {
+  background: #eff0ec;
+}
+.sends small {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.grade-sources {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+}

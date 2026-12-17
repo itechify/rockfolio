@@ -1,4 +1,5 @@
-import { CircleCheck } from 'lucide-react'
+import { Check, CircleCheck } from 'lucide-react'
+import { pyramid } from './sendStats'
 import { groupBy, type Climb } from './catalog'
 import { sentOn, type Marks } from './marks'
 import { extendGrade, gradeLabel, gradeRange, isBoulderGrade, matchesGrade } from './view'
@@ -18,12 +19,18 @@ export function Sends({
   grade: string
   choose: (grade: string) => void
 }) {
-  const count = (g: string) => items.filter((c) => c.filters.includes(g)).length
-  const scale = grades.filter(isBoulderGrade)
-  const sent = scale.filter(count)
-  if (sent.length < 2) return null
+  const scale = pyramid(items, grades.filter(isBoulderGrade))
+  const sent = scale.filter((row) => row.count)
+  if (!sent.length) return null
   const bars = scale.slice(scale.indexOf(sent[0]), scale.indexOf(sent.at(-1)!) + 1)
-  const tallest = Math.max(...bars.map(count))
+  const sources = [
+    ...new Set(
+      items
+        .filter((c) => c.filters.some(isBoulderGrade))
+        .map((c) => c.gradeFrom)
+        .filter(Boolean),
+    ),
+  ]
   // Without a date the year is empty, which sorts last.
   const years = groupBy(items, (c) => sentOn(marks, c.id).slice(0, 4)).sort(([a], [b]) =>
     b.localeCompare(a),
@@ -39,20 +46,27 @@ export function Sends({
           : 'Sent by grade'}
       </p>
       <div className="bars">
-        {bars.map((g) => (
-          <button
-            key={g}
-            disabled={!count(g)}
-            aria-pressed={!!gradeRange(grade) && matchesGrade({ filters: [g] } as Climb, grade)}
-            aria-label={gradeLabel(g) + ', ' + count(g) + ' sent'}
-            onClick={() => choose(extendGrade(grade, g))}
-          >
-            <small>{count(g) || ''}</small>
-            <i style={{ height: Math.round((count(g) / tallest) * 44) }} />
-            <span>{g === 'V-Easy' ? 'Easy' : g}</span>
-          </button>
-        ))}
+        {bars.map(({ grade: g, count, fraction }) => {
+          const selected = !!gradeRange(grade) && matchesGrade({ filters: [g] } as Climb, grade)
+          return (
+            <button
+              key={g}
+              disabled={!count}
+              aria-pressed={selected}
+              aria-label={gradeLabel(g) + ', ' + count + ' sent'}
+              onClick={() => choose(extendGrade(grade, g))}
+            >
+              <span>{g === 'V-Easy' ? 'Easy' : g}</span>
+              <i style={{ width: fraction * 100 + '%' }} />
+              <small>
+                {selected && <Check size={13} />}
+                {count || ''}
+              </small>
+            </button>
+          )
+        })}
       </div>
+      {!!sources.length && <div className="grade-sources">Grades from {sources.join(', ')}</div>}
     </section>
   )
 }
