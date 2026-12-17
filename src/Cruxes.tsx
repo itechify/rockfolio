@@ -1,7 +1,7 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState, type RefObject } from 'react'
 import { Check, Link2, Minus, Pencil, Play, Plus, Share2, Trash2 } from 'lucide-react'
 import { duration, type Climb } from './catalog'
-import { cruxCount, cruxHash, cueLimit, nudge, type Crux, type Range } from './crux'
+import { cruxCount, cruxHash, cueLimit, nudge, timedRange, type Crux, type Range } from './crux'
 import { VideoCruxes } from './marks'
 import { pageLink, share, sharesNatively } from './share'
 import './crux.css'
@@ -37,21 +37,98 @@ export function CruxTimeline({ seconds, cruxes }: { seconds: number; cruxes: Cru
   )
 }
 
+export function TimedCue({
+  c,
+  cue,
+  keyboard,
+  waiting,
+  save,
+  cancel,
+}: {
+  c: Climb
+  cue: RefObject<HTMLInputElement | null>
+  keyboard: boolean
+  waiting: boolean
+  save: (move: Range) => void
+  cancel: () => void
+}) {
+  const form = useRef<HTMLFormElement>(null)
+  const [start, setStart] = useState('')
+  const [end, setEnd] = useState('')
+  const move = timedRange(start, end, c.seconds)
+  useEffect(() => {
+    form.current?.scrollIntoView({ block: 'nearest' })
+  }, [waiting])
+  return (
+    <form
+      className="crux crux-editor"
+      ref={form}
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (move && !waiting) save(move)
+      }}
+    >
+      <input
+        ref={cue}
+        autoFocus={keyboard}
+        aria-label="Crux cue"
+        placeholder="Add a cue"
+        maxLength={cueLimit}
+      />
+      {waiting ? (
+        <p role="status">Getting video time…</p>
+      ) : (
+        <>
+          <div className="crux-times">
+            <label>
+              Start
+              <input
+                placeholder={time(c.start)}
+                value={start}
+                onChange={(e) => setStart(e.target.value)}
+              />
+            </label>
+            <label>
+              End
+              <input
+                placeholder={time(c.seconds)}
+                value={end}
+                onChange={(e) => setEnd(e.target.value)}
+              />
+            </label>
+          </div>
+          <p>Enter m:ss or seconds, up to {time(c.seconds)}. Half seconds are OK.</p>
+          {start && end && !move && <p role="status">Use a start before the end, within the video.</p>}
+          <div className="crux-tools">
+            <button type="button" onClick={cancel}>
+              Cancel
+            </button>
+            <button disabled={!move}>Save cue</button>
+          </div>
+        </>
+      )}
+    </form>
+  )
+}
+
 export function CruxList({
   c,
   cruxes,
   writeCrux,
   play,
   editing,
+  keyboard,
   edit,
   active,
 }: CruxProps & {
   c: Climb
   play?: (item: Crux) => void
+  keyboard: boolean
   editing: string
   edit: (id: string) => void
   active?: string
 }) {
+  const pencil = useRef<HTMLButtonElement>(null)
   return [...cruxes]
     .sort((a, b) => a.start - b.start)
     .map((item) => {
@@ -73,6 +150,7 @@ export function CruxList({
               </span>
             </button>
             <button
+              ref={open ? pencil : undefined}
               aria-expanded={open}
               aria-label={'Edit crux at ' + time(start)}
               onClick={() => edit(open ? '' : id)}
@@ -80,18 +158,29 @@ export function CruxList({
               <Pencil size={15} />
             </button>
           </div>
-          {open && <Editor {...{ item, c }} change={writeCrux} close={() => edit('')} />}
+          {open && (
+            <Editor
+              {...{ item, c, keyboard }}
+              change={writeCrux}
+              close={() => {
+                pencil.current?.focus()
+                edit('')
+              }}
+            />
+          )}
         </div>
       )
     })
 }
 
 function Editor({
+  keyboard,
   item,
   c,
   change,
   close,
 }: {
+  keyboard: boolean
   item: Crux
   c: Climb
   change: CruxProps['writeCrux']
@@ -110,13 +199,18 @@ function Editor({
   return (
     <div className="crux-editor" ref={ref}>
       <input
+        autoFocus={keyboard}
         aria-label="Crux cue"
         placeholder="Add a cue"
         maxLength={cueLimit}
         value={item.cue}
         onChange={(e) => change({ ...item, cue: e.target.value })}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.nativeEvent.isComposing) close()
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+            // Focus returns to a button. Don't let this same Enter activate it.
+            e.preventDefault()
+            close()
+          }
         }}
       />
       {(['start', 'end'] as const).map((edge) => {

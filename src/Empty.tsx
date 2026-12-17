@@ -32,7 +32,7 @@ export function OnChannel({
   )
 }
 /** What other channels have for the same search. */
-export type Elsewhere = { profile: Channel; count: number; href: string }[]
+export type Elsewhere = { profile: Channel; count: number; href: string; outside?: string }[]
 /** Each channel has its own saved climbs, which are easily taken for lost on another. */
 export function SavedThere() {
   return channels
@@ -199,12 +199,12 @@ export function Empty({
                         <h2>{view.scope ? 'On other channels' : 'No matches on ' + channel.name}</h2>
                         {elsewhere
                           .slice()
-                          .sort((a, b) => b.count - a.count)
-                          .map(({ profile, count, href }) => (
+                          .sort((a, b) => Number(!!a.outside) - Number(!!b.outside) || b.count - a.count)
+                          .map(({ profile, count, href, outside }) => (
                             <OnChannel
                               key={profile.key}
                               {...{ profile, href }}
-                              text={countLabel(count)}
+                              text={(outside ? 'Outside ' + outside + ' · ' : '') + countLabel(count)}
                               preposition="on"
                             />
                           ))}

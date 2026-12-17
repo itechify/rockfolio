@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { climbs } from '../src/catalog.ts'
-import { capture, nudge, cruxHash, parseCrux, readCruxes, cueLimit } from '../src/crux.ts'
+import { capture, nudge, timedRange, cruxHash, parseCrux, readCruxes, cueLimit } from '../src/crux.ts'
 import { gains, joinMarks, noMarks, writeCrux, writeNote } from '../src/marks.ts'
 import { blank, fold, writeView, readView } from '../src/view.ts'
 
@@ -12,6 +12,16 @@ test('the last four seconds end at the closest half second, within the video', (
   assert.deepEqual(capture(0, 40), { start: 0, end: 0.5 })
   assert.deepEqual(capture(1.1, 40), { start: 0, end: 1 })
   assert.deepEqual(capture(8, 3), { start: 0, end: 3 })
+})
+test('timed drafts accept minutes or seconds and obey the same half-second video limits as links', () => {
+  assert.deepEqual(timedRange(' 1:03.5 ', '2:00', 120), { start: 63.5, end: 120 })
+  assert.deepEqual(timedRange('0', '0.5', 1), { start: 0, end: 0.5 })
+  assert.deepEqual(timedRange('90', '1:31', 91), { start: 90, end: 91 })
+  for (const from of ['', '1:6', '0:60', '1:00.1', '-5', '0x10', '2e1', '1:02:03', '0:01.55'])
+    assert.equal(timedRange(from, '120', 120), undefined)
+  assert.equal(timedRange('10', '10', 20), undefined)
+  assert.equal(timedRange('10', '9', 20), undefined)
+  assert.equal(timedRange('10', '0:20.5', 20), undefined)
 })
 test('step either end without crossing the other or leaving the video', () => {
   const tiny = { start: 0, end: 0.5 }

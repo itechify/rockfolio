@@ -18,6 +18,7 @@ export type Directory = Record<
     ids: string[]
     areas: Record<string, number>
     mapped: number
+    mapRegions: string[]
     ratings: (number | null)[]
     /** The first photographs in Featured order, for the welcome. */
     featured: { id: string; small: string; crop?: string }[]

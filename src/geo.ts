@@ -1,4 +1,4 @@
-import { groupBy, type Climb, type Point } from './catalog.ts'
+import { groupBy, mapRegion, type Climb, type Point } from './catalog.ts'
 import { pinSize, type Obstacle } from './mapGeometry.ts'
 import { heightLabel } from './heights.ts'
 import { number } from './here.ts'
@@ -33,18 +33,6 @@ export type Cluster = {
 }
 /** West, south, east, north. */
 export type Box = [number, number, number, number]
-export function mapRegion(c: Climb) {
-  if (c.region === 'HI') return 'Hawaii'
-  if (c.region === 'CO') return 'Colorado'
-  if (c.region === 'WY') return 'Wyoming'
-  if (['AL', 'GA', 'SC', 'TN'].includes(c.region)) return 'Southeast'
-  if (['NY', 'RI'].includes(c.region)) return 'Northeast'
-  if (['BC', 'WA', 'OR'].includes(c.region)) return 'Pacific Northwest'
-  if (c.region === 'British Virgin Islands') return 'Caribbean'
-  if (['France', 'Italy', 'Portugal', 'Spain', 'Switzerland'].includes(c.region)) return 'Europe'
-  if (c.region === 'CA' && c.point && c.point[1] > 37.55) return 'NorCal & Sierra'
-  return 'Southwest'
-}
 /** The most exact name that fits a pin: its climb, boulder, or the sector most of it sits in. */
 function pinName(items: Climb[], whole: boolean) {
   const [{ name, crag, area }] = items

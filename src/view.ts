@@ -1,9 +1,9 @@
 // What the index shows. A view lives in the query string so it can be shared, reloaded and
 // stepped through with the browser's Back button.
-import { groupBy, normalize, slug, type Climb } from './catalog.ts'
+import { groupBy, mapRegion, normalize, slug, type Climb } from './catalog.ts'
 import { transferred, type Cruxes } from './crux.ts'
 import { europeanTest } from './grades.ts'
-import { clusters, mapRegion, unplaced, type Box } from './geo.ts'
+import { clusters, unplaced, type Box } from './geo.ts'
 import {
   isDate,
   isSent,

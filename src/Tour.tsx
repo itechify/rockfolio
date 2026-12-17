@@ -87,6 +87,9 @@ export function Tour({
   showTrails,
 }: TourActions & { map: GLMap; exit: () => void; showTrails: (area: string) => void }) {
   const card = useRef<HTMLDivElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const links = useRef<HTMLDivElement>(null)
+  const pick = useRef(-1)
   const touch = useRef<Touch | undefined>(undefined)
   const visited = useRef<number>(undefined)
   const finished = useRef(false)
@@ -98,7 +101,16 @@ export function Tour({
   const details = [range, routes, classics ? classics + (classics === 1 ? ' Classic' : ' Classics') : '']
     .filter(Boolean)
     .join(' · ')
-  const step = (by: number) => setIndex((i) => (i + by + stops.length) % stops.length)
+  function step(by: number) {
+    pick.current = Array.from(links.current!.children).findIndex((el) => el === document.activeElement)
+    setIndex((i) => (i + by + stops.length) % stops.length)
+  }
+  useLayoutEffect(() => {
+    if (pick.current < 0) return
+    const next = links.current!.querySelectorAll('a')[pick.current]
+    ;(next ?? heading.current!).focus()
+    pick.current = -1
+  }, [index])
   function toggle() {
     if (finished.current) setIndex(0)
     setPlaying((p) => !p)
@@ -112,10 +124,22 @@ export function Tour({
     const trigger = map.getContainer().parentElement!.querySelector<HTMLButtonElement>('.tour-button')
     card.current!.focus({ preventScroll: true })
     const key = (e: KeyboardEvent) => {
-      if (e.altKey || e.metaKey || e.ctrlKey) return
+      if (
+        e.altKey ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.defaultPrevented ||
+        document.querySelector('dialog[open]')
+      )
+        return
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]'))
+        return
+      if (e.key === ' ' && e.target instanceof Element && e.target.closest('button')) return
       if (e.key === 'Escape') exit()
-      else if (e.key === ' ') toggle()
-      else if (e.key === 'ArrowRight') step(1)
+      else if (e.key === ' ') {
+        if (links.current?.contains(document.activeElement)) card.current?.focus({ preventScroll: true })
+        toggle()
+      } else if (e.key === 'ArrowRight') step(1)
       else if (e.key === 'ArrowLeft') step(-1)
       else return
       e.preventDefault()
@@ -209,10 +233,12 @@ export function Tour({
             <span key={s.area} className={i <= index ? 'passed' : ''} />
           ))}
         </div>
-        <div className="tour-body" key={area}>
+        <div className="tour-body">
           <div className="tour-heading">
             <div aria-live="polite" aria-atomic="true">
-              <h2>{area}</h2>
+              <h2 ref={heading} tabIndex={-1}>
+                {area}
+              </h2>
               <p>
                 {[regions[region] || region, items.length + (items.length === 1 ? ' climb' : ' climbs')]
                   .filter(Boolean)
@@ -231,7 +257,7 @@ export function Tour({
             </a>
           </div>
           {(range || routes) && <GradeSources items={items} />}
-          <div className="tour-picks">
+          <div className="tour-picks" ref={links} onFocus={() => setPlaying(false)}>
             {picks.map((c) => (
               <a
                 key={c.id}

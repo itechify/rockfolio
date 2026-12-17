@@ -596,6 +596,20 @@ export function catalogOf(uploads: Video[], parse: (title: string) => Parsed[]) 
   return list
 }
 export type Climb = ReturnType<typeof makeClimb>
+
+export function mapRegion(c: Climb) {
+  if (c.region === 'HI') return 'Hawaii'
+  if (c.region === 'CO') return 'Colorado'
+  if (c.region === 'WY') return 'Wyoming'
+  if (['AL', 'GA', 'SC', 'TN'].includes(c.region)) return 'Southeast'
+  if (['NY', 'RI'].includes(c.region)) return 'Northeast'
+  if (['BC', 'WA', 'OR'].includes(c.region)) return 'Pacific Northwest'
+  if (c.region === 'British Virgin Islands') return 'Caribbean'
+  if (['France', 'Italy', 'Portugal', 'Spain', 'Switzerland'].includes(c.region)) return 'Europe'
+  if (c.region === 'CA' && c.point && c.point[1] > 37.55) return 'NorCal & Sierra'
+  return 'Southwest'
+}
+
 const parse: Record<string, (videos: Video[]) => Climb[]> = {
   betabyj: betaByJ,
   jaredsartini: (videos) => catalogOf(videos, parseJaredTitle),
@@ -690,6 +704,7 @@ export const catalogInfo: Directory =
           areas: Object.fromEntries(
             groupBy(items, (c) => c.area).map(([area, list]) => [area, list.length]),
           ),
+          mapRegions: [...new Set(items.filter((c) => c.point).map(mapRegion))],
           mapped: new Set(items.filter((c) => c.point).map((c) => c.area)).size,
           ratings: [...new Set(items.map((c) => c.rating))],
           featured: [...items]

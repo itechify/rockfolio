@@ -1,10 +1,11 @@
 // Repeat and saved cruxes use the same player clock. Only one range can own it at a time.
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { Flag, Repeat, Turtle, X } from 'lucide-react'
 import { linkedCrux } from './address'
 import { duration, type Climb } from './catalog'
 import { capture, type Crux, type Range } from './crux'
-import { CruxList, interval, type CruxProps } from './Cruxes'
+import { CruxList, TimedCue, interval, type CruxProps } from './Cruxes'
 import { connect } from './players'
 
 const span = 5
@@ -32,6 +33,9 @@ export function Study({
   const jumped = useRef(0)
   const [range, setRange] = useState<(Range & { crux?: string }) | null>(null)
   const [editing, edit] = useState('')
+  const [keyboard, setKeyboard] = useState(false)
+  const [draft, setDraft] = useState<'waiting' | 'manual'>()
+  const cue = useRef<HTMLInputElement>(null)
   const [slow, setSlow] = useState(false)
   const [failed, setFailed] = useState(false)
   // The answer can come after the visitor has moved on to the next video.
@@ -112,21 +116,45 @@ export function Study({
     return () => clearInterval(timer)
   }, [range])
 
-  function add() {
-    const save = (move: Range) => {
-      const item = { ...move, id: crypto.randomUUID(), cue: '' }
-      writeCrux(item)
-      edit(item.id)
-      if (range?.crux === 'shared') setRange({ ...move, crux: item.id })
+  const shared = range?.crux === 'shared' ? range : !playable || failed ? linkedCrux(c) : undefined
+  const manual = !playable || failed
+  function save({ start, end }: Range, open: boolean) {
+    const item = { start, end, id: crypto.randomUUID(), cue: cue.current?.value ?? '' }
+    writeCrux(item)
+    setDraft(undefined)
+    if (open) edit(item.id)
+    else mark.current?.focus()
+    if (range?.crux === 'shared') setRange({ start, end, crux: item.id })
+  }
+  async function add(fromKeyboard: boolean) {
+    if (draft) {
+      if (fromKeyboard) cue.current?.focus()
+      return
     }
-    if (!playable) save(linkedCrux(c) ?? capture(c.start + 4, c.seconds))
-    else if (range?.crux === 'shared') save({ start: range.start, end: range.end })
-    else
-      control((p) => {
-        const at = p.getCurrentTime()
-        const length = Math.floor((p.getDuration?.() || c.seconds) * 2) / 2
-        save(capture(at, Math.min(length, c.seconds)))
-      })
+    setKeyboard(fromKeyboard)
+    edit('')
+    if (shared) return save(shared, true)
+    if (manual) return setDraft('manual')
+    // The first connection can take seconds. Accept typing while the clock loads.
+    setDraft('waiting')
+    let move: Range | undefined
+    try {
+      const player = await connect(frame.current!)
+      if (gone.current) return
+      const at = player.getCurrentTime()
+      const length = Math.floor((player.getDuration?.() || c.seconds) * 2) / 2
+      if (Number.isFinite(at) && at >= 0 && length > 0) move = capture(at, Math.min(length, c.seconds))
+    } catch {
+      if (gone.current) return
+    }
+    if (!move) {
+      setFailed(true)
+      move = linkedCrux(c)
+    }
+    if (!move) return setDraft('manual')
+    // Commit the input swap before another keystroke can reach the old field.
+    const captured = move
+    flushSync(() => save(captured, true))
   }
   function change(item: Crux, remove = false) {
     writeCrux(item, remove)
@@ -170,12 +198,33 @@ export function Study({
           </>
         )
       )}
-      <button className="mark-crux" ref={mark} aria-keyshortcuts="m" onClick={add}>
-        <Flag size={16} /> {range?.crux === 'shared' ? 'Save this crux' : 'Mark crux'}
+      <button
+        className="mark-crux"
+        ref={mark}
+        aria-keyshortcuts="m"
+        onClick={(e) => add(e.detail === 0)}
+      >
+        <Flag size={16} /> {shared ? 'Save this crux' : manual ? 'Add timed cue' : 'Mark crux'}
       </button>
       {failed && <p role="status">YouTube’s controls didn’t answer. Use those in the video.</p>}
+      {draft && (
+        <TimedCue
+          {...{ c, cue, keyboard }}
+          waiting={draft === 'waiting'}
+          save={(move) => save(move, false)}
+          cancel={() => {
+            setDraft(undefined)
+            mark.current?.focus()
+          }}
+        />
+      )}
       <CruxList
-        {...{ c, cruxes, editing, edit }}
+        {...{ c, cruxes, editing }}
+        keyboard={keyboard}
+        edit={(id) => {
+          setKeyboard(false)
+          edit(id)
+        }}
         writeCrux={change}
         play={playable ? (item) => replay(item, item.id) : undefined}
         active={range?.crux}
