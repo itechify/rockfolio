@@ -109,7 +109,8 @@ import { Toast, type Message } from './Toast'
 import { animateChart, morph, turnPage } from './motion'
 import { chapterCues } from './crux'
 import { SavedWarmup, useWarmupPair } from './Warmup'
-import { places, playback, preparePage, savedTools } from './features'
+import { places, playback, savedTools } from './features'
+import { useNavigation } from './useNavigation'
 import { MapView, SessionScreen } from './screens'
 import './compare.css'
 import './motion.css'
@@ -140,8 +141,8 @@ function useSame<T>(next: T[]) {
   return kept.current
 }
 function App() {
-  const [home, recenter] = useState(0)
-  const [view, setView] = useState(currentView)
+  const { view, show, update, orderOf, cancel, restore, home, recenter, center, centerOn } =
+    useNavigation()
   const { page, q, grade, rating, type, sort, scope, list: shared, show: part } = view
   const { done, dates, repeats, notes, cruxes, practice } = view
   const [hover, setHover] = useState('')
@@ -213,14 +214,8 @@ function App() {
   /** Needs the visitor's position, so it stays out of the address. */
   const [byDistance, setByDistance] = useState(false)
   const nearest = byDistance && !!here
-  /** The order chosen on each page, to come back to. A walk belongs to the place it was planned for. */
-  const orders = useRef<Partial<Record<Page, string>>>({})
-  orders.current[page] = sort === walking ? blank.sort : sort
-  const orderOf = (to: Page) => orders.current[to] ?? blank.sort
   const weather = useForecast(page === 'Areas' || scope?.kind === 'area')
   const { forecasts, fell, since } = weather
-  /** Frame this climb alone, though the list holds its whole area. */
-  const [center, centerOn] = useState<Climb | null>(null)
   const dayPlan = view.plan ? shared : null
   const [finding, setFinding] = useState(false)
   const showTools = !dayPlan || finding
@@ -240,44 +235,7 @@ function App() {
   /** Where focus goes when the control that had it is about to disappear. */
   const toResults = () => heard.current?.focus({ preventScroll: true })
 
-  // Filters rewrite the current history entry. Moving to another page or place adds one.
-  /** A view on its way in. Changes made before the page turns build on it, not on the old one. */
-  const coming = useRef<View | null>(null)
-  function show(next: View, mode: 'push' | 'replace' = 'replace', resetMap = false) {
-    const from = coming.current ?? view
-    const pageReady = preparePage(next.page)
-    const areaReady = next.scope?.kind === 'area' && places.wait()
-    coming.current = next
-    const turn = () =>
-      turnPage(from, next, () => {
-        if (coming.current === next) coming.current = null
-        setView(next)
-        centerOn(null)
-        if (resetMap) recenter((x) => x + 1)
-      })
-    // Keep the current page interactive while the new view downloads. A second
-    // navigation or Back can supersede this one before the transition starts.
-    if (pageReady || areaReady) {
-      void Promise.all([pageReady, areaReady]).then(() => {
-        if (coming.current === next) turn()
-      })
-    } else turn()
-    const url = address(next)
-    if (
-      mode === 'replace' ||
-      url !== location.pathname + location.search + location.hash ||
-      savedQuery(next) !== savedQuery(from)
-    )
-      remember(mode, url, {
-        savedQuery: savedQuery(next),
-        fromTray: !!next.shortlist && (mode === 'push' || history.state?.fromTray),
-        fromComparison:
-          next.scope?.kind === 'area' &&
-          (mode === 'push' ? !!from.shortlist : history.state?.fromComparison),
-      })
-  }
   const shortlist = useShortlist(view, show, setToast, weather)
-  const update = (patch: Partial<View>) => show({ ...(coming.current ?? view), ...patch })
   const reset = () => {
     show({
       ...blank,
@@ -496,20 +454,20 @@ function App() {
     setJump(undefined)
     setHelp(undefined)
     setStory(undefined)
-    coming.current = null
+    cancel()
     if (!rightChannel()) return
     const next = currentView()
     const climb = linked()
     // Back from a nearby climb to the one before it, which is now the place to return to.
     if (stepped.current) stepped.current = climb ?? stepped.current
-    const restore = () => {
-      setView((prev) => (identity(prev) === identity(next) ? prev : next))
+    const arrive = () => {
+      restore(next)
       watch(climb)
       setComparing(pairLink())
     }
-    if (now && !climb) returnToPhoto(restore)
-    else if (!now && !climb) turnPage(view, next, restore)
-    else restore()
+    if (now && !climb) returnToPhoto(arrive)
+    else if (!now && !climb) turnPage(view, next, arrive)
+    else arrive()
   })
   const keys = useEffectEvent((e: KeyboardEvent) => {
     const target = e.target
@@ -1097,7 +1055,7 @@ function App() {
             {...{ fullList, listOnly }}
             reveal={() => {
               listOnly(false)
-              recenter((x) => x + 1)
+              recenter()
               input.current?.blur()
             }}
             planner={
