@@ -42,12 +42,12 @@ export async function checkScout(browser, base) {
       assert.equal(
         await page
           .locator(
-            'iframe,script[src*="youtube"],.crux-timeline,.crux-hint,.study,.cue-angle,.visit-link,.next-move,.session-moves,.correction,.autoplay',
+            'iframe,script[src*="youtube"],.crux-timeline,.crux-hint,.study,.cue-angle,.autoplay',
           )
           .count(),
         0,
       )
-      assert.doesNotMatch(await page.locator('body').innerText(), /Heel hook|Stay left/)
+      assert.doesNotMatch(await page.locator('body').innerText(), /Heel hook/)
     }
     const id = 'wjEYyWXA35Q'
     const saved = base + '?channel=betabyj&page=saved'
@@ -60,15 +60,6 @@ export async function checkScout(browser, base) {
         localStorage.setItem(
           key + ':cruxes',
           JSON.stringify({ [id]: [{ id: 'heel', start: 31, end: 34, cue: 'Heel hook' }] }),
-        )
-        localStorage.setItem(
-          key + ':practice',
-          JSON.stringify({
-            [id]: [
-              { at: 1, day: '2026-12-01', kind: 'star', move: 'heel', text: 'Heel hook' },
-              { at: 2, day: '2026-12-01', kind: 'correction', move: 'heel', text: 'Stay left' },
-            ],
-          }),
         )
       }, id)
       await page.reload()
@@ -86,30 +77,10 @@ export async function checkScout(browser, base) {
       await still.evaluate((img) => img.decode())
       await page.keyboard.press('m')
       await safe()
-      await click('Find it')
-      await page.locator('.find-detail img').evaluate((img) => img.decode())
-      await safe()
-      await click('Back to climb')
       await click('Reveal beta')
       await click('Cancel')
       await safe()
       await click('Close video')
-      await click('Start session')
-      await click('Scout only')
-      await still.waitFor()
-      await safe()
-      await click('Close video')
-      await click('Attempt')
-      await page.locator('.session .meta').getByText('1 attempt').waitFor()
-      await click('Undo attempt')
-      await page.locator('.live-attempts').getByText('0 attempts').waitFor()
-      await safe()
-      await click('Attempt')
-      await click('Sent')
-      await page.getByRole('button', { name: 'Undo send', exact: true }).waitFor()
-      await safe()
-      await click('End session')
-      await click('Done')
       for (const hash of ['#compare/' + id, '#climb/' + id + '/crux/31/34']) {
         await page.goto(base + '?channel=betabyj' + hash)
         await still.waitFor()
@@ -118,7 +89,7 @@ export async function checkScout(browser, base) {
       await click('Reveal beta')
       await click('Show beta')
       await page.locator('iframe').waitFor()
-      await page.locator('.next-move').getByText('Stay left').waitFor()
+      await page.locator('.crux-chip', { hasText: 'Heel hook' }).first().waitFor()
       assert.equal(await page.locator('iframe').count(), 1)
       await click('Scout only')
       await still.waitFor()
@@ -137,21 +108,6 @@ export async function checkScout(browser, base) {
         const key = 'rockfolio:@Adistefano91'
         const id = '0IwrfPiQm1Y'
         localStorage.setItem(key, JSON.stringify([id]))
-        localStorage.setItem(
-          key + ':practice',
-          JSON.stringify({
-            [id]: [{ at: 1, day: '2026-12-01', kind: 'correction', move: '', text: 'Stay left' }],
-          }),
-        )
-        const finished = [1, 2].map((n) => ({
-          started: n * 86400000,
-          ended: n * 86400000 + 1,
-          ids: [id],
-          current: id,
-          area: 'Yosemite',
-          entries: { [id]: { attempts: 1 } },
-        }))
-        localStorage.setItem(key + ':sessions', JSON.stringify({ finished }))
       })
       await page.goto(alex + '#climb/ArnCfXQyM5M')
       await click('Scout only')
@@ -173,12 +129,14 @@ export async function checkScout(browser, base) {
         await page.locator('.place-save .save:not(.marked)').waitFor()
         await safe()
       }
+      await context.setOffline(false)
       await click('Reveal beta')
       await click('Show beta')
-      await page.getByRole('button', { name: 'Last two visits' }).waitFor()
-      assert.doesNotMatch(await page.locator('.video').innerText(), /Stay left/)
+      await page.locator('iframe').waitFor()
+      // Revealing one recording reveals the other recording of the same climb.
       await click('Next climb')
-      await page.locator('.next-move').getByText('Stay left').waitFor()
+      await page.locator('.place-save .save.marked').waitFor()
+      await page.locator('iframe').waitFor()
       assert.deepEqual(errors, [])
     } finally {
       await context.close()

@@ -38,51 +38,7 @@ export async function checkPlanning(browser, base) {
     page.evaluate(() => JSON.parse(localStorage.getItem('rockfolio:@BetaByJ:shortlist')))
   for (const width of [360, 1366]) {
     const page = await setup(width)
-    const ids = 'ArnCfXQyM5M.0IwrfPiQm1Y'
-    await page.goto(
-      base +
-        '?channel=adistefano91&page=saved&list=' +
-        ids +
-        '&done=' +
-        ids +
-        '#dates=20250310.20260310',
-    )
-    await click(page, 'Import all 2 · 2 sends')
-    await click(page, 'My saved climbs')
-    await page.locator('.logbook').waitFor()
-    await page.reload()
-    await page.locator('article[data-id="0IwrfPiQm1Y"] .row').click()
-    const date = page.getByLabel('Sent on')
-    const persisted = () =>
-      page.evaluate(() => JSON.parse(localStorage.getItem('rockfolio:@Adistefano91:dates')))
-    const both = await persisted()
-    await date.focus()
-    for (const key of ['ArrowRight', 'ArrowRight', 'ArrowDown']) await page.keyboard.press(key)
-    assert.equal(await date.inputValue(), '2025-03-10')
-    assert.ok(await date.evaluate((el) => el === document.activeElement))
-    assert.deepEqual(await persisted(), both)
-    assert.equal(await btn(page, 'Merge').count(), 0)
-    await page.keyboard.press('ArrowDown')
-    await page.keyboard.press('Enter')
-    assert.equal((await persisted())['0IwrfPiQm1Y'], '2024-03-10')
-    await page.keyboard.press('ArrowUp')
-    await page.keyboard.press('Enter')
-    await click(page, 'Cancel')
-    assert.equal(await date.inputValue(), '2024-03-10')
-    await date.fill('2026-03-10')
-    await date.blur()
-    await date.fill('2025-03-10')
-    await date.blur()
-    await btn(page, 'Merge').waitFor()
-    assert.deepEqual(await persisted(), both)
-    await click(page, 'Merge')
-    assert.deepEqual(await persisted(), { ArnCfXQyM5M: '2025-03-10' })
-    assert.ok(await date.evaluate((el) => el === document.activeElement))
-    await click(page, 'Undo')
-    assert.ok(await date.evaluate((el) => el === document.activeElement))
-    assert.deepEqual(await persisted(), both)
-    assert.equal(await date.inputValue(), '2026-03-10')
-
+    await page.goto(base + '?page=areas')
     await page.evaluate(() =>
       localStorage.setItem(
         'rockfolio:@BetaByJ:shortlist',

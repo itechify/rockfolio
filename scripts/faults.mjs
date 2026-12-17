@@ -40,8 +40,8 @@ async function isolated(options, run) {
   await context.close()
 }
 const rowOf = (page, c) => page.locator('article[data-id="' + c.id + '"]')
-const stored = (page, sent = '') =>
-  page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]'), 'rockfolio:@BetaByJ' + sent)
+const stored = (page, suffix = '') =>
+  page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]'), 'rockfolio:@BetaByJ' + suffix)
 const store = (page, ids) =>
   page.evaluate((ids) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(ids)), ids)
 /** A player that answers as YouTube's would, after a while. */
@@ -80,32 +80,33 @@ try {
     base +
     '?channel=boulderinggems&list=TI3Gf7pYLGk.EnpkEvl53Qo&done=TI3Gf7pYLGk.EnpkEvl53Qo#note.EnpkEvl53Qo=Good+landing&dates=20260704.20260705'
   for (const size of [desktop, touchPhone]) {
-    const name = 'preview the whole link, save a match and undo either import at ' + size.viewport.width
+    // Links from older versions also carried sends and their dates. Only saves and notes come in.
+    const name = 'preview an older link, save a match and undo either import at ' + size.viewport.width
     check(name, size, async ({ page, btn }) => {
       await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'))
       await page.goto(transfer)
-      const all = btn('Import all 2 · 2 sends · 1 note')
+      const all = btn('Import all 2 · 1 note')
       await all.waitFor()
-      const tags = page.locator('article .sent-tag')
-      assert.deepEqual((await tags.allInnerTexts()).sort(), ['Sent Jul 4', 'Sent Jul 5'])
+      assert.match(await page.locator('main').innerText(), /2 shared climbs/)
+      assert.doesNotMatch(await page.locator('main').innerText(), /Sent|Jul 4|Jul 5/)
       await page.getByRole('searchbox').fill('Peanut')
       const match = btn('Save 1 match')
       await match.waitFor()
-      assert.equal(await tags.innerText(), 'Sent Jul 5')
       assert.equal(await page.locator('.noted').innerText(), 'Good landing')
       await all.waitFor()
       await match.click()
-      await page.locator('.toast').filter({ hasText: '1 saved, 1 marked sent, 1 note' }).waitFor()
+      await page.locator('.toast').filter({ hasText: '1 saved, 1 note' }).waitFor()
       await btn('My saved climbs').click()
-      await page.locator('.logbook').waitFor()
       assert.equal(await page.locator('article strong').innerText(), 'The Peanut')
-      assert.equal(await tags.innerText(), 'Sent Jul 5')
+      const keys = await page.evaluate(() => Object.keys(localStorage).join('\n'))
+      assert.match(keys, /^rockfolio:@BoulderingGems:notes$/m)
+      assert.doesNotMatch(keys, /:(sent|dates|repeats|practice|sessions)$/m)
       await btn('Undo').click()
       await page.getByText('Save your next climb').waitFor()
       await page.goBack()
       await all.focus()
       await page.keyboard.press('Enter')
-      await page.locator('.toast').filter({ hasText: '2 saved, 2 marked sent, 1 note' }).waitFor()
+      await page.locator('.toast').filter({ hasText: '2 saved, 1 note' }).waitFor()
       await page.locator('.toast button:focus').waitFor()
       await btn('Undo').click()
       await all.waitFor()
@@ -113,64 +114,6 @@ try {
       await page.getByText('Save your next climb').waitFor()
     })
   }
-  check(
-    'a shared problem carries its date to the other video without bookmarking it',
-    desktop,
-    async ({ page, btn }) => {
-      await page.goto(base + '?channel=adistefano91&q=La+Marie+Rose')
-      const [short, chapter] = portfolios.adistefano91
-        .filter((c) => c.name === 'La Marie Rose')
-        .sort((a, b) => a.length - b.length)
-      const other = rowOf(page, chapter)
-      await rowOf(page, short).locator('.row').click()
-      await btn('Mark sent').click()
-      await page.getByLabel('Sent on').fill('2026-07-05')
-      await page.keyboard.press('Escape')
-      await other.locator('.sent-tag').waitFor()
-      assert.equal(await other.locator('.save').getAttribute('aria-pressed'), 'false')
-      await other.locator('.row').click()
-      assert.equal(await page.getByLabel('Sent on').inputValue(), '2026-07-05')
-      assert.equal(await page.locator('dialog .sent').getAttribute('aria-pressed'), 'true')
-      await btn('Save').click()
-      await page.keyboard.press('Escape')
-      await page.getByRole('link', { name: /^Saved/ }).click()
-      await page.locator('.logbook').waitFor()
-      assert.equal(await page.locator('article').count(), 2)
-      await btn(/^My logbook/).click()
-      assert.equal(await page.locator('.logbook dd').first().innerText(), '1')
-      assert.match(await page.locator('.disciplines').innerText(), /^1 boulder /)
-      await btn(/^Sent 1$/).click()
-      await page.locator('.sends').waitFor()
-      assert.equal(await page.locator('article').count(), 1)
-    },
-  )
-  check(
-    'correct the last send on a day and return to the day control',
-    desktop,
-    async ({ page, btn }) => {
-      await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'))
-      await page.goto(transfer)
-      await btn('Import all 2 · 2 sends · 1 note').click()
-      await btn('My saved climbs').click()
-      await btn(/^My logbook/).click()
-      await page.getByLabel('Pick a send day').selectOption('2026-07-05')
-      await page.locator('.send-day').waitFor()
-      await page.locator('.row').focus()
-      await page.keyboard.press('Enter')
-      await page.getByLabel('Sent on').waitFor()
-      await page.keyboard.press('Escape')
-      await page.locator('.row:focus').waitFor()
-      await page.keyboard.press('Enter')
-      await page.getByLabel('Sent on').fill('2026-07-06')
-      await page.keyboard.press('Escape')
-      await page.locator('.send-day:focus').waitFor()
-      await page.getByRole('status').getByText('Moved to Jul 6').waitFor()
-      await page.keyboard.press('Enter')
-      await page.getByLabel('Pick a send day').selectOption('2026-07-06')
-      await page.locator('.send-day').waitFor()
-      assert.equal(await page.locator('article strong').innerText(), 'The Peanut')
-    },
-  )
   check('a lost channel download offers a way back', {}, async ({ page, btn }) => {
     const chunk = /virtual:catalog\/jaredsartini\.js/
     await page.route(chunk, (route) => route.abort())
@@ -190,17 +133,16 @@ try {
     await page.locator('.row').first().click()
     await btn('Close video').click()
   })
-  check('Undo keeps marks made since', {}, async ({ page, btn }) => {
+  check('Undo brings back only its own climb', {}, async ({ page, btn }) => {
     const [a, b] = climbs
     await page.goto(base)
     await store(page, [a.id, b.id])
     await page.goto(base + '?page=saved')
     await btn('Save ' + a.name).click()
-    await btn('Sent ' + b.name).click()
+    await btn('Save ' + b.name).click()
     await btn('Undo').click()
-    await rowOf(page, a).waitFor()
-    assert.deepEqual((await stored(page)).sort(), [a.id, b.id].sort())
-    assert.deepEqual(await stored(page, ':sent'), [b.id])
+    await rowOf(page, b).waitFor()
+    assert.deepEqual(await stored(page), [b.id])
   })
   check('notes written in another tab stay', {}, async ({ page, btn }) => {
     const [a, b] = climbs
@@ -235,14 +177,15 @@ try {
     const copy = (text) => page.evaluate((text) => navigator.clipboard.writeText(text), text)
     await page.goto(base + '?page=saved')
     const link = 'https://example.com/?channel=betabyj&page=saved&list=' + a.id + '.' + b.id
+    // An older link with a send on it pastes as its saves.
     await copy(link + '&done=' + b.id + '#dates=20240501')
     await btn('Import').click()
     await btn(/^Paste a link/).click()
-    await btn('Import all 2 · 1 send').click()
+    await btn('Save all 2').click()
     await btn('My saved climbs').click()
     assert.ok(page.url().startsWith(base))
     assert.deepEqual(await stored(page), [a.id, b.id])
-    assert.deepEqual(await stored(page, ':dates'), { [b.id]: '2024-05-01' })
+    assert.equal(await page.evaluate(() => localStorage.getItem('rockfolio:@BetaByJ:dates')), null)
     // Something else was copied, so it asks.
     await copy('Two pads')
     page.once('dialog', (dialog) => dialog.accept('not a link'))
@@ -292,13 +235,14 @@ try {
       `2022-04-15,"${jared.name}",V1,,https://www.mountainproject.com/route/${number}/x,Flash,\n`
     await bring('ticks.csv', ticks)
     const toast = page.locator('.toast')
-    const added = '1 saved, 1 marked sent, 1 note. Jared Sartini: 1 saved, 1 marked sent'
+    // Sends and flashes come in as saves, like the rest of the file.
+    const added = '1 saved, 1 note. Jared Sartini: 1 saved'
     await toast.filter({ hasText: added }).waitFor()
-    await page.getByRole('heading', { name: '1 climb sent' }).waitFor()
-    assert.deepEqual(await stored(page, ':dates'), { [a.id]: '2023-04-15' })
+    await page.getByRole('heading', { name: '1 saved climb' }).waitFor()
     assert.deepEqual(await stored(page, ':notes'), { [a.id]: 'Wet, but "dry enough"' })
+    assert.equal(await page.evaluate(() => localStorage.getItem('rockfolio:@BetaByJ:sent')), null)
     const theirs = () =>
-      page.evaluate(() => JSON.parse(localStorage.getItem('rockfolio:@jaredsartini:sent')))
+      page.evaluate(() => JSON.parse(localStorage.getItem('rockfolio:@jaredsartini')))
     assert.deepEqual(await theirs(), [jared.id])
     // Undo takes back the import, not what another tab saved since.
     const tab = await page.context().newPage()
@@ -317,7 +261,7 @@ try {
     await toast.filter({ hasText: added }).waitFor()
     await bring('ticks.csv', ticks, true)
     await toast.filter({ hasText: 'Nothing in that file is new here.' }).waitFor()
-    assert.deepEqual(await stored(page, ':sent'), [a.id])
+    assert.deepEqual(await stored(page), [a.id])
   })
   check('Safari’s visitors hear that it forgets', {}, async ({ page, btn }) => {
     await page.addInitScript(() =>
@@ -331,50 +275,6 @@ try {
     await page.reload()
     await page.locator('.row').waitFor()
     assert.equal(await page.locator('.reminder').count(), 0)
-  })
-  check('an order by date leaves with the dates', {}, async ({ page, btn }) => {
-    const [a, b, c] = climbs
-    await page.goto(base)
-    await store(page, [a.id, b.id, c.id])
-    await page.goto(base + '?page=saved')
-    await btn('Sent ' + b.name).click()
-    await page.locator('.sort .toggle').click()
-    await btn('Last sent').click()
-    await page.locator('.row strong').first().filter({ hasText: b.name }).waitFor()
-    // Neither of these lists has a date to sort by.
-    await page.locator('.parts button').nth(1).click()
-    await page.locator('.row').nth(1).waitFor()
-    await page.locator('.parts button').first().click()
-    await btn('Sent ' + b.name).click()
-    await page.locator('.row').nth(2).waitFor()
-    // The mark was a slip, so its date comes back with it.
-    const dates = { [b.id]: '2024-11-30' }
-    await btn('Sent ' + b.name).click()
-    await page.evaluate(
-      ([key, dates]) => localStorage.setItem(key, JSON.stringify(dates)),
-      ['rockfolio:@BetaByJ:dates', dates],
-    )
-    await page.reload()
-    await btn('Sent ' + b.name).click()
-    assert.deepEqual(await stored(page, ':dates'), {})
-    await btn('Sent ' + b.name).click()
-    assert.deepEqual(await stored(page, ':dates'), dates)
-    await page.locator('nav a').first().click()
-    await page.locator('.row').nth(5).waitFor()
-  })
-  check('a half-typed date keeps the one before it', {}, async ({ page, btn }) => {
-    await page.goto(base + '#climb/' + climbs[0].id)
-    await btn('Mark sent').click()
-    const day = page.getByLabel('Sent on')
-    const before = await day.inputValue()
-    await day.focus()
-    await page.keyboard.press('Backspace')
-    assert.equal(await day.inputValue(), '')
-    assert.deepEqual(await stored(page, ':dates'), { [climbs[0].id]: before })
-    await btn('Study moves').focus()
-    assert.equal(await day.inputValue(), before)
-    await day.fill('')
-    assert.deepEqual(await stored(page, ':dates'), {})
   })
   check('Undo stays within reach of the keyboard', {}, async ({ page, focused }) => {
     const ids = climbs.slice(0, 6).map((c) => c.id)
@@ -419,14 +319,15 @@ try {
     const ids = climbs.slice(0, 5).map((c) => c.id)
     await page.goto(base)
     await store(page, ids)
-    await page.goto(base + '?page=saved&show=todo')
+    await page.goto(base + '?page=saved')
     await page.locator('.row strong').nth(4).waitFor()
     const names = await page.locator('.row strong').allInnerTexts()
+    const unsave = () => page.locator('dialog .place-save .save').click()
     await page.locator('.row').nth(2).click()
-    await btn('Mark sent').click()
+    await unsave()
     await btn('Next climb').click()
     assert.equal(await page.locator('dialog h1').innerText(), names[3])
-    await btn('Mark sent').click()
+    await unsave()
     await btn('Previous').click()
     assert.equal(await page.locator('dialog h1').innerText(), names[1])
   })
@@ -796,44 +697,44 @@ try {
     assert.ok((await focused()).includes('climb/' + climbs.at(-1).id))
   })
   const trees = climbs.filter((c) => c.area === 'Joshua Tree' && parkingNear(c))
-  const day = '?page=saved&show=todo&sort=Walking+order&area=Joshua+Tree'
+  const day = '?page=saved&sort=Walking+order&area=Joshua+Tree'
   check('each page keeps its own order in the address', {}, async ({ page, btn }) => {
     await page.goto(base)
-    await store(page, [trees[0].id, climbs.find((c) => c.area === 'Bishop').id])
+    const bishop = climbs.filter((c) => c.area === 'Bishop').slice(0, 2)
+    await store(page, [trees[0].id, ...bishop.map((c) => c.id)])
     const order = async (name) => {
       await page.locator('.sort .toggle').click()
       await btn(name).click()
     }
     await page.goto(base + '?page=saved')
-    await btn('Sent ' + trees[0].name).click()
-    await order('Last sent')
+    await order('Most cruxes')
     await page.reload()
-    await page.locator('.sort .toggle', { hasText: 'Last sent' }).waitFor()
+    await page.locator('.sort .toggle', { hasText: 'Most cruxes' }).waitFor()
     await page.locator('nav a', { hasText: 'Areas' }).click()
     assert.doesNotMatch(page.url(), /sort/)
-    await order('Most to do')
+    await order('Most saved')
     await page.locator('.area').first().click()
     assert.doesNotMatch(page.url(), /sort/)
     await page.goBack()
-    await page.locator('.sort .toggle', { hasText: 'Most to do' }).waitFor()
+    await page.locator('.sort .toggle', { hasText: 'Most saved' }).waitFor()
     assert.match(await page.locator('.area').first().innerText(), /^Bishop/)
   })
-  check('a climb marked by mistake comes back to do', {}, async ({ page, btn }) => {
+  check('a climb taken off by mistake comes back', {}, async ({ page, btn }) => {
     await page.goto(base)
     await store(page, [trees[0].id])
     await page.goto(base + day)
-    await btn('Sent ' + trees[0].name).click()
+    await btn('Save ' + trees[0].name).click()
     await page.locator('.row').waitFor({ state: 'detached' })
-    // With nothing left to do, the map stays there.
+    // With nothing left saved, the map stays there.
     await page.locator('.region-btn', { hasText: 'Regions' }).waitFor()
     await btn('Undo').click()
     await page.locator('.row').waitFor()
-    assert.deepEqual([await stored(page, ':sent'), await stored(page, ':dates')], [[], {}])
+    assert.deepEqual(await stored(page), [trees[0].id])
     // It stays there as well when no area is open.
-    await page.goto(base + '?page=saved&show=todo')
+    await page.goto(base + '?page=saved')
     const regions = page.locator('.region-btn', { hasText: 'Regions' })
     await regions.waitFor()
-    await btn('Sent ' + trees[0].name).click()
+    await btn('Save ' + trees[0].name).click()
     await page.locator('.row').waitFor({ state: 'detached' })
     await page.waitForTimeout(300)
     assert.ok(await regions.isVisible())
@@ -895,7 +796,7 @@ try {
     assert.equal(await card.count(), 0)
     await page.mouse.click(...(await at()))
     await card.locator('strong').waitFor()
-    await btn('Sent ' + trees[0].name).click()
+    await btn('Save ' + trees[0].name).click()
     await card.waitFor({ state: 'detached' })
   })
   check('3D stays in place when its ground is late', {}, async ({ page, btn }) => {
@@ -950,53 +851,6 @@ try {
     assert.equal(await news.count(), 0)
     assert.equal(await page.locator('article').first().getAttribute('data-id'), newest[0].id)
     assert.equal((await read()).id, newest[0].videoId)
-  })
-  check('sends are charted by grade', {}, async ({ page, btn }) => {
-    const of = (grade) => climbs.filter((c) => c.grade === grade)
-    const ids = [...of('V3').slice(0, 2), of('V6')[0]].map((c) => c.id)
-    await page.goto(base)
-    await store(page, ids)
-    await page.evaluate(
-      ([ids, dates]) => {
-        localStorage.setItem('rockfolio:@BetaByJ:sent', JSON.stringify(ids))
-        localStorage.setItem('rockfolio:@BetaByJ:dates', JSON.stringify(dates))
-      },
-      [ids, { [ids[0]]: '2026-03-02', [ids[2]]: '2025-11-20' }],
-    )
-    await page.goto(base + '?page=saved')
-    await page.locator('.row').nth(2).waitFor()
-    assert.equal(await page.locator('.sends').count(), 0)
-    await btn('Sent 3').click()
-    assert.match(await page.locator('.sends').innerText(), /^1 in 2026, 1 in 2025, 1 without a date/)
-    assert.deepEqual(await page.locator('.sends small').allInnerTexts(), ['2', '', '', '1'])
-    await btn('V3, 2 sent').click()
-    await page.locator('.row').nth(2).waitFor({ state: 'detached' })
-    assert.match(page.url(), /grade=V3/)
-    assert.equal(await btn('V3, 2 sent').getAttribute('aria-pressed'), 'true')
-    await btn(/^My logbook/).click()
-    assert.match(await page.locator('.book-season').innerText(), /All saves · Beta by J/)
-    assert.equal(await page.locator('.parts-label').innerText(), 'Matching climbs')
-    assert.match(await page.locator('.sends').innerText(), /All grades · 3 sent/)
-    await btn(/^Share 2 climbs/).waitFor()
-  })
-  check('a send bar shows exactly its own climbs', phone, async ({ page, btn }) => {
-    const ids = ['Up Dog', 'Thunder Egg'].map((name) => climbs.find((c) => c.name === name).id)
-    await page.goto(base)
-    await store(page, ids)
-    await page.evaluate(
-      (ids) => localStorage.setItem('rockfolio:@BetaByJ:sent', JSON.stringify(ids)),
-      ids,
-    )
-    await page.goto(base + '?page=saved&show=sent')
-    await btn('V5, 1 sent').click()
-    await page.locator('.summary h1', { hasText: '1 climb sent' }).waitFor()
-    await btn('Sent 1').waitFor()
-    assert.equal(await page.locator('.row strong').innerText(), 'Thunder Egg')
-    await page.reload()
-    await btn('Sent 1').waitFor()
-    await btn('V4, 1 sent').click()
-    await page.locator('.row strong', { hasText: 'Up Dog' }).waitFor()
-    assert.equal(await page.locator('.row').count(), 1)
   })
   check(
     'the short desktop guide leads straight to climbs and recovery',
