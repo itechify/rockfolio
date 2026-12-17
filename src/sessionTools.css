@@ -1,0 +1,46 @@
+.session-start {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.session-start select {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  border: 0;
+  padding: 8px 0;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+}
+.session-start button,
+.session-pill {
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: white;
+  background: var(--ink);
+  min-height: 44px;
+  border-radius: 9px;
+  padding: 0 14px;
+}
+.session-pill {
+  display: flex;
+  margin: 4px auto;
+  min-height: 36px;
+  border-radius: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.session-pill ~ main {
+  height: calc(100dvh - var(--header) - 44px);
+}
+.session-start button:enabled:hover,
+.session-pill:enabled:hover {
+  color: white;
+  background: #c73b14;
+}

@@ -125,6 +125,7 @@ export function AreaGuide({
   items,
   todo,
   recovery,
+  session,
   children,
   fell,
   ...chart
@@ -132,6 +133,7 @@ export function AreaGuide({
   items: Climb[]
   todo: number
   recovery: ReactNode
+  session: ReactNode
   children: ReactNode
   fell: number
 }) {
@@ -204,6 +206,7 @@ export function AreaGuide({
           Guide <ChevronDown size={18} />
         </span>
       </button>
+      {session}
       {need && <p className="guide-access">{need}</p>}
       {recovery}
       <div id="guide-details" hidden={!open}>

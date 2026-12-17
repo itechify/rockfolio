@@ -4,6 +4,7 @@ import { channel, climbs } from './catalog'
 import { today, type Marks } from './marks'
 import { logbook, type calendar } from './sendStats'
 import { dateLabel } from './ui'
+import { elapsed, type Session } from './session'
 import './logbook.css'
 
 const sends = (n: number) => n + (n === 1 ? ' send' : ' sends')
@@ -76,11 +77,15 @@ function Calendar({
 
 export function Logbook({
   marks,
+  sessions,
+  review,
   day,
   compact,
   select,
   say,
 }: {
+  sessions: Session[]
+  review: (session: Session) => void
   marks: Marks
   day: string
   compact: boolean
@@ -126,12 +131,30 @@ export function Logbook({
         Sent {dateLabel(day)} <X size={16} />
       </button>
     )
+  const history = sessions.length > 0 && (
+    <details className="session-history">
+      <summary>Sessions · {sessions.length}</summary>
+      {sessions.map((day) => (
+        <button key={day.started} onClick={() => review(day)}>
+          <strong>{day.area}</strong>
+          <span>
+            {dateLabel(today(new Date(day.started)))} · {elapsed(day.ended! - day.started)} ·{' '}
+            {sends(day.ids.filter((id) => day.entries[id]?.sent).length)}
+          </span>
+        </button>
+      ))}
+    </details>
+  )
   if (!sent.length)
     return (
-      <p className="logbook-start">
-        <CircleCheck size={21} />
-        Mark your first send with the check beside a climb to start your calendar and share your season.
-      </p>
+      <>
+        {history}
+        <p className="logbook-start">
+          <CircleCheck size={21} />
+          Mark your first send with the check beside a climb to start your calendar and share your
+          season.
+        </p>
+      </>
     )
   return (
     <section className="logbook" aria-label="My logbook">
@@ -180,6 +203,7 @@ export function Logbook({
             </div>
           ))}
           <Calendar year={calendar} select={select} />
+          {history}
         </>
       )}
     </section>
