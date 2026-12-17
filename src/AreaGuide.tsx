@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Bookmark, Check, ChevronDown, Droplets, Mountain, Sunset, Users } from 'lucide-react'
+import {
+  Bookmark,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Notebook,
+  Droplets,
+  Mountain,
+  Sunset,
+  Users,
+} from 'lucide-react'
 import { DepartureButton } from './DepartureButton'
 import { Photo } from './Photo'
 import { areas, regions, sandstone, type Climb } from './catalog'
@@ -144,6 +154,7 @@ export function AreaGuide({
   session,
   quick,
   planGroup,
+  myCrag,
   children,
   fell,
   ...chart
@@ -156,6 +167,7 @@ export function AreaGuide({
   session: ReactNode
   quick: QuickOptions
   planGroup: () => void
+  myCrag?: () => void
   children: ReactNode
   fell: number
 }) {
@@ -213,22 +225,6 @@ export function AreaGuide({
               )}
             </span>
           )}
-          {(sent > 0 || todo > 0) && (
-            <span className="guide-marks">
-              {sent > 0 && (
-                <span>
-                  <Check size={14} />
-                  {sent} sent
-                </span>
-              )}
-              {todo > 0 && (
-                <span className="todo">
-                  <Bookmark size={13} fill="currentColor" />
-                  {todo} to do
-                </span>
-              )}
-            </span>
-          )}
           {sandstone(area) && soaked(fell) && (
             <span className="damp">
               <Droplets size={14} /> Recent rain on sandstone
@@ -239,6 +235,26 @@ export function AreaGuide({
           Guide <ChevronDown size={18} />
         </span>
       </button>
+      {myCrag && (
+        <button className="guide-crag secondary" aria-haspopup="dialog" onClick={myCrag}>
+          <Notebook size={18} /> My crag
+          <span className="guide-marks">
+            {sent > 0 && (
+              <span>
+                <Check size={14} />
+                {sent} sent
+              </span>
+            )}
+            {todo > 0 && (
+              <span className="todo">
+                <Bookmark size={13} fill="currentColor" />
+                {todo} to do
+              </span>
+            )}
+          </span>
+          <ChevronRight size={16} />
+        </button>
+      )}
       {recovery}
       <div className="trip-launch guide-actions">
         {session}
