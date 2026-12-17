@@ -1,0 +1,154 @@
+import { memo, useLayoutEffect, useMemo, useRef } from 'react'
+import { ArrowRight } from 'lucide-react'
+import type { Map as GLMap } from 'maplibre-gl'
+import { otherBeta, type Climb } from './catalog'
+import { arrange, clusters, type Cluster } from './geo'
+import { edgeArrow } from './mapGeometry'
+import { PinPreview } from './PinPreview'
+
+type Props = {
+  map: GLMap
+  revision: number
+  small: boolean
+  items: Climb[]
+  paired: boolean
+  hovered: string
+  setHover: (id: string) => void
+  select: (group: Cluster, zoom: number) => void
+}
+
+export const MapPins = memo(function MapPins(props: Props) {
+  const { map, items, small, revision, hovered } = props
+  const { clientWidth: width, clientHeight: height } = map.getContainer()
+  // Group and resolve collisions only when the camera settles or the list changes.
+  const { groups, pins, zoom } = useMemo(() => {
+    const zoom = map.getZoom()
+    const groups = clusters(items, zoom)
+    const nearby = groups.filter(({ point }) => {
+      const { x, y } = map.project(point)
+      return x > -130 && x < width + 130 && y > -130 && y < height + 130
+    })
+    return { groups, pins: arrange(nearby, (p) => map.project(p), zoom, small), zoom }
+  }, [map, items, small, revision, width, height])
+  const target = hovered.replace(/^(?:pin|area)-/, '')
+  const current = target ? groups.find((g) => g.items.some((c) => c.id === target)) : undefined
+  const active = current && pins.find((p) => p.items === current.items)
+  const point = current && map.project(current.point)
+  const arrow =
+    point &&
+    !hovered.startsWith('pin-') &&
+    edgeArrow(active ?? { left: point.x, top: point.y }, { width, height })
+  return (
+    <>
+      {pins.map((pin) => (
+        <Pin
+          key={pin.items[0].id}
+          {...props}
+          group={pin}
+          zoom={zoom}
+          target={pin === active ? target : ''}
+          width={width}
+          height={height}
+        />
+      ))}
+      {arrow && (
+        <span
+          className="edge-arrow"
+          aria-hidden="true"
+          style={{
+            left: arrow.left,
+            top: arrow.top,
+            transform: 'translate(-50%, -50%) rotate(' + arrow.angle + 'rad)',
+          }}
+        >
+          <ArrowRight size={18} />
+        </span>
+      )}
+    </>
+  )
+})
+
+type PinProps = Props & {
+  group: ReturnType<typeof arrange>[number]
+  zoom: number
+  target: string
+  width: number
+  height: number
+}
+
+function Pin({ map, group, zoom, target, paired, hovered, setHover, select, width, height }: PinProps) {
+  const marker = useRef<HTMLDivElement>(null)
+  const leader = useRef<HTMLSpanElement>(null)
+  const { point, x, y, left, top } = group
+  const dist = Math.hypot(y - top, x - left)
+  // Keep the screen-space displacement fixed during a flight. Only move the visible DOM nodes.
+  useLayoutEffect(() => {
+    const turn = ' rotate(' + Math.atan2(y - top, x - left) + 'rad)'
+    const position = () => {
+      const at = map.project(point)
+      const move = 'translate(' + (at.x + left - x) + 'px,' + (at.y + top - y) + 'px)'
+      marker.current!.style.transform = move
+      if (leader.current) leader.current.style.transform = move + turn
+    }
+    position()
+    return map.on('move', position).unsubscribe
+  }, [map, point, x, y, left, top])
+  const active = target ? group.items.find((c) => c.id === target) : undefined
+  const item = active ?? group.items[0]
+  const second = paired ? otherBeta(item)?.climb : null
+  const preview = active && hovered.startsWith('pin-')
+  const offscreen = left < 0 || top < 0 || left > width || top > height
+  return (
+    <>
+      {dist > 30 && <span ref={leader} className="leader" style={{ width: dist }} />}
+      <div ref={marker} className={'marker' + (active ? ' highlight' : '')}>
+        <button
+          data-id={group.items[0].id}
+          aria-describedby={preview ? 'pin-preview' : undefined}
+          tabIndex={offscreen ? -1 : 0}
+          className={'pin' + (second ? ' dual' : '') + (group.vague ? ' vague' : '')}
+          onClick={() => {
+            setHover('')
+            select(group, zoom)
+          }}
+          onFocus={(e) => {
+            if (e.currentTarget.matches(':focus-visible')) setHover('pin-' + item.id)
+          }}
+          onKeyDown={(e) => {
+            if (preview && e.key === 'Escape') {
+              e.stopPropagation()
+              setHover('')
+            }
+          }}
+          onBlur={() => {
+            if (preview) setHover('')
+          }}
+          onPointerEnter={(e) => {
+            if (e.pointerType !== 'touch' && !map.isMoving()) setHover('pin-' + item.id)
+          }}
+          onPointerLeave={() => {
+            if (preview) setHover('')
+          }}
+        >
+          {second ? (
+            <span className="pin-photos">
+              <img src={item.small} alt="" style={{ objectPosition: item.crop }} />
+              <img src={second.small} alt="" style={{ objectPosition: second.crop }} />
+            </span>
+          ) : (
+            <img src={item.small} alt="" style={{ objectPosition: item.crop }} />
+          )}
+          <span className="pin-label">
+            {target === hovered ? (active?.name ?? group.label) : group.label}
+          </span>{' '}
+          <span className="count">
+            {group.items.length}
+            <span className="sr">{group.items.length === 1 ? ' climb' : ' climbs'}</span>
+          </span>
+        </button>
+
+        {preview && <PinPreview pin={group} width={width} height={height} paired={paired} />}
+      </div>
+    </>
+  )
+}

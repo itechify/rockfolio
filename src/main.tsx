@@ -202,10 +202,11 @@ function App() {
   const toResults = () => heard.current?.focus({ preventScroll: true })
 
   // Filters rewrite the current history entry. Moving to another page or place adds one.
-  function show(next: View, mode: 'push' | 'replace' = 'replace') {
+  function show(next: View, mode: 'push' | 'replace' = 'replace', resetMap = false) {
     turnPage(view, next, () => {
       setView(next)
       centerOn(null)
+      if (resetMap) recenter((x) => x + 1)
     })
     const url = address(next)
     if (mode === 'replace' || url !== location.pathname + location.search + location.hash)
@@ -217,8 +218,7 @@ function App() {
     toResults()
   }
   function navigate(to: Page, patch: Partial<View> = {}, mode: 'push' | 'replace' = 'push') {
-    show({ ...blank, sort: orderOf(to), page: to, ...patch }, mode)
-    recenter((x) => x + 1)
+    show({ ...blank, sort: orderOf(to), page: to, ...patch }, mode, true)
     expand(false)
     listOnly(false)
     setHover('')
@@ -955,7 +955,10 @@ function App() {
                           scope: { kind: 'area', label: area },
                         },
                         'push',
+                        true,
                       )
+                      listOnly(false)
+                      setHover('')
                       toResults()
                     }}
                   />

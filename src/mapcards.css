@@ -1,0 +1,150 @@
+.marker {
+  z-index: 1;
+}
+.marker.highlight {
+  z-index: 3;
+}
+.highlight .pin {
+  transform: translate(-50%, -50%) scale(1.18);
+  box-shadow:
+    0 4px 9px #21231f33,
+    0 12px 22px #21231f47;
+}
+.edge-arrow {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: white;
+  color: #c73b14;
+  box-shadow: 0 2px 8px #21231f33;
+  z-index: 3;
+}
+.canvas[data-moving] ~ .markers :is(.edge-arrow, .peek) {
+  display: none;
+}
+.peek {
+  position: absolute;
+  pointer-events: none;
+  padding: 12px;
+  border-radius: 12px;
+  background: white;
+  overflow: hidden;
+  box-shadow:
+    0 4px 9px #21231f24,
+    0 16px 40px #21231f24;
+  animation: peek-in var(--quick) var(--ease-out);
+}
+.peek-photos {
+  display: flex;
+  height: min(112px, 26vh);
+  margin-bottom: 10px;
+}
+.peek-photos div {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+.peek-photos div:not(:only-child) {
+  border: 3px solid white;
+  border-radius: 12px;
+  box-shadow: 0 2px 5px #21231f33;
+}
+.peek-photos div:first-child:not(:only-child) {
+  transform: rotate(-5deg);
+  margin-right: -8px;
+}
+.peek-photos div:last-child:not(:only-child) {
+  transform: rotate(5deg);
+  margin-left: -8px;
+}
+.peek-photos div:nth-child(2):not(:last-child) {
+  z-index: 1;
+}
+.peek img {
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+  object-fit: cover;
+}
+.peek-photos .grade {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: white;
+}
+.peek.portrait {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.portrait .peek-photos {
+  height: 148px;
+  margin-bottom: 0;
+}
+.peek-info {
+  min-width: 0;
+}
+.peek strong {
+  display: block;
+  overflow-wrap: anywhere;
+  font: 800 17px/1.28 var(--head);
+  letter-spacing: -0.025em;
+}
+.peek p,
+.peek small,
+.peek b {
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--muted);
+}
+.peek p,
+.peek b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.peek p {
+  flex-wrap: wrap;
+}
+.peek p .grade {
+  white-space: normal;
+}
+.peek.portrait p {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.peek.portrait b {
+  margin-left: 0;
+}
+.peek p,
+.peek small {
+  margin-top: 6px;
+}
+.peek p > span:not(.grade) {
+  overflow-wrap: anywhere;
+}
+.peek b {
+  gap: 4px;
+  margin-left: auto;
+  color: #c73b14;
+}
+.peek small {
+  display: block;
+}
+@keyframes peek-in {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+@media (max-width: 780px), (hover: none), (pointer: coarse) {
+  .peek {
+    display: none;
+  }
+}
