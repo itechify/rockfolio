@@ -14,6 +14,7 @@ import {
   RotateCcw,
   RotateCw,
   Search,
+  Route,
 } from 'lucide-react'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { groundOf, placeScale, placeSign, type Ground } from './ground'
@@ -21,10 +22,13 @@ import { useOnline } from './here'
 import { MapPins } from './MapPins'
 import { PlaceCard, type Place } from './PlaceCard'
 import { mapStyle, relief } from './style'
-import { channel, climbs, type Climb, type Point } from './catalog'
+import { catalogInfo, channel, climbs, type Climb, type Point } from './catalog'
 import { distance, mapRegion, waysOf, type Box, type Cluster, type Walk } from './geo'
+import type { TourActions } from './Tour'
+import './tour-button.css'
 
 type Props = {
+  tourActions?: TourActions
   region: string
   setRegion: (place: string) => void
   home: number
@@ -119,6 +123,7 @@ function path(lines: Point[][], map: GLMap) {
   return steps.flat().join('')
 }
 export function MapView({
+  tourActions,
   home,
   region,
   setRegion,
@@ -145,6 +150,9 @@ export function MapView({
   const searched = useRef('')
   const [revision, tick] = useState(0)
   const [loaded, setLoaded] = useState(false)
+  const [tour, setTour] = useState<typeof import('./Tour')>()
+  const [tourArea, setTourArea] = useState('')
+  const touring = tour && tourActions
   const [tilted, setTilted] = useState(false)
   const [satellite, setSatellite] = useState(false)
   const [ground, setGround] = useState<Ground>({ type: 'FeatureCollection', features: [] })
@@ -160,6 +168,7 @@ export function MapView({
   const [reload, setReload] = useState(0)
   // These overlays move with the camera. MapPins tracks its own projection outside React.
   const [, redrawExtras] = useState(0)
+  const inTour = useEffectEvent(() => !!touring)
   const moveExtras = useEffectEvent(() => {
     if (walk || here || place) redrawExtras((k) => k + 1)
   })
@@ -224,6 +233,7 @@ export function MapView({
       return m.queryRenderedFeatures(box, { layers: ['ground-places'] })[0]
     }
     m.on('click', ({ point }) => {
+      if (inTour()) return
       const sign = signAt(point, 12)
       if (sign?.geometry.type !== 'Point') return setPlace(null)
       const { kind, name } = sign.properties
@@ -232,10 +242,12 @@ export function MapView({
     m.on('mousemove', ({ point }) => {
       m.getCanvas().style.cursor = signAt(point, 3) ? 'pointer' : ''
     })
-    m.on('dragstart', () => setRegion('Regions'))
+    m.on('dragstart', () => {
+      if (!inTour()) setRegion('Regions')
+    })
     m.on('moveend', (event) => {
       m.getContainer().removeAttribute('data-moving')
-      if (event.originalEvent) setMoved(true)
+      if (event.originalEvent && !inTour()) setMoved(true)
     })
     m.once('style.load', () => setLoaded(true))
     m.once('load', () => {
@@ -295,17 +307,18 @@ export function MapView({
   }, [focus, reload, home, box?.join()])
   useEffect(() => {
     let current = true
-    groundOf(grounds).then((next) => current && setGround(next))
+    groundOf(tourArea ? [tourArea] : grounds).then((next) => current && setGround(next))
     return () => {
       current = false
     }
-  }, [grounds.join(), online])
+  }, [grounds.join(), online, tourArea])
   useEffect(() => {
     const source = loaded && map.current?.getSource<GeoJSONSource>('ground')
     if (source) source.setData(ground)
     if (map.current?.getLayer('ground-names'))
       map.current.setLayoutProperty('ground-names', 'visibility', named ? 'visible' : 'none')
   }, [ground, named, loaded])
+  useEffect(() => setTour(undefined), [home, focus, !!tourActions, reload])
   const m = map.current
   const zoom = m?.getZoom() ?? 6
   const small = (container.current?.clientWidth ?? 800) < 650
@@ -356,7 +369,10 @@ export function MapView({
           </button>
         </div>
       )}
-      <div className="markers">
+      {tour && touring && m && (
+        <tour.Tour map={m} {...touring} showTrails={setTourArea} exit={() => setTour(undefined)} />
+      )}
+      <div className="markers" hidden={!!touring}>
         {here && m && (
           <span
             className="here"
@@ -373,7 +389,7 @@ export function MapView({
             <path d={way} />
           </svg>
         )}
-        {m && (
+        {!touring && m && (
           <MapPins
             map={m}
             revision={revision}
@@ -536,6 +552,18 @@ export function MapView({
         >
           3D
         </button>
+        {tourActions && catalogInfo[channel.key].mapped >= 2 && (
+          <button
+            disabled={!loaded || error}
+            className="floating tour-button"
+            title="Take the tour"
+            onClick={() =>
+              import('./Tour').then(setTour, () => say('Tour unavailable. Reload to try again.'))
+            }
+          >
+            <Route size={17} /> <span>Tour</span>
+          </button>
+        )}
         {tilted && (
           <div className="floating orbit">
             <button aria-label="Rotate left" onClick={() => m?.rotateTo(m.getBearing() - 35)}>
