@@ -49,13 +49,15 @@ type Card = {
   /** The address search engines should list, when this page repeats another. */
   canonical?: string
   data?: object
+  /** The first row's photograph, when the page knows which climb leads its list. */
+  photo?: string
 }
 /**
  * The app's own page, opened at one climb, pair or area. Apps that unfurl links and search engines
  * never see the part after #, so each gets an address and a description of its own.
  */
 function appPage(template: string, card: Card) {
-  const { path, title, summary, image, alt, app, body, canonical = path, data } = card
+  const { path, title, summary, image, alt, app, body, canonical = path, data, photo } = card
   const up = '../'.repeat(path.split('/').length - 1)
   const meta = `<meta name="description" content="${html(summary)}" />
     <meta property="og:site_name" content="Rockfolio" />
@@ -81,7 +83,11 @@ function appPage(template: string, card: Card) {
     [/<!-- card -->.*<!-- \/card -->/s, meta],
     ['<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <base href="${up}" />`],
     [/<title>.*?<\/title>/, `<title>${html(title)} · Rockfolio</title>`],
-    ['</head>', `  ${start}\n  </head>`],
+    [
+      '</head>',
+      (photo ? `  <link rel="preload" as="image" href="${photo}" />\n  ` : '  ') +
+        `${start}\n  </head>`,
+    ],
     [/<div id="root">.*?<\/div>\s*<\/div>/s, `<div id="root"><div class="page">${body}</div></div>`],
   ]
   return parts.reduce((page, [from, to]) => {
@@ -168,6 +174,7 @@ export function areaPage(template: string, area: string, items: Climb[], channel
     title: locationName(cover) + ' climbing videos · ' + channel.name,
     summary,
     image: cover.thumb.slice(2),
+    photo: cover.small,
     alt: photoAlt(cover),
     app: '?channel=' + channel.key + '&area=' + encodeURIComponent(area),
     body:
