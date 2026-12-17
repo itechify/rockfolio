@@ -188,6 +188,15 @@ async function offlineVideo(base) {
       await connected()
       assert.equal(await tab.locator('dialog iframe').count(), 2)
     }
+    // The private story and image renderer both open for the first time offline.
+    await context.setOffline(true)
+    await tab.goto(base + '?page=saved&show=sent')
+    await tab.locator('.row-story').first().tap()
+    await tab.waitForFunction(() => document.querySelector('.story-hero img')?.naturalWidth > 0)
+    const story = tab.waitForEvent('download')
+    await tab.getByRole('button', { name: 'Share story' }).tap()
+    assert.equal((await story).suggestedFilename(), 'rockfolio-betabyj-story.png')
+    await context.setOffline(false)
     await tab.setViewportSize({ width: 1366, height: 900 })
     const id = 'o2rO_Xt-Yj0'
     await tab.goto(base + 'compare/' + id + '/')

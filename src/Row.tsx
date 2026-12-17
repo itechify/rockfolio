@@ -1,5 +1,5 @@
 import { memo, type RefObject } from 'react'
-import { CircleCheck, Columns2, MapPin, Play } from 'lucide-react'
+import { BookOpen, CircleCheck, Columns2, MapPin, Play } from 'lucide-react'
 import { duration, locationName, otherBeta, type Climb } from './catalog'
 import { CruxHint } from './Cruxes'
 import { Flipbook } from './Flipbook'
@@ -10,6 +10,7 @@ export type RowActions = {
   play: (c: Climb, replace?: boolean, pair?: boolean) => void
   toggle: (c: Climb) => void
   toggleSent: (c: Climb) => void
+  openStory: (c: Climb) => void
   focus: (c: Climb) => void
   hover: (id: string) => void
 }
@@ -158,6 +159,16 @@ export const Row = memo(function Row({
           {note && <span className="noted">{note}</span>}
         </span>
       </a>
+      {tracking && sent && (
+        <button
+          className="tertiary row-story"
+          tabIndex={tabIndex}
+          aria-label={'Send story for ' + c.name}
+          onClick={() => actions.current.openStory(c)}
+        >
+          <BookOpen size={16} /> Story
+        </button>
+      )}
       <SaveButton tabIndex={tabIndex} c={c} saved={saved} toggle={() => actions.current.toggle(c)} />
       {tracking && (
         <SentButton tabIndex={tabIndex} c={c} sent={sent} toggle={() => actions.current.toggleSent(c)} />

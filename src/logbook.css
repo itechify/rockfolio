@@ -267,3 +267,20 @@ button.note.sent-on {
   color: var(--muted);
   text-align: right;
 }
+
+.record button {
+  flex: none;
+  margin-left: auto;
+  gap: 4px;
+  padding: 0 4px;
+  color: var(--ink);
+}
+.results .row:has(+ .row-story) .thumbnail {
+  margin-bottom: 44px;
+}
+.row-story {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  width: calc((100% - 41px) * 0.35);
+}

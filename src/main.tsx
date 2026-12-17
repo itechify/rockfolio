@@ -220,6 +220,15 @@ function App() {
       say('Keyboard shortcuts unavailable. Reload to try again.')
     }
   }
+  const [story, setStory] = useState<{ c: Climb; Sheet: typeof import('./SendStory').SendStory }>()
+  async function openStory(c: Climb) {
+    try {
+      const { SendStory } = await import('./SendStory')
+      if (!document.querySelector('dialog[open]')) setStory({ c, Sheet: SendStory })
+    } catch {
+      say('Send story unavailable. Reload to try again.')
+    }
+  }
   const [jump, setJump] = useState<typeof import('./Palette')>()
   async function togglePalette() {
     welcome.close()
@@ -468,6 +477,7 @@ function App() {
     welcome.close()
     setJump(undefined)
     setHelp(undefined)
+    setStory(undefined)
     coming.current = null
     if (!rightChannel()) return
     const next = currentView()
@@ -713,7 +723,7 @@ function App() {
     if (part) navigate('Saved', { show: part })
   }
   const actions = useRef<RowActions>(null!)
-  actions.current = { play, toggle, toggleSent: mark, hover: setHover, focus: setCursor }
+  actions.current = { play, toggle, toggleSent: mark, hover: setHover, focus: setCursor, openStory }
   /** The same search on another channel, in the same area if that channel has been there. */
   const abroad = (profile: Channel): View => {
     const theirs = catalogInfo[profile.key]
@@ -925,6 +935,14 @@ function App() {
             play={(c) => play(c, false, false)}
           />
         )}
+        {tracked && story && isSent(marks, story.c.id) && (
+          <story.Sheet
+            c={story.c}
+            marks={marks}
+            sessions={session.active ? [session.active, ...session.finished] : session.finished}
+            close={() => setStory(undefined)}
+          />
+        )}
         {help && <help.Shortcuts close={() => setHelp(undefined)} />}
         {jump && (
           <jump.Palette
@@ -1098,7 +1116,7 @@ function App() {
               {tracked && <PinnedProjects marks={marks} {...session} />}
               {tracked && (saved.length > 0 || view.day || session.finished.length > 0) && (
                 <Logbook
-                  {...{ marks, say }}
+                  {...{ marks, say, openStory }}
                   sessions={session.finished}
                   review={session.open}
                   day={view.day}
