@@ -1,5 +1,12 @@
-import type { StyleSpecification, LayerSpecification, ExpressionSpecification } from 'maplibre-gl'
+import type {
+  ExpressionSpecification,
+  LayerSpecification,
+  Map as GLMap,
+  StyleSpecification,
+} from 'maplibre-gl'
+import type { Box } from './geo.ts'
 import { groundPlaces, groundSource, groundWays, type Ground } from './ground.ts'
+import { shared } from './mapGeometry.ts'
 
 export const elevationTiles = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 const elevation = {
@@ -11,6 +18,36 @@ const elevation = {
   attribution: 'Elevation © Mapzen',
 }
 export const relief = { source: 'relief-dem', exaggeration: 1.35 }
+
+const strength = 'hillshade-exaggeration'
+/**
+ * The hills come as dozens of images, and drawing each as it lands covers the map in hard-edged
+ * blocks. Fade them in together once a view has all of its own. Fade them out when a move leaves
+ * too many behind, or goes so far in that the old ones are a blur.
+ */
+export function fadeHills(map: GLMap) {
+  const view = () => map.getBounds().toArray().flat() as Box
+  let known: Box | undefined
+  let zoom = 0
+  const show = (value: number) => {
+    if (!map.getLayer('hills') || map.getPaintProperty('hills', strength) === value) return
+    // In 3D the map keeps the first picture of a change, which would be the start of the fade.
+    const still = !!map.getTerrain() || matchMedia('(prefers-reduced-motion: reduce)').matches
+    const transition = { duration: still ? 0 : value ? 350 : 150, delay: 0 }
+    map.setPaintProperty('hills', strength + '-transition', transition)
+    map.setPaintProperty('hills', strength, value)
+  }
+  map.on('move', () => {
+    if (known && (Math.abs(map.getZoom() - zoom) > 1.5 || shared(known, view()) < 0.9)) show(0)
+  })
+  // By the end of a frame the map has asked for every image that the view needs.
+  map.on('render', () => {
+    if (!map.getSource('height') || !map.isSourceLoaded('height')) return
+    known = view()
+    zoom = map.getZoom()
+    show(0.56)
+  })
+}
 export function mapStyle(
   satellite: boolean,
   tilted: boolean,
@@ -80,14 +117,15 @@ export function mapStyle(
       paint: { 'fill-color': '#e3ddce', 'fill-opacity': 0.7 },
     },
     {
-      id: 'relief',
+      id: 'hills',
       type: 'hillshade',
       source: 'height',
       paint: {
         'hillshade-shadow-color': '#675f4e',
         'hillshade-highlight-color': '#fffef8',
         'hillshade-accent-color': '#888472',
-        'hillshade-exaggeration': 0.56,
+        // fadeHills brings them in.
+        [strength]: 0,
       },
     },
     {
@@ -185,7 +223,8 @@ export function mapStyle(
             },
           }
         : {
-            height: { ...elevation },
+            // Drawn larger than they are. Shading a little softer takes about half the requests.
+            height: { ...elevation, tileSize: 384 },
           }),
     },
     layers: [

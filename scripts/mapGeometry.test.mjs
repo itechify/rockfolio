@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cardPosition, edgeArrow } from '../src/mapGeometry.ts'
+import { cardPosition, edgeArrow, shared } from '../src/mapGeometry.ts'
 
 const map = { width: 800, height: 600 }
 const card = { width: 256, height: 200 }
@@ -39,4 +39,13 @@ test('edge arrow appears only outside the map and points along the line to the p
     assert.ok((arrow.left - 400) * x + (arrow.top - 300) * y > 0)
     assert.equal(Math.round(Math.min(arrow.left, arrow.top, 800 - arrow.left, 600 - arrow.top)), 24)
   }
+})
+
+test('a view shares what an earlier one covered', () => {
+  const known = [0, 0, 10, 10]
+  assert.equal(shared(known, known), 1)
+  assert.equal(shared(known, [2, 2, 4, 4]), 1)
+  assert.equal(shared(known, [5, 0, 15, 10]), 0.5)
+  assert.equal(shared(known, [-5, -5, 15, 15]), 0.25)
+  assert.equal(shared(known, [20, 20, 30, 30]), 0)
 })
