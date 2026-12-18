@@ -756,7 +756,7 @@ article.over .thumbnail img {
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
-  max-width: 150px;
+  max-width: 180px;
   font-size: 13px;
   font-weight: 750;
   letter-spacing: -0.01em;
@@ -818,7 +818,7 @@ article.over .thumbnail img {
 .compact .pin-label {
   font-size: 12px;
   padding: 3px 6px;
-  max-width: 114px;
+  max-width: 138px;
   top: calc(100% + 2px);
 }
 .floating {
@@ -2279,6 +2279,24 @@ iframe {
 .compact .maplibregl-ctrl-attrib.maplibregl-compact-show {
   max-width: min(250px, calc(100vw - 144px));
   line-height: 16px;
+}
+/* A phone has no room beside them, so they take the whole row and the layers button goes above. */
+@media (max-width: 780px) {
+  .compact .maplibregl-ctrl-attrib.maplibregl-compact-show {
+    max-width: calc(100vw - 56px);
+  }
+  main:not(.wide) .compact:has(.maplibregl-compact-show) .map-layers {
+    bottom: 64px;
+  }
+  /* Satellite images in 3D have a third line, which also reaches the zoom column of a tall phone. */
+  main:not(.wide) .compact.credited:has(.maplibregl-compact-show) .map-layers {
+    bottom: 77px;
+  }
+}
+@media (max-width: 780px) and (min-height: 825px) {
+  main:not(.wide) .compact.credited:has(.maplibregl-compact-show) .map-tools {
+    bottom: 73px;
+  }
 }
 
 .sr {

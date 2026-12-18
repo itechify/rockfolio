@@ -31,7 +31,7 @@ import { installOffline, trackMapRequest } from './offline'
 import { useOnline } from './here'
 import { MapPins } from './MapPins'
 import { PlaceCard, type Place } from './PlaceCard'
-import { mapStyle, relief } from './style'
+import { fadeHills, mapStyle, relief } from './style'
 import { catalogInfo, channel, mapRegion, type Climb, type Point } from './catalog'
 import { distance, waysOf, type Box, type Cluster, type Walk } from './geo'
 import type { TourActions } from './Tour'
@@ -256,6 +256,7 @@ export function MapView({
       const sign = placeSign(id)
       if (sign && !m.hasImage(id)) m.addImage(id, sign, { pixelRatio: placeScale })
     })
+    fadeHills(m)
     const draw = () => tick((k) => k + 1)
     m.on('move', moveExtras)
     m.on('moveend', draw)
@@ -329,6 +330,10 @@ export function MapView({
     const frame = container.current!.parentElement!
     for (const button of frame.querySelectorAll('.map-layers, .region-btn, .map-tools'))
       controls.observe(button)
+    // Opening the credits moves the layers button on a phone. The map opens them itself as it loads.
+    const credits = new MutationObserver(draw)
+    const credit = m.getContainer().querySelector('details')
+    if (credit) credits.observe(credit, { attributeFilter: ['class'] })
     document.fonts.ready.then(() => {
       if (map.current === m) draw()
     })
@@ -336,6 +341,7 @@ export function MapView({
     return () => {
       observer.disconnect()
       controls.disconnect()
+      credits.disconnect()
       m.remove()
       map.current = null
     }
@@ -410,7 +416,7 @@ export function MapView({
   }
   return (
     <section
-      className={'map ' + (small ? 'compact' : '')}
+      className={'map ' + (small ? 'compact' : '') + (satellite && tilted ? ' credited' : '')}
       aria-label="Climbing map"
       tabIndex={-1}
       onKeyDown={(e) => {
