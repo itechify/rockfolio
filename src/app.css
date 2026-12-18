@@ -3119,7 +3119,8 @@ body:has(.page) {
     row-gap: 8px;
   }
   @media (max-height: 630px) {
-    main:not(.full-list, :has(.tour)) aside {
+    /* Also over the heights that a guide, a shortlist or saved climbs ask for. */
+    main:not(.full-list, :has(.tour)) aside:has(.grip):has(.dock) {
       min-height: 74%;
     }
   }
