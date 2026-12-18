@@ -6,7 +6,7 @@ import { groundFile } from './ground.ts'
 import { elevationTiles } from './style.ts'
 
 /** A screen of margin around each area's bounds. Keep distant areas separate. */
-export function walkingTiles(points: Point[], from = 10, to = 14) {
+export function walkingTiles(points: Point[], from = 9, to = 14) {
   const tiles: string[] = []
   if (!points.length) return tiles
   for (let z = from; z <= to; z++) {

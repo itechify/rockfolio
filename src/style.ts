@@ -29,6 +29,7 @@ export function fadeHills(map: GLMap) {
   const view = () => map.getBounds().toArray().flat() as Box
   let known: Box | undefined
   let zoom = 0
+  let late = 0
   const show = (value: number) => {
     if (!map.getLayer('hills') || map.getPaintProperty('hills', strength) === value) return
     // In 3D the map keeps the first picture of a change, which would be the start of the fade.
@@ -40,6 +41,14 @@ export function fadeHills(map: GLMap) {
   map.on('move', () => {
     if (known && (Math.abs(map.getZoom() - zoom) > 1.5 || shared(known, view()) < 0.9)) show(0)
   })
+  // One image that never answers shouldn't keep the rest hidden.
+  const wait = () => {
+    clearTimeout(late)
+    late = window.setTimeout(() => show(0.56), 15000)
+  }
+  map.on('moveend', wait)
+  map.on('remove', () => clearTimeout(late))
+  wait()
   // By the end of a frame the map has asked for every image that the view needs.
   map.on('render', () => {
     if (!map.getSource('height') || !map.isSourceLoaded('height')) return

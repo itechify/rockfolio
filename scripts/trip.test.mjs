@@ -17,7 +17,7 @@ test('walking coverage fills the box between points, including a phone margin', 
   assert.ok(tiles.includes('3/4/4'))
   assert.ok(tiles.includes('3/1/2'))
   assert.deepEqual(walkingTiles([]), [])
-  assert.equal(walkingTiles([[0, 0]]).length, 60)
+  assert.equal(walkingTiles([[0, 0]]).length, 72)
 })
 test('a trip keeps both frames, the walking basemap, relief and only visited vector detail in bounds', () => {
   const first = planTrip(flats, base, [])
