@@ -280,6 +280,67 @@ try {
     await page.locator('.row').waitFor()
     assert.equal(await page.locator('.reminder').count(), 0)
   })
+  check('a climb removed inside its video offers Undo after it', {}, async ({ page, btn, focused }) => {
+    const [a, b, c] = climbs
+    const marks = {
+      '': [a.id, b.id, c.id],
+      ':notes': { [a.id]: 'Left heel' },
+      ':cruxes': { [a.videoId]: [{ id: 'one', start: 2, end: 6, cue: 'Toe in' }] },
+    }
+    const read = () =>
+      page.evaluate(
+        (keys) => keys.map((key) => JSON.parse(localStorage.getItem('rockfolio:@BetaByJ' + key))),
+        Object.keys(marks),
+      )
+    await page.goto(base)
+    await page.evaluate((marks) => {
+      for (const key in marks)
+        localStorage.setItem('rockfolio:@BetaByJ' + key, JSON.stringify(marks[key]))
+    }, marks)
+    await page.goto(base + '?page=saved')
+    const save = page.locator('dialog .place-save .save')
+    const toast = page.locator('.toast')
+    await rowOf(page, a).locator('.row').click()
+    await save.click()
+    assert.equal(await toast.count(), 0)
+    await btn('Close video').click()
+    await toast.filter({ hasText: 'Removed ' + a.name }).waitFor()
+    await btn('Undo').click()
+    await rowOf(page, a).locator('.noted', { hasText: 'Left heel' }).waitFor()
+    const [saved, notes, cruxes] = await read()
+    assert.deepEqual(saved.toSorted(), marks[''].toSorted())
+    assert.deepEqual(notes, marks[':notes'])
+    assert.deepEqual(cruxes, marks[':cruxes'])
+    // Saving it again before closing leaves nothing to undo.
+    await rowOf(page, a).locator('.row').click()
+    await save.click()
+    await save.click()
+    await btn('Close video').click()
+    await page.locator('dialog').waitFor({ state: 'detached' })
+    await settled(page)
+    assert.equal(await toast.count(), 0)
+    // The keyboard lands on Undo, as it does after a row.
+    await rowOf(page, b).locator('.row').focus()
+    await page.keyboard.press('Enter')
+    await save.focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Escape')
+    await page.locator('.toast button:focus').waitFor()
+    assert.match(await focused(), />Undo</)
+    await page.keyboard.press('Enter')
+    await rowOf(page, b).waitFor()
+    // Several at once come back together.
+    await page.locator('.row').first().click()
+    await save.click()
+    await btn('Next climb').click()
+    await save.click()
+    await btn('Close video').click()
+    await toast.filter({ hasText: 'Removed 2 climbs' }).waitFor()
+    assert.equal(await page.locator('article').count(), 1)
+    await btn('Undo').click()
+    await page.locator('.row').nth(2).waitFor()
+    assert.deepEqual((await read())[0].toSorted(), marks[''].toSorted())
+  })
   check('a Saved search mentions saves on other channels', {}, async ({ page }) => {
     await page.goto(base)
     await page.evaluate(
