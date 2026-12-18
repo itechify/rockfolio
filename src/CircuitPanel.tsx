@@ -377,7 +377,12 @@ export default function CircuitPanel({
                                 </small>
                               )}
                               {list.map((c) => (
-                                <button key={c.id} className="stop-option" onClick={() => play(c)}>
+                                <button
+                                  key={c.id}
+                                  className="stop-option"
+                                  data-climb={c.id}
+                                  onClick={() => play(c)}
+                                >
                                   <img src={c.small} style={{ objectPosition: c.crop }} alt="" />
                                   <span>
                                     {c.name}
