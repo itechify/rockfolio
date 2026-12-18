@@ -9,6 +9,7 @@ import { useOnline } from './here'
 import { shelfOf, type useMarks } from './marks'
 import { controlled, forgetPlayers, loadPlayers } from './players'
 import { gradeText, OfflinePoster } from './ui'
+import { useBack } from './useBack'
 import './anotherAngle.css'
 
 type Props = {
@@ -21,6 +22,7 @@ type Props = {
 
 export default function AnotherAngle({ c, move, partners, keep, close }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
+  useBack(close)
   const [repairing, repair] = useState(false)
   const [choice, choose] = useState('')
   const [error, setError] = useState('')

@@ -41,9 +41,7 @@ export async function checkScout(browser, base) {
       assert.equal(await page.evaluate(() => window.framesCreated), 0)
       assert.equal(
         await page
-          .locator(
-            'iframe,script[src*="youtube"],.crux-timeline,.crux-hint,.study,.cue-angle,.autoplay',
-          )
+          .locator('iframe,script[src*="youtube"],.crux-timeline,.crux-hint,.study,.cue-angle,.autoplay')
           .count(),
         0,
       )
@@ -124,7 +122,14 @@ export async function checkScout(browser, base) {
         await page
           .getByRole('heading', { name: 'Reveal beta for both recordings of Midnight Lightning?' })
           .waitFor()
-        await click('Cancel')
+        if (offline) await click('Cancel')
+        else {
+          // Back closes the question, not the video under it.
+          await page.goBack()
+          assert.match(page.url(), /#climb\/0IwrfPiQm1Y$/)
+        }
+        await page.locator('dialog.reveal').waitFor({ state: 'detached' })
+        await page.waitForFunction(() => !history.state?.dialog)
         await click('Previous')
         await page.locator('.place-save .save:not(.marked)').waitFor()
         await safe()

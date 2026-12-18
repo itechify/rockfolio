@@ -63,6 +63,12 @@ export async function checkAngles(browser, base, { published = false, capture = 
       await page.goto(home)
       await button('Pair this move').waitFor()
       if (published) assert.equal(catalogs.length, 0)
+      // Back closes the angles, not the video under them.
+      await press(button('Pair this move'))
+      await dialog.waitFor()
+      await page.goBack()
+      await dialog.waitFor({ state: 'detached' })
+      assert.match(page.url(), new RegExp('#climb/' + id + '$'))
       await press(button('Pair this move'))
       await dialog.waitFor()
       if (phone) await press(dialog.getByRole('button', { name: 'BoulderingGems' }))
