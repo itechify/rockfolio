@@ -218,6 +218,9 @@ async function storedPage(url) {
   if (link) return Response.redirect(scope + '#' + link[1])
   const area = path.match(/\/area\/(\w+)\/([\w-]+)\/?$/)
   if (area) return Response.redirect(scope + '?channel=' + area[1] + '&area=' + area[2])
+  // A link that lost its end has no page, and the stored one only finds its files from the root.
+  if (!/^(index\.html)?$/.test(url.pathname.slice(new URL(scope).pathname.length)))
+    return Response.redirect(scope)
   return caches.match('./', lookup(SHELL))
 }
 const appFile = async (request) =>

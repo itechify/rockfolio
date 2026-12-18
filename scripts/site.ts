@@ -15,9 +15,10 @@ import {
   photoAlt,
   portfolios,
   slug,
+  type Beta,
   type Climb,
 } from '../src/catalog.ts'
-import { lots } from '../src/geo.ts'
+import { namedLots } from '../src/geo.ts'
 import { bestTime, land, seasonName, years } from '../src/season.ts'
 import { directions, youtube } from '../src/share.ts'
 
@@ -114,7 +115,9 @@ function climbPage(template: string, c: Climb, channel: Channel) {
     lead.slice(1) +
     ' filmed by ' +
     channel.name +
-    '. Watch the beta on Rockfolio.'
+    '. ' +
+    (c.gradeFrom ? 'Grade from ' + c.gradeFrom + '. ' : '') +
+    'Watch the beta on Rockfolio.'
   return appPage(template, {
     path: paths.climb(c),
     title: heading(c),
@@ -143,7 +146,8 @@ function climbPage(template: string, c: Climb, channel: Channel) {
       : undefined,
   })
 }
-function pairPage(template: string, c: Climb, channel: Channel, others: Channel[]) {
+function pairPage(template: string, c: Climb, channel: Channel, beta: Beta[]) {
+  const others = beta.map((b) => b.channel)
   const [other] = others
   const names = [channel, ...others].map((profile) => profile.name)
   const summary =
@@ -157,7 +161,11 @@ function pairPage(template: string, c: Climb, channel: Channel, others: Channel[
     image: paths.pair(c) + 'pair.jpg',
     alt: channel.name + ' and ' + other.name + ' climbing ' + c.name,
     app: '?channel=' + channel.key + '#compare/' + c.id,
-    body: `<h1>${html(heading(c))}</h1><p>${html(summary)}</p>`,
+    body:
+      `<h1>${html(heading(c))}</h1><p>${html(summary)}</p>` +
+      `<p>${link(youtube(c), channel.name + ' on YouTube')}` +
+      beta.map((b) => ' · ' + link(youtube(b.climb), b.channel.name + ' on YouTube')).join('') +
+      ` · ${link(paths.climb(c), 'More about this climb')}</p>`,
   })
 }
 function areaPage(template: string, area: string, items: Climb[], channel: Channel) {
@@ -168,11 +176,9 @@ function areaPage(template: string, area: string, items: Climb[], channel: Chann
   const { manager, page, need = '' } = land[area] ?? {}
   const { rock } = areas[area]
   const summary =
-    `${count}${rock ? ' on ' + rock.toLowerCase() : ''} filmed by ${channel.name}${range ? ', ' + range.replaceAll('–', ' to ') : ''}. ` +
+    `${count}${rock ? ' on ' + rock.toLowerCase().replace(/volcanic$/, '$& rock') : ''} filmed by ${channel.name}${range ? ', ' + range.replaceAll('–', ' to ') : ''}. ` +
     `${season ? season + '. ' : ''}Find them on the map and watch the beta.`
-  const parking = (lots[area] ?? []).flatMap(({ name, at, park }) =>
-    name ? [link(directions(park ?? at), name)] : [],
-  )
+  const parking = namedLots(area, items).map(({ name, at, park }) => link(directions(park ?? at), name))
   const [cover] = [...items].sort((a, b) => a.rank - b.rank)
   return appPage(template, {
     path: paths.area(channel, area),
@@ -263,7 +269,10 @@ export function publish(): Plugin {
         next()
       })
     },
-    transformIndexHtml: (page) => page.replaceAll('%SITE%', site),
+    transformIndexHtml: (page) =>
+      page
+        .replaceAll('%SITE%', site)
+        .replace('%CHANNELS%', channels.map((c) => link(c.url, c.name)).join(' ')),
     generateBundle: {
       order: 'post',
       async handler(_, bundle) {
@@ -391,13 +400,7 @@ export function publish(): Plugin {
             listed.push(paths.climb(c))
             const others = allBeta(c)
             if (!others.length || !c.timed) continue
-            const page = pairPage(
-              player,
-              c,
-              channel,
-              others.map((other) => other.channel),
-            )
-            emit(paths.pair(c) + 'index.html', page)
+            emit(paths.pair(c) + 'index.html', pairPage(player, c, channel, others))
             pairs.push([paths.pair(c) + 'pair.jpg', c, others[0].climb])
           }
         }

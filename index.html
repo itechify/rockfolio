@@ -37,7 +37,16 @@
       <div class="startup" role="status">
         <img src="./icon.svg" width="64" alt="" />
         <strong>Rockfolio</strong>
-        <p>Loading climbs…</p>
+        <p class="loading">Loading climbs…</p>
+        <noscript>
+          <style>
+            .loading {
+              display: none;
+            }
+          </style>
+          <p>The map and videos here need JavaScript. These channels are on YouTube as well:</p>
+          %CHANNELS%
+        </noscript>
       </div>
     </div>
     <script type="module" src="/src/start.ts"></script>

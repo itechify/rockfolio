@@ -36,6 +36,14 @@ export const channels = [
   },
 ]
 export type Channel = (typeof channels)[number]
+/** What Facebook, mail and ads add to a link says nothing about the place it leads to. */
+export const untracked = (search: string) => {
+  const tracks = /^(fbclid|gclid|gbraid|wbraid|msclkid|igshid?|mc_[ce]id|utm_\w+)(=|$)/i
+  const rest = search.slice(1).split('&')
+  const kept = rest.filter((part) => !tracks.test(part))
+  if (kept.length === rest.length) return search
+  return kept.length ? '?' + kept.join('&') : ''
+}
 export const isUnnamed = (search: string) =>
   [...new URLSearchParams(search).keys()].every((key) => ['page', 'show', 'sort'].includes(key))
 /**
@@ -57,6 +65,12 @@ function lastChannel() {
   } catch {
     return null
   }
+}
+// Before anything else reads the address.
+if (globalThis.document) {
+  const search = untracked(location.search)
+  if (search !== location.search)
+    history.replaceState(history.state, '', location.pathname + search + location.hash)
 }
 export const channel = globalThis.document
   ? channelFor(location.search, location.hash, lastChannel())

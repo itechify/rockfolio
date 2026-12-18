@@ -10,6 +10,7 @@ import { featuredPhotos } from './area'
 import { tourStops } from './tour'
 import { Grade, GradeCredit, GradeSources, SpokenGrade } from './ui'
 import './tour.css'
+import { closeThen, useBack } from './useBack'
 
 export type TourActions = { play: (c: Climb) => void; openArea: (area: string) => void }
 const stops = tourStops(climbs).map((stop) => ({
@@ -88,6 +89,7 @@ export function Tour({
   openArea,
   showTrails,
 }: TourActions & { map: GLMap; exit: () => void; showTrails: (area: string) => void }) {
+  useBack(exit)
   const scout = useScout()
   const card = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -255,8 +257,7 @@ export function Tour({
             <a
               href={areaLink(area)}
               onClick={follow(() => {
-                exit()
-                openArea(area)
+                closeThen(exit, () => openArea(area))
               })}
             >
               Open area <ArrowUpRight size={16} />
@@ -269,8 +270,7 @@ export function Tour({
                 key={c.id}
                 href={climbLink(c)}
                 onClick={follow(() => {
-                  exit()
-                  play(c)
+                  closeThen(exit, () => play(c))
                 })}
               >
                 <div>

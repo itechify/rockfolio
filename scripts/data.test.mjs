@@ -4,7 +4,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { areas, bareName, betaBeyond, channels, normalize, portfolios, slug } from '../src/catalog.ts'
+import {
+  areaInfo,
+  areas,
+  bareName,
+  betaBeyond,
+  channels,
+  normalize,
+  portfolios,
+  slug,
+} from '../src/catalog.ts'
 import { facts, uploads } from '../src/uploads.ts'
 import { parseAlexTitle } from '../src/alex.ts'
 import { parseBaileyTitle } from '../src/bailey.ts'
@@ -498,4 +507,19 @@ test('a climb is near the others of its sector, and no area borrows a sector fro
     shared.filter((name) => !common.includes(name)),
     [],
   )
+})
+
+test('parking is near its area, and grades go from easy to hard', () => {
+  for (const [area, places] of Object.entries(facts.parking)) {
+    const points = Object.values(portfolios)
+      .flat()
+      .flatMap((c) => (c.area === area && c.point ? [c.point] : []))
+    for (const [x, y, name] of places)
+      assert.ok(
+        points.some((point) => km(point, [x, y]) < 10),
+        area + ' has its parking elsewhere: ' + name,
+      )
+  }
+  const climb = (filters) => ({ type: 'Route', filters })
+  assert.equal(areaInfo([climb(['5.10b']), climb(['5.10'])]).routes, '5.10–5.10b')
 })

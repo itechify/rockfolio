@@ -301,6 +301,11 @@ function parkingAround(c: Climb) {
     .filter((lot) => lot.meters < lot.reach)
     .sort((a, b) => a.meters - b.meters)
 }
+/** Parking with a name that serves any of these climbs. */
+export const namedLots = (area: string, items: Climb[]) => {
+  const served = new Set(items.flatMap((c) => parkingAround(c).map((lot) => lot.at)))
+  return (lots[area] ?? []).filter((lot) => lot.name && served.has(lot.at))
+}
 /** The closest of them. Trails can take a longer way. */
 export const parkingNear = (c: Climb) => parkingAround(c)[0] ?? null
 type Start = { at: Point; name: string; parking: boolean; park?: Point }

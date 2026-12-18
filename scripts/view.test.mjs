@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { climbs, difficulty, mapRegion, portfolios } from '../src/catalog.ts'
-import { channelFor } from '../src/channels.ts'
+import { channelFor, untracked } from '../src/channels.ts'
 import { added } from '../src/news.ts'
 import {
   arrange,
@@ -961,6 +961,11 @@ test('the app opens the channel used last, and links open their own', () => {
   assert.equal(open('?page=saved&list=JevxefOyzNc'), 'betabyj')
   assert.equal(open('', '#climb/JevxefOyzNc'), 'betabyj')
   assert.equal(channelFor('', '', null).key, 'betabyj')
+  // What Facebook adds to a link is not a place.
+  assert.equal(open(untracked('?fbclid=abc&utm_source=mail')), 'jaredsartini')
+  assert.equal(untracked('?area=Bishop&fbclid=a%2Cb&map=1,2'), '?area=Bishop&map=1,2')
+  assert.equal(untracked('?area=Bishop'), '?area=Bishop')
+  assert.equal(untracked(''), '')
 })
 
 test('region filters travel with the view and include only the selected region', () => {

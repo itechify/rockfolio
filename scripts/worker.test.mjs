@@ -248,6 +248,9 @@ test('without a signal, every published address opens the stored app', async () 
   for (const path of ['?list=abc&channel=jaredsartini', '?channel=boulderinggems', ''])
     assert.match(await (await open(path)).text(), /app-2\.js/, path)
   assert.match(await (await open('compare/abc/')).text(), /<base href="\.\.\/\.\.\/">/)
+  // What is left of a link that was cut off leads to the app itself.
+  for (const path of ['climb/', 'area/jaredsartini/', 'compare/'])
+    assert.equal((await open(path)).headers.get('location'), scope, path)
   // A host in trouble is no better than no signal.
   sw.env.network[scope + 'climb/abc/'] = () => new Response('Unicorn', { status: 503 })
   assert.equal((await open('climb/abc/')).headers.get('location'), scope + '#climb/abc')

@@ -792,6 +792,22 @@ async function coldSearch(browser, base) {
   })
   await localOnly(context)
   await context.route(service, weather())
+  // Without JavaScript, or for a search engine, every kind of page leads somewhere.
+  const plain = await browser.newContext({ javaScriptEnabled: false, serviceWorkers: 'block' })
+  await localOnly(plain)
+  const reader = await plain.newPage()
+  const read = async (path) => {
+    await reader.goto(new URL(path, base).href)
+    return reader.locator('body').innerText()
+  }
+  assert.doesNotMatch(await read('./'), /Loading|&amp;/)
+  assert.equal(await reader.locator('.startup a').count(), 5)
+  await read('compare/9TWqTNhgS6k/')
+  assert.ok((await reader.locator('a[href*="youtube.com"]').count()) > 1)
+  assert.match(await read('climb/TI3Gf7pYLGk/'), /Grade from OpenBeta\./)
+  assert.match(await read('area/rockclimbingaddict11/echo-cliffs/'), /on volcanic rock filmed by/)
+  assert.doesNotMatch(await read('area/rockclimbingaddict11/san-diego/'), /Parking:/)
+  await plain.close()
   // Check the tour's catalog independently of slow 3D terrain rendering on software WebGL,
   // which can hold up the page's frames, and with them each click, for seconds.
   await context.route('https://s3.amazonaws.com/elevation-tiles-prod/**', (route) => route.abort())
@@ -818,6 +834,14 @@ async function coldSearch(browser, base) {
     await tour.getByRole('heading', { name: 'Joshua Tree' }).waitFor()
     await tab.keyboard.press('Space')
     assert.match(await tour.innerText(), /Grades from OpenBeta/)
+    // Back ends the tour and not the visit.
+    const toured = tab.url()
+    await tab.goBack()
+    await tour.waitFor({ state: 'detached' })
+    assert.equal(tab.url(), toured)
+    await tab.getByRole('button', { name: 'Map options' }).click()
+    await tab.getByRole('button', { name: 'Tour', exact: true }).click()
+    await tour.getByRole('heading', { name: 'Joshua Tree' }).waitFor()
     await tour.getByRole('link', { name: 'Open area' }).click()
     await tab.waitForURL(/channel=boulderinggems&area=Joshua(%20|\+)Tree/)
     assert.deepEqual(extra, [])
