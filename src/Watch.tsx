@@ -36,7 +36,7 @@ import { awayLabel, distanceLabel, nearby, parkingNear } from './geo'
 import { heightLabel, heightOf, warmth } from './heights'
 import { metric, useOnline } from './here'
 import type { useMarks } from './marks'
-import { connect, controlled } from './players'
+import { connect, connected, controlled, pause } from './players'
 import { climbLink, directions, follow, share, sharesNatively, youtube } from './share'
 import { CruxTimeline, type CruxProps } from './Cruxes'
 import { useAngles } from './useAngles'
@@ -44,6 +44,9 @@ import { Study } from './Study'
 import { SwipeBar, SwipePhoto, useSwipe } from './Swipe'
 import { Theater } from './Theater'
 import { Grade, gradeText, OfflinePoster, Rating, SaveButton, type SaveProps } from './ui'
+
+/** Where a video was when its comparison opened, to go on from there. Known once a control was used. */
+let left: { id: string; at: number; slow: boolean } | undefined
 
 export function Watch({
   c,
@@ -120,12 +123,24 @@ export function Watch({
     shown.current = c
     if (!carry.current || !playable) opened.current = { c, key: opened.current.key + 1 }
   }
+  const [resumed] = useState(() => (left?.id === c.id ? left : undefined))
+  useEffect(() => {
+    left = undefined
+  }, [])
+  const resume = opened.current.key === 0 ? resumed : undefined
+  function compare(slow: boolean) {
+    const at = frame.current && connected(frame.current)?.getCurrentTime()
+    if (at && at < c.seconds - 1) left = { id: c.id, at: Math.floor(at), slow }
+    comparePair()
+  }
   const [shared, setShared] = useState(false)
   const [manual, setManual] = useState(false)
   // A layout effect closes the dialog while it is still in the page, which returns focus to the row.
   useLayoutEffect(() => {
     const el = ref.current!
     el.showModal()
+    // Otherwise the first button has it, which closes the video when Space is meant to pause it.
+    el.focus()
     return () => el.close()
   }, [])
   // Stop at a timed chapter boundary when the next climb may still be hidden.
@@ -147,6 +162,7 @@ export function Watch({
       player.loadVideoById({ videoId: c.videoId, startSeconds: c.start, endSeconds: end })
     })
   }, [c])
+  const from = resume?.at ?? opened.current.c.start
   const link = climbLink(c)
   async function copy() {
     if (await share(link, c.name + ' · ' + channel.name)) setShared(!sharesNatively())
@@ -187,6 +203,11 @@ export function Watch({
         if (e.key === 's') {
           e.preventDefault()
           if (!e.repeat) toggle()
+          return
+        }
+        if (e.key === ' ' && e.target === ref.current) {
+          e.preventDefault()
+          if (!e.repeat && frame.current) pause(frame.current)
           return
         }
         if (total < 2) return
@@ -239,7 +260,7 @@ export function Watch({
                   opened.current.c.videoId +
                   '?autoplay=1&playsinline=1&rel=0' +
                   controlled() +
-                  (opened.current.c.start ? '&start=' + opened.current.c.start : '') +
+                  (from ? '&start=' + from : '') +
                   (end && opened.current.c === c ? '&end=' + end : '')
                 }
                 referrerPolicy="strict-origin-when-cross-origin"
@@ -305,7 +326,8 @@ export function Watch({
                 <Study
                   key={'study-' + c.id}
                   angle={angle}
-                  compare={others.length && c.timed ? comparePair : undefined}
+                  compare={others.length && c.timed ? compare : undefined}
+                  slowed={resume?.slow}
                   {...{ c, frame, playable, mark, cruxes, writeCrux, setLooping, watch }}
                 />
               )}

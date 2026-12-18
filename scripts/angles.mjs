@@ -155,7 +155,7 @@ export async function checkAngles(browser, base, { published = false, capture = 
               return 1
             }
             getCurrentTime() {
-              return (this.start ?? 14) + 6
+              return window.unplayed ? 0 : (this.start ?? 14) + 6
             }
             destroy() {}
           },
@@ -176,6 +176,11 @@ export async function checkAngles(browser, base, { published = false, capture = 
       assert.equal(left.cue, cue)
       assert.equal(right.cue, target)
       await press(button('Pair this move'))
+      // Nothing has been shown of it yet.
+      await page.evaluate(() => (window.unplayed = true))
+      await press(button('Use last 4 s'))
+      assert.equal(await dialog.getByLabel('End', { exact: true }).inputValue(), '')
+      await page.evaluate(() => (window.unplayed = false))
       await press(button('Use last 4 s'))
       assert.equal(await dialog.getByLabel('Start', { exact: true }).inputValue(), '0:16')
       assert.equal(await dialog.getByLabel('End', { exact: true }).inputValue(), '0:20')

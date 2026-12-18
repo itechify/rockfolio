@@ -26,9 +26,13 @@ export function Study({
   watch,
   angle,
   compare,
+  slowed = false,
   setLooping,
 }: CruxProps & {
-  compare?: () => void
+  /** Told whether the video plays at half speed. */
+  compare?: (slow: boolean) => void
+  /** Starts at half speed, as the video was left. */
+  slowed?: boolean
   angle: AngleAction
   watch: (climb: Climb) => void
   c: Climb
@@ -45,12 +49,18 @@ export function Study({
   const [keyboard, setKeyboard] = useState(false)
   const [draft, setDraft] = useState<'waiting' | 'manual'>()
   const cue = useRef<HTMLInputElement>(null)
-  const [slow, setSlow] = useState(false)
+  const [slow, setSlow] = useState(slowed)
+  /** The speed to go back to after a crux, which loops at half speed. */
+  const before = useRef<boolean | null>(null)
+  /** Waiting for the player to say where it is. */
+  const [asked, ask] = useState(false)
+  const tools = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
   // The answer can come after the visitor has moved on to the next video.
   const gone = useRef(false)
   useEffect(() => {
     gone.current = false
+    if (slowed) control((p) => p.setPlaybackRate(0.5))
     return () => {
       gone.current = true
       setLooping(false)
@@ -64,6 +74,7 @@ export function Study({
       if (!gone.current) act(to)
     } catch {
       setFailed(true)
+      setSlow(false)
     }
   }
   function jump(to: YT.Player, seconds: number) {
@@ -74,6 +85,7 @@ export function Study({
   function replay(move: Range, id = 'shared') {
     control((p) => {
       p.setPlaybackRate(0.5)
+      before.current ??= slow
       expand(true)
       setSlow(true)
       setRange({ ...move, crux: id })
@@ -83,11 +95,20 @@ export function Study({
   }
   function stop() {
     if (range?.crux) {
-      control((p) => p.setPlaybackRate(1))
-      setSlow(false)
+      const back = !!before.current
+      before.current = null
+      control((p) => p.setPlaybackRate(back ? 0.5 : 1))
+      setSlow(back)
     }
     setRange(null)
     setLooping(false)
+  }
+  /** The button that leaves the loop goes with it, so focus returns to the crux. */
+  function leaveLoop() {
+    const id = CSS.escape(range?.crux ?? '')
+    flushSync(stop)
+    const find = (selector: string) => tools.current!.querySelector<HTMLElement>(selector)
+    ;(find(`[data-crux="${id}"]`) ?? find('button'))?.focus()
   }
   useEffect(() => {
     if (!playable) return
@@ -99,15 +120,21 @@ export function Study({
     window.addEventListener('hashchange', open)
     return () => window.removeEventListener('hashchange', open)
   }, [playable, c])
-  const repeat = () =>
-    range
-      ? stop()
-      : control((p) => {
-          const start = Math.max(c.start, p.getCurrentTime() - span)
-          setRange({ start, end: start + span })
-          setLooping(true)
-          jump(p, start)
-        })
+  async function repeat() {
+    if (range) return stop()
+    ask(true)
+    await control((p) => {
+      const start = Math.max(c.start, p.getCurrentTime() - span)
+      setRange({ start, end: start + span })
+      setLooping(true)
+      jump(p, start)
+    })
+    ask(false)
+  }
+  function halve() {
+    setSlow(!slow)
+    control((p) => p.setPlaybackRate(slow ? 1 : 0.5))
+  }
   useLayoutEffect(() => {
     if (range?.crux) exit.current?.scrollIntoView({ block: 'nearest' })
   }, [range?.crux])
@@ -197,22 +224,22 @@ export function Study({
           {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
         </button>
         {compare && (
-          <button className="secondary compare-link" onClick={compare}>
+          <button className="secondary compare-link" onClick={() => compare(before.current ?? slow)}>
             <Columns2 size={17} /> Compare videos
           </button>
         )}
       </div>
       <div className="study-body" hidden={!expanded}>
-        <div className="study" role="group" aria-label="Study moves">
+        <div ref={tools} className="study" role="group" aria-label="Study moves">
           {range?.crux ? (
-            <button ref={exit} className="crux-stop" onClick={stop} aria-label="Exit loop">
+            <button ref={exit} className="crux-stop" onClick={leaveLoop} aria-label="Exit loop">
               <Repeat size={16} /> Looping {interval(range)} · ½× <X size={17} />
             </button>
           ) : (
             playable && (
               <>
                 <button
-                  aria-pressed={!!range}
+                  aria-pressed={!!range || asked}
                   aria-label={looped && 'Repeat ' + looped}
                   title={looped && 'Stop repeating'}
                   onClick={repeat}
@@ -220,15 +247,7 @@ export function Study({
                   <Repeat size={16} />
                   {looped || 'Repeat last 5 s'}
                 </button>
-                <button
-                  aria-pressed={slow}
-                  onClick={() =>
-                    control((p) => {
-                      p.setPlaybackRate(slow ? 1 : 0.5)
-                      setSlow(!slow)
-                    })
-                  }
-                >
+                <button aria-pressed={slow} onClick={halve}>
                   <Turtle size={16} />
                   Half speed
                 </button>

@@ -1,15 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import {
-  Check,
-  ChevronRight,
-  Link2,
-  Minus,
-  Pencil,
-  Play,
-  Plus,
-  Share2,
-  Trash2,
-} from 'lucide-react'
+import { Check, ChevronRight, Link2, Minus, Pencil, Play, Plus, Share2, Trash2 } from 'lucide-react'
 import { chaptersOf, climbs, duration, type Climb } from './catalog'
 import { overlaps, cruxHash, cueLimit, nudge, timedRange, type Crux, type Range } from './crux'
 import { pageLink, share, sharesNatively } from './share'
@@ -164,6 +154,7 @@ export function CruxList({
               </button>
             ) : (
               <button
+                data-crux={id}
                 disabled={!play}
                 onClick={() => play?.(item)}
                 aria-pressed={active === id}

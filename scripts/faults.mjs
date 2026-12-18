@@ -70,7 +70,10 @@ const standIn =
     seekTo(to) { this.seeks.push(to); this.at = to; this.since = performance.now() }
     setPlaybackRate(rate) { this.at = this.getCurrentTime(); this.since = performance.now(); this.rate = rate }
     getPlayerState() { return this.state }
-    playVideo() {}
+    playVideo() { this.state = 1 }
+    pauseVideo() { this.state = 2 }
+    mute() {}
+    destroy() {}
   } }; window.onYouTubeIframeAPIReady()`,
     })
   }
@@ -604,6 +607,97 @@ try {
     await page.evaluate(() => (window.fake.state = 0))
     await page.waitForTimeout(5000)
     await name(climbs[1])
+  })
+  check('Space pauses the video and does not close it', {}, async ({ page }) => {
+    await page.route(/iframe_api/, standIn())
+    await page.goto(base)
+    await page.locator('.row').first().click()
+    const video = page.locator('dialog.video')
+    await video.waitFor()
+    await page.keyboard.press('Space')
+    await page.waitForFunction(() => window.fake?.state === 2)
+    await page.keyboard.press('Space')
+    await page.waitForFunction(() => window.fake.state === 1)
+    // A focused button takes Space for itself.
+    await page.locator('.place-save .save').focus()
+    await page.keyboard.press('Space')
+    await page.locator('.place-save .save.marked').waitFor()
+    assert.equal(await page.evaluate(() => window.fake.state), 1)
+    assert.ok(await video.isVisible())
+  })
+  check('a trip to Compare keeps the place and speed of the video', {}, async ({ page, btn }) => {
+    await page.route(/iframe_api/, standIn())
+    const c = climbs.find((c) => otherBeta(c) && !c.start)
+    await page.goto(base)
+    await rowOf(page, c).or(page.locator('.row').first()).first().waitFor()
+    await page.goto(base + '#climb/' + c.id)
+    const frame = page.locator('dialog.video iframe')
+    const slow = () => btn('Half speed').getAttribute('aria-pressed')
+    await btn('Half speed').click()
+    for (const back of [() => page.goBack(), () => btn('Close comparison').click()]) {
+      await page.waitForFunction(() => window.fake?.rate === 0.5)
+      await page.evaluate(() => window.fake.seekTo(40))
+      await btn('Compare videos').click()
+      await page.locator('dialog.comparison').waitFor()
+      await back()
+      await frame.waitFor()
+      assert.match(await frame.getAttribute('src'), /&start=4\d/)
+      assert.equal(await slow(), 'true')
+    }
+    // Opened again, it starts over.
+    await page.keyboard.press('Escape')
+    await frame.waitFor({ state: 'detached' })
+    await page.goto(base + '?q=' + encodeURIComponent(c.name))
+    await rowOf(page, c).locator('.row').click()
+    await frame.waitFor()
+    assert.doesNotMatch(await frame.getAttribute('src'), /&start=/)
+    assert.equal(await slow(), 'false')
+  })
+  check('leaving a crux loop goes back to the speed before it', {}, async ({ page, btn }) => {
+    await page.route(/iframe_api/, standIn())
+    const c = climbs[0]
+    await page.goto(base)
+    await page.evaluate(
+      ([video, id]) => {
+        localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify([id]))
+        const cruxes = { [video]: [{ id: 'heel', start: 5, end: 9, cue: 'Right heel' }] }
+        localStorage.setItem('rockfolio:@BetaByJ:cruxes', JSON.stringify(cruxes))
+      },
+      [c.videoId, c.id],
+    )
+    await page.goto(base + '?q=#climb/' + c.id)
+    const crux = page.locator('.crux-chip button', { hasText: 'Right heel' })
+    for (const [rate, pressed] of [
+      [0.5, 'true'],
+      [1, 'false'],
+    ]) {
+      await btn('Half speed').click()
+      await page.waitForFunction((rate) => window.fake?.rate === rate, rate)
+      await crux.click()
+      await btn('Exit loop').focus()
+      await page.waitForFunction(() => window.fake.rate === 0.5)
+      await page.keyboard.press('Enter')
+      await btn('Exit loop').waitFor({ state: 'detached' })
+      await page.waitForFunction((rate) => window.fake.rate === rate, rate)
+      assert.equal(await btn('Half speed').getAttribute('aria-pressed'), pressed)
+      assert.ok(await crux.evaluate((el) => el === document.activeElement))
+    }
+  })
+  check('a study control answers before the player does', {}, async ({ page, btn }) => {
+    const held = Promise.withResolvers()
+    await page.route(/iframe_api/, async (route) => {
+      await held.promise
+      await standIn()(route)
+    })
+    await page.goto(base + '#climb/' + climbs[0].id)
+    await page.locator('[aria-pressed=false]', { hasText: 'Half speed' }).click()
+    await page.locator('[aria-pressed=true]', { hasText: 'Half speed' }).waitFor()
+    await page.locator('[aria-pressed=false]', { hasText: 'Repeat last 5 s' }).click()
+    await page.locator('[aria-pressed=true]', { hasText: 'Repeat last 5 s' }).waitFor()
+    assert.equal(await page.evaluate(() => window.fake), undefined)
+    held.resolve()
+    await page.waitForFunction(() => window.fake?.rate === 0.5)
+    await btn('Repeat 0:15–0:21').waitFor()
   })
   check('a late answer leaves the next video alone', {}, async ({ page, btn }) => {
     await page.route(/iframe_api/, standIn(800))

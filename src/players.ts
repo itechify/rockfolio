@@ -32,6 +32,9 @@ export function forgetPlayers() {
   window.YT = undefined as never
 }
 const connections = new WeakMap<HTMLIFrameElement, Promise<YT.Player>>()
+const reached = new WeakMap<HTMLIFrameElement, YT.Player>()
+/** The player in a frame, if some control has reached it already. */
+export const connected = (frame: HTMLIFrameElement) => reached.get(frame)
 /** The player in a frame, shared by every control. One that doesn't answer can be asked again. */
 export function connect(frame: HTMLIFrameElement) {
   const known = connections.get(frame)
@@ -49,6 +52,7 @@ export function connect(frame: HTMLIFrameElement) {
           events: {
             onReady: ({ target }) => {
               clearTimeout(timer)
+              reached.set(frame, target)
               resolve(target)
             },
           },
@@ -60,5 +64,10 @@ export function connect(frame: HTMLIFrameElement) {
   connections.set(frame, player)
   return player
 }
+/** Pauses a playing video, or plays it on. */
+export const pause = (frame: HTMLIFrameElement) =>
+  connect(frame)
+    .then((p) => (p.getPlayerState() === YT.PlayerState.PLAYING ? p.pauseVideo() : p.playVideo()))
+    .catch(() => {})
 /** What a player needs in its address to be controlled from this page. */
 export const controlled = () => '&enablejsapi=1&origin=' + encodeURIComponent(location.origin)

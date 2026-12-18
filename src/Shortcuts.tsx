@@ -65,6 +65,7 @@ const groups = [
     items: [
       ['Next climb', 'J', 'or', '→'],
       ['Previous climb', 'K', 'or', '←'],
+      ['Play or pause', 'Space'],
       ['Save or remove', 'S'],
       ['Mark crux', 'M'],
       ['Move along filmstrip', '←', '→'],

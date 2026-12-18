@@ -284,9 +284,11 @@ function Screening({
   const valid = range && range.start >= climb.start
   function mark() {
     const p = players.current[1]
-    p.pauseVideo()
     const at = p.getCurrentTime()
-    if (!Number.isFinite(at) || at < climb.start || at > limit) return
+    // Nothing of it has been shown yet, so there is no move to take.
+    if (at <= climb.start) return p.playVideo()
+    p.pauseVideo()
+    if (!Number.isFinite(at) || at > limit) return
     const move = capture(at, limit)
     setFrom(time(Math.max(climb.start, move.start)))
     setTo(time(move.end))
