@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import sharp from 'sharp'
 import { createServer } from 'vite'
-import { climbs as catalog, otherBeta, portfolios } from '../src/catalog.ts'
+import { allBeta, climbs as catalog, otherBeta, portfolios } from '../src/catalog.ts'
 import { parkingNear } from '../src/geo.ts'
 import { sorts } from '../src/view.ts'
 import { localOnly, openGuide } from './local.mjs'
@@ -49,31 +49,57 @@ const settled = (page) =>
   page.evaluate(async () => {
     for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame)
   })
-/** A player that answers as YouTube's would, after a while. */
+/** A player that answers as YouTube's would, after a while. One in a comparison, which listens for
+ * changes, waits for Play and stops at its end. */
 const standIn =
   (delay = 0) =>
   async (route) => {
     await new Promise((resolve) => setTimeout(resolve, delay))
     return route.fulfill({
       contentType: 'text/javascript',
-      body: `window.YT = { PlayerState: { ENDED: 0, PLAYING: 1 }, Player: class {
+      body: `window.feeds = []
+  window.YT = { PlayerState: { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 }, Player: class {
     at = 20; rate = 1; seeks = []; since = performance.now(); state = 1
     constructor(frame, { events }) {
       window.fake = this
+      this.changed = events.onStateChange
+      if (this.changed) {
+        feeds.push(this)
+        this.at = Number(new URL(frame.src).searchParams.get('start'))
+        this.state = -1
+        this.clock = setInterval(() => {
+          if (this.state !== 1 || this.getCurrentTime() < this.length) return
+          // YouTube starts a Short over without saying that it ended.
+          if (this.loops) this.change(1, 0)
+          else this.change(0, this.length)
+        }, 20)
+      }
       this.video = frame.src.split(/[/?]/)[4]
       setTimeout(() => events.onReady({ target: this }), 50)
     }
     getVideoUrl() { return 'https://www.youtube.com/watch?v=' + this.video }
     getDuration() { return 60 }
     loadVideoById({ videoId }) { this.video = videoId; this.state = 1; this.seekTo(0) }
-    getCurrentTime() { return this.at + ((performance.now() - this.since) / 1000) * this.rate }
-    seekTo(to) { this.seeks.push(to); this.at = to; this.since = performance.now() }
+    getCurrentTime() {
+      return this.at + (this.state === 1 ? ((performance.now() - this.since) / 1000) * this.rate : 0)
+    }
+    /** One that has ended pauses when sent elsewhere. */
+    seekTo(to) {
+      this.seeks.push(to); this.at = to; this.since = performance.now()
+      // A Short sent back to its end says it ended or paused there, but at the time it started over at.
+      if (this.loops && this.state === 2 && to > this.length - 0.5) return this.change(this.loops.held, 0)
+      if (this.changed && this.state !== 2) this.change(this.state === 0 ? 2 : 1, to)
+    }
+    change(state, at = this.getCurrentTime()) {
+      this.at = at; this.since = performance.now(); this.state = state
+      this.changed?.({ data: state })
+    }
     setPlaybackRate(rate) { this.at = this.getCurrentTime(); this.since = performance.now(); this.rate = rate }
     getPlayerState() { return this.state }
-    playVideo() { this.state = 1 }
-    pauseVideo() { this.state = 2 }
+    playVideo() { if (this.state !== 1) this.change(1, this.state === 0 ? 0 : this.at) }
+    pauseVideo() { if (this.state !== 0) this.change(2) }
     mute() {}
-    destroy() {}
+    destroy() { clearInterval(this.clock); window.feeds = feeds.filter((p) => p !== this) }
   } }; window.onYouTubeIframeAPIReady()`,
     })
   }
@@ -988,6 +1014,251 @@ try {
     await btn('Close video').click()
     await page.locator('.row').nth(29).waitFor()
   })
+  /** Opens a comparison of two players with clocks of their own, as long as their videos. */
+  async function comparing(page, hash) {
+    await page.route(/iframe_api/, standIn())
+    await page.goto(base + hash)
+    await connected(page)
+  }
+  /** The players, once the last change has brought its own. */
+  async function connected(page) {
+    await page.locator('dialog.comparison .start-pair:enabled').waitFor()
+    const [, id] = new URL(page.url()).hash.split('/')
+    const c = climbs.find((c) => c.id === id)
+    const seconds = Object.fromEntries(
+      [c, ...allBeta(c).map((o) => o.climb)].map((c) => [c.videoId, c.seconds]),
+    )
+    await page.evaluate((seconds) => {
+      for (const p of feeds) p.length = seconds[p.video]
+    }, seconds)
+  }
+  const values = (page, key) => page.evaluate((key) => feeds.map((p) => p[key]), key)
+  const times = (page) => page.evaluate(() => feeds.map((p) => p.getCurrentTime()))
+  /** Moves each video by its own controls. */
+  const scrub = (page, at) => page.evaluate((at) => feeds.forEach((p, i) => p.seekTo(at[i])), at)
+  const play = { PLAYING: 1, PAUSED: 2, ENDED: 0 }
+  const until = (page, states) =>
+    page.waitForFunction((states) => feeds.every((p, i) => p.state === states[i]), states)
+  const near = (a, b, by, what) => assert.ok(Math.abs(a - b) < by, what + ': ' + a + ', not ' + b)
+  /** Steps back until the video that ended has something to show again, however long this has taken. */
+  async function rejoin(page, btn, state) {
+    for (let i = 0; i < 15 && (await values(page, 'state'))[0] !== state; i++)
+      await btn('Back 2 s').click()
+  }
+  // NightCrawler is 31 seconds on this channel and 82 on the other.
+  const uneven = climbs.find((c) => c.id === 'VeIUhXWscTo')
+  check('the longer video of a comparison plays to its end', {}, async ({ page, btn }) => {
+    const { PLAYING, PAUSED, ENDED } = play
+    const long = allBeta(uneven)[0].climb.seconds
+    await comparing(page, '#compare/' + uneven.id + '/1/3')
+    await btn('Play both').click()
+    await until(page, [PLAYING, PLAYING])
+    await scrub(page, [30.6, 32.6])
+    await until(page, [ENDED, PLAYING])
+    // Everything that works on both leaves the one that ended alone.
+    await btn('Half speed').click()
+    assert.equal((await values(page, 'rate'))[1], 0.5)
+    await btn('Half speed').click()
+    const before = await values(page, 'seeks')
+    await btn('Pause both').click()
+    await until(page, [ENDED, PAUSED])
+    await btn('Play both').click()
+    await until(page, [ENDED, PLAYING])
+    assert.deepEqual(await values(page, 'seeks'), before)
+    await btn('Pause both').click()
+    const [, paused] = await times(page)
+    await btn('Forward 2 s').click()
+    await btn('Forward 2 s').click()
+    near((await times(page))[1], paused + 4, 0.01, 'the longer one goes on alone')
+    assert.deepEqual(await values(page, 'state'), [ENDED, PAUSED])
+    // Back where both have something to show, they are as far apart as they were.
+    await rejoin(page, btn, PAUSED)
+    assert.deepEqual(await values(page, 'state'), [PAUSED, PAUSED])
+    const [a, b] = await times(page)
+    near(b - a, 2, 0.5, 'still in step')
+    // The last five seconds can have only one video in them.
+    await scrub(page, [30.9, 32.9])
+    await btn('Play both').click()
+    await until(page, [ENDED, PLAYING])
+    await page.evaluate(() => feeds[1].seekTo(60))
+    await btn('Repeat last 5 s').click()
+    near((await times(page))[1], 55, 0.5, 'the start of the loop')
+    await page.waitForTimeout(1500)
+    near((await times(page))[1], 56.5, 0.7, 'the loop runs on')
+    await page.evaluate(() => feeds[1].seekTo(60.1))
+    await page.waitForFunction(() => feeds[1].getCurrentTime() < 57)
+    assert.deepEqual(await values(page, 'state'), [ENDED, PLAYING])
+    await btn('Repeat last 5 s').click()
+    // Both play again only once neither has anything left.
+    await page.evaluate((to) => feeds[1].seekTo(to), long - 0.2)
+    await until(page, [ENDED, ENDED])
+    await btn('Play both').click()
+    await until(page, [PLAYING, PLAYING])
+    const again = await times(page)
+    near(again[0], 1, 0.5, 'this channel’s start')
+    near(again[1], 3, 0.5, 'the other channel’s start')
+  })
+  for (const held of ['ENDED', 'PAUSED'])
+    check('a Short that YouTube starts over stays at its end, ' + held, {}, async ({ page, btn }) => {
+      const { PLAYING } = play
+      const ENDED = play[held]
+      await comparing(page, '#compare/' + uneven.id + '/1/3')
+      await page.evaluate((held) => feeds.forEach((p) => (p.loops = { held })), ENDED)
+      await btn('Play both').click()
+      await scrub(page, [30.5, 32.5])
+      await until(page, [ENDED, PLAYING])
+      await btn('Pause both').click()
+      await btn('Play both').click()
+      await page.waitForTimeout(300)
+      assert.deepEqual(await values(page, 'state'), [ENDED, PLAYING])
+      // It joins in again where it has something to show.
+      await rejoin(page, btn, PLAYING)
+      assert.deepEqual(await values(page, 'state'), [PLAYING, PLAYING])
+      const [a, b] = await times(page)
+      near(b - a, 2, 0.5, 'still in step')
+      await scrub(page, [30.5, 32.5])
+      await until(page, [ENDED, PLAYING])
+      await page.evaluate(() => feeds[1].seekTo(feeds[1].length - 0.4))
+      await until(page, [ENDED, ENDED])
+      await btn('Play both').click()
+      await page.waitForTimeout(300)
+      assert.deepEqual(await values(page, 'state'), [PLAYING, PLAYING])
+      const again = await times(page)
+      near(again[0], 1.4, 0.4, 'this channel’s start')
+      near(again[1], 3.4, 0.4, 'the other channel’s start')
+    })
+  check('stepping back goes on past the starts', {}, async ({ page, btn }) => {
+    await comparing(page, '#compare/' + uneven.id)
+    await btn('Play both').click()
+    await btn('Pause both').click()
+    await scrub(page, [5, 8])
+    await btn('Set starts').click()
+    assert.deepEqual(await times(page), [5, 8])
+    await btn('Back 2 s').click()
+    assert.deepEqual(await times(page), [3, 6])
+    await btn('Back 0.1 seconds').click()
+    assert.deepEqual(
+      (await times(page)).map((t) => t.toFixed(1)),
+      ['2.9', '5.9'],
+    )
+    // The first to reach its beginning holds both.
+    await btn('Back 2 s').click()
+    await btn('Back 2 s').click()
+    const [a, b] = await times(page)
+    assert.equal(a, 0)
+    near(b, 3, 0.001, 'still in step')
+    await btn('Replay').click()
+    const replayed = await times(page)
+    near(replayed[0], 5, 0.5, 'Replay keeps the start')
+  })
+  check('lined-up starts stay with their pair', {}, async ({ page, btn }) => {
+    const dialog = page.locator('dialog.comparison')
+    const tail = () => new URL(page.url()).hash.split('/').slice(2).join('/')
+    const starts = () => dialog.locator('.alignment small').allTextContents()
+    const own = async (at, what) => {
+      await connected(page)
+      assert.deepEqual([tail(), await starts()], [at, ['0:05', '0:08']], what)
+    }
+    await page.route(/iframe_api/, standIn())
+    await page.goto(base + '?q=NightCrawler#compare')
+    const row = rowOf(page, uneven).locator('.row')
+    await row.click()
+    await connected(page)
+    assert.equal(tail(), '')
+    await btn('Play both').click()
+    await btn('Pause both').click()
+    await scrub(page, [5, 8])
+    await btn('Set starts').click()
+    await own('5/8', 'set')
+    await btn('Climb details').click()
+    await page.locator('.compare-link').click()
+    await own('5/8', 'after Climb details')
+    await btn('Close comparison').click()
+    await btn('Close video').click()
+    await page.locator('dialog').waitFor({ state: 'detached' })
+    await row.click()
+    await own('5/8', 'opened again')
+    const [first, second] = allBeta(uneven).map((o) => o.channel)
+    await dialog.locator('.partners button', { hasText: second.name }).click()
+    await connected(page)
+    assert.equal(tail(), '5/0/' + second.key)
+    await dialog.locator('.partners button', { hasText: first.name }).click()
+    await own('5/8/' + first.key, 'after the other partner')
+    // The address keeps them through a reload, and they are known from then on.
+    await page.reload()
+    await own('5/8/' + first.key, 'after a reload')
+    await btn('Climb details').click()
+    await page.locator('.compare-link').click()
+    await own('5/8', 'after a reload and Climb details')
+    // A link has starts of its own.
+    await page.evaluate((hash) => (location.hash = hash), '#climb/' + uneven.id)
+    await page.locator('dialog.video').waitFor()
+    await page.evaluate((hash) => (location.hash = hash), '#compare/' + uneven.id + '/2/4')
+    await connected(page)
+    assert.deepEqual([tail(), await starts()], ['2/4', ['0:02', '0:04']])
+    await page.goBack()
+    await page.locator('dialog.video').waitFor()
+    await page.goForward()
+    await connected(page)
+    assert.deepEqual([tail(), await starts()], ['2/4', ['0:02', '0:04']])
+    await btn('Reset').click()
+    assert.equal(tail(), '')
+    await btn('Climb details').click()
+    await page.locator('.compare-link').click()
+    await connected(page)
+    assert.equal(tail(), '')
+  })
+  check('lined-up starts survive a look at the next pair', {}, async ({ page, btn }) => {
+    await comparing(page, '#compare/' + uneven.id + '/5/8')
+    await btn('Next pair').click()
+    await page.waitForFunction((id) => !location.hash.includes(id), uneven.id)
+    assert.equal(new URL(page.url()).hash.split('/').length, 2)
+    await btn('Previous').click()
+    await page.waitForFunction((id) => location.hash === '#compare/' + id + '/5/8', uneven.id)
+    assert.equal(await page.locator('.alignment').count(), 2)
+  })
+  for (const [width, height] of [
+    [390, 844],
+    [320, 640],
+    [720, 450],
+  ])
+    check(
+      'a comparison says how to line up at ' + width + 'x' + height,
+      { viewport: { width, height }, hasTouch: width < 400, isMobile: width < 400 },
+      async ({ page, btn }) => {
+        await page.route(/iframe_api/, standIn())
+        // Two partners, then one, then a name that takes two lines.
+        for (const id of [uneven.id, '8mhLiVyk0Xs', 'alvPbtkEo2M']) {
+          // Only a new document has frames of its own.
+          await page.goto(base + '#compare/' + id)
+          await page.reload()
+          await connected(page)
+          await page.evaluate(() => document.fonts.ready)
+          const covered = () =>
+            page.evaluate(() => {
+              const box = (el) => el.getBoundingClientRect()
+              const bar = box(document.querySelector('.transport'))
+              const hint = document.querySelector('.hint')
+              const told = innerWidth < 500 && /Scrub/.test(hint.innerText) ? [hint] : []
+              const over = [...document.querySelectorAll('.dismiss, .angle iframe'), ...told]
+                .filter((el) => box(el).top < 0 || box(el).bottom > bar.top + 0.5)
+                .map((el) => (el.className || el.title) + ' ' + box(el).bottom + ' > ' + bar.top)
+              return bar.bottom > innerHeight ? [...over, 'controls'] : over
+            })
+          assert.deepEqual(await covered(), [], id)
+          const heights = await page
+            .locator('.angle iframe')
+            .evaluateAll((all) => all.map((el) => el.offsetHeight))
+          assert.ok(
+            heights.every((h) => h >= 120),
+            id + ' ' + heights,
+          )
+          await btn('Set starts').click()
+          await page.locator('.hint', { hasText: 'Reset' }).waitFor()
+          assert.deepEqual(await covered(), [], id + ' with starts')
+        }
+      },
+    )
   check('a comparison that fails lets the list load', {}, async ({ page }) => {
     await page.goto(base + '#compare/' + climbs.find(otherBeta).id)
     await page.locator('.row').first().waitFor({ state: 'attached' })

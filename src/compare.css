@@ -657,7 +657,7 @@ article.over .split img {
     display: flex;
     flex-direction: column;
     flex: none;
-    min-height: calc(97dvh - var(--bar));
+    min-height: calc(97dvh - var(--bar) - var(--hint, 0px));
   }
   .viewing .angles {
     flex: 1;
@@ -668,8 +668,8 @@ article.over .split img {
     flex-direction: column;
   }
   .viewing .angle :is(iframe, .pair-poster) {
-    flex: 1 1 140px;
-    min-height: 140px;
+    flex: 1 1 120px;
+    min-height: 120px;
     height: auto;
   }
   .apart .viewing {
@@ -757,6 +757,19 @@ article.over .split img {
     font-size: 12px;
     margin: 9px 0 10px;
     text-wrap: balance;
+  }
+  /* Until there are starts, how to set them shows between the videos and the controls. */
+  .hinting {
+    --hint: 24px;
+  }
+  .hinting .hint {
+    min-height: 0;
+    margin-top: 7px;
+  }
+  @media (max-width: 371px) {
+    .hinting {
+      --hint: 41px;
+    }
   }
   .pair-nav {
     font-size: 13px;

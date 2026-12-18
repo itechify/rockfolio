@@ -6,9 +6,9 @@ export function startAt(time: number, duration: number) {
 }
 
 /** Limit the movement once for both players, preserving the gap even at either end. */
-export function shiftPair(at: Pair, by: number, starts: Pair, lengths: Pair): Pair {
+export function shiftPair(at: Pair, by: number, earliest: Pair, lengths: Pair): Pair {
   const available = at.map((t, i) =>
-    by < 0 ? Math.max(0, t - starts[i]) : Math.max(0, lengths[i] - 0.1 - t),
+    by < 0 ? Math.max(0, t - earliest[i]) : Math.max(0, lengths[i] - 0.1 - t),
   )
   const delta = Math.sign(by) * Math.min(Math.abs(by), ...available)
   return [at[0] + delta, at[1] + delta]
