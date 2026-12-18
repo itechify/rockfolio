@@ -101,6 +101,9 @@ export function useShortlist(
     }
   }, [local, view.shortlist])
   function toggle(area: string) {
+    // A phone has no pointer to find out why with.
+    if (areas.length === 4 && !areas.includes(area))
+      return setToast({ text: 'A shortlist holds 4 areas. Remove one to add ' + area + '.' })
     function edit(current: string[]) {
       const next = selectArea(current, area, !areas.includes(area))
       return next.length > 4 ? current : next
@@ -158,7 +161,7 @@ export function ShortlistToggle({ area }: { area: string }) {
       className="tertiary shortlist-toggle"
       aria-label={'Shortlist ' + area}
       title={title}
-      disabled={full}
+      aria-disabled={full}
       aria-pressed={chosen}
       onClick={() => toggle(area)}
     >

@@ -424,6 +424,23 @@ try {
     await btn('Search this area').waitFor({ state: 'detached' })
     await page.locator('.summary h1:focus').waitFor()
   })
+  check('a full shortlist says why it takes no more', touchPhone, async ({ page, btn }) => {
+    const four = ['Joshua Tree', 'Red Rock', 'Bishop', 'Tramway']
+    await page.goto(base)
+    await page.evaluate(
+      (areas) => localStorage.setItem('rockfolio:@BetaByJ:shortlist', JSON.stringify(areas)),
+      four,
+    )
+    await page.goto(base + '?page=areas')
+    // It reads as disabled, which Playwright would wait on, but a finger still reaches it.
+    await btn('Shortlist Squamish').tap({ force: true })
+    await page.locator('.toast', { hasText: 'Remove one to add Squamish' }).waitFor()
+    assert.equal(await page.locator('.shortlist-remove').count(), 4)
+    await btn('Shortlist Bishop').tap()
+    await page.locator('.shortlist-remove').nth(3).waitFor({ state: 'detached' })
+    await btn('Shortlist Squamish').tap()
+    await page.locator('.shortlist-remove[title*=Squamish]').waitFor()
+  })
   check(
     'your location shows with the areas around it',
     { permissions: ['geolocation'], geolocation: { latitude: 32.95, longitude: -117.18 } },

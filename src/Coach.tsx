@@ -4,7 +4,7 @@ import type { Feature } from './whatsNew'
 
 const tips = {
   tour: ['.tour-play', 'Pause here to explore a stop.'],
-  shortlist: ['.area-choice .shortlist-toggle:enabled', 'Pick 2–4 areas to compare.'],
+  shortlist: ['.area-choice .shortlist-toggle:not([aria-disabled=true])', 'Pick 2–4 areas to compare.'],
   crux: ['.mark-crux', 'Mark a move, then tap its time to loop it.'],
   offline: ['.trip:has(.trip-place) .trip-bottom button', 'Check what’s missing before you download.'],
   search: ['.rescue p button', 'Try the suggested spelling.'],

@@ -15,6 +15,9 @@
 .area-choice .shortlist-toggle span {
   display: none;
 }
+button.shortlist-toggle[aria-disabled='true'] {
+  opacity: 0.45;
+}
 button.shortlist-toggle[aria-pressed='true'] {
   color: var(--active);
   background: color-mix(in srgb, var(--accent) 9%, white);
