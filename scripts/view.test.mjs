@@ -222,6 +222,7 @@ test('a suggested spelling holds for the search as a whole', () => {
     ['midnight lightening', 'midnight lightning'],
     ['stone of cld fire', 'stone of cold fire'],
     ['leap off logic', 'leap logic'],
+    ['sharrp-verse', 'sharp verse'],
     ['gatorade in aa wine glass', 'gatorade in wine glass'],
     ['perception decepton/capstone', 'perception deception capstone'],
   ]) {
