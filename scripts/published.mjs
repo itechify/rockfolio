@@ -929,6 +929,7 @@ try {
   await checks.alone('cold phone startup budget', () => startupBudget(base))
   checks.add('trip', () => trip(base))
   checks.add('offlineVideo', () => offlineVideo(base))
+  checks.add('slowSaved', () => slowSaved(base))
   checks.add('installed shell', () => installedShell(base))
   checks.add('accessibility', () => accessibility(browser, base), { long: true })
   checks.add('photoIndex', () => photoIndex(browser, base))
@@ -948,6 +949,44 @@ try {
   await browser?.close()
   await server?.close()
   rmSync(outDir, { recursive: true, force: true })
+}
+
+/** The list covers a phone's map once Saved arrives, not while the page before it still shows. */
+async function slowSaved(base) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: 'block',
+  })
+  try {
+    await localOnly(context)
+    const tab = await context.newPage()
+    tab.setDefaultTimeout(8000)
+    const tools = /\/assets\/savedTools-[^/]*\.js/
+    const held = Promise.withResolvers()
+    await tab.route(tools, async (route) => {
+      await held.promise
+      await route.continue()
+    })
+    await tab.goto(base + '?channel=jaredsartini')
+    await tab.locator('.row').first().waitFor()
+    await tab.locator('.results .save').first().tap()
+    await tab.locator('.results .save.marked').first().waitFor()
+    const asked = tab.waitForRequest(tools)
+    await tab.locator('nav a', { hasText: 'Saved' }).tap()
+    await asked
+    await tab.evaluate(async () => {
+      for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame)
+    })
+    assert.match(await tab.locator('nav a[aria-current]').innerText(), /Explore/)
+    assert.equal(await tab.locator('main.full-list').count(), 0)
+    held.resolve()
+    await tab.locator('nav a[aria-current]', { hasText: 'Saved' }).waitFor()
+    await tab.locator('main.full-list').waitFor()
+  } finally {
+    await context.close()
+  }
 }
 
 /** The installed shell: pages of their own for climbs and areas, then the whole app offline. */

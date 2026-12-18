@@ -191,9 +191,15 @@ function App() {
     const next = { ...blank, sort: orderOf(to), page: to, ...patch }
     show(next, mode, true)
     expand(false)
-    listOnly(opensFull(next))
+    if (to === page) listOnly(opensFull(next))
     setHover('')
   }
+  // A page can arrive a while after it was chosen. Until then the one that shows stays as it is.
+  const turned = useRef(page)
+  useLayoutEffect(() => {
+    if (turned.current !== page) listOnly(opensFull(view))
+    turned.current = page
+  }, [page])
   /** Keep the chosen region and climbing filters when switching between the list and its areas. */
   const along = (to: Page): Partial<View> =>
     to !== page && [to, page].every((p) => p === 'Explore' || p === 'Areas')
@@ -348,7 +354,6 @@ function App() {
     if (stepped.current) stepped.current = climb ?? stepped.current
     const arrive = () => {
       restore(next)
-      if (next.page !== page) listOnly(opensFull(next))
       watch(climb)
       setComparing(pairLink())
     }
