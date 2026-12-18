@@ -8,6 +8,7 @@ import {
   CircleCheck,
   CircleMinus,
   Copy,
+  Info,
   RefreshCw,
   Share2,
   X,
@@ -37,14 +38,20 @@ import { goesOn, useTrip } from './TripDialog'
 import './departure.css'
 
 function Row({ item, children }: { item: Item; children?: ReactNode }) {
-  const Icon = item.issue === null ? CircleMinus : item.issue ? CircleAlert : CircleCheck
+  const Icon = item.note
+    ? Info
+    : item.issue === null
+      ? CircleMinus
+      : item.issue
+        ? CircleAlert
+        : CircleCheck
   return (
     <li>
       <Icon size={19} aria-hidden="true" />
       <div>
         <div className="departure-label">
           <h3>{item.title}</h3>
-          <span>{item.issue === null ? 'Not applicable' : item.issue || 'Ready'}</span>
+          <span>{item.note ?? (item.issue === null ? 'Not applicable' : item.issue || 'Ready')}</span>
         </div>
         <p>{item.detail}</p>
         {children}
@@ -90,7 +97,7 @@ export function Departure({
   const key = 'rockfolio:access:' + area + ':' + date + ':' + checkAccess(false).action
   const confirmed = acknowledged(key)
   const access = checkAccess(confirmed)
-  const offline = downloadCheck(check)
+  const offline = downloadCheck(check, !!control)
   const weather = weatherCheck(
     area,
     date,
@@ -227,7 +234,7 @@ export function Departure({
                 </button>
               ) : (
                 <button className="secondary" disabled={!online || !check?.catalog} onClick={start}>
-                  <ArrowDownToLine size={16} /> Finish download
+                  <ArrowDownToLine size={16} /> {offline.action ?? 'Download for offline'}
                   {offline.bytes ? ' · ~' + sizeLabel(offline.bytes) : ''}
                 </button>
               )}
@@ -243,7 +250,7 @@ export function Departure({
             </>
           )}
           <div className="departure-actions">
-            <Prepare items={list} label="Download details" quiet />
+            <Prepare items={list} label="What’s included" quiet />
             {entire && entire.length > list.length && (
               <Prepare
                 items={entire}

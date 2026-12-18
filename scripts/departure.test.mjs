@@ -11,6 +11,8 @@ import {
   parkingCheck,
   weatherCheck,
 } from '../src/departure.ts'
+import { progressOf, selectionOf } from '../src/offline.ts'
+import { land } from '../src/season.ts'
 
 const tramway = climbs.filter((c) => c.area === 'Tramway')
 test('a protected subset is complete only for that outing, even if the rest was browsed', () => {
@@ -27,10 +29,17 @@ test('a protected subset is complete only for that outing, even if the rest was 
   assert.equal(downloadCheck(check).issue, undefined)
   assert.equal(downloadCheck({ ...check, plan: whole }).issue, 'Partially saved')
   assert.match(downloadCheck({ ...check, catalog: false }).detail, /catalog/)
+  // Nothing is finished or resumed before it has begun, and a running download isn't ready.
+  const fresh = { ...check, pinned: new Set() }
+  assert.equal(downloadCheck(fresh).action, 'Download for offline')
+  assert.equal(downloadCheck(fresh).issue, 'Not saved offline')
+  assert.equal(downloadCheck({ ...check, plan: whole }).action, 'Finish download')
+  assert.equal(downloadCheck({ ...fresh, started: true }).action, 'Resume download')
+  assert.equal(downloadCheck({ ...check, plan: whole }, true).issue, 'Downloading')
   assert.match(downloadCheck({ ...check, weather: new Set() }).detail, /forecast/)
   for (const [file, label] of [
     [plan.photos[0], 'photos'],
-    [plan.map[0], 'topo'],
+    [plan.map[0], 'walking map'],
     [plan.approach[0], 'trails'],
   ]) {
     const pinned = new Set(plan.files)
@@ -102,20 +111,52 @@ test('use the selected day, retain old forecasts and flag missing data and wet s
 
 test('access hours stay advisory, while a date and access point match makes the document required', () => {
   const redRock = (date, point) => accessCheck('Red Rock', false, date, point)
-  for (const item of [
-    redRock('2026-12-18', 'Scenic Drive'),
-    redRock('2026-06-18', 'Scenic Drive'),
-    redRock('2026-12-18'),
-    accessCheck('Cottonwood Lakes', false),
-  ]) {
+  // With the day or the parking unknown, the reservation may still apply.
+  for (const item of [redRock('2026-12-18', 'Scenic Drive'), redRock('2026-12-18'), redRock()]) {
     assert.equal(item.action, 'I checked')
     assert.equal(item.issue, 'Check access')
     const { text } = checklist('Outing', [item])
-    assert.match(text, /Access · Check access/)
+    assert.match(text, /\[ \] Access · Check access/)
     assert.ok(text.includes(item.detail))
     assert.doesNotMatch(text, /not confirmed/)
   }
+  assert.equal(redRock('2026-06-18', 'Scenic Drive').note, 'Good to know')
   assert.equal(accessCheck('Smith Rock', false).issue, 'Permit not confirmed')
+})
+
+test('a note that asks nothing of a day visitor is shown and copied, but not counted', () => {
+  for (const area of ['Bishop', 'Cottonwood Lakes', 'Nowhere']) {
+    const item = accessCheck(area, false, '2026-12-18', 'Anywhere')
+    assert.equal(item.issue, null)
+    const { summary, text } = checklist(area, [item, groupCheck('Stop 1', 'copied')])
+    assert.equal(summary, '1 of 1 ready')
+    assert.ok(text.includes('\nAccess · ' + item.note + '\n' + item.detail))
+  }
+  // An area with nothing listed has nothing to show.
+  assert.equal(accessCheck('Horse Flats', false).note, undefined)
+})
+
+test('every closure, permit, pass and reservation is still asked about', () => {
+  const overnight = ['Cottonwood Lakes', 'South Fork Lakes']
+  for (const [area, { need, restricted, requirement, advice }] of Object.entries(land)) {
+    if (advice) {
+      assert.ok(need && !restricted && !requirement, area)
+      if (!overnight.includes(area))
+        assert.doesNotMatch(need, /permit|\bpass\b|reserv|clos(e|ed|es|ure)\b.*(rain|winter|for)/i, area)
+    } else if (need) assert.ok(accessCheck(area, false).issue, area)
+    if (restricted) assert.ok(accessCheck(area, false, '2026-07-01', 'Elsewhere').issue, area)
+  }
+})
+
+test('a download never counts as complete while it runs, and says nothing once it stops', () => {
+  const plan = planTrip(tramway.slice(0, 1), 'https://example.org/', [])
+  const control = new AbortController()
+  const at = (files) => progressOf({ control, check: { plan, pinned: new Set(files) }, message: '' })
+  assert.equal(progressOf({ control, message: '' }), 'Downloading 0%')
+  assert.equal(at([]), 'Downloading 0%')
+  assert.equal(at(plan.files), 'Downloading 99%')
+  assert.equal(progressOf({ message: 'Paused' }), '')
+  assert.equal(selectionOf(['b', 'a']), selectionOf(['a', 'b']))
 })
 
 test('copy history belongs to one meeting and date, outing dates span grade choices and stop changes', async () => {

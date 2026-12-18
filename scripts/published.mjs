@@ -353,9 +353,12 @@ async function tripReadiness(base) {
     await open('area=Joshua+Tree')
     await openGuide(page)
     await btn(/^Before you leave/).tap()
-    await btn('Download details').tap()
+    await btn('What’s included').tap()
     await page.locator('.trip-place', { hasText: 'Joshua Tree · All 19 climbs' }).waitFor()
-    await btn(/Download for offline/).tap()
+    await page
+      .locator('dialog.trip')
+      .getByRole('button', { name: /Download for offline/ })
+      .tap()
     await ready
       .getByRole('status')
       .filter({ hasText: /^Ready offline$/ })
@@ -444,6 +447,9 @@ async function trip(base) {
   const tab = await context.newPage()
   tab.setDefaultTimeout(30000)
   const btn = (name) => tab.getByRole('button', { name })
+  // The checklist under this dialog has the same buttons and messages.
+  const sheet = tab.locator('dialog.trip')
+  const file = (name) => sheet.getByRole('button', { name })
   const caught = []
   tab.on('pageerror', (e) => caught.push(e.message))
   try {
@@ -460,9 +466,9 @@ async function trip(base) {
       if (tab.url().includes('page=saved')) return btn('Get ready offline').click()
       await openGuide(tab)
       await btn('Before you leave').click()
-      await btn('Download details').click()
+      await btn('What’s included').click()
     }
-    const download = () => btn('Download for offline').click()
+    const download = () => file('Download for offline').click()
     const remove = async (area) => {
       await tab.locator('dialog .trip-storage summary').click()
       await btn('Remove ' + area + ' from this device').click()
@@ -478,21 +484,21 @@ async function trip(base) {
       .getByText(/Data Saver is on/)
       .waitFor()
     await download()
-    await tab.getByText(/Not enough space/).waitFor()
+    await sheet.getByText(/Not enough space/).waitFor()
     assert.equal(await stored(), 0)
     await tab.evaluate(() => {
       delete navigator.storage.estimate
     })
     // Pause in the middle, then lose signal on the second attempt.
     await download()
-    await btn(/Pause download · [1-9]/).click()
-    await btn('Resume download').waitFor()
+    await file(/Pause download · [1-9]/).click()
+    await file('Resume download').waitFor()
     const part = await stored()
     assert.ok(part > 0 && part < 650, String(part))
-    await btn('Resume download').click()
-    await btn(/Pause download/).waitFor()
+    await file('Resume download').click()
+    await file(/Pause download/).waitFor()
     await context.setOffline(true)
-    await btn('Resume download').waitFor()
+    await file('Resume download').waitFor()
     assert.ok((await stored()) >= part)
     await context.setOffline(false)
     await remove('Joshua Tree')
@@ -668,6 +674,9 @@ async function updateDuringTrip(base) {
   const tab = await context.newPage()
   tab.setDefaultTimeout(30000)
   const btn = (name) => tab.getByRole('button', { name })
+  // The checklist under this dialog has the same buttons and messages.
+  const sheet = tab.locator('dialog.trip')
+  const file = (name) => sheet.getByRole('button', { name })
   try {
     await tab.goto(site + '?channel=jaredsartini&area=Horse+Flats')
     await tab.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
@@ -677,10 +686,10 @@ async function updateDuringTrip(base) {
     // An update that has started installing owns the newest shell cache, still without a page.
     await tab.evaluate(() => caches.open('rockfolio-shell-installing'))
     await btn('Before you leave').click()
-    await btn('Download details').click()
+    await btn('What’s included').click()
     await tab.locator('.trip li', { hasText: 'Climb catalog' }).getByText('Ready').waitFor()
     await tab.evaluate(() => caches.delete('rockfolio-shell-installing'))
-    await btn('Download for offline').click()
+    await file('Download for offline').click()
     await held.promise
     // Browsers hold the update back until the worker has finished the download.
     deployed = true
@@ -705,7 +714,7 @@ async function updateDuringTrip(base) {
     await tab.reload()
     await openGuide(tab)
     await btn('Before you leave').click()
-    await btn('Download details').click()
+    await btn('What’s included').click()
     await tab.getByRole('dialog', { name: 'Ready offline' }).waitFor()
   } finally {
     release.resolve()
@@ -725,6 +734,9 @@ async function fullDuringTrip(base) {
   const tab = await context.newPage()
   tab.setDefaultTimeout(30000)
   const btn = (name) => tab.getByRole('button', { name })
+  // The checklist under this dialog has the same buttons and messages.
+  const sheet = tab.locator('dialog.trip')
+  const file = (name) => sheet.getByRole('button', { name })
   const client = await context.newCDPSession(tab)
   const origin = new URL(site).origin
   try {
@@ -749,16 +761,16 @@ async function fullDuringTrip(base) {
       }
     })
     await btn('Before you leave').click()
-    await btn('Download details').click()
-    await btn('Download for offline').click()
-    await tab.getByText(/Not enough space/).waitFor()
+    await btn('What’s included').click()
+    await file('Download for offline').click()
+    await sheet.getByText(/Not enough space/).waitFor()
     assert.equal(await tab.getByRole('dialog', { name: 'Ready offline' }).count(), 0)
-    await btn('Resume download').waitFor()
+    await file('Resume download').waitFor()
     await tab.locator('dialog .trip-storage summary', { hasText: 'Offline trips · 1' }).waitFor()
     assert.match(await tab.locator('dialog .trip-storage small').textContent(), /^Paused/)
     await client.send('Storage.overrideQuotaForOrigin', { origin })
     await tab.evaluate(() => (window.roomy = true))
-    await btn('Resume download').click()
+    await file('Resume download').click()
     await tab.getByRole('dialog', { name: 'Ready offline' }).waitFor()
   } finally {
     await context.close()

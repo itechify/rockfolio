@@ -1285,7 +1285,7 @@ try {
         if (page.url().includes('area=')) await openGuide(page)
         if (!page.url().includes('page=saved')) {
           await page.locator('main .departure-button').click()
-          await page.getByRole('button', { name: 'Download details' }).click()
+          await page.getByRole('button', { name: 'What’s included' }).click()
         } else await page.locator('main').getByRole('button', { name: 'Get ready offline' }).click()
         await dialog.locator('.trip-place', { hasText: place }).waitFor()
         assert.equal(await dialog.getByRole('progressbar').count(), 5)

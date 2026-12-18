@@ -1481,7 +1481,7 @@ try {
     assert.deepEqual(await state(), before)
     // A dialog over the checklist closes first.
     await opener.tap()
-    await btn('Download details').tap()
+    await btn('What’s included').tap()
     await files.waitFor()
     await page.goBack()
     await files.waitFor({ state: 'detached' })
@@ -1522,7 +1522,7 @@ try {
     await closed()
     // Reload closes both dialogs, and Back then leaves at once.
     await opener.tap()
-    await btn('Download details').tap()
+    await btn('What’s included').tap()
     await files.waitFor()
     await page.reload()
     await page.locator('.row').first().waitFor()

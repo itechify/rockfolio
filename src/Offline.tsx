@@ -114,7 +114,7 @@ export function Prepare({
           trip ? action + ' ' + trip.names.join(', ') + ' offline trip' : compact ? label : undefined
         }
       >
-        <ArrowDownToLine size={18} />
+        {!quiet && <ArrowDownToLine size={18} />}
         {compact
           ? failed
             ? 'Retry'

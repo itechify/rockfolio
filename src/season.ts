@@ -11,8 +11,11 @@ type Access = {
   /** Closures or permission requirements rule out an automatic recommendation. */
   restricted?: boolean
   page?: string
-  /** Something to arrange before turning up. */
+  /** What the land manager asks of visitors. */
   need?: string
+  /** The note is only for information: it names no pass, permit, reservation or closure that a day
+   * visitor has to check before leaving. Any other note asks for that. */
+  advice?: boolean
   requirement?: {
     document: string
     months?: number[]
