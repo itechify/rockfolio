@@ -7,7 +7,7 @@ import type { View } from './view'
  * A climb or area at the top edge of the list, and how far from that edge it was. Rows out of sight
  * only have an estimated height, so a distance from the top of the list would lead elsewhere.
  */
-type Place = { id: string; offset: number; nearest: boolean }
+type Place = { id: string; offset: number; nearest: boolean; full: boolean }
 
 const items = '[data-id], [data-area]'
 const idOf = ({ dataset }: HTMLElement) => dataset.id ?? dataset.area!
@@ -19,8 +19,14 @@ const offsetOf = (list: HTMLElement, item: HTMLElement) =>
 /**
  * Keeps the place in the list with the history entry, and returns to it.
  * @param nearest The order by distance is not in the address, so a place in it only holds there.
+ * @param full Whether the list covers the map on a phone.
  */
-export function useKeptPlace(list: RefObject<HTMLElement | null>, view: View, nearest: boolean) {
+export function useKeptPlace(
+  list: RefObject<HTMLElement | null>,
+  view: View,
+  nearest: boolean,
+  full: boolean,
+) {
   /** The place to return to. It holds while rows and forecasts arrive, until the list is scrolled. */
   const held = useRef<Place | null>(null)
   /** Frames left in which rows coming into sight can still change height. */
@@ -58,11 +64,16 @@ export function useKeptPlace(list: RefObject<HTMLElement | null>, view: View, ne
       for (const item of el.querySelectorAll<HTMLElement>(items)) {
         const offset = offsetOf(el, item)
         if (offset + item.offsetHeight <= 0) continue
-        place = { id: idOf(item), offset: Math.round(offset), nearest }
+        place = { id: idOf(item), offset: Math.round(offset), nearest, full }
         break
       }
     const last: Place | undefined = history.state?.place
-    if (place?.id === last?.id && place?.offset === last?.offset && place?.nearest === last?.nearest)
+    if (
+      place?.id === last?.id &&
+      place?.offset === last?.offset &&
+      place?.nearest === last?.nearest &&
+      place?.full === last?.full
+    )
       return
     remember('replace', location.href, { ...history.state, place })
   }
@@ -82,6 +93,7 @@ export function useKeptPlace(list: RefObject<HTMLElement | null>, view: View, ne
     }
   }, [])
   useLayoutEffect(keep)
+  useEffect(() => latest.current(), [full])
 
   return {
     /** The place kept with this entry, if it has one for the list being drawn. */

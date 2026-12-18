@@ -299,7 +299,7 @@ function App() {
 
   // Counted for one list, so that a new one starts short even after scrolling far down the last.
   const listKey = [filterKey, sort, byDistance].join()
-  const rows = useRows(listKey, results, waiting, now, isAreas, view, nearest)
+  const rows = useRows(listKey, results, waiting, now, isAreas, view, nearest, fullList, listOnly)
   const { list, stepped, cursor, cursorIndex } = rows
   const { play, close, solo, returnToPhoto, queue, pairs } = usePlayer({
     now,

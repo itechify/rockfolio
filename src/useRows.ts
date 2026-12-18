@@ -23,6 +23,8 @@ const slice = 20
  * @param stay Keeps the list where it was after a video, as the area list has no rows to return to.
  * @param view What the list shows, so that its place is only kept with its own address.
  * @param nearest The list goes by distance, which the address leaves out.
+ * @param full Whether the list covers the map on a phone.
+ * @param cover Makes it do so, or not, as it was when the visitor left.
  */
 export function useRows(
   listKey: string,
@@ -32,6 +34,8 @@ export function useRows(
   stay: boolean,
   view: View,
   nearest: boolean,
+  full: boolean,
+  cover: (full: boolean) => void,
 ) {
   const list = useRef<HTMLDivElement>(null)
   /** The climb to come back to once the video closes. */
@@ -48,7 +52,7 @@ export function useRows(
   const wanted = useRef('')
   /** Leaves the scroll alone on reaching the wanted row. */
   const steady = useRef(false)
-  const { kept, returnTo, release, scrolled } = useKeptPlace(list, view, nearest)
+  const { kept, returnTo, release, scrolled } = useKeptPlace(list, view, nearest, full)
   // A new list starts at its top. Back, Forward and Reload return to where this one was, before it
   // shows, once enough of its rows are drawn.
   useLayoutEffect(() => {
@@ -60,7 +64,10 @@ export function useRows(
     const rows = index < 0 || stay ? first : Math.max(first, index + 20)
     if (limit !== rows) setDrawn({ listKey, rows })
     list.current?.scrollTo(0, 0)
-    if (place && index >= 0) returnTo(place)
+    if (place && index >= 0) {
+      cover(place.full)
+      returnTo(place)
+    }
   }, [listKey])
   // After stepping through videos, return to the last one instead of where the list was left.
   useEffect(() => {
