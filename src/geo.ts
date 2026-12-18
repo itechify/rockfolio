@@ -216,7 +216,7 @@ function parkingAround(c: Climb) {
 }
 /** The closest of them. Trails can take a longer way. */
 export const parkingNear = (c: Climb) => parkingAround(c)[0] ?? null
-export type Start = { at: Point; name: string; parking: boolean; park?: Point }
+type Start = { at: Point; name: string; parking: boolean; park?: Point }
 /** The way to a climb, in a straight line unless `path` knows better. */
 export type Leg = {
   /** On foot. Unknown after a drive to a climb without mapped parking. */

@@ -54,7 +54,7 @@ export const sorts: Record<string, (a: Climb, b: Climb) => number> = {
   [walking]: (a, b) => a.rank - b.rank,
 }
 /** Orders by the visitor's own marks, the date or the weather, and the page that each belongs to. */
-export const ownOrders: Record<string, Page> = {
+const ownOrders: Record<string, Page> = {
   'Most cruxes': 'Saved',
   'Most saved': 'Areas',
   'In season': 'Areas',

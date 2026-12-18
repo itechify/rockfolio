@@ -3,9 +3,9 @@ import access from './access.json' with { type: 'json' }
 import climate from './climate.json' with { type: 'json' }
 
 /** Highs in °F and the share of days with rain or snow, January first. Elevation in meters. */
-export type Year = { elevation: number; high: number[]; wet: number[] }
+type Year = { elevation: number; high: number[]; wet: number[] }
 export const years: Record<string, Year> = climate
-export type Access = {
+type Access = {
   /** Who looks after the land, with their own page about it. */
   manager: string
   /** Closures or permission requirements rule out an automatic recommendation. */
@@ -28,7 +28,7 @@ export const months = [
   ...['August', 'September', 'October', 'November', 'December'],
 ]
 /** Cool enough for good friction, warm enough for bare hands, and dry on most days. */
-export const pleasant = ({ high, wet }: Year, month: number) =>
+const pleasant = ({ high, wet }: Year, month: number) =>
   high[month] >= 48 && high[month] <= 78 && wet[month] <= 45
 export const inSeason = (area: string, month: number) => !!years[area] && pleasant(years[area], month)
 export const seasonMonths = (year: Year) => months.map((_, month) => pleasant(year, month))

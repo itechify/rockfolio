@@ -106,7 +106,7 @@ const paths = {
   pair: (c: Climb) => 'compare/' + c.id + '/',
   area: (channel: Channel, area: string) => 'area/' + channel.key + '/' + slug(area) + '/',
 }
-export function climbPage(template: string, c: Climb, channel: Channel) {
+function climbPage(template: string, c: Climb, channel: Channel) {
   const stars = c.rating === 4 ? 'Classic ' : c.rating ? c.rating + '-star ' : ''
   const lead = stars + (kinds[c.type] ?? 'boulder')
   const summary =
@@ -143,7 +143,7 @@ export function climbPage(template: string, c: Climb, channel: Channel) {
       : undefined,
   })
 }
-export function pairPage(template: string, c: Climb, channel: Channel, others: Channel[]) {
+function pairPage(template: string, c: Climb, channel: Channel, others: Channel[]) {
   const [other] = others
   const names = [channel, ...others].map((profile) => profile.name)
   const summary =
@@ -160,7 +160,7 @@ export function pairPage(template: string, c: Climb, channel: Channel, others: C
     body: `<h1>${html(heading(c))}</h1><p>${html(summary)}</p>`,
   })
 }
-export function areaPage(template: string, area: string, items: Climb[], channel: Channel) {
+function areaPage(template: string, area: string, items: Climb[], channel: Channel) {
   const { range: boulders, routes } = areaInfo(items)
   const range = [boulders, routes].filter(Boolean).join(' and ')
   const count = items.length + (items.length === 1 ? ' climb' : ' climbs')
@@ -196,7 +196,7 @@ export function areaPage(template: string, area: string, items: Climb[], channel
 
 const source = (c: Climb) => readFileSync(new URL('public/' + c.thumb.slice(2), root))
 /** Two photographs side by side, framed the way the app frames them. */
-export async function pairPhoto(left: Climb, right: Climb) {
+async function pairPhoto(left: Climb, right: Climb) {
   const [width, height, gap] = [398, 420, 4]
   const halves = await Promise.all(
     [left, right].map(async (c) => {
@@ -219,7 +219,7 @@ export async function pairPhoto(left: Climb, right: Climb) {
 }
 
 /** Keep twice the typical 130px row width even on the short side, preserving the crop. */
-export const smallPhoto = (file: URL | string) =>
+const smallPhoto = (file: URL | string) =>
   sharp(file instanceof URL ? readFileSync(file) : file)
     .resize({ width: 260, height: 260, fit: 'outside', withoutEnlargement: true })
     .webp({ quality: 68, effort: 4 })
@@ -238,12 +238,12 @@ const digest = (file: URL) => {
   if (!hash) digests.set(file.href, (hash = key(readFileSync(file))))
   return hash
 }
-export const storedSmallPhoto = (file: URL) =>
+const storedSmallPhoto = (file: URL) =>
   store(
     'small-' + key(encoder, smallPhoto.toString(), digest(file)) + '.webp',
     () => smallPhoto(file),
   )
-export const storedPairPhoto = (left: Climb, right: Climb) =>
+const storedPairPhoto = (left: Climb, right: Climb) =>
   store(
     'pair-' +
       key(

@@ -16,9 +16,9 @@ export type Day = {
   wind: number
 }
 /** Days start from today in the area's own time zone. */
-export type Forecasts = Record<string, Day[]>
+type Forecasts = Record<string, Day[]>
 /** As received. A few days that have passed come first. */
-export type Places = Record<string, { offset: number; days: Day[] }>
+type Places = Record<string, { offset: number; days: Day[] }>
 type Reply = { utc_offset_seconds: number; daily: Record<string, (number | string | null)[]> }
 const past = 3
 

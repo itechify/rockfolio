@@ -6,7 +6,7 @@ import { today } from './marks.ts'
 const key = 'rockfolio:' + channel.handle + ':seen'
 /** The first has the newest upload. Parts of one video share a place. */
 const latest = climbs.reduce((a, b) => (b.position < a.position ? b : a))
-export type Seen = { id: string; day: string }
+type Seen = { id: string; day: string }
 /** Climbs uploaded after the one the visitor had seen. A video that is gone says nothing. */
 export function added(seen: Seen | null) {
   const last = climbs.find((c) => c.videoId === seen?.id)
