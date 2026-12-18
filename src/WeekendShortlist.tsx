@@ -323,6 +323,7 @@ export default function WeekendShortlist({
             items,
             classics,
             warning,
+            washedOut,
             fell,
           } = column
           const chosen = votes.includes(area)
@@ -452,6 +453,8 @@ export default function WeekendShortlist({
               {labels.map(([key, Icon, label]) => {
                 const lead =
                   !(warning && (key === 'forecast' || key === 'recent')) &&
+                  // The least rain of several washouts is nothing to aim for.
+                  !(washedOut && key === 'forecast') &&
                   key !== 'access' &&
                   (key !== 'classics' || rated) &&
                   best[key].has(area)

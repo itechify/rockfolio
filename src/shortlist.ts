@@ -1,5 +1,5 @@
 import { gradeBuckets } from './area.ts'
-import { bestBets } from './bestBets.ts'
+import { bestBets, ruledOut, washedOut } from './bestBets.ts'
 import { sandstone, type Climb } from './catalog.ts'
 import { rainWindow, weekend, weekendChance, weekendTitle, type Weather } from './forecast.ts'
 import { parkingNear } from './geo.ts'
@@ -40,6 +40,7 @@ export function compareAreas(
       photo: items[0] ?? all[0],
       pair: weekend(days ?? []),
       chance: weekendChance(days),
+      washedOut: washedOut(days),
       warning: sandstone(area) && rainWindow(days, fell[area]).wet,
       seasonal: year && inSeason(area, month),
       season: year && seasonName(year),
@@ -51,10 +52,8 @@ export function compareAreas(
       classics,
     }
   })
-  const pick = bestBets(
-    columns.filter((c) => c.items.length),
-    month,
-  )[0]
+  const open = columns.filter((c) => c.items.length)
+  const pick = bestBets(open, month)[0]
   type Column = (typeof columns)[number]
   // Missing information and a row of identical values don't single out a winner.
   function leaders(value: (c: Column) => number | undefined) {
@@ -88,11 +87,15 @@ export function compareAreas(
       (most.saved
         ? (most.area === pick.area ? '' : most.area + ' has ') + most.saved + ' of your saved climbs'
         : reason)
-    : columns.every((c) => !c.items.length)
+    : !open.length
       ? 'No climbs match your filters in these areas.'
-      : columns.some((c) => c.warning)
-        ? 'No clear pick. Give wet sandstone time to dry.'
-        : 'No seasonal data to rank these areas.'
+      : columns.every((c) => c.washedOut)
+        ? 'No best bet. Rain or snow is likely in ' +
+          (columns.length === 2 ? 'both' : 'all') +
+          ' of these areas.'
+        : ruledOut(open)
+          ? 'No clear pick. ' + ruledOut(open)
+          : 'No seasonal data to rank these areas.'
   const title = weekendTitle(
     columns.find((c) => c.pair.length === 2)?.days ?? columns.find((c) => c.pair.length)?.days,
   )

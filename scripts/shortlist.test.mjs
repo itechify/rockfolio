@@ -145,3 +145,41 @@ test('the shortlist warns about Friday rain separately from observed sandstone r
   assert.equal(winner, 'Bishop')
   assert.doesNotMatch(verdict, /dry forecast/)
 })
+
+test('a washout everywhere has no best bet, like Areas, and the verdict says so', () => {
+  const washout = { forecasts: {}, fell: {} }
+  for (const [i, area] of names.entries()) {
+    washout.forecasts[area] = pair(90 - 10 * i)
+    washout.fell[area] = 0
+  }
+  const marks = { ...noMarks, saved: climbs.filter((c) => c.area === 'Bishop').map((c) => c.id) }
+  for (const kept of [noMarks, marks]) {
+    const { winner, verdict, columns } = compare(blank, kept, washout)
+    assert.equal(winner, undefined)
+    assert.deepEqual(bestBets(columns, 11), [])
+    assert.equal(verdict, 'No best bet. Rain or snow is likely in all of these areas.')
+  }
+  const two = compareAreas(names.slice(0, 2), climbs, blank, noMarks, washout, 11)
+  assert.equal(two.verdict, 'No best bet. Rain or snow is likely in both of these areas.')
+  // One dry area is enough for a pick.
+  washout.forecasts.Bishop = pair(0)
+  assert.equal(compare(blank, noMarks, washout).winner, 'Bishop')
+})
+
+test('without a pick, the verdict blames the rain or the sandstone and not missing seasons', () => {
+  const only = (fell, rain = 0) =>
+    compareAreas(
+      ['Red Rock', 'Joshua Tree'],
+      climbs,
+      blank,
+      noMarks,
+      { forecasts: { 'Red Rock': pair(0), 'Joshua Tree': pair(rain) }, fell },
+      11,
+    )
+  const mixed = only({ 'Red Rock': 5, 'Joshua Tree': 0 }, 80)
+  assert.equal(mixed.verdict, 'No clear pick. Rain or snow is likely, or sandstone may be wet.')
+  // Recent rain is unknown, so the sandstone has no warning of its own in the table.
+  const unknown = only({ 'Joshua Tree': 0 }, 80)
+  assert.equal(unknown.columns[0].warning, false)
+  assert.match(unknown.verdict, /sandstone may be wet/)
+})

@@ -393,6 +393,13 @@ try {
     await known.waitFor()
     await bets.getByText('None here. Rain or snow is likely').waitFor()
     assert.equal(await bets.getByRole('link').count(), 0)
+    // The comparison follows the same rule, and marks no winner among washouts.
+    await page.goto(areas + '&shortlist=bishop.joshua-tree.red-rock')
+    const compare = page.locator('.short-compare')
+    await compare
+      .locator('.short-verdict', { hasText: 'Rain or snow is likely in all of these areas' })
+      .waitFor()
+    assert.equal(await compare.locator('.short-forecast.leading').count(), 0)
     await page.close()
   })
   checks.add('typical monthly weather without forecast', async () => {
