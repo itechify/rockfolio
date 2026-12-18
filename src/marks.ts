@@ -177,9 +177,9 @@ function storedTexts(key: string): Record<string, string> {
 }
 const pick = <T>(texts: Record<string, T>, wanted: (id: string) => boolean) =>
   Object.fromEntries(Object.entries(texts).filter(([id]) => wanted(id)))
-/** Sessions, sends and attempt notes from older versions. Rockfolio no longer keeps them. */
+/** Sessions, sends, attempt notes and votes from older versions. Rockfolio no longer keeps them. */
 const retired =
-  /^rockfolio:(@[^:]+:(sent|dates|repeats|practice|sessions|warmups|warmupPair)|quick-session(:.*)?)$/
+  /^rockfolio:(@[^:]+:(sent|dates|repeats|practice|sessions|warmups|warmupPair|weekend-votes)|quick-session(:.*)?)$/
 /** Removes what older versions stored for features that are gone. Saves, notes and cues stay. */
 export function forgetRetired(storage: () => Pick<Storage, 'length' | 'key' | 'removeItem'>) {
   try {

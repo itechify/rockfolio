@@ -99,9 +99,11 @@ export async function checkScreenReader(browser, base) {
     await button('Shortlist Red Rock').click()
     await page.locator('.shortlist-open').click()
     const comparison = page.getByRole('dialog', { name: 'Weekend shortlist' })
-    await comparison.getByRole('group', { name: 'Approach' }).first().waitFor()
+    await comparison.getByRole('group', { name: 'Your saves' }).first().waitFor()
     const outline = await comparison.ariaSnapshot()
-    assert.equal(outline.match(/Approach/g).length, 2)
+    assert.equal(outline.match(/Your saves/g).length, 2)
+    // One climb's parking says nothing about a whole area.
+    assert.doesNotMatch(outline, /Approach|parking/i)
   } finally {
     await page.close()
   }

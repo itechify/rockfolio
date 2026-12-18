@@ -1,4 +1,4 @@
-import { ArrowUpRight, CalendarDays, Landmark, Sunset } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, CloudOff, Landmark, Sunset } from 'lucide-react'
 import { areas } from './catalog'
 import { heightLabel } from './heights'
 import { celsius } from './here'
@@ -6,6 +6,25 @@ import { bestTime, land, months, seasonMonths, seasonName, years } from './seaso
 import { sunTimes } from './sun'
 
 const degrees = (f: number) => (celsius ? Math.round(((f - 32) * 5) / 9) : f) + '°'
+
+/** Stands where the forecast would, once the weather service has failed. */
+export function NoForecast({ area, month }: { area: string; month: number }) {
+  if (!areas[area]?.center) return null
+  const year = years[area]
+  return (
+    <section className="week no-forecast" aria-label="Forecast">
+      <CloudOff size={16} />
+      <p>
+        <strong>Forecast unavailable</strong>
+        {year && (
+          <small>
+            Typical {months[month]}: highs near {degrees(year.high[month])}, {year.wet[month]}% wet days
+          </small>
+        )}
+      </p>
+    </section>
+  )
+}
 
 /** What to know about an area before a trip: its season, and whose land it is. */
 export function About({ area, guide }: { area: string; guide?: boolean }) {

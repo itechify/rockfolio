@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bestBets, washedOut, weekendScore } from '../src/bestBets.ts'
+import { bestBets, ruledOut, washedOut, weekendScore } from '../src/bestBets.ts'
 import { years } from '../src/season.ts'
 
 test('conditions dominate the capped bonuses for more climbs and unfinished saves', () => {
@@ -27,8 +27,16 @@ test('use typical wet days until both days are known, then rank by the wetter da
   assert.equal(rank()[0].rain, undefined)
   tree.days = weekend(90)
   bishop.days = weekend(0)
-  assert.equal(rank()[0].area, bishop.area)
-  assert.equal(rank()[1].rain, 90)
+  assert.deepEqual(
+    rank().map((p) => p.area),
+    [bishop.area],
+  )
+  bishop.days = weekend(40)
+  tree.days = weekend(30)
+  assert.deepEqual(
+    rank().map((p) => p.rain),
+    [30, 40],
+  )
   tree.days = weekend(0)
   tree.saved = 1
   assert.equal(rank()[0].area, tree.area)
@@ -71,4 +79,18 @@ test('a weekend is washed out once its wetter day is more likely wet than dry', 
   // A day without a forecast, or no forecast at all, rules nothing out.
   assert.equal(washedOut(weekend(null)), false)
   assert.equal(washedOut(undefined), false)
+})
+
+test('likely rain rules out the best season and collection, and the reason names what is wrong', () => {
+  const tree = { ...group('Joshua Tree', weekend(90), 50), fell: 0 }
+  const wetRock = { ...group('Red Rock', weekend(0)), fell: 5 }
+  assert.deepEqual(bestBets([tree, wetRock], 11), [])
+  assert.equal(ruledOut([tree]), 'Rain or snow is likely.')
+  assert.equal(ruledOut([tree, wetRock]), 'Rain or snow is likely, or sandstone may be wet.')
+  assert.equal(ruledOut([wetRock]), 'Sandstone may be wet. Give it time to dry.')
+  // Dry days ahead say little about sandstone when nobody knows what fell before them.
+  const unknown = group('Red Rock', weekend(0))
+  assert.deepEqual(bestBets([unknown], 11), [])
+  assert.match(ruledOut([unknown]), /^Sandstone may be wet/)
+  assert.equal(ruledOut([{ ...group('Joshua Tree', weekend(49)), fell: 0 }]), '')
 })

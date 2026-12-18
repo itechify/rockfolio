@@ -2,9 +2,9 @@ import { useCallback, useRef } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import type { Climb, Point } from './catalog'
 import { weekendTitle, type useForecast } from './forecast'
-import { bestBets, washedOut, type AreaSummary } from './bestBets'
+import { months } from './season'
+import { bestBets, ruledOut, type AreaSummary } from './bestBets'
 import { areaLink, follow } from './share'
-import { DryAlternative } from './DryAlternative'
 import { AreaCard } from './AreaCard'
 import { ShortlistToggle } from './ShortlistTray'
 import './areas.css'
@@ -27,18 +27,16 @@ function BestBets({
   pending: boolean
   since: number
 }) {
-  const picks = bestBets(
-    groups.filter((g) => !washedOut(g.days)),
-    month,
-  )
+  const picks = bestBets(groups, month)
   // Say that the weather rules everything out, rather than leave out the section without a word.
-  const rainedOff = !picks.length && groups.some((g) => washedOut(g.days))
+  const rainedOff = picks.length ? '' : ruledOut(groups)
   if (!picks.length && !rainedOff) return null
+  const typical = !pending && !rainedOff && picks.every((p) => p.rain === undefined)
   return (
     <section className="best-bets" aria-labelledby="best-heading">
       <h2 id="best-heading">Best bets {weekendTitle(groups.find((g) => g.days?.length)?.days)}</h2>
       {rainedOff ? (
-        <p>None here. Rain or snow is likely, or sandstone may be wet.</p>
+        <p>None here. {rainedOff}</p>
       ) : (
         <details>
           <summary>
@@ -60,6 +58,13 @@ function BestBets({
           })}
         </small>
       )}
+      <small role="status" className={typical ? undefined : 'sr'}>
+        {pending
+          ? 'Checking weekend forecasts'
+          : typical
+            ? 'Based on a typical ' + months[month]
+            : 'Weekend forecasts available'}
+      </small>
       {picks.map(({ area, items, seasonal, wet, rain, saved }) => {
         const [{ id, small, crop }] = items
         const weather =
@@ -95,13 +100,6 @@ function BestBets({
           </a>
         )
       })}
-      <span role="status" className="sr">
-        {pending
-          ? 'Checking weekend forecasts'
-          : !rainedOff && picks.every((p) => p.rain === undefined)
-            ? 'Using typical monthly weather'
-            : 'Weekend forecasts available'}
-      </span>
     </section>
   )
 }
@@ -146,7 +144,6 @@ export function AreaList({
             kept={kept[group.area] === 1}
             open={openArea}
           />
-          <DryAlternative area={group.area} brief />
           <ShortlistToggle area={group.area} />
         </div>
       ))}

@@ -156,6 +156,7 @@ test('older versions’ sessions, sends and attempt notes are deleted, and saves
     'rockfolio:@BetaByJ:practice': '{}',
     'rockfolio:@jaredsartini:sessions': '{"active":null,"finished":[]}',
     'rockfolio:@jaredsartini:warmups': '3',
+    'rockfolio:@BetaByJ:weekend-votes': '["Bishop"]',
     'rockfolio:@jaredsartini:warmupPair': 'a.b',
     'rockfolio:quick-session': '["16:00","18:00"]',
     'rockfolio:quick-session:betabyj:Bishop': '{}',
@@ -216,7 +217,9 @@ test('a link from an older version imports its saves, notes and cues and ignores
     sort: 'Last sent',
     ['note.' + b]: 'Chalk up',
     cruxes: JSON.stringify({ [first.videoId]: [item] }),
-    practice: JSON.stringify({ [a]: [{ at: 1, day: '2026-07-05', kind: 'star', move: 'heel', text: '' }] }),
+    practice: JSON.stringify({
+      [a]: [{ at: 1, day: '2026-07-05', kind: 'star', move: 'heel', text: '' }],
+    }),
   })
   const query = '?' + old
   // Older versions moved private parts behind the #, starting with whichever came first.

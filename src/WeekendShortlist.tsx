@@ -8,8 +8,6 @@ import {
   ChevronRight,
   CloudSun,
   Droplets,
-  Footprints,
-  Hand,
   Play,
   Reply,
   Info,
@@ -21,19 +19,16 @@ import {
 } from 'lucide-react'
 import { climbs, rated, regions } from './catalog'
 import { amount, rainAdvice, type useForecast } from './forecast'
-import { distanceLabel } from './geo'
-import { metric } from './here'
 import type { Marks } from './marks'
 import { months } from './season'
-import { climbLink, directions, follow, pageLink, share, sharesNatively } from './share'
+import { climbLink, follow, pageLink, share, sharesNatively } from './share'
 import { nextSaturday } from './replies'
 import { DepartureButton } from './DepartureButton'
 import { PartnerPlan } from './PartnerPlan'
 import { ReplyForm, useReplies } from './Replies'
-import { DryAlternative } from './DryAlternative'
 import { mergeAreas, selectArea } from './areaSelection'
 import { compareAreas } from './shortlist'
-import { Shortlist, useLocalAreas } from './ShortlistTray'
+import { Shortlist } from './ShortlistTray'
 import { Grade, GradeCredit, GradeSources } from './ui'
 import { gradeLabel, writeView, type View } from './view'
 import { address } from './address'
@@ -123,7 +118,6 @@ export default function WeekendShortlist({
   guide: (next: View) => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [votes, vote] = useLocalAreas('weekend-votes')
   const { incoming, local, save, clearReply } = useContext(Shortlist)
   const [choosing, choose] = useState(false)
   const [skipped, skip] = useState<string[]>([])
@@ -164,7 +158,6 @@ export default function WeekendShortlist({
     ['forecast', CloudSun, 'Forecast'],
     ['recent', Droplets, 'Last 3 days'],
     ['season', CalendarDays, months[month]],
-    ['approach', Footprints, 'Approach'],
     ['climbs', ChartColumn, grades || 'All grades'],
     ['saved', Bookmark, 'Your saves'],
     ['classics', rated ? Star : Play, rated ? 'Top classics' : 'Featured'],
@@ -317,22 +310,20 @@ export default function WeekendShortlist({
             photo,
             seasonal,
             season,
-            approach,
             access,
             saved,
             items,
             classics,
             warning,
+            washedOut,
             fell,
           } = column
-          const chosen = votes.includes(area)
           const next: View = { ...filters, scope: { kind: 'area', label: area } }
           const link = {
             href: address(next),
             onClick: follow(() => guide(next)),
             'aria-label': 'Open ' + area + ' guide',
           }
-          const lot = approach?.lot
           const featured = rated ? classics : items
           const cells: Record<(typeof labels)[number][0], ReactNode> = {
             forecast: <Forecast column={column} pending={weather.pending} />,
@@ -355,7 +346,6 @@ export default function WeekendShortlist({
                     </small>
                   </>
                 )}
-                <DryAlternative area={area} />
               </>
             ),
             season: (
@@ -363,19 +353,6 @@ export default function WeekendShortlist({
                 {seasonal == null ? 'Unknown' : seasonal ? 'In season' : 'Off season'}
                 {season && <small>{season}</small>}
               </>
-            ),
-            approach: lot ? (
-              <>
-                <a href={directions(lot.park ?? lot.at)} target="_blank" rel="noreferrer">
-                  {lot.name || 'Mapped parking'} <ArrowUpRight size={14} />
-                </a>
-                <small>
-                  {distanceLabel(lot.meters, metric)} {lot.park ? 'from the top ' : ''}to{' '}
-                  {approach.climb.name} in a straight line
-                </small>
-              </>
-            ) : (
-              'No mapped approach'
             ),
             climbs: <Histogram column={column} />,
             saved: saved + ' saved',
@@ -431,27 +408,19 @@ export default function WeekendShortlist({
                 </button>
               </div>
               <div className="short-name">
-                <div>
-                  <h2>
-                    <a {...link}>
-                      {area}
-                      <ChevronRight size={16} />
-                    </a>
-                  </h2>
-                  <small>{regions[photo.region] || photo.region}</small>
-                </div>
-                <button
-                  aria-pressed={chosen}
-                  aria-label={'I’m in for ' + area}
-                  title="Vote on this device"
-                  onClick={() => vote((current) => selectArea(current, area, !chosen))}
-                >
-                  <Hand size={16} fill={chosen ? 'currentColor' : 'none'} /> I’m in
-                </button>
+                <h2>
+                  <a {...link}>
+                    {area}
+                    <ChevronRight size={16} />
+                  </a>
+                </h2>
+                <small>{regions[photo.region] || photo.region}</small>
               </div>
               {labels.map(([key, Icon, label]) => {
                 const lead =
                   !(warning && (key === 'forecast' || key === 'recent')) &&
+                  // The least rain of several washouts is nothing to aim for.
+                  !(washedOut && key === 'forecast') &&
                   key !== 'access' &&
                   (key !== 'classics' || rated) &&
                   best[key].has(area)
@@ -483,7 +452,7 @@ export default function WeekendShortlist({
         ) : (
           <span>{!weather.pending && 'Using typical monthly weather'}</span>
         )}
-        <span role="status">{copied === url ? shortlistLabel : 'Votes stay on this device'}</span>
+        <span role="status">{copied === url && shortlistLabel}</span>
       </div>
     </dialog>
   )

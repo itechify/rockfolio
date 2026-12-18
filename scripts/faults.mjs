@@ -705,6 +705,64 @@ try {
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
     await again
   })
+  check('a failed forecast says so, and only once it has failed', {}, async ({ page }) => {
+    const asked = Promise.withResolvers()
+    let reply = Promise.withResolvers()
+    const from = Date.parse('2026-12-16T12:00:00Z')
+    await page.clock.setFixedTime(new Date(from))
+    await page.route(service, async (route) => {
+      asked.resolve()
+      await reply.promise
+      await route.abort()
+    })
+    const typical = page.locator('.best-bets').getByText('Based on a typical December')
+    const missing = page.locator('.area-guide').getByText('Forecast unavailable')
+    await page.goto(base + '?page=areas')
+    await page.locator('.best-bets a').first().waitFor()
+    await asked.promise
+    await settled(page)
+    assert.equal(await typical.count(), 0)
+    reply.resolve()
+    await typical.waitFor()
+    await page.locator('.area', { hasText: 'Bishop' }).first().click()
+    await openGuide(page)
+    await missing.waitFor()
+    // Explore needs no forecast. Back asks again, and nothing has failed until that answer is in.
+    await page.locator('nav a').filter({ hasText: 'Explore' }).click()
+    await page.locator('.area-guide').waitFor({ state: 'detached' })
+    reply = Promise.withResolvers()
+    const again = page.waitForRequest(service)
+    await page.goBack()
+    await openGuide(page)
+    await again
+    await settled(page)
+    assert.equal(await missing.count(), 0)
+    reply.resolve()
+    await missing.waitFor()
+    assert.match(
+      await page.locator('.no-forecast').innerText(),
+      /Typical December: highs near \d+°, \d+% wet days/,
+    )
+    // Boards have no weather to miss.
+    await page.goto(base + '?area=MoonBoard')
+    await openGuide(page)
+    await settled(page)
+    assert.equal(await missing.count(), 0)
+    // An older forecast still shows, with its age, instead of a typical month.
+    await page.route(service, weather({ from }))
+    await page.goto(base + '?area=Bishop')
+    await openGuide(page)
+    await page.locator('.week li').first().waitFor()
+    await page.clock.setFixedTime(new Date(from + 864e5))
+    await page.route(service, (route) => route.abort())
+    await page.reload()
+    await openGuide(page)
+    await page.locator('.credit-weather', { hasText: 'Last updated Wednesday' }).waitFor()
+    assert.equal(await missing.count(), 0)
+    await page.goto(base + '?page=areas')
+    await page.locator('.best-bets', { hasText: 'Forecast from Wednesday' }).waitFor()
+    assert.equal(await typical.count(), 0)
+  })
   check('rain on sandstone comes with a warning', {}, async ({ page }) => {
     await page.route(service, weather({ day: () => ({ precipitation_sum: 0.2 }) }))
     await page.goto(base + '?page=areas')

@@ -169,7 +169,7 @@ function App() {
   /** Where focus goes when the control that had it is about to disappear. */
   const toResults = () => heard.current?.focus({ preventScroll: true })
 
-  const shortlist = useShortlist(view, show, setToast, weather)
+  const shortlist = useShortlist(view, show, setToast)
   const reset = () => {
     show({
       ...blank,
@@ -865,7 +865,7 @@ function App() {
                   >
                     {tracked && <Prepare items={results} />}
                     {walk && <WalkNote walk={walk} />}
-                    {week?.[0] && (
+                    {week?.[0] ? (
                       <guide.Week
                         area={inArea}
                         days={week}
@@ -875,7 +875,10 @@ function App() {
                         sandstone={sandstone(inArea)}
                         since={since}
                       />
+                    ) : (
+                      !weather.pending && <guide.NoForecast area={inArea} month={month} />
                     )}
+                    {areaItems.length > 0 && <guide.DryAlternative area={inArea} weather={weather} />}
                     {count > 0 && <guide.About area={inArea} guide={areaItems.length > 0} />}
                     {!tracked && count > 0 && (
                       <div className="list-tools">{waypoints(inArea, slug(inArea))}</div>

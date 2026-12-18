@@ -393,6 +393,13 @@ try {
     await known.waitFor()
     await bets.getByText('None here. Rain or snow is likely').waitFor()
     assert.equal(await bets.getByRole('link').count(), 0)
+    // The comparison follows the same rule, and marks no winner among washouts.
+    await page.goto(areas + '&shortlist=bishop.joshua-tree.red-rock')
+    const compare = page.locator('.short-compare')
+    await compare
+      .locator('.short-verdict', { hasText: 'Rain or snow is likely in all of these areas' })
+      .waitFor()
+    assert.equal(await compare.locator('.short-forecast.leading').count(), 0)
     await page.close()
   })
   checks.add('typical monthly weather without forecast', async () => {
@@ -402,7 +409,7 @@ try {
     await page.route(service, (route) => route.abort())
     await page.goto(app.resolvedUrls.local[0] + '?channel=jaredsartini&page=areas')
     const bets = page.getByRole('region', { name: /^Best bets (this|next) weekend/ })
-    await bets.getByRole('status').filter({ hasText: 'Using typical monthly weather' }).waitFor()
+    await bets.getByRole('status').filter({ hasText: 'Based on a typical December' }).waitFor()
     assert.equal(await bets.getByRole('link').count(), 3)
     assert.match(
       await bets.getByRole('link').first().innerText(),
@@ -551,12 +558,16 @@ try {
       /Red Rock is the best bet|dry forecast/i,
     )
     assert.doesNotMatch(await page.locator('.best-bets').innerText(), /Red Rock/)
-    const fallbacks = await dialog.locator('.dry-alternative').allInnerTexts()
-    assert.equal(fallbacks.length, 2)
     assert.equal(await dialog.locator('.short-forecast.leading').count(), 0)
-    for (const pick of fallbacks) {
-      assert.doesNotMatch(pick, /Red Rock/)
-      assert.match(pick, /Check again Friday evening/)
+    // Only the guide of a wet area suggests another, and never sandstone with rain on its way.
+    const fallback = page.locator('.dry-alternative')
+    assert.equal(await fallback.count(), 0)
+    for (const area of ['Red+Rock', 'Joshua+Tree']) {
+      await page.goto(app.resolvedUrls.local[0] + '?grade=V3-V6&area=' + area)
+      await openGuide(page)
+      await fallback.waitFor()
+      assert.doesNotMatch(await fallback.innerText(), /Red Rock/)
+      assert.match(await fallback.innerText(), /Check again Friday evening/)
     }
     await page.close()
   })
@@ -605,26 +616,24 @@ try {
       const card = page
         .locator('.area-choice')
         .filter({ has: page.getByRole('button', { name: 'Shortlist Red Rock' }) })
-      const dry = card.locator('.dry-alternative')
-      await dry.waitFor()
-      assert.match(await card.innerText(), /Last rain or snow Tuesday/)
-      // Two short lines here. The rain advice waits in the guide and the shortlist.
-      assert.match(
-        await dry.innerText(),
-        /^Joshua Tree · Dry forecast Dec 19–20\s+153 mi away · \d+ climbs$/,
-      )
-      assert.ok((await dry.boundingBox()).height <= 46)
-      await dry.click()
-      await page.getByRole('region', { name: 'Joshua Tree guide' }).waitFor()
-      assert.equal(new URL(page.url()).searchParams.get('grade'), 'V3-V6')
+      await card.getByText(/Last rain or snow Tuesday/).waitFor()
+      // The list and the comparison already rank dry areas. Only the guide names one to go to instead.
+      assert.equal(await page.locator('.dry-alternative').count(), 0)
       await page.goto(base.replace('page=areas', 'area=Red+Rock'))
       await openGuide(page)
       const advice = page.locator('.area-guide .dry-alternative')
       await advice.waitFor()
       assert.match(await advice.innerText(), /V3–V6 · 153 mi in a straight line · .*Check again/)
+      // The area's own forecast comes first.
+      const forecast = await page.locator('.area-guide .week').boundingBox()
+      assert.ok((await advice.boundingBox()).y >= forecast.y + forecast.height)
+      await advice.click()
+      await page.getByRole('region', { name: 'Joshua Tree guide' }).waitFor()
+      assert.equal(new URL(page.url()).searchParams.get('grade'), 'V3-V6')
       await page.goto(base + '&shortlist=red-rock.joshua-tree')
       const dialog = page.locator('.short-compare')
-      await dialog.locator('.dry-alternative').waitFor()
+      await dialog.locator('.short-recent .damp').waitFor()
+      assert.equal(await page.locator('.dry-alternative').count(), 0)
       await dialog.getByRole('button', { name: 'Share shortlist' }).click()
       const link = await page.evaluate(() => window.copied)
       const friend = await setup()
@@ -669,7 +678,7 @@ try {
   checks.add('checkCompromise', () => checkCompromise(browser, app.resolvedUrls.local[0]), {
     long: true,
   })
-  // Weekend comparisons travel as area names and filters. Marks and votes stay here.
+  // Weekend comparisons travel as area names and filters. Marks stay here.
   for (const width of [1366, 390])
     checks.add('weekend comparisons at ' + width, async () => {
       const settings = {
@@ -736,9 +745,11 @@ try {
         assert.equal(await col.locator('.short-climbs strong').innerText(), count)
         assert.ok((await col.locator('.short-season').innerText()).includes(season))
         assert.deepEqual(await col.locator('.short-day strong').allTextContents(), ['55°', '55°'])
-        assert.equal(await col.locator('.short-saved > div').innerText(), i === 0 ? '1 saved' : '0 saved')
+        assert.equal(
+          await col.locator('.short-saved > div').innerText(),
+          i === 0 ? '1 saved' : '0 saved',
+        )
       }
-      await columns.first().locator('.short-name button').click()
       await dialog.getByRole('button', { name: 'Share shortlist' }).click()
       const link = await page.evaluate(() => window.copied)
       assert.match(link, /channel=betabyj.*grade=V3-V6/)
@@ -752,7 +763,9 @@ try {
         await friend.locator('.short-saved > div').allTextContents(),
         names.map(() => '0 saved'),
       )
-      assert.equal(await friend.locator('.short-name [aria-pressed=true]').count(), 0)
+      // Nothing looks like a vote to the sender, who would never see one.
+      assert.equal(await friend.locator('.short-name button').count(), 0)
+      assert.equal(await friend.getByText(/I’m in|Votes/).count(), 0)
       if (width === 390) {
         // Give the grid enough vertical overflow to scroll the photo fully out of view.
         await friend.setViewportSize({ width, height: 700 })
@@ -769,10 +782,6 @@ try {
       }
       await friend.setViewportSize(settings.viewport)
       const button = (name) => friend.getByRole('button', { name })
-      const vote = button('I’m in for Joshua Tree')
-      await vote.click()
-      assert.equal(await vote.getAttribute('aria-pressed'), 'true')
-      await vote.locator('.lucide-hand').waitFor()
       await friend.getByRole('link', { name: 'Open Joshua Tree guide' }).click()
       await friend.getByRole('region', { name: 'Joshua Tree guide' }).waitFor()
       assert.equal(new URL(friend.url()).searchParams.get('grade'), 'V3-V6')
@@ -781,8 +790,7 @@ try {
       await friend.locator('dialog.departure').waitFor()
       await button('Close checklist').click()
       await button('Back to comparison').click()
-      await vote.waitFor()
-      assert.equal(await vote.getAttribute('aria-pressed'), 'true')
+      await friend.locator('.short-compare').waitFor()
       await button('Close shortlist').click()
       await friend.locator('.short-compare').waitFor({ state: 'detached' })
       assert.equal(await friend.locator('.shortlist-tray').count(), 0)
@@ -1367,11 +1375,7 @@ try {
       const url = base + '?channel=betabyj#climb/' + c.id
       await page.goto(url)
       await btn('Mark crux').waitFor()
-      for (const selector of [
-        '.place-save .location',
-        '.place-save .save',
-        '.study-toggle',
-      ]) {
+      for (const selector of ['.place-save .location', '.place-save .save', '.study-toggle']) {
         assert.ok(
           await page.locator(selector).evaluate((el) => {
             const rect = el.getBoundingClientRect()
@@ -2610,7 +2614,10 @@ try {
         if (width < 500) await targets(['.list-tools button'])
         // Areas count what is saved there.
         const plan = climbs.filter((c) => c.area === 'Bear Ridge')[0]
-        await page.evaluate((id) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify([id])), plan.id)
+        await page.evaluate(
+          (id) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify([id])),
+          plan.id,
+        )
         await page.goto(app.resolvedUrls.local[0] + '?page=areas')
         await loc('.sort .toggle').click()
         await btn('Most saved').click()

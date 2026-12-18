@@ -204,10 +204,4 @@ dialog.reply-form {
     font-size: 13px;
     gap: 4px;
   }
-  .short-recent:has(.dry-alternative) {
-    flex-direction: column;
-  }
-  .short-recent:has(.dry-alternative) .short-field {
-    width: auto;
-  }
 }

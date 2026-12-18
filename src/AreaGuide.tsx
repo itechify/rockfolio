@@ -5,7 +5,6 @@ import { areas, regions, sandstone, type Climb } from './catalog'
 import { land, years } from './season'
 import { heightLabel } from './heights'
 import { soaked } from './forecast'
-import { DryAlternative } from './DryAlternative'
 import { ShortlistToggle } from './ShortlistTray'
 import './area.css'
 
@@ -86,7 +85,6 @@ export function AreaGuide({
               </button>
             </div>
             <DepartureButton items={outing} entire={items} preview={previewTrip} />
-            <DryAlternative area={area} />
           </>
         )}
         {children}

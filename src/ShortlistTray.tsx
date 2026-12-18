@@ -17,7 +17,6 @@ import { channel, climbs, type Climb } from './catalog'
 import type { useForecast } from './forecast'
 import type { Marks } from './marks'
 import { sameAreas, selectArea } from './areaSelection'
-import { alternatives } from './alternatives'
 import { blank, comparisonFilters, type View } from './view'
 import { icon } from './icons'
 import type { Message } from './Toast'
@@ -31,8 +30,8 @@ const Comparison = lazy(() =>
   })),
 )
 
-export function useLocalAreas(kind: string) {
-  const key = 'rockfolio:' + channel.handle + ':' + kind
+const key = 'rockfolio:' + channel.handle + ':shortlist'
+function useLocalAreas() {
   const memory = useRef<string[] | null>(null)
   const known = useMemo(() => new Set(climbs.map((c) => c.area)), [])
   function read(): string[] {
@@ -52,7 +51,7 @@ export function useLocalAreas(kind: string) {
     }
     window.addEventListener('storage', refresh)
     return () => window.removeEventListener('storage', refresh)
-  }, [key])
+  }, [])
   function keep(change: (current: string[]) => string[]) {
     const current = read()
     const next = change(current)
@@ -74,9 +73,8 @@ export function useShortlist(
   view: View,
   show: (v: View, mode?: 'push' | 'replace') => void,
   setToast: Dispatch<SetStateAction<Message | null>>,
-  weather: ReturnType<typeof useForecast>,
 ) {
-  const [local, keep] = useLocalAreas('shortlist')
+  const [local, keep] = useLocalAreas()
   const saved = useRef<{ message: Message; areas: string[] } | null>(null)
   useEffect(() => {
     const last = saved.current
@@ -90,11 +88,6 @@ export function useShortlist(
   const areas = useMemo(
     () => (incoming ? view.shortlist! : local.slice(0, 4)),
     [incoming, view.shortlist, local],
-  )
-  const planning = view.page === 'Areas' || view.scope?.kind === 'area' || !!view.shortlist
-  const picks = useMemo(
-    () => (planning ? alternatives(climbs, view, areas, weather) : new Map<string, never>()),
-    [planning, view.grade, view.q, view.type, view.rating, areas, weather.forecasts, weather.fell],
   )
   function close() {
     if (history.state?.fromTray) history.back()
@@ -132,7 +125,6 @@ export function useShortlist(
   }
   return {
     areas,
-    picks,
     filters: comparisonFilters(view).filters,
     clearReply: () => show({ ...view, reply: undefined }),
     visit: (next: View) => show(next, 'push'),
