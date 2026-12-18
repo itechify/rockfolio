@@ -165,7 +165,10 @@ export function ImportActions({
           Save {count} {count === 1 ? 'match' : 'matches'}
         </button>
       )}
-      <button className={plan ? 'secondary' : 'primary'} onClick={() => save(all.brought)}>
+      <button
+        className={(plan ? 'secondary' : 'primary') + (all.details ? ' detailed' : '')}
+        onClick={() => save(all.brought)}
+      >
         <Import size={16} />
         {all.details ? 'Import all ' + total + ' · ' + all.details : 'Save all ' + total}
       </button>

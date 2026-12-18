@@ -1773,7 +1773,21 @@ iframe {
   }
 }
 .list-tools > .primary {
-  width: 100%;
+  /* Shares the row with the others unless what it brings makes it long. */
+  flex: 1 0 auto;
+}
+.list-tools > .primary.detailed {
+  flex-basis: 100%;
+}
+@media (max-width: 340px) {
+  .list-tools > .primary {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 400px) {
+  .list-tools:has(> .primary) > button:not(.primary) svg {
+    display: none;
+  }
 }
 .list-tools small {
   color: var(--muted);
