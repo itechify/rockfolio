@@ -175,7 +175,9 @@
           -116.75874,
           33.82468
         ],
-        "near": "https://www.mountainproject.com/route/109195124/buttermilk-face-right"
+        "near": "https://www.mountainproject.com/route/109195124/buttermilk-face-right",
+        "grade": "V5",
+        "gradeFrom": "Bailey Schmidt"
       }
     ]
   },
@@ -16179,7 +16181,9 @@
           -116.6482,
           33.81657
         ],
-        "guide": "https://www.mountainproject.com/route/106832268/the-outcast-aka-dons-dyno"
+        "guide": "https://www.mountainproject.com/route/106832268/the-outcast-aka-dons-dyno",
+        "grade": "V5",
+        "gradeFrom": "Beta by J"
       }
     ]
   },

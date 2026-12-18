@@ -3622,7 +3622,9 @@
         "grade": "V5-6"
       },
       {
-        "name": "God is Dead"
+        "name": "God is Dead",
+        "grade": "V6/7",
+        "gradeFrom": "Bailey Schmidt"
       }
     ]
   },

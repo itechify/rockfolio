@@ -293,7 +293,13 @@
     "title": "Black Mountain - Orange Jules",
     "date": "2026-09-14",
     "seconds": 114,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "grade": "V-Green",
+        "gradeFrom": "Jared Sartini"
+      }
+    ]
   },
   {
     "id": "IzQWHXFlGyA",
@@ -1211,7 +1217,9 @@
         ],
         "near": "https://www.mountainproject.com/route/201637381/only-rational-response",
         "start": 0,
-        "first": true
+        "first": true,
+        "grade": "V0",
+        "gradeFrom": "Jared Sartini"
       },
       {
         "name": "Only Rational Response Left",
@@ -5761,7 +5769,13 @@
     "title": "Black Mountain - Mountain Money onsight",
     "date": "2020-11-16",
     "seconds": 109,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "grade": "V6",
+        "gradeFrom": "Bailey Schmidt"
+      }
+    ]
   },
   {
     "id": "Dab-WAssBXw",
@@ -6250,7 +6264,9 @@
           -116.74828,
           33.82684
         ],
-        "near": "https://openbeta.io/climb/77b75a1c-4b79-5929-98fd-8fc71f8324ed"
+        "near": "https://openbeta.io/climb/77b75a1c-4b79-5929-98fd-8fc71f8324ed",
+        "grade": "V-Yellow",
+        "gradeFrom": "Jared Sartini"
       }
     ]
   },
@@ -8504,7 +8520,9 @@
       },
       {
         "name": "Church of the Lost and Found Right",
-        "start": 55
+        "start": 55,
+        "grade": "V3",
+        "gradeFrom": "Jared Sartini"
       }
     ]
   },
@@ -13417,7 +13435,13 @@
     "title": "Black Mountain - Captain's Junk",
     "date": "2018-03-08",
     "seconds": 112,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "grade": "V6",
+        "gradeFrom": "Bailey Schmidt"
+      }
+    ]
   },
   {
     "id": "8oeZWtHfc7s",
@@ -13710,7 +13734,9 @@
           -116.75874,
           33.82468
         ],
-        "near": "https://www.mountainproject.com/route/109195124/buttermilk-face-right"
+        "near": "https://www.mountainproject.com/route/109195124/buttermilk-face-right",
+        "grade": "V5",
+        "gradeFrom": "Bailey Schmidt"
       }
     ]
   },
