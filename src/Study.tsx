@@ -1,7 +1,7 @@
 // Repeat and saved cruxes use the same player clock. Only one range can own it at a time.
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
-import { ChevronDown, ChevronRight, Columns2, Flag, Repeat, Turtle, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Columns2, Flag, Play, Repeat, Turtle, X } from 'lucide-react'
 import { linkedCrux } from './address'
 import { duration, type Climb } from './catalog'
 import { capture, type Crux, type Range } from './crux'
@@ -26,15 +26,15 @@ export function Study({
   watch,
   angle,
   compare,
-  slowed = false,
+  resumed,
   setLooping,
 }: CruxProps & {
   /** Told whether the video plays at half speed. */
   compare?: (slow: boolean) => void
-  /** Starts at half speed, as the video was left. */
-  slowed?: boolean
+  /** Back from a comparison, the video goes on as it was left. */
+  resumed?: { slow: boolean }
   angle: AngleAction
-  watch: (climb: Climb) => void
+  watch: (climb: Climb, crux?: Range) => void
   c: Climb
   frame: RefObject<HTMLIFrameElement | null>
   playable: boolean
@@ -51,7 +51,7 @@ export function Study({
   const [keyboard, setKeyboard] = useState(false)
   const [draft, setDraft] = useState<'waiting' | 'manual'>()
   const cue = useRef<HTMLInputElement>(null)
-  const [slow, setSlow] = useState(slowed)
+  const [slow, setSlow] = useState(!!resumed?.slow)
   /** The speed to go back to after a crux, which loops at half speed. */
   const before = useRef<boolean | null>(null)
   /** Waiting for the player to say where it is. */
@@ -62,7 +62,7 @@ export function Study({
   const gone = useRef(false)
   useEffect(() => {
     gone.current = false
-    if (slowed) control((p) => p.setPlaybackRate(0.5))
+    if (resumed?.slow) control((p) => p.setPlaybackRate(0.5))
     return () => {
       gone.current = true
       setLooping(false)
@@ -112,13 +112,18 @@ export function Study({
     const find = (selector: string) => tools.current!.querySelector<HTMLElement>(selector)
     ;(find(`[data-crux="${id}"]`) ?? find('button'))?.focus()
   }
+  const kept = (move: Range) => cruxes.find((own) => own.start === move.start && own.end === move.end)
+  const carryOn = useRef(!!resumed)
   useEffect(() => {
     if (!playable) return
-    function open() {
+    function open(e?: HashChangeEvent) {
+      // Back from a comparison, the tools may be here before this is announced.
+      if (e?.oldURL.includes('#compare')) return
       const move = linkedCrux(c)
-      if (move) replay(move)
+      if (move) replay(move, kept(move)?.id)
     }
-    open()
+    if (!carryOn.current) open()
+    carryOn.current = false
     window.addEventListener('hashchange', open)
     return () => window.removeEventListener('hashchange', open)
   }, [playable, c])
@@ -149,7 +154,8 @@ export function Study({
       const now = p.getCurrentTime()
       const state = p.getPlayerState()
       if (state === YT.PlayerState.ENDED) jump(p, start)
-      else if (now < start - strayed || now > end + strayed) stop()
+      else if (now < start - strayed || now > end + strayed)
+        exit.current === document.activeElement ? leaveLoop() : stop()
       else if (now >= end && state === YT.PlayerState.PLAYING) jump(p, start)
     }, 100)
     return () => clearInterval(timer)
@@ -157,6 +163,9 @@ export function Study({
 
   const shared = range?.crux === 'shared' ? range : !playable || failed ? linkedCrux(c) : undefined
   const manual = !playable || failed
+  /** The crux in the address stays at hand once its loop has ended. */
+  const linkedMove = playable && range?.crux !== 'shared' ? linkedCrux(c) : undefined
+  const sent = linkedMove && !kept(linkedMove) ? linkedMove : undefined
   function save({ start, end }: Range, open: boolean) {
     const item = { start, end, id: crypto.randomUUID(), cue: cue.current?.value ?? '' }
     writeCrux(item)
@@ -184,7 +193,8 @@ export function Study({
       if (gone.current) return
       const at = player.getCurrentTime()
       const length = Math.floor((player.getDuration?.() || c.seconds) * 2) / 2
-      if (Number.isFinite(at) && at >= 0 && length > 0) move = capture(at, Math.min(length, c.seconds))
+      if (Number.isFinite(at) && at >= 0 && length > 0)
+        move = capture(at, Math.min(length, c.seconds), c.start)
     } catch {
       if (gone.current) return
     }
@@ -269,6 +279,20 @@ export function Study({
                 mark.current?.focus()
               }}
             />
+          )}
+          {sent && (
+            <div className="crux">
+              <div className="crux-chip">
+                <button
+                  data-crux="shared"
+                  onClick={() => replay(sent)}
+                  title={'Replay ' + interval(sent) + ' at half speed'}
+                >
+                  <Play size={14} fill="currentColor" />
+                  <span>Shared crux · {interval(sent)}</span>
+                </button>
+              </div>
+            </div>
           )}
           <CruxList
             {...{ c, editing, watch, angle, cruxes }}

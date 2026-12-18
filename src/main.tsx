@@ -1163,9 +1163,9 @@ function App() {
               locate={() => locate(now)}
               here={here}
               filmedBy={filmedBy}
-              watch={(c) => {
+              watch={(c, crux) => {
                 stepped.current = c
-                play(c, false, false)
+                play(c, false, false, 'row', crux)
               }}
               comparePair={() => play(now, false, true)}
               solo={solo}

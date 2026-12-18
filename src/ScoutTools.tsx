@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { CirclePlay, EyeOff } from 'lucide-react'
 import type { Climb } from './catalog'
 import { revealScope, scoutClimb } from './scout'
+import { closeThen } from './useBack'
 import './scout.css'
 
 /** Sits with sharing below the study tools, so that it never outranks the beta itself. While the
@@ -21,10 +22,15 @@ export function ScoutTools({
   const [sheet, show] = useState<typeof import('./Reveal')>()
   const button = useRef<HTMLButtonElement>(null)
   function reveal() {
-    show(undefined)
-    // Even a shared crux or comparison should open just this climb from its start.
-    solo()
-    scoutClimb(c, false)
+    // Even a shared crux or comparison should open just this climb from its start. The question has an
+    // entry in the history, which would bring that address back.
+    closeThen(
+      () => show(undefined),
+      () => {
+        solo()
+        scoutClimb(c, false)
+      },
+    )
   }
   async function choose() {
     if (!hidden) return scoutClimb(c, true)

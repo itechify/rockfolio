@@ -123,8 +123,10 @@
     gap: 4px;
     font-size: 12px;
   }
-  .swipe-cue svg + svg {
-    margin-left: 6px;
+  .swipe-cue .up {
+    display: flex;
+    gap: 4px;
+    margin-right: 6px;
   }
   .video .close,
   .swipe-bar button,
@@ -220,6 +222,11 @@
   .video .close,
   .video .swipe-bar {
     grid-area: 1 / 2;
+  }
+  /* The bar is at the top edge, with no room above it to swipe up. Next stays in view below. */
+  .video .swipe-bar button,
+  .video .swipe-cue .up {
+    display: none;
   }
   .video .watch-scroll {
     grid-area: 2 / 2;

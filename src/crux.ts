@@ -7,9 +7,10 @@ export type Crux = Range & { id: string; cue: string; angle?: Angle }
 export type Cruxes = Record<string, Crux[]>
 export const cueLimit = 80
 
-export function capture(at: number, seconds: number): Range {
+/** @param from Where the climb starts in a longer video, so that the crux leaves out the one before. */
+export function capture(at: number, seconds: number, from = 0): Range {
   const end = Math.min(seconds, Math.max(0.5, Math.round(at * 2) / 2))
-  return { start: Math.max(0, end - 4), end }
+  return { start: Math.max(end - from >= 0.5 ? from : 0, end - 4), end }
 }
 
 export function nudge({ start, end }: Range, edge: keyof Range, by: number, seconds: number): Range {

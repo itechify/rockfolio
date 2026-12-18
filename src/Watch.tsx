@@ -39,6 +39,7 @@ import type { useMarks } from './marks'
 import { connect, connected, controlled, pause } from './players'
 import { climbLink, directions, follow, share, sharesNatively, youtube } from './share'
 import { CruxTimeline, type CruxProps } from './Cruxes'
+import type { Range } from './crux'
 import { useAngles } from './useAngles'
 import { Study } from './Study'
 import { SwipeBar, SwipePhoto, useSwipe } from './Swipe'
@@ -86,7 +87,7 @@ export function Watch({
     locate: () => void
     comparePair: () => void
     solo: () => void
-    watch: (c: Climb) => void
+    watch: (c: Climb, crux?: Range) => void
     here: Point | null
     /** A link to another channel's video of this climb. */
     filmedBy: (other: Beta) => string
@@ -114,15 +115,21 @@ export function Watch({
   const mark = useRef<HTMLButtonElement>(null)
   const [looping, setLooping] = useState(false)
   const [auto, setAuto] = useState(false)
+  // Stop at a timed chapter boundary when the next climb may still be hidden.
+  const end = sharedCover && c.chapter && c.timed ? c.start + c.length : undefined
   // Autoplay goes on in the same frame, which keeps it full screen. Any other way to the next climb
   // gets a frame of its own.
-  const opened = useRef({ c, key: 0 })
+  const opened = useRef({ c, key: 0, end })
+  const framed = useRef(false)
   const shown = useRef(c)
   const carry = useRef(false)
   if (shown.current !== c || (hidden && opened.current.c !== c)) {
     shown.current = c
-    if (!carry.current || !playable) opened.current = { c, key: opened.current.key + 1 }
+    if (!carry.current || !playable) opened.current = { c, key: opened.current.key + 1, end }
   }
+  // The address of a frame stays as it was, since any change to it starts that video over.
+  if (!framed.current) opened.current.end = end
+  framed.current = playable
   const [resumed] = useState(() => (left?.id === c.id ? left : undefined))
   useEffect(() => {
     left = undefined
@@ -143,8 +150,6 @@ export function Watch({
     el.focus()
     return () => el.close()
   }, [])
-  // Stop at a timed chapter boundary when the next climb may still be hidden.
-  const end = sharedCover && c.chapter && c.timed ? c.start + c.length : undefined
   useEffect(() => {
     setShared(false)
     setManual(false)
@@ -263,7 +268,7 @@ export function Watch({
                   '?autoplay=1&playsinline=1&rel=0' +
                   controlled() +
                   (from ? '&start=' + from : '') +
-                  (end && opened.current.c === c ? '&end=' + end : '')
+                  (opened.current.end ? '&end=' + opened.current.end : '')
                 }
                 referrerPolicy="strict-origin-when-cross-origin"
                 allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
@@ -329,9 +334,15 @@ export function Watch({
                   key={'study-' + c.id}
                   angle={angle}
                   compare={others.length && c.timed ? compare : undefined}
-                  slowed={resume?.slow}
+                  // Autoplay goes on at normal speed.
+                  resumed={resume?.id === c.id ? resume : undefined}
                   {...{ c, frame, playable, mark, cruxes, writeCrux, setLooping, watch }}
                 />
+              )}
+              {sharedCover && !hidden && (
+                <p className="covered">
+                  Study tools are hidden while another climb in this video is Scout only.
+                </p>
               )}
               {!sharedCover && deleteFailed && (
                 <p role="alert">Couldn’t delete this cue. Check storage and try again.</p>

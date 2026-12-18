@@ -12,6 +12,10 @@ test('the last four seconds end at the closest half second, within the video', (
   assert.deepEqual(capture(0, 40), { start: 0, end: 0.5 })
   assert.deepEqual(capture(1.1, 40), { start: 0, end: 1 })
   assert.deepEqual(capture(8, 3), { start: 0, end: 3 })
+  // A climb in a longer video leaves out the one before, unless the player is still there.
+  assert.deepEqual(capture(64, 198, 62), { start: 62, end: 64 })
+  assert.deepEqual(capture(80, 198, 62), { start: 76, end: 80 })
+  assert.deepEqual(capture(50, 198, 62), { start: 46, end: 50 })
 })
 test('timed drafts accept minutes or seconds and obey the same half-second video limits as links', () => {
   assert.deepEqual(timedRange(' 1:03.5 ', '2:00', 120), { start: 63.5, end: 120 })

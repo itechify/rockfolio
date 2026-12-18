@@ -1087,6 +1087,10 @@ iframe {
 .beta-tools > p {
   width: 100%;
 }
+.beta-tools > .covered {
+  color: var(--muted);
+  font-size: 13px;
+}
 .beta-tools :is(.quiet, .scout-toggle) {
   flex: 1 1 auto;
   min-height: 38px;

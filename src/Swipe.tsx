@@ -193,9 +193,9 @@ export function SwipeBar({
       ) : (
         <span className="swipe-cue">
           {total > 1 && (
-            <>
+            <span className="up">
               <ArrowUp size={14} /> Next
-            </>
+            </span>
           )}
           <ArrowDown size={14} /> {position === 1 ? 'Close' : 'Previous'}
         </span>

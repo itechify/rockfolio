@@ -57,6 +57,13 @@ export function TimedCue({
     <form
       className="crux crux-editor"
       ref={form}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return
+        // Leaves the cue, not the video.
+        e.preventDefault()
+        e.stopPropagation()
+        cancel()
+      }}
       onSubmit={(e) => {
         e.preventDefault()
         if (move && !waiting) save(move)
@@ -124,7 +131,7 @@ export function CruxList({
   edit: (id: string) => void
   cruxes: Crux[]
   c: Climb
-  watch: (climb: Climb) => void
+  watch: (climb: Climb, crux?: Range) => void
   keyboard: boolean
   active?: string
 }) {
@@ -144,7 +151,7 @@ export function CruxList({
         <div className="crux" key={id}>
           <div className="crux-chip">
             {owner ? (
-              <button onClick={() => watch(owner)}>
+              <button onClick={() => watch(owner, item)}>
                 <span>
                   <b>{owner.name}</b>
                   {time(start)}

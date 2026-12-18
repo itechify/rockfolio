@@ -7,6 +7,7 @@ import { morph } from './motion'
 import { leaveVideo } from './useBack'
 import { loadMap } from './screens'
 import type { View } from './view'
+import { cruxHash, type Range } from './crux'
 
 /**
  * Opening, stepping through and closing videos. Opening one from the page adds a history entry, so
@@ -76,13 +77,24 @@ export function usePlayer({
   function returnToPhoto(update: () => void) {
     morph(origin.current?.climb === now ? origin.current?.photo : null, false, update)
   }
-  /** @param from Where it was chosen. A search result has no place in the list to return to. */
-  function play(c: Climb, replace = false, pair = paired, from: 'row' | 'pin' | 'search' = 'row') {
+  /**
+   * @param from Where it was chosen. A search result has no place in the list to return to.
+   * @param crux What to start with.
+   */
+  function play(
+    c: Climb,
+    replace = false,
+    pair = paired,
+    from: 'row' | 'pin' | 'search' = 'row',
+    crux?: Range,
+  ) {
     const loading = playback.wait()
     if (!replace) arrived.current = 0
     const [other] = allBeta(c)
     const starts = pair && other && linedUp(c, other)
-    const hash = [pair ? '#compare' : '#climb', c.id, ...(starts || [])].join('/')
+    const hash = crux
+      ? cruxHash(c.id, crux)
+      : [pair ? '#compare' : '#climb', c.id, ...(starts || [])].join('/')
     const over = pair && !comparing && now
     if (replace) remember('replace', hash, { ...history.state, ...(!pair && { below: undefined }) })
     else {

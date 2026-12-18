@@ -1,13 +1,29 @@
 import { useSyncExternalStore } from 'react'
-import { allBeta, anglesOf, channel, channels, idsOf, subscribeCatalogs, type Climb } from './catalog.ts'
+import {
+  allBeta,
+  anglesOf,
+  channel,
+  channels,
+  idsOf,
+  loadAll,
+  portfolios,
+  subscribeCatalogs,
+  type Climb,
+} from './catalog.ts'
 
 type Choice = Pick<Climb, 'id'>
 type Preferences = { defaultOnly: boolean; choices: Record<string, boolean> }
 const key = 'rockfolio:scout'
 const recordings = (c: Choice) => anglesOf(c.id) ?? [c.id]
 
+/** Every video of this climb, by channel. The other channels' are known once their climbs are. */
+const everywhere = (c: Climb) => [
+  ...recordings(c).map((id) => channel.key + '/' + id),
+  ...allBeta(c).flatMap((other) => recordings(other.climb).map((id) => other.channel.key + '/' + id)),
+]
+
 export function revealScope(c: Climb) {
-  const count = recordings(c).length
+  const count = everywhere(c).length
   return (
     (count === 1 ? '' : count === 2 ? 'both recordings of ' : 'all ' + count + ' recordings of ') +
     c.name
@@ -78,14 +94,18 @@ export function scoutDefault(defaultOnly: boolean) {
   const choices = Object.fromEntries(Object.entries(current.choices).filter(([, value]) => value))
   save({ defaultOnly, choices })
 }
-export function scoutClimb(c: Choice, on: boolean) {
-  const choices = { ...current.choices }
-  for (const id of recordings(c)) {
-    const key = channel.key + '/' + id
-    if (on || current.defaultOnly) choices[key] = on
-    else delete choices[key]
+export function scoutClimb(c: Climb, on: boolean) {
+  function choose() {
+    const choices = { ...current.choices }
+    for (const key of new Set(everywhere(c)))
+      if (on || current.defaultOnly) choices[key] = on
+      else delete choices[key]
+    save({ defaultOnly: current.defaultOnly, choices })
   }
-  save({ defaultOnly: current.defaultOnly, choices })
+  choose()
+  // The same beta on a channel that is still loading follows, unless this was undone by then.
+  if (channels.some(({ key }) => !portfolios[key]))
+    void loadAll().then(() => current.only(c) === on && choose())
 }
 function subscribe(notify: () => void) {
   listeners.add(notify)

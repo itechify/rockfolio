@@ -1043,6 +1043,148 @@ try {
       assert.ok(await crux.evaluate((el) => el === document.activeElement))
     }
   })
+  // One upload with five climbs: Aspen Wall, A Night at the Oscars, North Face and Aspen Arete after it.
+  const aspen = 'BYTSy6PWGFA'
+  const scouted = (page, ...keys) =>
+    page.evaluate((keys) => {
+      const choices = Object.fromEntries(keys.map((key) => [key, true]))
+      localStorage.setItem('rockfolio:scout', JSON.stringify({ defaultOnly: false, choices }))
+    }, keys)
+  check('Autoplay leaves a shared upload without loading it again', {}, async ({ page, btn }) => {
+    await page.route(/iframe_api/, standIn())
+    await page.goto(base + '?channel=boulderinggems')
+    await scouted(page, 'boulderinggems/' + aspen + '~5')
+    await page.goto(base + '?channel=boulderinggems#climb/' + aspen + '~2')
+    const frame = page.locator('dialog.video iframe')
+    await frame.waitFor()
+    const src = await frame.getAttribute('src')
+    assert.match(src, /&end=62/)
+    assert.match(await page.locator('.covered').innerText(), /^Study tools are hidden/)
+    assert.equal(await btn('Half speed').count(), 0)
+    await btn('Autoplay').click()
+    await page.waitForFunction(() => window.fake)
+    await frame.evaluate((el) => (el.same = true))
+    const from = page.url()
+    await page.evaluate(() => (window.fake.seekTo(59.9), (window.fake.state = 0)))
+    await page.waitForFunction((from) => location.href !== from, from)
+    const id = new URL(page.url()).hash.split('/')[1]
+    assert.ok(!id.startsWith(aspen), id)
+    await page.waitForFunction((id) => window.fake.video === id, id.split('~')[0])
+    await settled(page)
+    assert.equal(await frame.getAttribute('src'), src)
+    assert.ok(await frame.evaluate((el) => el.same))
+  })
+  check('Autoplay goes on at normal speed after a comparison', {}, async ({ page, btn }) => {
+    await page.route(/iframe_api/, standIn())
+    const c = climbs.find((c) => otherBeta(c) && !c.start)
+    await page.goto(base + '#climb/' + c.id)
+    await btn('Half speed').click()
+    await page.waitForFunction(() => window.fake?.rate === 0.5)
+    await btn('Compare videos').click()
+    await btn('Close comparison').click()
+    await page.waitForFunction(() => window.fake?.rate === 0.5)
+    await btn('Autoplay').click()
+    const from = page.url()
+    await page.evaluate(() => (window.fake.seekTo(59.9), (window.fake.state = 0)))
+    await page.waitForFunction((from) => location.href !== from, from)
+    await btn('Half speed').waitFor()
+    await settled(page)
+    assert.equal(await btn('Half speed').getAttribute('aria-pressed'), 'false')
+  })
+  check('a shared crux stays at hand after its loop', {}, async ({ page, btn }) => {
+    await page.route(/iframe_api/, standIn())
+    await page.goto(base + '#climb/9TWqTNhgS6k/crux/10/14')
+    const chip = page.locator('.crux-chip button', { hasText: 'Shared crux · 0:10–0:14' })
+    await btn('Exit loop').focus()
+    assert.equal(await chip.count(), 0)
+    await page.keyboard.press('Enter')
+    await chip.waitFor()
+    await chip.click()
+    await btn('Exit loop').focus()
+    // Moved elsewhere by the player's own controls, the loop ends by itself and focus stays near.
+    await page.evaluate(() => window.fake.seekTo(40))
+    await btn('Exit loop').waitFor({ state: 'detached' })
+    assert.ok(await chip.evaluate((el) => el === document.activeElement))
+    await btn('Compare videos').click()
+    await page.locator('dialog.comparison').waitFor()
+    await page.goBack()
+    await chip.waitFor()
+    await page.waitForFunction(() => window.fake?.seeks)
+    await page.waitForTimeout(400)
+    assert.equal(await btn('Exit loop').count(), 0)
+    assert.match(await page.locator('dialog.video iframe').getAttribute('src'), /&start=4\d/)
+  })
+  check('a crux of another climb in the upload opens at the crux', {}, async ({ page, btn }) => {
+    await page.route(/iframe_api/, standIn())
+    await page.goto(base + '?channel=boulderinggems')
+    await page.evaluate((video) => {
+      const cruxes = { [video]: [{ id: 'heel', start: 80, end: 84, cue: 'Right heel' }] }
+      localStorage.setItem('rockfolio:@BoulderingGems:cruxes', JSON.stringify(cruxes))
+    }, aspen)
+    await page.goto(base + '?channel=boulderinggems#climb/' + aspen + '~2')
+    await page.locator('.crux-chip button', { hasText: 'A Night at the Oscars' }).click()
+    await page.locator('dialog h1', { hasText: 'A Night at the Oscars' }).waitFor()
+    assert.match(page.url(), /BYTSy6PWGFA~3\/crux\/80\/84$/)
+    await btn('Exit loop').waitFor()
+    await page.waitForFunction(() => window.fake.seeks.includes(80))
+  })
+  check('Escape leaves a crux cue and not the video', {}, async ({ page, btn }) => {
+    await page.route(/iframe_api/, standIn())
+    await page.goto(base + '#climb/' + climbs[0].id)
+    await btn('Mark crux').click()
+    await page.locator('.crux-editor input').first().focus()
+    await page.keyboard.press('Escape')
+    await page.locator('.crux-editor').waitFor({ state: 'detached' })
+    assert.equal(await page.locator('dialog.video').count(), 1)
+    await page.keyboard.press('Escape')
+    await page.locator('dialog.video').waitFor({ state: 'detached' })
+  })
+  check('Scout only covers a climb on every channel', {}, async ({ page, btn }) => {
+    const other = base + '?channel=jaredsartini#climb/nNr9nGLYfiM'
+    const still = page.locator('.scout-photo')
+    await page.goto(base + '#climb/9TWqTNhgS6k')
+    await btn('Scout only').click()
+    await still.waitFor()
+    await page.waitForFunction(() => /jaredsartini\/nNr9nGLYfiM/.test(localStorage['rockfolio:scout']))
+    await page.goto(other)
+    await still.waitFor()
+    assert.equal(await page.locator('iframe').count(), 0)
+    await btn('Reveal beta').click()
+    await btn('Show beta').click()
+    await page.locator('dialog.video iframe').waitFor()
+    await page.goto(base + '#climb/9TWqTNhgS6k')
+    await page.locator('dialog.video iframe').waitFor()
+    assert.equal(await still.count(), 0)
+  })
+  for (const [link, hash] of [
+    ['a crux link', '#climb/9TWqTNhgS6k/crux/10/14'],
+    ['a comparison link', '#compare/9TWqTNhgS6k'],
+  ])
+    check('Reveal opens just the climb from ' + link, {}, async (t) => {
+      const { page, btn } = t
+      await page.route(/iframe_api/, standIn())
+      await page.goto(base)
+      await scouted(page, 'betabyj/9TWqTNhgS6k')
+      await page.goto(base + '?q=' + hash)
+      await btn('Reveal beta').click()
+      await btn('Show beta').click()
+      await page.locator('dialog.video iframe').waitFor()
+      await page.waitForTimeout(400)
+      assert.equal(new URL(page.url()).hash, '#climb/9TWqTNhgS6k')
+      assert.equal(await page.locator('iframe').count(), 1)
+      assert.equal(await btn('Exit loop').count(), 0)
+    })
+  check(
+    'a phone held sideways says only what fits about swiping',
+    { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true },
+    async ({ page, btn }) => {
+      await page.goto(base + '#climb/' + climbs[1].id)
+      await page.locator('.swipe-bar').waitFor()
+      assert.ok(!(await btn('Dismiss swipe hint “Swipe here”').isVisible()))
+      assert.ok(!(await page.locator('.swipe-bar').innerText()).includes('Next'))
+      assert.ok(await btn('Next climb').isVisible())
+    },
+  )
   check('a study control answers before the player does', {}, async ({ page, btn }) => {
     const held = Promise.withResolvers()
     await page.route(/iframe_api/, async (route) => {
