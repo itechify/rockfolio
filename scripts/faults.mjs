@@ -1265,21 +1265,30 @@ try {
     await settled()
     await btn('Save ' + trees[0].name).click()
     await page.locator('.row').waitFor({ state: 'detached' })
-    // With nothing left saved, the map stays there.
-    const stays = async () => {
-      await page.waitForTimeout(300)
-      assert.equal(await page.locator('[data-moving]').count(), 0)
-    }
-    await stays()
     await btn('Undo').click()
     await page.locator('.row').waitFor()
     assert.deepEqual(await stored(page), [trees[0].id])
-    // It stays there as well when no area is open.
+    // With nothing left saved, the map shows the whole area instead of leaving it.
+    await settled()
+    await btn('Save ' + trees[0].name).click()
+    await page.locator('.row').waitFor({ state: 'detached' })
+    await page.waitForFunction(() => !document.querySelector('[data-moving]'))
+    await btn('Zoom in').click()
+    await page.waitForFunction(() => !document.querySelector('[data-moving]'))
+    await btn('Search this area').click()
+    await page.waitForURL(/[?&]map=/)
+    const [west, south, east, north] = new URL(page.url()).searchParams.get('map').split(',').map(Number)
+    const [lng, lat] = trees[0].point
+    assert.ok(east - west < 1 && Math.abs((west + east) / 2 - lng) < 0.5, west + ' to ' + east)
+    assert.ok(Math.abs((south + north) / 2 - lat) < 0.5, south + ' to ' + north)
+    // With no area open, it doesn't move at all.
+    await store(page, [trees[0].id])
     await page.goto(base + '?page=saved')
     await settled()
     await btn('Save ' + trees[0].name).click()
     await page.locator('.row').waitFor({ state: 'detached' })
-    await stays()
+    await page.waitForTimeout(300)
+    assert.equal(await page.locator('[data-moving]').count(), 0)
   })
   check('a grade without climbs can end a range', {}, async ({ page, btn }) => {
     await page.goto(base + '?area=Bishop')
