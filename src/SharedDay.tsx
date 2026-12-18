@@ -5,7 +5,6 @@ import { dayRoute } from './dayRoute'
 import { distanceLabel } from './geo'
 import { metric } from './here'
 import { LongDrive } from './LongDrive'
-import { Prepare } from './Offline'
 import { Settled } from './ui'
 import './sharedDay.css'
 
@@ -44,13 +43,15 @@ export function PlanHeading({
 
 /** The link is the itinerary. Neither bookmarks nor the visitor's position should reorder it. */
 export function SharedDay({ ids }: { ids: string[] }) {
-  const { items, legs, driveMeters, longDrive, partial } = useMemo(() => {
+  const { legs, driveMeters, longDrive, partial } = useMemo(() => {
     // readView has already checked the IDs against this channel.
     const byId = new Map(climbs.map((c) => [c.id, c]))
     const items = ids.map((id) => byId.get(id)!)
     const { driveMeters, longDrive, partial } = dayRoute(items, true)
-    return { items, legs: groupBy(oneVideoEach(items), (c) => c.area), driveMeters, longDrive, partial }
+    return { legs: groupBy(oneVideoEach(items), (c) => c.area), driveMeters, longDrive, partial }
   }, [ids])
+  // Within one area, each drive shows between the climbs it connects.
+  if (legs.length === 1 && !longDrive) return null
   return (
     <section className="shared-day" aria-label="Shared day plan">
       <div>
@@ -66,7 +67,6 @@ export function SharedDay({ ids }: { ids: string[] }) {
             'No drive between stops'
           )}
         </span>
-        <Prepare items={items} compact />
       </div>
       {longDrive && <LongDrive />}
       {legs.length > 1 && (

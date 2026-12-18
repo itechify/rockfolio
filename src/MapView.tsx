@@ -42,7 +42,7 @@ import { PlaceCard, type Place } from './PlaceCard'
 import { fadeHills, mapStyle, relief } from './style'
 import { catalogInfo, channel, type Climb, type Point } from './catalog'
 import { clearOf, obstacles } from './mapGeometry'
-import { distance, waysOf, type Box, type Cluster, type Walk } from './geo'
+import { distance, splitZoom, waysOf, type Box, type Cluster, type Walk } from './geo'
 import type { TourActions } from './Tour'
 import { Dropdown, useOutside } from './ui'
 import './map-menu.css'
@@ -60,6 +60,8 @@ type Props = {
   listed: string
   paired: boolean
   searchView: (box: Box) => void
+  /** The list is one place, rather than climbs from all over. */
+  placed: boolean
   /** Show exactly this part of the map. */
   box: Box | null
   here: Point | null
@@ -189,6 +191,7 @@ export function MapView({
   chooseRegion,
   paired,
   searchView,
+  placed,
   box,
   here,
   findMe,
@@ -207,14 +210,19 @@ export function MapView({
 }: Props) {
   // The selection action needs the latest view, but an input keystroke alone
   // should not invalidate every memoized pin before the deferred list changes.
-  const selection = useRef(select)
+  const selection = useRef({ select, whole: 0 })
   useLayoutEffect(() => {
-    selection.current = select
-  }, [select])
+    // Choosing the pin of a whole open place plays its first video.
+    selection.current = { select, whole: placed && !stops ? items.length : 0 }
+  }, [select, placed, items, stops])
   const activate = useCallback((group: Cluster, zoom: number) => {
     // Joined pins stand for places with nothing in common but their spot, so the list stays as it is.
-    if (!group.parts) return selection.current(group, zoom)
-    fit(map.current!, group.parts, undefined, map.current!.getZoom() + 1, group.point)
+    const { select, whole } = selection.current
+    // One pin can also hold several boulders of a place that only small maps show from this far.
+    const split = !group.parts && group.items.length === whole && splitZoom(group.items, zoom)
+    if (!group.parts && !split) return select(group, zoom)
+    const closer = Math.max(split ? split + 1 : 0, map.current!.getZoom() + 1)
+    fit(map.current!, group.parts ?? group.items, undefined, closer, group.point)
     setMoved(true)
   }, [])
   const [phone, setPhone] = useState(() => matchMedia('(max-width: 780px)').matches)

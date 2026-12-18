@@ -28,17 +28,11 @@
   font-size: 14px;
 }
 .shared-day > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   font: var(--action);
   color: var(--muted);
 }
 .shared-day > div span svg {
   vertical-align: middle;
-}
-.shared-day .prepare {
-  margin-right: -12px;
 }
 .shared-day ol {
   margin: 8px 0 0;
@@ -54,10 +48,5 @@
 @media (hover: hover) {
   .plan-heading button:hover {
     color: var(--active);
-  }
-}
-@container app (max-width: 19em) {
-  .shared-day > div {
-    flex-wrap: wrap;
   }
 }

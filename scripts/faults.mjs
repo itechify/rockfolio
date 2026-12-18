@@ -1340,7 +1340,9 @@ try {
     const rows = page.locator('article[data-id]')
     await rows.nth(5).waitFor()
     assert.deepEqual(await rows.evaluateAll((all) => all.map((el) => el.dataset.id)), order)
-    assert.doesNotMatch(await page.locator('.shared-day').innerText(), /\bleg/)
+    // Nothing about its drives comes before the climbs, which show each one where it is.
+    assert.equal(await page.locator('.shared-day').count(), 0)
+    await page.locator('.list-tools .prepare').waitFor()
   })
   check('a climb asked for by name is the first in the list', {}, async ({ page }) => {
     for (const [key, q] of [
@@ -3151,6 +3153,117 @@ try {
     await page.goto(base + '?page=saved&sort=Walking+order&area=' + encodeURIComponent(area))
     await page.locator('.row').first().waitFor()
     await some.waitFor()
+    // Someone else's plan shows its climbs first, and saves by area are no walk.
+    await page.goto(base + '?page=saved&plan=1&sort=Walking+order&list=' + ids.slice(0, 4).join('.'))
+    await full.waitFor()
+    await page.locator('.row').first().waitFor()
+    assert.ok((await page.locator('.row').first().boundingBox()).y < 480)
+  })
+  check('Saved keeps its order by area and leaves out their total', touchPhone, async ({ page }) => {
+    const spread = ['Joshua Tree', 'Bishop'].flatMap((area) =>
+      catalog.filter((c) => c.area === area && c.precise).slice(0, 4),
+    )
+    await page.goto(base)
+    await store(
+      page,
+      spread.map((c) => c.id),
+    )
+    await page.goto(base + '?page=saved')
+    await page.locator('.sort .toggle').tap()
+    await page.locator('.sort').getByText('By area', { exact: true }).tap()
+    await page.locator('.stretch').nth(1).waitFor()
+    assert.equal(await page.locator('.results > .walk-note', { hasText: ' on foot' }).count(), 0)
+    await page.locator('nav a', { hasText: 'Explore' }).tap()
+    await page.locator('nav a[aria-current]', { hasText: 'Explore' }).waitFor()
+    await page.locator('nav a', { hasText: 'Saved' }).tap()
+    await page.locator('.sort .toggle', { hasText: 'By area' }).waitFor()
+    await page.locator('main.full-list').waitFor()
+    assert.ok((await page.locator('.row').first().boundingBox()).y < 480)
+  })
+  check('a single saved climb has nothing to search or sort', {}, async ({ page }) => {
+    await page.goto(base)
+    await store(page, [climbs[0].id])
+    await page.goto(base + '?page=saved')
+    await page.locator('.summary h1', { hasText: '1 saved climb' }).waitFor()
+    assert.equal(await page.locator('.filters').count(), 0)
+    assert.equal(await page.locator('.sort').count(), 0)
+    // The search key looks through every channel instead.
+    await page.keyboard.press('/')
+    await page.locator('.palette input').waitFor()
+    await page.keyboard.press('Escape')
+    await page.evaluate(
+      (id) => {
+        localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(id))
+      },
+      climbs.slice(0, 2).map((c) => c.id),
+    )
+    await page.reload()
+    await page.locator('.filters').waitFor()
+  })
+  check(
+    'leaving a boulder leads back to its area, and a walk stays behind',
+    {},
+    async ({ page, btn }) => {
+      await page.goto(base + '?channel=jaredsartini&area=Bishop&sort=Walking+order')
+      const title = page.locator('.summary h1')
+      const bishop = portfolios.jaredsartini.filter((c) => c.area === 'Bishop').length
+      await title.filter({ hasText: bishop + ' climbs' }).waitFor()
+      // No two pins of one sector carry the same name.
+      await page.locator('.pin').nth(2).waitFor()
+      const labels = await page.locator('.pin-label').allInnerTexts()
+      assert.equal(new Set(labels).size, labels.length, labels.join(', '))
+      const sizes = await page
+        .locator('.pin')
+        .evaluateAll((all) => all.map((el) => Number(el.querySelector('b, .count')?.textContent ?? 1)))
+      const some = sizes.findIndex((n) => n > 1)
+      await page.locator('.pin').nth(some).click()
+      await page.waitForURL((url) => url.searchParams.has('spot'))
+      await page.locator('.within').click()
+      await title.filter({ hasText: bishop + ' climbs' }).waitFor()
+      assert.equal(await page.locator('.within').innerText(), 'Bishop')
+      await page.locator('.sort .toggle', { hasText: 'Walking order' }).waitFor()
+      await page.locator('.within').click()
+      await title.filter({ hasText: /^1,/ }).waitFor()
+      assert.doesNotMatch(page.url(), /sort=/)
+    },
+  )
+  check(
+    'the only pin of a place opens up before it plays',
+    { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true },
+    async ({ page }) => {
+      await page.goto(base + '?channel=boulderinggems&area=' + encodeURIComponent('Moe’s Valley'))
+      await page.locator('.pin').first().waitFor()
+      assert.equal(await page.locator('.pin').count(), 1)
+      // Its boulders are so close together that this can take two taps.
+      for (let taps = 0; taps < 2 && (await page.locator('.pin').count()) < 2; taps++) {
+        const label = await page.locator('.pin-label').innerText()
+        await page.locator('.pin').tap()
+        await page.waitForFunction(
+          (label) => document.querySelector('.pin-label')?.innerText !== label,
+          label,
+        )
+        assert.equal(await page.locator('dialog.video').count(), 0)
+      }
+      assert.ok((await page.locator('.pin').count()) > 1)
+    },
+  )
+  check('a map at full size stays so while it leads to more pins', touchPhone, async ({ page, btn }) => {
+    await page.goto(base + '?channel=jaredsartini')
+    await btn('Expand map').tap()
+    await page.locator('main.wide').waitFor()
+    await page.locator('.pin', { hasText: 'SoCal' }).tap()
+    await page.locator('.pin', { hasText: 'SoCal' }).waitFor({ state: 'detached' })
+    await page.locator('main.wide').waitFor()
+  })
+  check('the Manage menu has room for its words', {}, async ({ page, btn }) => {
+    await page.goto(base)
+    await store(
+      page,
+      climbs.slice(0, 8).map((c) => c.id),
+    )
+    await page.goto(base + '?page=saved')
+    await btn('Manage').click()
+    assert.ok((await page.locator('.moves .popover').boundingBox()).width >= 300)
   })
   check('the arrow key goes on from the number of results', {}, async ({ page }) => {
     await page.goto(base + '?channel=jaredsartini')

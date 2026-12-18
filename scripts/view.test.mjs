@@ -27,6 +27,7 @@ import {
   filterClimbs,
   gradeLabel,
   gradeOrder,
+  matchesGrade,
   readView,
   fold,
   scopeItems,
@@ -383,8 +384,21 @@ test('pins name the boulder or sector that their climbs share', () => {
   )
   assert.equal(label(beach, at('Two', '', 'Long Valley'), far), 'The Beach +1')
   const labels = clusters(jared, 13).map((p) => p.label)
-  for (const name of ['Kraft', 'Echo Cove', 'Undiscovered Country'])
-    assert.ok(labels.includes(name), name)
+  assert.ok(labels.includes('Undiscovered Country'))
+  // Two pins of one sector take the names of their boulders.
+  const tut = [
+    at('One', 'Tut', 'The Beach'),
+    at('Two', 'Tut', 'The Beach'),
+    at('Three', 'Wave', 'The Beach'),
+  ]
+  const hero = ['Hero', 'Roof'].map((crag) => ({
+    ...at(crag, crag, 'The Beach'),
+    point: [-116.6, 33.81],
+  }))
+  assert.deepEqual(
+    clusters([...tut, ...hero], 13).map((p) => p.label),
+    ['Tut +1', 'Hero +1'],
+  )
 })
 test('one area splits into its sectors, apart from climbs without an exact spot', () => {
   for (const area of ['Joshua Tree', 'Idyllwild', 'Bishop']) {
@@ -1272,4 +1286,12 @@ test('a region holds only climbs that are known to be there', () => {
     assert.ok(southwest.length && southwest.every((c) => c.point))
     assert.equal(scopeItems({ kind: 'region', label: 'World' }, list).length, list.length)
   }
+})
+test('a route grade by its number takes every letter of it', () => {
+  const routes = portfolios.boulderinggems.filter((c) => c.type === 'Route')
+  const letters = routes.filter((c) => matchesGrade(c, '5.10c')).length
+  const all = routes.filter((c) => matchesGrade(c, '5.10')).length
+  assert.ok(letters > 0 && all > letters)
+  assert.equal(all, routes.filter((c) => c.filters.some((g) => /^5\.10/.test(g))).length)
+  assert.ok(!matchesGrade({ filters: ['5.11a'] }, '5.1'))
 })

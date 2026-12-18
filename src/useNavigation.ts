@@ -17,19 +17,22 @@ export function useNavigation() {
   const [home, setHome] = useState(0)
   /** Frame this climb alone, though the list holds its whole area. */
   const [center, centerOn] = useState<Climb | null>(null)
-  /** The order chosen on each page, to come back to. A walk belongs to the place it was planned for. */
+  /** The order chosen on each page, to come back to. A walk belongs to the place or the list it was planned for. */
   const orders = useRef<Partial<Record<Page, string>>>({})
-  orders.current[view.page] = view.sort === walking ? blank.sort : view.sort
+  orders.current[view.page] = view.sort === walking && (view.scope || view.list) ? blank.sort : view.sort
   /** A view on its way in. Changes made before the page turns build on it, not on the old one. */
   const coming = useRef<View | null>(null)
   /** @param around The climb to frame in the new view, once it shows. */
   function show(
-    next: View,
+    to: View,
     mode: 'push' | 'replace' = 'replace',
     resetMap = false,
     around: Climb | null = null,
   ) {
     const from = coming.current ?? view
+    // A walk needs a place or your saves. Left on the way out, it would come back in the next place.
+    const lost = to.sort === walking && !to.scope && to.page !== 'Saved'
+    const next = lost ? { ...to, sort: blank.sort } : to
     const pageReady = preparePage(next.page)
     const areaReady = next.scope?.kind === 'area' && places.wait()
     coming.current = next

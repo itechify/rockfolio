@@ -93,10 +93,12 @@ function cached<T>(map: Map<string, T>, key: string, read: (key: string) => T) {
   map.set(key, value)
   return value
 }
+/** Routes are graded finely, as in 5.10a to 5.10d. The grade filter takes them by their number. */
+export const wholeGrade = (g: string) => g.match(/^5\.\d+/)?.[0] ?? g
 export function matchesGrade(c: Pick<Climb, 'filters'>, grade: string) {
   if (!grade) return true
   const range = cached(ranges, grade, gradeRange)
-  if (!range) return c.filters.includes(grade)
+  if (!range) return c.filters.some((g) => g === grade || wholeGrade(g) === grade)
   return c.filters.some((g) => {
     const value = cached(values, g, boulderGrade)
     return value !== null && value >= range[0] && value <= range[1]

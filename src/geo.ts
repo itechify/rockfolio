@@ -124,7 +124,7 @@ export function clusters(climbs: Climb[], zoom: number) {
       })
     : placesAt(mapped, levelFor(mapped, zoom))
   const sizes = new Map(perArea.map(([area, items]) => [area, items.length]))
-  return groups.map(([key, items]): Cluster => {
+  const pins = groups.map(([key, items]): Cluster => {
     const [{ area }] = items
     const whole = items.length === sizes.get(area)
     const apart = items.length > 1 && vague(items[0])
@@ -132,6 +132,24 @@ export function clusters(climbs: Climb[], zoom: number) {
     const label = !fine ? key : apart ? nowhere : pinName(items, whole)
     return { label, items, point: middle(items), vague: fine && !items.some((c) => c.precise) }
   })
+  if (fine)
+    for (const [, same] of groupBy(pins, (p) => p.label))
+      if (same.length > 1) for (const pin of same) pin.label = boulderName(pin)
+  return pins
+}
+/** Pins of one sector side by side would carry one name. Each takes that of its main boulder. */
+function boulderName({ label, items }: Cluster) {
+  if (items.length === 1) return label
+  const boulders = groupBy(
+    items.filter((c) => c.crag),
+    (c) => c.crag,
+  ).sort((a, b) => b[1].length - a[1].length)
+  if (!boulders.length) return label
+  return boulders[0][0] + (boulders.length > 1 ? ' +' + (boulders.length - 1) : '')
+}
+/** How close the map has to come for these climbs to be more than one pin, if it can. */
+export function splitZoom(items: Climb[], zoom: number) {
+  for (let z = Math.floor(zoom) + 1; z <= 16; z++) if (clusters(items, z).length > 1) return z
 }
 
 /** Splits “The Beach +5” into its name and the number of other places. */

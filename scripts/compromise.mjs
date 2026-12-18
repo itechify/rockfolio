@@ -130,7 +130,6 @@ export async function checkCompromise(browser, base) {
       const action = recipient.getByRole('button', { name, exact: true })
       return phone ? action.tap() : action.click()
     }
-    if (phone) await press('Toggle climb list')
     await recipient.locator('article[data-id]').nth(3).waitFor()
     assert.deepEqual(
       await recipient.locator('article[data-id]').evaluateAll((rows) => rows.map((r) => r.dataset.id)),

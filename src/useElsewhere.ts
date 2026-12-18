@@ -23,6 +23,7 @@ import {
   searchTest,
   suggest,
   writeView,
+  type Scope,
   type View,
 } from './view'
 import { savedFrom } from './marks'
@@ -71,6 +72,8 @@ export function useElsewhere(
   const paired = page === 'Compare'
   const filter = { ...view, q: typed }
   /** The same search on another channel, in the same area if that channel has been there. */
+  /** A pin of a few climbs leads to its area, where the other channel's stand elsewhere. */
+  const place: Scope | null = scope?.kind === 'spot' ? { kind: 'area', label: scope.area } : scope
   const abroad = (profile: Channel): View => {
     const theirs = catalogInfo[profile.key]
     return {
@@ -80,19 +83,15 @@ export function useElsewhere(
       rating: rating !== null && theirs.ratings.includes(rating) ? rating : -1,
       page: page === 'Areas' ? 'Areas' : 'Explore',
       scope:
-        (scope?.kind === 'area' && Object.hasOwn(theirs.areas, scope.label)) ||
-        (scope?.kind === 'region' &&
-          (scope.label === 'World' || theirs.mapRegions.includes(scope.label)))
-          ? scope
+        (place?.kind === 'area' && Object.hasOwn(theirs.areas, place.label)) ||
+        (place?.kind === 'region' &&
+          (place.label === 'World' || theirs.mapRegions.includes(place.label)))
+          ? place
           : null,
     }
   }
-  // A place that this channel hasn't been to stays in the address, which says so on opening. A pin
-  // of a few climbs leads to its area, where the other channel's stand elsewhere.
-  const same: Partial<View> =
-    !scope || scope.kind === 'climb'
-      ? {}
-      : { scope: scope.kind === 'spot' ? { kind: 'area', label: scope.area } : scope }
+  // A place that this channel hasn't been to stays in the address, which says so on opening.
+  const same: Partial<View> = !place || place.kind === 'climb' ? {} : { scope: place }
   // Use the current input even if the deferred list is still catching up. Saved searches
   // may contain private notes and must never appear on another channel's links.
   const across = (profile: Channel, query?: string, extra: Partial<View> = {}) => {
@@ -128,7 +127,8 @@ export function useElsewhere(
             }
             // Without the place, these are from everywhere.
             const outside = scope && scope.kind !== 'climb' && !to.scope ? scope.label : undefined
-            return count ? [{ profile, count, outside, href: across(profile, typed, to) }] : []
+            const within = scope?.kind === 'spot' && to.scope ? scope.area : undefined
+            return count ? [{ profile, count, outside, within, href: across(profile, typed, to) }] : []
           }),
     [results, filterKey, status, waiting],
   )

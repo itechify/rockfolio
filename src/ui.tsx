@@ -14,7 +14,7 @@ import { Check, ChevronDown } from 'lucide-react'
 import { __iconData as BookOpen } from 'lucide-react/icons/book-open'
 import { __iconData as Bookmark } from 'lucide-react/icons/bookmark'
 import { __iconData as Star } from 'lucide-react/icons/star'
-import { rated, ratingName, type Climb } from './catalog'
+import { ratingName, type Climb } from './catalog'
 import { american, european } from './grades'
 import { Photo } from './Photo'
 import { bothGrades, english } from './here'
@@ -96,7 +96,8 @@ export function SpokenGrade({ climb }: { climb: Pick<Climb, 'grade' | 'gradeFrom
   )
 }
 export function Rating({ value }: { value: number | null }) {
-  if (value === null) return rated ? <span className="unrated">Unrated</span> : null
+  // Most climbs on some channels have none, and saying so on each would hide those that do.
+  if (value === null) return null
   if (value === 4)
     return (
       <span className="classic">

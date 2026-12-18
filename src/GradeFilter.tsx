@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { BarChart3, X } from 'lucide-react'
 import { groupBy, type Climb } from './catalog'
-import { extendGrade, gradeLabel, isBoulderGrade, matchesGrade } from './view'
+import { extendGrade, gradeLabel, isBoulderGrade, matchesGrade, wholeGrade } from './view'
 import { european } from './grades'
 import { bothGrades, number } from './here'
 import { Dropdown, GradeSources, gradeText } from './ui'
@@ -44,7 +44,7 @@ export function GradeFilter({
     () =>
       new Map(
         groupBy(
-          items.flatMap((c) => c.filters),
+          items.flatMap((c) => [...new Set(c.filters.map(wholeGrade))]),
           (g) => g,
         ).map(([g, list]) => [g, list.length]),
       ),
@@ -54,7 +54,10 @@ export function GradeFilter({
   const matching = useMemo(() => items.filter((c) => matchesGrade(c, grade)).length, [items, grade])
   const count = (g: string) => counts.get(g) ?? 0
   const bars = grades.filter(isBoulderGrade)
-  const others = grades.filter((g) => !isBoulderGrade(g) && (count(g) || g === grade))
+  const picked = wholeGrade(grade)
+  const others = [...new Set(grades.map(wholeGrade))].filter(
+    (g) => !isBoulderGrade(g) && (count(g) || g === picked),
+  )
   const tallest = Math.max(1, ...bars.map(count))
   const covered = (g: string) => !!grade && matchesGrade({ filters: [g] }, grade)
   // With only routes left, the V plot is empty and only single grades can be chosen.
@@ -124,7 +127,7 @@ export function GradeFilter({
       {others.length > 0 && (
         <div className="chips" role="group" aria-label="Other grades">
           {others.map((g) => (
-            <button key={g} aria-pressed={g === grade} onClick={() => choose(extendGrade(grade, g))}>
+            <button key={g} aria-pressed={g === picked} onClick={() => choose(extendGrade(grade, g))}>
               {g}{' '}
               <small>
                 {count(g)}

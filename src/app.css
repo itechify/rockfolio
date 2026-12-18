@@ -1995,8 +1995,10 @@ iframe {
 .results > .list-tools {
   padding: 8px 0 12px;
 }
-/* Share, Manage and the offline download share one row above the saved list. */
+/* Share, Manage and the offline download share one row above the saved list, which is as wide as the
+   menu can be. */
 .saved-actions {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2005,6 +2007,12 @@ iframe {
 }
 .saved-actions > .list-tools {
   padding: 0;
+}
+.saved-actions .moves {
+  position: static;
+}
+.list-tools > .prepare {
+  margin: 0;
 }
 .saved-actions > .prepare {
   margin: 0 -12px 0 auto;
@@ -3332,9 +3340,6 @@ body:has(.page) {
     --bar: 42px;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
-  }
-  .saved-actions {
-    position: relative;
   }
   .moves {
     position: static;

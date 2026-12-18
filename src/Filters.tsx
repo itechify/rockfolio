@@ -81,7 +81,8 @@ export function Filters({
             aria-label={scope.label + ', leave this place'}
             title="Leave this place"
             onClick={() => {
-              update({ scope: null })
+              // Out of one boulder is back to its area.
+              update({ scope: scope.kind === 'spot' ? { kind: 'area', label: scope.area } : null })
               toResults()
             }}
           >

@@ -148,9 +148,10 @@ function App() {
   const [waiting, setWaiting] = useState(!!now && !!player && navigator.onLine)
   const start = () => setWaiting(false)
   const [wide, expand] = useState(false)
-  /** Your own saves cover a phone's map at first. A walk is for looking at on it. */
-  const opensFull = ({ page, list, sort }: View) =>
-    page === 'Saved' && !list && sort !== walking && saved.length > 0
+  /** Your own saves cover a phone's map at first, and so does a day plan someone sent. A walk of your
+   * own in one place is for looking at on the map. */
+  const opensFull = ({ page, list, sort, scope, plan }: View) =>
+    page === 'Saved' && (list ? !!plan : (sort !== walking || !scope) && saved.length > 0)
   const [fullList, listOnly] = useState(() => opensFull(view))
   const [toast, setToast] = useState<Message | null>(null)
   const say = (text: string) => setToast({ text })
@@ -181,10 +182,13 @@ function App() {
   const weather = useForecast(page === 'Areas' || scope?.kind === 'area')
   const { forecasts, fell, since } = weather
   const dayPlan = view.plan ? shared : null
+  const planItems = useMemo(() => climbs.filter((c) => dayPlan?.includes(c.id)), [dayPlan])
   const [finding, setFinding] = useState(false)
   const showTools = !dayPlan || finding
   /** There is nothing to search, filter or sort. */
   const noneSaved = page === 'Saved' && !shared && !saved.length
+  /** With nothing to find or put in order, the page leaves out what does that. */
+  const choice = !noneSaved && !(page === 'Saved' && !shared && saved.length === 1 && !isFiltered(view))
   const input = useRef<HTMLInputElement>(null)
   const searchPending = useRef(false)
   useLayoutEffect(() => {
@@ -447,7 +451,7 @@ function App() {
     if (action === 'jump') return void togglePalette()
     if (action === 'help') return void shortcuts()
     if (action === 'search') {
-      if (noneSaved) return void togglePalette()
+      if (!choice) return void togglePalette()
       // Filters remount when the planner closes. Focus before the next keystroke.
       searchPending.current = wide || !!view.circuit || !showTools
       if (dayPlan) setFinding(true)
@@ -505,7 +509,8 @@ function App() {
       },
       'push',
     )
-    expand(false)
+    // Several areas are more pins to choose from, on a map as large as before.
+    if (one) expand(false)
     listOnly(false)
     toResults()
   }
@@ -817,7 +822,7 @@ function App() {
                 }}
               />
             )}
-            {showTools && !noneSaved && (
+            {showTools && choice && (
               <Filters
                 searchAll={() => togglePalette(true)}
                 {...{ view, update, reset, toResults, input, anyGrade }}
@@ -851,7 +856,7 @@ function App() {
                   <Settled text={counted + correction} typed={view.q} heard={heard} />
                 </>
               )}
-              {!noneSaved && (
+              {choice && (
                 <Dropdown
                   kind="sort"
                   name={'Sort: ' + (locating ? 'Locating…' : order)}
@@ -972,6 +977,7 @@ function App() {
                     My saved climbs
                   </button>
                   {waypoints(channel.name, channel.key)}
+                  {dayPlan && <Prepare items={planItems} compact />}
                 </div>
               )}
               <div className={tracked && count > 0 ? 'saved-actions' : undefined}>
@@ -1061,7 +1067,8 @@ function App() {
                   <ChevronRight size={16} />
                 </button>
               )}
-              {walk && !inArea && <WalkNote walk={walk} />}
+              {/* Saves all over the map are no single outing, so only their areas have a walk. */}
+              {walk && !inArea && (together || dayPlan) && <WalkNote walk={walk} />}
               {!areaItems.length && empty}
               {rows.above > 0 && <div style={{ height: rows.above }} />}
               {isAreas && guide ? (
@@ -1160,6 +1167,7 @@ function App() {
                 items={group?.walk.list ?? results}
                 stops={group?.names}
                 paired={paired}
+                placed={!!scope && !isAreas}
                 searchView={(box) => {
                   show(
                     { ...view, circuit: undefined, scope: { kind: 'map', label: 'Map view', box } },
