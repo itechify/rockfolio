@@ -773,6 +773,15 @@ article.over .thumbnail img {
   padding: 4px 9px;
   box-shadow: 0 1px 4px #29281733;
 }
+/* A long name gives way to the number of other places it covers. */
+.pin-label:has(span) {
+  display: flex;
+  white-space: pre;
+}
+.pin-label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .pin.vague {
   padding: 1px;
   border: 2px dashed #7b7568;
