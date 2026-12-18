@@ -297,6 +297,8 @@ export function useForecast(needed: boolean) {
     return () => {
       current = false
       listeners.delete(receive)
+      // The next place to need it loads again, which is not a failure yet.
+      setFailed(false)
       document.removeEventListener('visibilitychange', refresh)
     }
   }, [needed])

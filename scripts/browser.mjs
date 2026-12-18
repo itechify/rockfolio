@@ -409,7 +409,7 @@ try {
     await page.route(service, (route) => route.abort())
     await page.goto(app.resolvedUrls.local[0] + '?channel=jaredsartini&page=areas')
     const bets = page.getByRole('region', { name: /^Best bets (this|next) weekend/ })
-    await bets.getByRole('status').filter({ hasText: 'Using typical monthly weather' }).waitFor()
+    await bets.getByRole('status').filter({ hasText: 'Based on a typical December' }).waitFor()
     assert.equal(await bets.getByRole('link').count(), 3)
     assert.match(
       await bets.getByRole('link').first().innerText(),

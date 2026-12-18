@@ -864,7 +864,7 @@ function App() {
                   >
                     {tracked && <Prepare items={results} />}
                     {walk && <WalkNote walk={walk} />}
-                    {week?.[0] && (
+                    {week?.[0] ? (
                       <guide.Week
                         area={inArea}
                         days={week}
@@ -874,6 +874,8 @@ function App() {
                         sandstone={sandstone(inArea)}
                         since={since}
                       />
+                    ) : (
+                      !weather.pending && <guide.NoForecast area={inArea} month={month} />
                     )}
                     {areaItems.length > 0 && <guide.DryAlternative area={inArea} weather={weather} />}
                     {count > 0 && <guide.About area={inArea} guide={areaItems.length > 0} />}

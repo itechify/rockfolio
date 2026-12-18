@@ -95,6 +95,24 @@
 .area-guide .week {
   padding: 10px 0;
 }
+.no-forecast {
+  display: flex;
+  gap: 9px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.no-forecast svg {
+  flex: none;
+  margin-top: 2px;
+}
+.no-forecast strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+.no-forecast small {
+  display: block;
+  font-size: 13px;
+}
 .area-guide .week li svg {
   margin: 3px 0;
 }
