@@ -11,7 +11,7 @@ import { areas, channels, climbs as catalog, portfolios, otherBeta } from '../sr
 import { blank, filterClimbs, matchesGrade, sorts } from '../src/view.ts'
 import { seenKey, whatsNew } from '../src/whatsNew.ts'
 import { planWalk } from '../src/geo.ts'
-import { localOnly, ownClipboard } from './local.mjs'
+import { localOnly, openGuide, ownClipboard } from './local.mjs'
 import { checkExplore } from './explore.mjs'
 import { checkPlanning } from './planning.mjs'
 import { checkSavedLayout } from './savedLayout.mjs'
@@ -422,6 +422,7 @@ try {
       })
       const base = app.resolvedUrls.local[0]
       await page.goto(base + '?channel=jaredsartini&area=Joshua+Tree')
+      await openGuide(page)
       const launch = page.getByRole('button', { name: 'Plan for a group' })
       assert.ok(
         await launch.evaluate((b) => b.parentElement.scrollWidth === b.parentElement.clientWidth),
@@ -588,9 +589,8 @@ try {
       await page.getByRole('region', { name: 'Joshua Tree guide' }).waitFor()
       assert.equal(new URL(page.url()).searchParams.get('grade'), 'V3-V6')
       await page.goto(base.replace('page=areas', 'area=Red+Rock'))
-      if (width === 390) await page.locator('.guide-toggle').tap()
-      await page.locator('.guide-plan > summary').click()
-      await page.locator('.guide-plan .dry-alternative').waitFor()
+      await openGuide(page)
+      await page.locator('.area-guide .dry-alternative').waitFor()
       await page.goto(base + '&shortlist=red-rock.joshua-tree')
       const dialog = page.locator('.short-compare')
       await dialog.locator('.dry-alternative').waitFor()
@@ -745,6 +745,7 @@ try {
       await friend.getByRole('link', { name: 'Open Joshua Tree guide' }).click()
       await friend.getByRole('region', { name: 'Joshua Tree guide' }).waitFor()
       assert.equal(new URL(friend.url()).searchParams.get('grade'), 'V3-V6')
+      await openGuide(friend)
       await button('Before you leave').click()
       await friend.locator('dialog.departure').waitFor()
       await button('Close checklist').click()
@@ -791,6 +792,7 @@ try {
         await dialog.getByText(/Search text is left out/).waitFor()
       }
       await page.goto(base + '?channel=betabyj&area=Bishop')
+      await openGuide(page)
       await page.getByRole('button', { name: 'Shortlist Bishop' }).click()
       await page.getByRole('button', { name: 'Compare areas · 3 areas' }).waitFor()
       if (width === 390) {
@@ -809,6 +811,7 @@ try {
         )
         await page.locator('.grip').tap()
         await page.locator('.show-map').tap()
+        await openGuide(page)
         await page.getByRole('button', { name: 'Plan for a group' }).tap()
         await page.locator('.circuit').waitFor()
       }
@@ -1104,6 +1107,67 @@ try {
       assert.deepEqual(errors, [])
       await page.close()
     })
+  // Planning never pushes the climbs out of sight, and warnings never wait in the closed guide.
+  for (const [width, height, whole] of [
+    [1440, 900, 2],
+    [390, 844, 1],
+  ])
+    checks.add('climbs come first in an area at ' + width + 'x' + height, async () => {
+      const phone = width < 500
+      const page = await browser.newPage({
+        viewport: { width, height },
+        hasTouch: phone,
+        isMobile: phone,
+        reducedMotion: 'reduce',
+      })
+      await localOnly(page.context())
+      await page.route(service, weather({ day: () => ({ precipitation_sum: 0.2 }) }))
+      const base = app.resolvedUrls.local[0]
+      const guide = page.getByRole('button', { name: /Guide$/ })
+      const visible = () =>
+        page.evaluate(() => {
+          const list = document.querySelector('.results').getBoundingClientRect()
+          return [...document.querySelectorAll('.results article')].filter((row) => {
+            const { top, bottom } = row.getBoundingClientRect()
+            return top >= list.top && bottom <= Math.min(list.bottom, innerHeight)
+          }).length
+        })
+      await page.goto(base)
+      await page.evaluate(
+        (ids) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(ids)),
+        ['Bishop', 'Red Rock'].flatMap((area) =>
+          climbs
+            .filter((c) => c.area === area && c.precise)
+            .slice(0, 3)
+            .map((c) => c.id),
+        ),
+      )
+      for (const [address, notices] of [
+        ['?area=Bishop', [/camping is allowed only/]],
+        ['?page=saved&area=Bishop&sort=Walking+order', [/camping is allowed only/]],
+        ['?area=Red+Rock', [/Recent rain on sandstone/, /timed reservation/]],
+        ['?page=saved&area=Red+Rock', [/Recent rain on sandstone/, /timed reservation/]],
+      ]) {
+        await page.goto(base + address)
+        await page.locator('.row').first().waitFor()
+        for (const text of notices) await page.locator('.guide-notice', { hasText: text }).waitFor()
+        await page.evaluate(() => document.fonts.ready)
+        assert.equal(await guide.getAttribute('aria-expanded'), 'false')
+        const rows = await visible()
+        assert.ok(rows >= whole, address + ' shows ' + rows + ' whole climbs')
+        if (phone) assert.ok((await guide.boundingBox()).height >= 44)
+        // One press shows the forecast, the season and who manages the land.
+        await guide.press('Enter')
+        for (const part of ['.week', '.about .light', '.about .manager'])
+          await page.locator('.area-guide ' + part).waitFor()
+        const offline = address.includes('saved') ? 'Get ready offline' : /^Before you leave/
+        await page.locator('.area-guide').getByRole('button', { name: offline }).waitFor()
+        await guide.press('Enter')
+        await page.locator('.area-guide .week').waitFor({ state: 'hidden' })
+        assert.ok(await guide.evaluate((el) => el === document.activeElement))
+      }
+      await page.close()
+    })
   // Before losing signal, check a whole area and a saved list across areas.
   for (const [width, height] of [
     [1366, 900],
@@ -1123,6 +1187,7 @@ try {
 
       const dialog = page.getByRole('dialog', { name: 'Ready for the trip?' })
       async function check(place) {
+        if (page.url().includes('area=')) await openGuide(page)
         if (!page.url().includes('page=saved')) {
           await page.locator('main .departure-button').click()
           await page.getByRole('button', { name: 'Download details' }).click()
@@ -1954,19 +2019,25 @@ try {
         const trees = climbs.filter((c) => c.area === 'Joshua Tree')
         await expectCount(trees.length)
         const guide = loc('.guide-toggle')
-        assert.equal(await guide.getAttribute('aria-expanded'), String(width > 780))
-        if (width < 780) await guide.click()
-        else {
+        assert.equal(await guide.getAttribute('aria-expanded'), 'false')
+        assert.ok(await loc('.week').isHidden())
+        if (width > 780) {
           const row = await loc('article').first().boundingBox()
           assert.ok(row.y + row.height <= height)
         }
-        await loc('.guide-plan > summary').click()
+        await openGuide(page)
+        await loc('.week').waitFor()
         assert.equal(await loc('.season-strip > span').count(), 12)
         assert.equal(await loc('.season-strip [aria-current]').count(), 1)
         assert.match(await loc('.manager').innerText(), /Joshua Tree National Park/)
-        await loc('.guide-plan > summary').click()
+        await guide.click()
+        assert.ok(await loc('.week').isHidden())
+        // The Grade filter counts what the open area has.
         const areaBar = (grade) =>
-          loc('.grade-plot').getByRole('button', { name: new RegExp('^\\d+ ' + grade + '(,|$)') })
+          loc('.grade-filter .popover').getByRole('button', {
+            name: new RegExp('^' + grade + '(,| \\d)'),
+          })
+        const grades = loc('.grade-filter .toggle').first()
         const expectGrade = async (grade) => {
           const filtered = trees.filter((c) => matchesGrade(c, grade))
           await expectCount(filtered.length)
@@ -1978,6 +2049,7 @@ try {
             filtered.map((c) => c.id).sort(),
           )
         }
+        await grades.click()
         await areaBar('V3').click()
         await expectGrade('V3')
         await areaBar('V5').press('Enter')
@@ -1986,6 +2058,7 @@ try {
         await areaBar('V3').click()
         await areaBar('V3').click()
         await expectCount(trees.length)
+        await page.keyboard.press('Escape')
         // Inside one area, rows name the boulder and can follow a walk between them.
         await loc('.sort .toggle').click()
         await btn('Walking order').click()
@@ -2180,18 +2253,19 @@ try {
           bishop.map((c) => c.id),
         )
         await page.goto(app.resolvedUrls.local[0] + '?channel=jaredsartini&area=Bishop')
-        await loc('.grade-plot button').first().waitFor()
+        await guide.waitFor()
         await loc('.sort .toggle').click()
         await page.getByRole('link', { name: 'Saved · Walking order (4)' }).click()
         await expectCount(4)
         assert.equal(await loc('.summary h1').innerText(), '4 saved climbs')
+        await openGuide(page)
         assert.match(
           await loc('.walk-note').first().innerText(),
           /^From .*arking.* on foot .* with the way back to the car$/s,
         )
         assert.match(await loc('.row .place').first().innerText(), /from parking$/)
         assert.ok(
-          /^(Buttermilk Country\n6,\d+\sft, usually 7° cooler|Happy Boulders)$/.test(
+          /^(Buttermilk Country\s*6,\d+\sft, usually 7° cooler|Happy Boulders)$/.test(
             await loc('.stretch').first().innerText(),
           ),
         )
@@ -2256,16 +2330,16 @@ try {
         assert.equal((await loc('.row .grade').innerText()).replace(/\s+/g, ' '), '6c V5')
         await page.goto(app.resolvedUrls.local[0] + '?channel=adistefano91&area=Fontainebleau&grade=V5')
         await loc('.row').filter({ hasText: 'Duroxmanie' }).waitFor()
-        assert.equal(await guide.getAttribute('aria-expanded'), 'true')
+        await grades.click()
         assert.equal(await areaBar('V5').getAttribute('aria-pressed'), 'true')
         await page.goto(app.resolvedUrls.local[0] + '?channel=boulderinggems&area=Joshua+Tree')
-        await btn('YDS grades').click()
+        await grades.click()
         await areaBar('5.11a').click()
         const routes = portfolios.boulderinggems.filter(
           (c) => c.area === 'Joshua Tree' && matchesGrade(c, '5.11a'),
         )
         await expectCount(routes.length)
-        assert.match(await loc('.guide-chart p').last().innerText(), /OpenBeta/)
+        assert.match(await loc('.grade-filter .popover').innerText(), /OpenBeta/)
         // Jump outside the current list, then follow another channel's version of the same climb.
         await page.goto(app.resolvedUrls.local[0] + '?channel=betabyj')
         const jump = page.getByRole('combobox', { name: 'Search all channels' })

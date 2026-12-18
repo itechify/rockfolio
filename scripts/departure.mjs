@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { localOnly } from './local.mjs'
+import { localOnly, openGuide } from './local.mjs'
 import { service, weather } from './weather.mjs'
 
 export async function checkDeparture(browser, base, shots) {
@@ -38,6 +38,7 @@ export async function checkDeparture(browser, base, shots) {
       const summary = dialog.locator('.departure-summary')
       await page.goto(base + '?area=Tramway&grade=V4')
       if (phone) await page.locator('.grip').tap()
+      await openGuide(page)
       await button('Before you leave').waitFor()
       await shot('guide')
       await press('Before you leave')
@@ -66,6 +67,7 @@ export async function checkDeparture(browser, base, shots) {
       await dialog.waitFor({ state: 'detached' })
       assert.ok(await button('Before you leave').evaluate((el) => el === document.activeElement))
       await page.reload()
+      await openGuide(page)
       await press('Before you leave')
       await dialog.getByText('Download incomplete', { exact: true }).waitFor()
       assert.equal(await page.getByLabel('Plan date').inputValue(), '2026-12-18')
@@ -132,7 +134,10 @@ export async function offlineDeparture(browser, base, shots) {
     await page.goto(base + '?area=Tramway&grade=V4')
     await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated')
     const dialog = page.locator('dialog.departure')
-    const open = () => page.locator('.area-guide .departure-button').tap()
+    const open = async () => {
+      await openGuide(page)
+      await page.locator('.area-guide .departure-button').tap()
+    }
     await open()
     await dialog.getByRole('button', { name: 'I have it' }).tap()
     const finish = dialog.getByRole('button', { name: /Finish download/ })
@@ -143,6 +148,7 @@ export async function offlineDeparture(browser, base, shots) {
     await badge.getByText('Ready offline · 5 climbs').waitFor()
     await context.setOffline(true)
     await page.goto(base + '?area=Tramway&grade=V5')
+    await openGuide(page)
     await badge.getByText('Other trip saved · Check 5 climbs').waitFor()
     if (shots) await page.screenshot({ path: shots + '/other-390.png' })
     await open()

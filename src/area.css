@@ -3,194 +3,90 @@
 }
 .area-guide .guide-toggle {
   width: 100%;
-  padding: 8px 0 4px;
+  min-height: 44px;
+  padding: 4px 0;
   gap: 12px;
   text-align: left;
 }
-.guide-label,
-.guide-plan > summary {
+.guide-label {
   display: flex;
   gap: 4px;
   align-items: center;
   font-size: 14px;
   font-weight: 650;
 }
-.guide-plan > summary {
-  cursor: pointer;
-  min-height: 44px;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--line);
-}
-.guide-plan > summary::-webkit-details-marker {
-  display: none;
-}
-.guide-plan[open] > summary svg,
 .guide-toggle[aria-expanded='true'] .guide-label svg {
   transform: rotate(180deg);
-}
-.guide-photos {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(2, 1fr);
-  grid-template-columns: 3fr;
-  grid-auto-columns: 2fr;
-  gap: 3px;
-  width: 28%;
-  height: 74px;
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--grade);
-}
-.guide-photos img {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  min-width: 0;
-  object-fit: cover;
-}
-.guide-photos img:first-child,
-.guide-photos img:nth-child(2):last-child {
-  grid-row: span 2;
-}
-/* Give the available frames the whole tile. One icon suffices if none loaded. */
-.guide-photos:has(.missing-photo) {
-  grid-template-columns: none;
-  grid-auto-columns: 1fr;
-  grid-template-rows: 1fr;
-}
-.guide-photos:has(.missing-photo) img {
-  grid-row: auto;
-}
-.guide-photos:has(img:not([hidden])) .missing-photo,
-.guide-photos .missing-photo ~ .missing-photo {
-  display: none;
 }
 .guide-info {
   flex: 1;
   min-width: 0;
-  display: grid;
-  gap: 4px;
-  font-size: 13px;
   color: var(--muted);
 }
 .guide-info strong {
-  font: 800 21px/1.17 var(--head);
+  display: block;
+  font: 800 18px/1.2 var(--head);
   color: var(--ink);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
+}
+.guide-info small {
+  font-size: 13px;
 }
 @media (hover: hover) {
   .guide-toggle:hover strong {
     color: var(--active);
   }
 }
-.guide-rock {
+.guide-notice {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 3px;
-  color: var(--ink);
-  font-weight: 650;
-  font-size: 12px;
-}
-.guide-rock > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.guide-rock > span {
+  gap: 7px;
+  padding-bottom: 6px;
   font-size: 13px;
+  line-height: 1.35;
 }
-.guide-rock {
-  gap: 12px;
-  margin-top: 0;
+.guide-notice svg {
+  flex: none;
+  margin-top: 1px;
 }
-.guide-chart {
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
-}
-.guide-scales {
-  display: flex;
-  align-items: center;
-  min-height: 36px;
-  gap: 4px 12px;
-  flex-wrap: wrap;
-  font-size: 14px;
-}
-.guide-scales button {
-  min-height: 36px;
+.guide-notice.wet {
+  color: #1c66b0;
   font-weight: 650;
-  color: var(--muted);
 }
-.guide-scales .guide-unknown {
+/* On Saved the guide opens from the row of list actions, so that it takes no line of its own.
+   The gaps are tight so that a phone shows the first climb whole without a smaller map. */
+.saved-actions:has(.area-guide) {
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding-block: 0;
+}
+.saved-actions > .area-guide {
+  display: contents;
+}
+.saved-actions .guide-heading {
   margin-left: auto;
-  font-size: 13px;
 }
-.guide-chart button[aria-pressed='true'] {
-  color: var(--active);
-  font-weight: 750;
+.saved-actions :is(.guide-notice, #guide-details) {
+  flex-basis: 100%;
 }
-.guide-scales button[aria-pressed='true'],
-.grade-plot button[aria-pressed='true'] span {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.saved-actions .guide-notice {
+  padding-block: 2px 4px;
 }
-.grade-plot {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  row-gap: 8px;
+.saved-actions #guide-details {
+  padding-top: 8px;
 }
-.grade-plot.route-plot {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+.saved-actions #guide-details > :last-child {
+  border-bottom: 0;
 }
-.grade-plot button {
-  flex: 1 0 auto;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 3px;
-  min-height: 74px;
-  min-width: 28px;
-  max-width: 76px;
-  padding: 0 3px 3px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
+.saved-actions:has(.area-guide) ~ .stretch:first-of-type {
+  padding-top: 6px;
 }
-.grade-plot.route-plot button {
-  padding-inline: 1px;
+.saved-actions:has(.area-guide) ~ .stretch + article .row {
+  padding-top: 8px;
 }
-.grade-plot small {
-  display: flex;
-  align-items: center;
-  font-size: 12px;
-  color: var(--muted);
-}
-.grade-plot i {
-  width: 100%;
-  max-width: 38px;
-  min-height: 4px;
-  border-radius: 6px 6px 0 0;
-  background: var(--muted);
-}
-.grade-plot button:focus-visible {
-  background: var(--grade);
-}
-@media (hover: hover) {
-  .grade-plot button:hover {
-    background: var(--grade);
-  }
-}
-.grade-plot button[aria-pressed='true'] i {
-  background: var(--accent);
-}
-.guide-chart p {
-  margin-top: 5px;
-  color: var(--muted);
-  font-size: 12px;
+.saved-actions:has(.area-guide) ~ .stretch small {
+  display: inline-block;
+  margin-left: 4px;
 }
 .area-guide .list-tools {
   padding: 9px 0;
@@ -248,15 +144,6 @@
   width: 21px;
   height: 21px;
 }
-@media (max-width: 780px) {
-  .area-guide .guide-toggle {
-    padding-block: 4px;
-  }
-  .guide-photos {
-    height: 68px;
-  }
-}
-
 .show-climbs {
   display: none;
 }
@@ -264,15 +151,6 @@
   padding: 12px 0;
 }
 @media (min-width: 781px) and (max-height: 800px) {
-  .area-guide .guide-toggle {
-    padding: 4px 0 6px;
-  }
-  .guide-chart {
-    padding-bottom: 6px;
-  }
-  .guide-plan > summary {
-    min-height: 36px;
-  }
   .summary:has(~ .results .guide-toggle[aria-expanded='true']) .show-climbs {
     display: inline-flex;
     font-size: 13px;
@@ -285,27 +163,13 @@
     flex-wrap: wrap;
     column-gap: 8px;
   }
-  .route-plot.grade-plot {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    row-gap: 4px;
-  }
-  .route-plot.grade-plot button {
-    width: 100%;
-    min-height: 44px;
-    gap: 1px;
-  }
-  .route-plot {
-    --bar-height: 16px;
-  }
   .filters:has(~ .summary .show-climbs) {
     padding-block: 12px;
   }
 }
 @media (max-width: 780px), (pointer: coarse) {
   .area-guide .elsewhere,
-  .guide-plan > summary,
-  .area-guide .about .light,
-  .guide-scales button {
+  .area-guide .about .light {
     min-height: 44px;
   }
 }
@@ -333,4 +197,3 @@
     gap: 4px;
   }
 }
-

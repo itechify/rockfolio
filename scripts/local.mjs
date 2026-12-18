@@ -46,3 +46,9 @@ export async function ownClipboard(context) {
     })
   })
 }
+
+/** An area's trip actions, forecast and walk wait in its guide, which starts closed. */
+export async function openGuide(page) {
+  const toggle = page.locator('.guide-toggle')
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
+}

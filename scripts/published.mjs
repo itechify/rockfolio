@@ -14,7 +14,7 @@ import { allBeta, channels, climbs, otherBeta, portfolios } from '../src/catalog
 import { planTrip } from '../src/trip.ts'
 import { offlinePhotos, photoIndex } from './atlasPhotos.mjs'
 import { accessibility } from './a11y.mjs'
-import { localOnly } from './local.mjs'
+import { localOnly, openGuide } from './local.mjs'
 import { savedSearch } from './savedSearch.mjs'
 import { service, weather } from './weather.mjs'
 import { suite } from './pool.mjs'
@@ -350,6 +350,7 @@ async function tripReadiness(base) {
     await btn('Done').tap()
 
     await open('area=Joshua+Tree')
+    await openGuide(page)
     await btn(/^Before you leave/).tap()
     await btn('Download details').tap()
     await page.locator('.trip-place', { hasText: 'Joshua Tree · All 19 climbs' }).waitFor()
@@ -446,7 +447,6 @@ async function trip(base) {
   tab.on('pageerror', (e) => caught.push(e.message))
   try {
     await tab.goto(site + '?channel=jaredsartini&area=Joshua Tree')
-    await tab.locator('.guide-toggle').click()
     await tab.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
     await tab.reload()
     const stored = () =>
@@ -457,6 +457,7 @@ async function trip(base) {
       )
     const prepare = async () => {
       if (tab.url().includes('page=saved')) return btn('Get ready offline').click()
+      await openGuide(tab)
       await btn('Before you leave').click()
       await btn('Download details').click()
     }
@@ -512,7 +513,7 @@ async function trip(base) {
     const single = await stored()
     assert.ok(single > 2)
     await tab.goto(site + '?channel=jaredsartini&area=Horse+Flats')
-    await tab.locator('.guide-plan > summary').click()
+    await openGuide(tab)
     await tab.locator('.week li').first().waitFor()
     await prepare()
     await download()
@@ -563,6 +564,7 @@ async function trip(base) {
     })
     await tab.goto(site + '?channel=jaredsartini&area=Horse+Flats&sort=Walking+order')
     await tab.reload()
+    await openGuide(tab)
     await tab.locator('.walk-note small', { hasText: 'along trails' }).first().waitFor()
     await tab.waitForFunction(() => document.querySelector('.thumbnail img')?.naturalWidth > 0)
     await tab.waitForFunction(
@@ -574,7 +576,7 @@ async function trip(base) {
     // The forecast stays readable the next day, and says how old it is.
     await tab.clock.install({ time: new Date(Date.now() + 25 * 3600000) })
     await tab.goto(site + 'area/jaredsartini/horse-flats/')
-    await tab.locator('.guide-plan > summary').click()
+    await openGuide(tab)
     await tab.locator('.week li').first().waitFor()
     assert.equal(await tab.locator('.week li span').first().innerText(), 'Today')
     assert.match(await tab.locator('.credit-weather').innerText(), /^Last updated \w+day/)
@@ -599,7 +601,7 @@ async function trip(base) {
     const seconds = (performance.now() - started) / 1000
     assert.ok(seconds > 3 && seconds < 10, 'Opened after ' + seconds + ' seconds')
     stalled = false
-    await tab.locator('.guide-plan > summary').click()
+    await openGuide(tab)
     await prepare()
     await remove('Horse Flats')
     await tab.locator('.area-guide .on-device').waitFor({ state: 'detached' })
@@ -667,7 +669,7 @@ async function updateDuringTrip(base) {
     await tab.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
     await tab.reload()
     await tab.waitForFunction(() => navigator.serviceWorker.controller)
-    await tab.locator('.guide-toggle').click()
+    await openGuide(tab)
     // An update that has started installing owns the newest shell cache, still without a page.
     await tab.evaluate(() => caches.open('rockfolio-shell-installing'))
     await btn('Before you leave').click()
@@ -697,6 +699,7 @@ async function updateDuringTrip(base) {
       }
     })
     await tab.reload()
+    await openGuide(tab)
     await btn('Before you leave').click()
     await btn('Download details').click()
     await tab.getByRole('dialog', { name: 'Ready offline' }).waitFor()
@@ -725,7 +728,7 @@ async function fullDuringTrip(base) {
     await tab.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
     await tab.reload()
     await tab.waitForFunction(() => navigator.serviceWorker.controller)
-    await tab.locator('.guide-toggle').click()
+    await openGuide(tab)
     const { usage } = await client.send('Storage.getUsageAndQuota', { origin })
     await client.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: usage + 200000 })
     // Estimates are rough, and some browsers don't give one.
