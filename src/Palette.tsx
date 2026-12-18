@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   Bookmark,
   Columns2,
@@ -15,6 +16,7 @@ import {
   channel,
   channels,
   duration,
+  groupBy,
   locationName,
   normalize,
   type Channel,
@@ -22,13 +24,16 @@ import {
 } from './catalog'
 import { useCatalogs } from './useCatalogs'
 import { CatalogStatus } from './CatalogStatus'
-import { entryKey, lookup, highlights, type Entry } from './quickSearch'
+import { entryKey, lookup, highlights, uploadDates, type Entry } from './quickSearch'
+import { number } from './here'
 import { Grade, GradeCredit, Settled } from './ui'
-import { pages, type Page } from './view'
+import { blank, pages, type Page, type View } from './view'
 import { SearchScope } from './Filters'
 import './palette.css'
 
+/** An option of the list, including the link that ends a channel's climbs. */
 type Choice = { label: string; run: () => void; content: ReactNode }
+type Group = { title: string; items: Choice[]; avatar?: string; first?: boolean }
 
 function marked(label: string, words: string[]) {
   const parts: ReactNode[] = []
@@ -48,21 +53,24 @@ export function Palette({
   random,
   query,
   localSearch,
+  searchAll,
 }: {
   close: () => void
   play: (climb: Climb) => void
   navigate: (page: Page, area?: string) => void
-  across: (profile: Channel) => string
+  across: (profile: Channel, query?: string, extra?: Partial<View>) => string
   random?: () => void
   query?: string
   localSearch: (text: string) => void
+  /** Lists every climb on this channel that the search finds. */
+  searchAll: (text: string) => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const [text, setText] = useState(query ?? '')
   const [selected, select] = useState('')
   const status = useCatalogs()
-  const { local, other, places, words, areaFirst, actionFirst } = useMemo(
+  const { local, other, totals, found, places, words, areaFirst, actionFirst } = useMemo(
     () => lookup(text, status?.ready, selected),
     [text, status, selected],
   )
@@ -79,23 +87,32 @@ export function Palette({
     }
   }, [])
 
+  const dates = useMemo(() => uploadDates([...local, ...other]), [local, other])
   const climb = ({ climb: c, channel: profile }: Entry): Choice => ({
     label: entryKey({ climb: c, channel: profile }),
+    // Closing the video shows the same search there. Without one, the climb's area.
     run: () =>
-      profile === channel ? play(c) : location.assign('?channel=' + profile.key + '#climb/' + c.id),
+      profile === channel
+        ? play(c)
+        : location.assign(
+            across(profile, text, {
+              ...blank,
+              scope: text.trim() ? null : { kind: 'area', label: c.area },
+            }) +
+              '#climb/' +
+              c.id,
+          ),
     content: (
       <>
         <img className="jump-photo" src={c.small} alt="" style={{ objectPosition: c.crop }} />
         <span className="jump-text">
           <strong>{marked(c.name, words)}</strong>
           <small>
-            {profile !== channel && (
-              <>
-                <img src={profile.avatar} alt="" />
-                {profile.name} ·{' '}
-              </>
-            )}
+            {/* The heading above says so to those who see it. */}
+            {profile !== channel && <span className="sr">{profile.name} · </span>}
             {marked(locationName(c), words)}
+            {dates.has(entryKey({ climb: c, channel: profile })) &&
+              ' · ' + dates.get(entryKey({ climb: c, channel: profile }))}
             {!c.chapter && ' · ' + duration(c.length)}
           </small>
           {c.chapter && (
@@ -162,14 +179,41 @@ export function Palette({
       </>
     ),
   }))
-  const groups = [
-    { title: 'Climbs · ' + channel.name, items: local.map(climb) },
+  /** A channel's climbs, ending with the way to all of them if some are left out. */
+  const climbsOn = (profile: Channel, entries: Entry[]): Group => ({
+    title: 'Climbs · ' + profile.name,
+    avatar: profile.avatar,
+    items: [
+      ...entries.map(climb),
+      ...(words.length && totals[profile.key] > entries.length
+        ? [
+            {
+              label: 'all/' + profile.key,
+              run: () =>
+                profile === channel ? searchAll(text) : location.assign(across(profile, text, blank)),
+              content: (
+                <span className="jump-all">
+                  All {number(totals[profile.key])} on {profile.name} <ArrowRight size={16} />
+                </span>
+              ),
+            },
+          ]
+        : []),
+    ],
+  })
+  const all: Group[] = [
+    climbsOn(channel, local),
     { title: 'Areas', items: areaChoices, first: areaFirst },
-    { title: 'Climbs on other channels', items: other.map(climb) },
+    ...groupBy(other, (entry) => entry.channel.key).map(([, entries]) =>
+      climbsOn(entries[0].channel, entries),
+    ),
     { title: 'Actions', items: actions, first: actionFirst },
   ]
+  const groups = all
     .filter((group) => group.items.length)
     .sort((a, b) => Number(b.first ?? false) - Number(a.first ?? false))
+  /** Includes what the list leaves out. */
+  const matches = found + actions.length
   const choices: Choice[] = groups.flatMap((group) => group.items)
   const index = Math.max(
     0,
@@ -249,9 +293,12 @@ export function Palette({
         />
       )}
       <div id="jump-results" ref={list} role="listbox" aria-label="Quick jump results">
-        {groups.map(({ title, items }) => (
+        {groups.map(({ title, avatar, items }) => (
           <div role="group" aria-label={title} key={title}>
-            <h2 aria-hidden="true">{title}</h2>
+            <h2 aria-hidden="true">
+              {avatar && <img src={avatar} alt="" />}
+              {title}
+            </h2>
             {items.map((item) => {
               const i = choices.indexOf(item)
               return (
@@ -279,7 +326,7 @@ export function Palette({
           !text.trim() || status?.loading
             ? ''
             : choices.length
-              ? choices.length + (choices.length === 1 ? ' match' : ' matches')
+              ? number(matches) + (matches === 1 ? ' match' : ' matches')
               : 'No matches across channels'
         }
       />

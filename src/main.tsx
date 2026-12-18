@@ -68,8 +68,7 @@ import { shortcut } from './keys'
 import { Row, type RowActions } from './Row'
 import { Drive, Home, WalkNote } from './WalkNote'
 import { address, currentView, identity, linked, nameChannel, pairLink, rightChannel } from './address'
-import { CatalogStatus } from './CatalogStatus'
-import { Empty, OnChannel, SavedThere } from './Empty'
+import { Empty, MoreHere, SavedHere } from './Empty'
 import { rescue } from './rescue'
 import { Filters, grades } from './Filters'
 import { Header } from './Header'
@@ -464,7 +463,14 @@ function App() {
   }
   const actions = useRef<RowActions>(null!)
   actions.current = { play, toggle, hover: setHover, focus: rows.setCursor }
-  const { across, elsewhere, status } = useElsewhere(view, typed, filterKey, results, waiting)
+  const { across, elsewhere, status, filmedBy } = useElsewhere(
+    view,
+    typed,
+    filterKey,
+    results,
+    waiting,
+    now,
+  )
   const listOrder = sort in sorts && (sort !== walking || onFoot) ? sort : blank.sort
   const order = nearest
     ? 'Nearest'
@@ -628,6 +634,10 @@ function App() {
               watch(undefined)
               navigate(to, area ? { scope: { kind: 'area', label: area } } : along(to))
             }}
+            searchAll={(q) => {
+              watch(undefined)
+              navigate('Explore', { q })
+            }}
             across={across}
             random={count ? random : undefined}
           />
@@ -703,10 +713,13 @@ function App() {
                 <span>Sort climbs</span>
               ) : (
                 <>
-                  <h1 ref={heard} tabIndex={-1}>
-                    {counted}
-                    {correction && <span className="sr">{correction}</span>}
-                  </h1>
+                  <div>
+                    <h1 ref={heard} tabIndex={-1}>
+                      {counted}
+                      {correction && <span className="sr">{correction}</span>}
+                    </h1>
+                    {tracked && !noneSaved && <SavedHere />}
+                  </div>
                   <Settled text={counted + correction} typed={view.q} heard={heard} />
                 </>
               )}
@@ -776,7 +789,9 @@ function App() {
               </div>
             )}
             {temporary && (
-              <div className="notice">Storage is unavailable. Saves last only while this tab is open.</div>
+              <div className="notice">
+                Storage is unavailable. Saves last only while this tab is open.
+              </div>
             )}
             <div
               ref={list}
@@ -795,9 +810,7 @@ function App() {
               {player && paired && !filtered && !waiting && (
                 <player.MostFilmed results={results} play={play} />
               )}
-              {tools && dayPlan && (
-                <tools.SharedDay key={dayPlan.join('.')} ids={dayPlan} />
-              )}
+              {tools && dayPlan && <tools.SharedDay key={dayPlan.join('.')} ids={dayPlan} />}
               {tools && incoming && (dayPlan || results.length > 0) && (
                 <div className="list-tools">
                   <tools.ImportActions
@@ -858,15 +871,6 @@ function App() {
                     {!tracked && count > 0 && (
                       <div className="list-tools">{waypoints(inArea, slug(inArea))}</div>
                     )}
-                    {count > 0 && <CatalogStatus status={status} />}
-                    {count > 0 &&
-                      elsewhere.map(({ profile, count, href }) => (
-                        <OnChannel
-                          key={profile.key}
-                          {...{ profile, href }}
-                          text={number(count) + ' more ' + (count === 1 ? 'climb' : 'climbs') + ' here'}
-                        />
-                      ))}
                   </guide.AreaGuide>
                 ) : (
                   tracked && <Prepare items={results} compact />
@@ -959,12 +963,12 @@ function App() {
                 ))
               )}
               {guide && isAreas && forecasts && count > 0 && <guide.Credit since={since} />}
-              {tracked && count > 0 && <SavedThere />}
               {!isAreas && !waiting && rows.partial && (
                 <button className="more" onClick={rows.showMore}>
                   Show more climbs
                 </button>
               )}
+              {count > 0 && !rows.partial && <MoreHere {...{ elsewhere, status }} />}
             </div>
           </Sidebar>
           <Suspense fallback={<section className="map" aria-label="Loading map" />}>
@@ -1064,6 +1068,7 @@ function App() {
               write={(text) => keep((marks) => writeNote(marks, now.id, text))}
               locate={() => locate(now)}
               here={here}
+              filmedBy={filmedBy}
               watch={(c) => {
                 stepped.current = c
                 play(c, false, false)

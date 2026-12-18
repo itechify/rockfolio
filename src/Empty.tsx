@@ -49,6 +49,54 @@ export function SavedThere() {
       )
     })
 }
+/**
+ * Whose saved climbs the count is about, and how many wait on other channels. One line below the
+ * count, beside the sort menu, so that the first climb stays where it is.
+ */
+export function SavedHere() {
+  const others = channels
+    .filter((profile) => profile !== channel)
+    .map((profile) => ({ profile, count: savedFrom(profile) }))
+    .filter(({ count }) => count > 0)
+  return (
+    <p className="saved-here">
+      <span>{(others.length > 1 ? '' : 'On ') + channel.name}</span>
+      {others.map(({ profile, count }) => (
+        <a
+          key={profile.key}
+          href={'?channel=' + profile.key + '&page=saved'}
+          title={'Saved on ' + profile.name}
+        >
+          <img src={profile.avatar} alt="" />
+          <span>
+            {number(count)}
+            <span className="sr"> saved {count === 1 ? 'climb' : 'climbs'}</span>
+            {others.length === 1 ? (
+              ' on ' + profile.name
+            ) : (
+              <span className="sr"> on {profile.name}</span>
+            )}
+          </span>
+        </a>
+      ))}
+    </p>
+  )
+}
+/** More climbs in the open area, after the last one on this channel. */
+export function MoreHere({ elsewhere, status }: { elsewhere: Elsewhere; status: Catalogs }) {
+  return (
+    <>
+      <CatalogStatus status={status} />
+      {elsewhere.map(({ profile, count, href }) => (
+        <OnChannel
+          key={profile.key}
+          {...{ profile, href }}
+          text={number(count) + ' more ' + (count === 1 ? 'climb' : 'climbs') + ' here'}
+        />
+      ))}
+    </>
+  )
+}
 /** What to do when nothing is listed. */
 export function Empty({
   view,
@@ -171,12 +219,7 @@ export function Empty({
                             <OnChannel
                               key={profile.key}
                               {...{ profile, href }}
-                              text={
-                                (outside ? 'Outside ' + outside + ' · ' : '') +
-                                (view.q.trim()
-                                  ? number(count) + (count === 1 ? ' recording' : ' recordings')
-                                  : countLabel(count))
-                              }
+                              text={(outside ? 'Outside ' + outside + ' · ' : '') + countLabel(count)}
                               preposition="on"
                             />
                           ))}

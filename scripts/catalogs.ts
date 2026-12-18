@@ -10,10 +10,10 @@ function partnersOf(home: Channel) {
     const others = beyond(c)
     if (others.length)
       partners[c.id] = others.map(({ channel, climb }) => {
-        const { id, videoId, name, small, crop, short, start, seconds, grade, gradeFrom } = climb
+        const { id, videoId, name, area, small, crop, short, start, seconds, grade, gradeFrom } = climb
         return {
           key: channel.key,
-          climb: { id, videoId, name, small, crop, short, start, seconds, grade, gradeFrom },
+          climb: { id, videoId, name, area, small, crop, short, start, seconds, grade, gradeFrom },
         }
       })
   }

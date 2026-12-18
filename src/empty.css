@@ -141,3 +141,49 @@
     padding-top: 4px;
   }
 }
+/* Fills the height that the sort menu beside it already has. */
+.summary > div:has(.saved-here) {
+  flex: 1;
+  min-width: 0;
+}
+.saved-here {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.saved-here span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* With several channels only their counts show, and those always fit. */
+.saved-here > span:has(+ a:last-child) {
+  flex-shrink: 0;
+}
+/* Reaches up over the count, which nobody presses, to be tall enough for a thumb. */
+.saved-here a {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-shrink: 0;
+  align-items: end;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  height: 44px;
+  margin-top: -26px;
+  color: var(--active);
+}
+.saved-here > span + a:last-child {
+  flex-shrink: 1;
+}
+.saved-here img {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}

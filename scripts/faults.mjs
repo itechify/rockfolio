@@ -574,7 +574,6 @@ try {
   })
   check('filters follow the climber', {}, async ({ page, btn }) => {
     await page.goto(base + '?area=Tramway&grade=V3-V5')
-    await openGuide(page)
     const more = page.locator('.elsewhere').filter({ hasText: 'Jared Sartini' })
     const filmed = (c) => c.area === 'Tramway' && c.filters.some((g) => /^V[345]$/.test(g))
     assert.match(await more.innerText(), new RegExp('^' + jared.filter(filmed).length + ' more climbs'))

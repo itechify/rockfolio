@@ -1,14 +1,40 @@
 import { useMemo } from 'react'
-import { type Channel, type Climb, catalogInfo, channel, channels, portfolios } from './catalog'
-import { blank, filterClimbs, isFiltered, writeView, type View } from './view'
+import {
+  allBeta,
+  areas,
+  type Beta,
+  type Channel,
+  type Climb,
+  catalogInfo,
+  channel,
+  channels,
+  gradeFilters,
+  nicknames,
+  normalize,
+  portfolios,
+  regions,
+} from './catalog'
+import { blank, filterClimbs, isFiltered, searchTest, writeView, type View } from './view'
 import { useCatalogs } from './useCatalogs'
 import type { Elsewhere } from './Empty'
+
+/**
+ * What is known of another channel's climb before its catalog loads. Its search text is part of the
+ * real one, so a search that finds this finds the climb there too. Its rating is missing.
+ */
+function outline({ climb }: Beta, type: string) {
+  const { id, name, area, grade } = climb
+  const { region, center, rock } = areas[area] ?? { region: '', center: null }
+  const search = normalize([name, grade, area, nicknames[area], region, regions[region], rock].join(' '))
+  return { id, area, grade, type, region, search, point: center, filters: gradeFilters(grade) } as Climb
+}
 
 /**
  * The same search on the other channels: a link to it on each, and how many climbs each has where
  * this one has none, or in the open area, along with the loading state of their catalogs.
  * @param typed The search that the list has caught up with.
  * @param filterKey Names the filters of the list, which the counts follow.
+ * @param now The open video, which other channels may have filmed as well.
  */
 export function useElsewhere(
   view: View,
@@ -16,6 +42,7 @@ export function useElsewhere(
   filterKey: string,
   results: Climb[],
   waiting: boolean,
+  now?: Climb,
 ) {
   const { page, q, grade, rating, type, scope } = view
   const isAreas = page === 'Areas'
@@ -74,5 +101,28 @@ export function useElsewhere(
           }),
     [results, filterKey, status, waiting],
   )
-  return { across, elsewhere, status }
+  // A search on Saved may hold private notes, and Compare lists other climbs. Neither goes along.
+  const follows = page === 'Explore' || isAreas
+  const partners = now && follows && typed ? allBeta(now) : []
+  const test = searchTest(typed)
+  // Most searches name the climb or its area. Any other, such as a sector, takes the whole catalog.
+  useCatalogs(partners.some((other) => !test(outline(other, now!.type))))
+  /**
+   * Another channel's video of the open climb. Closing it there lists what this search and place hold
+   * on that channel, as long as the climb is among them, and the climb's area otherwise.
+   */
+  function filmedBy(other: Beta) {
+    const { channel: profile, climb } = other
+    const there = portfolios[profile.key]
+    const listed = (to: View) =>
+      isFiltered(to) &&
+      filterClimbs(there ?? [outline(other, now!.type)], to).some((c) => c.id === climb.id)
+    const same: View = { ...abroad(profile), page: 'Explore' }
+    // The channels can grade and rate the same climb differently.
+    const looser: View = { ...blank, q: typed, scope: same.scope }
+    const to = follows && [same, looser].find(listed)
+    const place: View = { ...blank, scope: { kind: 'area', label: climb.area } }
+    return across(profile, to ? typed : '', to || place) + '#climb/' + climb.id
+  }
+  return { across, elsewhere, status, filmedBy }
 }

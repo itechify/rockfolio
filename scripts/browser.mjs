@@ -12,6 +12,7 @@ import { blank, filterClimbs, matchesGrade, sorts } from '../src/view.ts'
 import { seenKey, whatsNew } from '../src/whatsNew.ts'
 import { planWalk } from '../src/geo.ts'
 import { localOnly, openGuide, ownClipboard } from './local.mjs'
+import { checkAcross } from './across.mjs'
 import { checkExplore } from './explore.mjs'
 import { checkPlanning } from './planning.mjs'
 import { checkSavedLayout } from './savedLayout.mjs'
@@ -1769,11 +1770,11 @@ try {
       await page.goto(base + '?channel=betabyj&region=Europe&q=Midnight+Lightning')
       if (phone) await page.locator('.grip').tap()
       const alex = empty.locator('a', { hasText: 'Alex Di Stefano' })
-      assert.match(await alex.innerText(), /Outside Europe · 2 recordings on Alex Di Stefano/)
+      assert.match(await alex.innerText(), /Outside Europe · 2 climbs on Alex Di Stefano/)
       assert.doesNotMatch(await alex.getAttribute('href'), /region=/)
       // Alex has 33 matches worldwide, only one in Europe.
       await page.getByRole('searchbox').fill('V9')
-      await alex.filter({ hasText: '1 recording on Alex Di Stefano' }).waitFor()
+      await alex.filter({ hasText: '1 climb on Alex Di Stefano' }).waitFor()
       assert.doesNotMatch(await alex.innerText(), /Outside/)
       await alex.click()
       await page.locator('.summary h1', { hasText: /^1 climb$/ }).waitFor()
@@ -2529,7 +2530,7 @@ try {
         const selected = page.getByRole('option', { selected: true })
         assert.match(await selected.innerText(), /Jared Sartini/)
         await jump.press('Enter')
-        await page.waitForURL('**/?channel=jaredsartini#climb/lgvsPtTIifw')
+        await page.waitForURL('**/?channel=jaredsartini&q=mf+doom#climb/lgvsPtTIifw')
         await loc('dialog h1').filter({ hasText: 'MF Doom Memorial Problem' }).waitFor()
         await page.goto(app.resolvedUrls.local[0] + '?channel=betabyj&grade=V3')
         if (width < 500) await page.getByRole('searchbox').tap()
@@ -2546,6 +2547,7 @@ try {
       },
       { long: true },
     )
+  checkAcross(checks, () => browser, app.resolvedUrls.local[0])
   checks.add('checkSavedLayout', () => checkSavedLayout(browser, app.resolvedUrls.local[0]))
   checks.add('checkScreenReader', () => checkScreenReader(browser, app.resolvedUrls.local[0]))
   checks.add('checkAngles', () => checkAngles(browser, app.resolvedUrls.local[0]))

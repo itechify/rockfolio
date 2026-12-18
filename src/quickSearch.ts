@@ -3,6 +3,7 @@ import {
   catalogInfo,
   channel,
   channels,
+  groupBy,
   nicknames,
   normalize,
   portfolios,
@@ -64,11 +65,22 @@ export function lookup(text: string, ready = channels, selected = '') {
     indexed = ready
     rest = index(ready.filter((p) => p !== channel))
   }
+  /** How many climbs match on each channel, by its key. */
+  const totals: Record<string, number> = {}
   const find = (entries: typeof home, limit: number): Entry[] => {
     const matches = entries
       .filter(({ climb }) => test(climb))
       .sort((a, b) => byName(a, b) || (query ? Number(a.climb.chapter) - Number(b.climb.chapter) : 0))
-    const shown = matches.slice(0, limit)
+    // Each channel's best match has a place, and the best of the rest fill up the others.
+    const best = new Set<(typeof home)[number]>()
+    for (const item of matches) {
+      const { key } = item.channel
+      if (!totals[key]) best.add(item)
+      totals[key] = (totals[key] ?? 0) + 1
+    }
+    let room = limit - best.size
+    const shown = matches.slice(0, limit * 2).filter((item) => best.has(item) || room-- > 0)
+    for (const item of best) if (!shown.includes(item)) shown.push(item)
     // A later catalog can push the highlighted climb below the cutoff.
     if (selected && !shown.some((item) => entryKey(item) === selected)) {
       const keep = matches.find((item) => entryKey(item) === selected)
@@ -78,14 +90,48 @@ export function lookup(text: string, ready = channels, selected = '') {
   }
   const local = find(home, query ? 4 : 3)
   const other = find(rest, 5)
-  const matchedAreas = places
+  const everyArea = places
     .filter((place) => words.every((word) => place.search.includes(word)))
     .sort(byName)
-    .slice(0, query ? channels.length : 2)
+  const matchedAreas = everyArea.slice(0, query ? channels.length : 2)
   // A destination should open with Enter even if its name occurs in many video titles.
   const areaFirst = matchedAreas[0]?.name === query
   const actionFirst = pages.some((page) => normalize(page) === query)
-  return { local, other, places: matchedAreas, words, areaFirst, actionFirst }
+  /** Every climb and area found, listed or not. */
+  const found = Object.values(totals).reduce((sum, n) => sum + n, everyArea.length)
+  return { local, other, totals, found, places: matchedAreas, words, areaFirst, actionFirst }
+}
+
+// Making a formatter takes longer than the rest of a search, so each is made once, when first needed.
+const formats = [
+  { year: 'numeric' },
+  { year: 'numeric', month: 'short' },
+  { year: 'numeric', month: 'short', day: 'numeric' },
+] as const
+const formatters: Intl.DateTimeFormat[] = []
+
+/**
+ * When each of these was uploaded, for climbs that would otherwise look the same: the year, or as
+ * much more of the date as it takes to tell them apart.
+ */
+export function uploadDates(entries: Entry[]) {
+  const dates = new Map<string, string>()
+  const alike = groupBy(entries, ({ channel: { key }, climb: c }) =>
+    [key, c.name, c.area, c.grade, c.chapter && c.title].join('|'),
+  )
+  for (const [, group] of alike) {
+    if (group.length < 2 || !group.every(({ climb }) => climb.date)) continue
+    for (const [i, options] of formats.entries()) {
+      const { format } = (formatters[i] ??= new Intl.DateTimeFormat([], options))
+      const labels = group.map(({ climb }) => format(new Date(climb.date + 'T12:00')))
+      const told = new Set(labels).size
+      // Even the full date can be the same for some of them.
+      if (told < group.length && !('day' in options && told > 1)) continue
+      group.forEach((entry, n) => dates.set(entryKey(entry), labels[n]))
+      break
+    }
+  }
+  return dates
 }
 
 /** Map a normalized match back to the original spelling, including accents and punctuation. */

@@ -8,11 +8,13 @@ import './welcome.css'
 
 /** From the directory built with the site, so the other channels needn't load first. */
 function preview(profile: Channel) {
-  const { ids, mapped, top, featured } = catalogInfo[profile.key]
-  return { profile, count: ids.length, places: mapped, highlights: top.join(' · '), photos: featured }
+  const { ids, areas, top, featured } = catalogInfo[profile.key]
+  // As many as the channel's Areas page lists, with or without a place on the map.
+  const count = Object.keys(areas).length
+  return { profile, climbs: ids.length, areas: count, highlights: top.join(' · '), photos: featured }
 }
 const cards = channels.map(preview)
-const total = cards.reduce((sum, card) => sum + card.count, 0)
+const total = cards.reduce((sum, card) => sum + card.climbs, 0)
 
 export function Welcome({ close, across }: { close: () => void; across: (profile: Channel) => string }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -58,7 +60,8 @@ export function Welcome({ close, across }: { close: () => void; across: (profile
           </h2>
         </div>
         <p id="welcome-intro">
-          Explore {number(total)} climbs on video, find areas on the map and save the ones you want to try.
+          Explore {number(total)} climbs on video, find areas on the map and save the ones you want to
+          try.
         </p>
         <button className="welcome-start primary" onClick={close}>
           <span>Just explore</span>
@@ -69,7 +72,7 @@ export function Welcome({ close, across }: { close: () => void; across: (profile
         </button>
         <h3>Pick a channel</h3>
         <div className="welcome-grid">
-          {cards.map(({ profile, count, places, highlights, photos }) => (
+          {cards.map(({ profile, climbs, areas, highlights, photos }) => (
             <a
               key={profile.key}
               href={profile === channel ? '?channel=' + profile.key : across(profile)}
@@ -86,7 +89,7 @@ export function Welcome({ close, across }: { close: () => void; across: (profile
                 <img src={profile.avatar} alt="" />
                 <span>
                   <strong>{profile.name}</strong>
-                  {number(count)} climbs · {number(places)} places
+                  {number(climbs)} climbs · {number(areas)} areas
                 </span>
                 <ChevronRight size={18} />
               </span>
