@@ -18,8 +18,13 @@ export function nextDate(first: string, days: number) {
   return new Date(Date.parse(first) + days * 86400000).toISOString().slice(0, 10)
 }
 
-/** A day out is to an area. Filters, saves, the channel and a group's grades don't change the day. */
-const outingKey = (area: string) => 'rockfolio:outing:' + area
+/** One day out at a time. Looking at another area, channel or group doesn't change the day. */
+const key = 'rockfolio:outing'
+/** Until a day is chosen: the coming Saturday, which the other advice is about, or today on a weekend. */
+export function likelyDay(first: string) {
+  const weekday = new Date(first + 'T12:00Z').getUTCDay()
+  return weekday % 6 ? nextDate(first, 6 - weekday) : first
+}
 /** A chosen day that has passed, or is beyond the forecast, no longer counts. */
 export const inReach = (date: string | null | undefined, first: string): date is string =>
   !!date &&
@@ -29,12 +34,12 @@ export const inReach = (date: string | null | undefined, first: string): date is
   date >= first &&
   date <= nextDate(first, 7)
 
-const fallback = new Map<string, string>()
-function read(key: string) {
+let unstored: string | undefined
+function read() {
   try {
-    return fallback.get(key) ?? localStorage.getItem(key)
+    return unstored ?? localStorage.getItem(key)
   } catch {
-    return fallback.get(key)
+    return unstored
   }
 }
 function subscribe(update: () => void) {
@@ -47,18 +52,17 @@ function subscribe(update: () => void) {
   }
 }
 export function useOutingDate(area: string, planned?: string) {
-  const key = outingKey(area)
   const first = useSyncExternalStore(subscribe, () => areaDate(area, Date.now()))
-  const selected = useSyncExternalStore(subscribe, () => read(key))
-  const date = [selected, planned].find((day) => inReach(day, first)) ?? first
-  return { date, first, select: (value: string) => saveDate(key, value) }
+  const selected = useSyncExternalStore(subscribe, read)
+  const date = [selected, planned].find((day) => inReach(day, first)) ?? likelyDay(first)
+  return { date, first, select: saveDate }
 }
-function saveDate(key: string, value: string) {
+function saveDate(value: string) {
   try {
     localStorage.setItem(key, value)
-    fallback.delete(key)
+    unstored = undefined
   } catch {
-    fallback.set(key, value)
+    unstored = value
   }
   window.dispatchEvent(new Event('outingdate'))
 }

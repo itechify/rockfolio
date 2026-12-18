@@ -85,7 +85,7 @@ test('partial forecasts and missing data do not win as zero rain', () => {
   assert.equal(columns[1].pair.length, 1)
   assert.equal(columns[1].chance, undefined)
   assert.equal(winner, bestBets(columns, 11)[0].area)
-  assert.match(verdict, /on average/)
+  assert.match(verdict, /wet days in a typical December/)
   assert.equal(best.forecast.size + best.recent.size + best.saved.size, 0)
   const empty = compare({ ...blank, grade: 'V99' })
   assert.equal(empty.winner, undefined)

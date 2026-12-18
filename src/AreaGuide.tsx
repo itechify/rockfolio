@@ -4,10 +4,12 @@ import { DepartureButton } from './DepartureButton'
 import { areas, regions, sandstone, type Climb } from './catalog'
 import { land, years } from './season'
 import { heightLabel } from './heights'
-import { soaked } from './forecast'
+import { dayOf, soaked } from './forecast'
 import { ShortlistToggle } from './ShortlistTray'
 import './area.css'
 
+/** The area whose guide is open, also after a look at its group circuit. */
+let opened = ''
 /** One line above an area's climbs. It opens what helps to plan a trip there. */
 export function AreaGuide({
   area,
@@ -19,6 +21,7 @@ export function AreaGuide({
   planGroup,
   children,
   fell,
+  last,
 }: {
   area: string
   /** Every climb here, or none on Saved, which has actions of its own. */
@@ -31,8 +34,14 @@ export function AreaGuide({
   planGroup: () => void
   children: ReactNode
   fell: number
+  /** The day it last rained, if that is known. */
+  last?: string
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(opened === area)
+  function toggle() {
+    opened = open ? '' : area
+    setOpen(!open)
+  }
   // The preview opens the checklist, which can't show from inside a closed guide.
   useEffect(() => {
     if (previewTrip) setOpen(true)
@@ -53,7 +62,7 @@ export function AreaGuide({
           className="guide-toggle"
           aria-expanded={open}
           aria-controls="guide-details"
-          onClick={() => setOpen(!open)}
+          onClick={toggle}
         >
           <span className={compact ? 'sr' : 'guide-info'}>
             <strong>{area}</strong> <small>{facts.filter(Boolean).join(' · ')}</small>
@@ -66,7 +75,8 @@ export function AreaGuide({
       {/* Closures, permits and wet rock stay in sight while the guide is closed. */}
       {sandstone(area) && soaked(fell) && (
         <p className="guide-notice wet">
-          <Droplets size={15} /> Recent rain on sandstone. Wait at least 72 hours.
+          <Droplets size={15} /> {last ? 'Rain on sandstone ' + dayOf(last) : 'Recent rain on sandstone'}
+          . Wait at least 72 hours.
         </p>
       )}
       {need && (

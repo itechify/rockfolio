@@ -3,7 +3,7 @@ import { bestBets, damp, ruledOut, washedOut } from './bestBets.ts'
 import type { Climb } from './catalog.ts'
 import { weekend, weekendChance, weekendDates, weekendTitle, type Weather } from './forecast.ts'
 import type { Marks } from './marks.ts'
-import { inSeason, land, seasonName, years } from './season.ts'
+import { inSeason, land, months, seasonName, years } from './season.ts'
 import { comparisonFilters, filterClimbs, sorts, type View } from './view.ts'
 
 export function compareAreas(
@@ -81,8 +81,8 @@ export function compareAreas(
   const reason =
     pick &&
     (pick.rain === undefined
-      ? pick.wet + '% wet days this month on average'
-      : pick.rain === 0
+      ? pick.wet + '% wet days in a typical ' + months[month]
+      : pick.dry && pick.rain === 0
         ? 'dry forecast'
         : pick.rain + '% peak chance of rain or snow')
   const verdict = pick
@@ -101,7 +101,9 @@ export function compareAreas(
           ? 'No clear pick. ' + ruledOut(open)
           : open.some((c) => c.dates)
             ? 'No best bet, as these forecasts are for different weekends.'
-            : 'No seasonal data to rank these areas.'
+            : open.some((c) => c.access?.restricted)
+              ? 'No best bet. Check closures and permission for these areas first.'
+              : 'No seasonal data to rank these areas.'
   const title = weekendTitle(main?.days)
   return { filters, omitted, columns, best, verdict, title, winner: pick?.area }
 }

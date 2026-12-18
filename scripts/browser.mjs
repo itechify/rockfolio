@@ -1365,8 +1365,8 @@ try {
       for (const [address, notices] of [
         ['?area=Bishop', [/camping is allowed only/]],
         ['?page=saved&area=Bishop&sort=Walking+order', [/camping is allowed only/]],
-        ['?area=Red+Rock', [/Recent rain on sandstone/, /timed reservation/]],
-        ['?page=saved&area=Red+Rock', [/Recent rain on sandstone/, /timed reservation/]],
+        ['?area=Red+Rock', [/ain on sandstone/, /timed reservation/]],
+        ['?page=saved&area=Red+Rock', [/ain on sandstone/, /timed reservation/]],
       ]) {
         await page.goto(base + address)
         await page.locator('.row').first().waitFor()

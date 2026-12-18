@@ -13,6 +13,7 @@ import { suite } from './pool.mjs'
 import { checkMapUse } from './mapUse.mjs'
 import { checkKeeping } from './keeping.mjs'
 import { checkWatching } from './watching.mjs'
+import { checkWeekend } from './weekend.mjs'
 
 // In the order shown, since only the first rows are drawn at once.
 const climbs = catalog.toSorted(sorts.Featured)
@@ -1614,6 +1615,7 @@ try {
   )
   checkKeeping(check, base, standIn)
   checkWatching(check, base, standIn)
+  checkWeekend(check, base)
   checkMapUse(check, base)
   check('a study control answers before the player does', {}, async ({ page, btn }) => {
     const held = Promise.withResolvers()
@@ -1940,7 +1942,7 @@ try {
     assert.ok(!damp.some((text) => /^(Joshua Tree|Bishop)/.test(text)))
     const fell = page.locator('.fell')
     await page.goto(base + '?area=Red+Rock')
-    await page.locator('.guide-notice', { hasText: 'Recent rain on sandstone' }).waitFor()
+    await page.locator('.guide-notice', { hasText: /ain on sandstone/ }).waitFor()
     await openGuide(page)
     assert.match(await fell.innerText(), /^0\.6 in of rain or snow in the last 3 days\. Wet sandstone/)
     await page.goto(base + '?area=Joshua+Tree')

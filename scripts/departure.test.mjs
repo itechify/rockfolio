@@ -199,9 +199,18 @@ test('copy history belongs to one meeting and date', async () => {
 })
 
 test('a chosen day counts until it has passed, and no further than the forecast', async () => {
-  const { inReach } = await import('../src/outingDate.ts')
+  const { inReach, likelyDay } = await import('../src/outingDate.ts')
   for (const date of ['2026-12-18', '2026-12-19', '2026-12-25'])
     assert.ok(inReach(date, '2026-12-18'), date)
   for (const date of [undefined, null, '', 'soon', '2026-12-17', '2026-12-26', '2026-12-32'])
     assert.ok(!inReach(date, '2026-12-18'), String(date))
+  // Without one it is the coming Saturday, and today on a weekend.
+  for (const [today, day] of [
+    ['2026-12-14', '2026-12-19'],
+    ['2026-12-18', '2026-12-19'],
+    ['2026-12-19', '2026-12-19'],
+    ['2026-12-20', '2026-12-20'],
+    ['2026-12-28', '2027-01-02'],
+  ])
+    assert.equal(likelyDay(today), day)
 })

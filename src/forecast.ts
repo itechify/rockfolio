@@ -141,6 +141,7 @@ export type Weather = {
 }
 
 const fullDay = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+export const dayOf = (date: string) => fullDay[weekday(date)]
 const dateOf = (date: string) => Date.parse(date + 'T00:00:00Z')
 const dayMs = 86400000
 /** Suggest a check at the crag's local time, allowing for the one-hour forecast cache. */

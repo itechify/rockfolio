@@ -61,7 +61,7 @@ function BestBets({
             ? 'Based on a typical ' + months[month]
             : 'Weekend forecasts available'}
       </small>
-      {picks.map(({ area, items, seasonal, wet, rain, saved }) => {
+      {picks.map(({ area, items, seasonal, wet, rain, dry, saved }) => {
         const [{ id, small, crop }] = items
         // The forecast can choose others, and a link shouldn't change under a finger.
         if (pending)
@@ -79,9 +79,11 @@ function BestBets({
             ? wet < 20
               ? 'Usually dry'
               : wet + '% wet days'
-            : rain < 20
+            : dry
               ? 'Dry forecast'
-              : rain + '% rain or snow'
+              : rain
+                ? rain + '% rain or snow'
+                : 'Rain or snow possible'
         return (
           <a
             key={area}

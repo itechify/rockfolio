@@ -9,7 +9,7 @@ import { distanceLabel, legLabel } from './geo'
 import { Drive, Home } from './WalkNote'
 import { takeBack, toggleSaved, type useMarks } from './marks'
 import { DepartureButton } from './DepartureButton'
-import { useOutingDate } from './outingDate'
+import { dateLabel, useOutingDate } from './outingDate'
 import { groupLink, shareGroup } from './groupLink'
 import { sharesNatively } from './share'
 import type { Message } from './Toast'
@@ -39,8 +39,30 @@ function defaults(local: string[], i: number): Band {
   return [local[Math.max(0, index - 1)], local[Math.min(local.length - 1, index + 1)]]
 }
 
-/** The group last chosen in each area, until the tab closes. */
-const chosen = new Map<string, Band[]>()
+/** The group last chosen in each area, so that a circuit downloaded for a trip can be built again there. */
+const groupsKey = 'rockfolio:groups'
+const groups = new Map<string, Band[]>()
+function storedGroups(): Record<string, unknown> {
+  try {
+    return Object(JSON.parse(localStorage.getItem(groupsKey) ?? '{}'))
+  } catch {
+    return {}
+  }
+}
+function groupIn(own: string): Band[] {
+  const bands = groups.get(own) ?? storedGroups()[own]
+  const known = (band: unknown) =>
+    Array.isArray(band) && band.length === 2 && band.every((g) => grades.includes(g))
+  return Array.isArray(bands) && bands.length <= 4 && bands.every(known) ? bands : []
+}
+function keepGroup(own: string, bands: Band[]) {
+  groups.set(own, bands)
+  try {
+    localStorage.setItem(groupsKey, JSON.stringify({ ...storedGroups(), [own]: bands }))
+  } catch {
+    /* Remember it until the tab closes. */
+  }
+}
 
 function Setup({ items, bands, build }: Pick<Props, 'items' | 'bands' | 'build'>) {
   const local = scales(items)
@@ -184,14 +206,16 @@ export default function CircuitPanel({
   }
   async function send() {
     const url = groupLink(area, { type, bands }, meeting ? meet : undefined)
-    if (!(await shareGroup(url, area + ' group circuit', date))) prompt('Copy this link', url)
+    const title = area + ' group circuit'
+    if (!(await shareGroup(url, title, date, dateLabel(date) + ' · ' + title)))
+      prompt('Copy this link', url)
     else if (!sharesNatively()) say('Group circuit link copied')
   }
   /** A link that opens this circuit at one stop, for a partner arriving later. */
   async function meetAt(number: number, name: string) {
     const url = groupLink(area, { type, bands }, number)
     const message = 'Meet at stop ' + number + ' · ' + name
-    if (!(await shareGroup(url, message, date, message))) prompt(message, url)
+    if (!(await shareGroup(url, message, date, dateLabel(date) + ' · ' + message))) prompt(message, url)
     else if (!sharesNatively()) setCopied(number)
   }
   const walk = plan?.walk
@@ -221,9 +245,9 @@ export default function CircuitPanel({
         {setup ? (
           <Setup
             items={items}
-            bands={bands.length ? bands : (chosen.get(own) ?? [])}
+            bands={bands.length ? bands : groupIn(own)}
             build={(next) => {
-              if (next) chosen.set(own, next)
+              if (next) keepGroup(own, next)
               // Editing has an entry of its own in the history. The new group belongs to the one below.
               closeThen(
                 () => {

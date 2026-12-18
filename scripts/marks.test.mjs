@@ -165,12 +165,13 @@ test('older versions’ sessions, sends and attempt notes are deleted, and saves
     'rockfolio:@BetaByJ:cruxes': '{}',
     'rockfolio:@BetaByJ:seen': '{}',
     'rockfolio:@BetaByJ:shortlist': '[]',
-    'rockfolio:outing:betabyj:Bishop:[]': '2026-12-19',
+    'rockfolio:outing': '2026-12-19',
     'rockfolio:quick-sessions-are-not-a-key': '1',
     'someone-else:sent': '1',
   }
   const retired = {
     'rockfolio:@BetaByJ:sent': '["a","b"]',
+    'rockfolio:outing:Bishop': '2026-12-19',
     'rockfolio:@BetaByJ:dates': '{"a":"2026-12-01"}',
     'rockfolio:@BetaByJ:repeats': '{}',
     'rockfolio:@BetaByJ:practice': '{}',

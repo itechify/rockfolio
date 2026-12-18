@@ -65,7 +65,7 @@ import { Sidebar } from './Sidebar'
 import { Shortlist, ShortlistTray, useShortlist } from './ShortlistTray'
 import { heightLabel, sharedHeight, warmth } from './heights'
 import { inSeason } from './season'
-import { useForecast, weekendRain } from './forecast'
+import { nextSaturday, useForecast, weekendRain } from './forecast'
 import { download, follow, gpx, pageLink, share, sharesNatively } from './share'
 import { dateLabel, Dropdown, Options, Settled } from './ui'
 import { shortcut } from './keys'
@@ -327,7 +327,8 @@ function App() {
   const results = group?.climbs ?? walk?.list ?? ordered
   const driest = sort === 'Driest weekend' && !!forecasts
   const seasonal = sort === 'In season'
-  const month = new Date().getMonth()
+  // Best bets, cards and the comparison are about the coming weekend, which can be in the next month.
+  const month = Number(nextSaturday().slice(5, 7)) - 1
   const savedSet = useMemo(() => new Set(saved), [saved])
   const savedIn = (items: Climb[]) => items.filter((c) => savedSet.has(c.id)).length
   const busiest = sort === 'Most saved' && savedSet.size > 0
@@ -996,6 +997,7 @@ function App() {
                       setHover('')
                     }}
                     fell={fell[inArea]}
+                    last={weather.timing?.[inArea]?.last}
                   >
                     {tracked && <Prepare items={results} />}
                     {walk && <WalkNote walk={walk} />}

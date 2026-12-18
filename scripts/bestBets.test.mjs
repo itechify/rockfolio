@@ -42,6 +42,20 @@ test('use typical wet days until both days are known, then rank by the wetter da
   assert.equal(rank()[0].area, tree.area)
 })
 
+test('places that ask for permission first are no best bet, and a rainy sky is no dry forecast', () => {
+  const tree = group('Joshua Tree', weekend(0))
+  const falls = group('Cedar Creek Falls', weekend(0), 10)
+  assert.deepEqual(
+    bestBets([falls, tree], 11).map((p) => [p.area, p.dry]),
+    [['Joshua Tree', true]],
+  )
+  tree.days = [{ date: '2026-12-19', rain: 15, code: 61, fell: 0.08 }, weekend(0)[1]]
+  assert.deepEqual(
+    bestBets([tree], 11).map((p) => [p.rain, p.dry]),
+    [[15, false]],
+  )
+})
+
 test('rank the supplied areas, skip wet sandstone and unknown places, and keep the list order intact', () => {
   const groups = [
     { ...group('Red Rock', weekend(0)), fell: 5 },

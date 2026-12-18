@@ -1,6 +1,6 @@
 import { sandstone, type Climb } from './catalog.ts'
 import { precipitation, rainWindow, weekend, weekendChance, type Day } from './forecast.ts'
-import { inSeason, years } from './season.ts'
+import { inSeason, land, years } from './season.ts'
 
 export type AreaSummary = {
   area: string
@@ -42,7 +42,8 @@ export function bestBets(groups: AreaSummary[], month: number) {
   return groups
     .flatMap(({ area, items, days, fell, last, saved }) => {
       const year = years[area]
-      if (!year || washedOut(days) || mayBeWet({ area, days, fell, last })) return []
+      if (!year || land[area]?.restricted || washedOut(days) || mayBeWet({ area, days, fell, last }))
+        return []
       const seasonal = inSeason(area, month)
       const rain = weekendChance(days)
       const wet = rain ?? year.wet[month]
@@ -53,6 +54,8 @@ export function bestBets(groups: AreaSummary[], month: number) {
           saved,
           seasonal,
           rain,
+          /** A dry enough chance can still come with a rainy sky or some rain. */
+          dry: rain !== undefined && !weekend(days!).some(precipitation),
           wet,
           score: weekendScore(seasonal, wet, items.length, saved),
         },

@@ -64,7 +64,8 @@ export async function checkDeparture(browser, base, shots) {
       assert.match(text, /Palm Springs Aerial Tramway/)
       await press('I have it')
       assert.match(await summary.innerText(), /3 of 4 ready · Not saved offline/)
-      await page.getByLabel('Plan date').selectOption({ index: 1 })
+      // The last day is never the one it opens on.
+      await page.getByLabel('Plan date').selectOption({ index: 7 })
       assert.match(await summary.innerText(), /Permit not confirmed/)
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'detached' })
