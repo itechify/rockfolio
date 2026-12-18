@@ -1392,6 +1392,8 @@ try {
       await page.locator('.profile .toggle').click()
       await page.getByRole('link', { name }).first().click()
       await page.waitForURL((url) => !url.search.includes('rockclimbingaddict11'))
+    }
+    const counted = async () => {
       await page.locator('.row').first().waitFor()
       return Number(
         (await page.locator('.summary h1').innerText()).match(/[\d,]+/)?.[0].replace(',', ''),
@@ -1400,7 +1402,8 @@ try {
     const bailey = '?channel=rockclimbingaddict11&'
     const whole = portfolios.jaredsartini.length
     for (const query of ['place=Eastern+Sierra&level=6', 'map=-115.6,35.9,-115.3,36.3']) {
-      const count = await to(bailey + query, /Jared Sartini/)
+      await to(bailey + query, /Jared Sartini/)
+      const count = await counted()
       assert.ok(count > 0 && count < whole, query + ': ' + count)
     }
     // Where that channel has nothing, it says so.

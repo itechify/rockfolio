@@ -274,7 +274,8 @@ try {
     await page.locator('.profile .toggle').click()
     const profile = (name) => page.locator('.channels a', { hasText: name }).getAttribute('href')
     assert.match(await profile('Alex Di Stefano'), /region=Europe/)
-    assert.doesNotMatch(await profile('Jared Sartini'), /region=/)
+    // Jared hasn’t been there. The address keeps it, so that the page can say so.
+    assert.match(await profile('Jared Sartini'), /region=Europe/)
     await page.keyboard.press('Escape')
     await v4()
     await tab('Areas').click()

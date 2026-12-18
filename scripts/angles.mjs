@@ -75,8 +75,8 @@ export async function checkAngles(browser, base, { published = false, capture = 
       else assert.equal(await dialog.getByRole('button', { name: /Jared/i }).count(), 0)
       await dialog.getByText('from OpenBeta').waitFor()
       if (published) assert.ok(catalogs.length > 0)
-      const offline = async () => {
-        await dialog.getByText('Video unavailable offline').waitFor()
+      const without = async (why) => {
+        await dialog.getByText(why).waitFor()
         assert.equal(await dialog.locator('iframe').count(), 0)
         await page.waitForFunction(
           () =>
@@ -86,7 +86,7 @@ export async function checkAngles(browser, base, { published = false, capture = 
         )
         assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth))
       }
-      await offline()
+      await without('can’t be played together right now')
       await dialog.getByLabel('Start', { exact: true }).fill('20')
       await dialog.getByLabel('End', { exact: true }).fill('120')
       const same = button('This is the same move')
@@ -105,7 +105,7 @@ export async function checkAngles(browser, base, { published = false, capture = 
       assert.equal(one.angle.move, two.id)
       await page.context().setOffline(true)
       await press(button('View paired move'))
-      await offline()
+      await without('Video unavailable offline')
       for (const text of [cue, target, '0:07.5–0:11', '0:20–0:24'])
         await dialog.getByText(text, { exact: true }).waitFor()
       await capture(page, width, 'paired')
