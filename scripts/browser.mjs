@@ -11,7 +11,7 @@ import { areas, channels, climbs as catalog, portfolios, otherBeta } from '../sr
 import { blank, filterClimbs, matchesGrade, sorts } from '../src/view.ts'
 import { seenKey, whatsNew } from '../src/whatsNew.ts'
 import { planWalk } from '../src/geo.ts'
-import { localOnly } from './local.mjs'
+import { localOnly, ownClipboard } from './local.mjs'
 import { checkExplore } from './explore.mjs'
 import { checkPlanning } from './planning.mjs'
 import { checkSavedLayout } from './savedLayout.mjs'
@@ -1198,6 +1198,7 @@ try {
         permissions: ['clipboard-read', 'clipboard-write'],
       })
       await localOnly(page.context())
+      await ownClipboard(page.context())
       await players(page)
       const errors = []
       page.on('pageerror', (e) => errors.push(e.message))
@@ -1620,6 +1621,7 @@ try {
           acceptDownloads: true,
         })
         await localOnly(page.context())
+        await ownClipboard(page.context())
         const errors = []
         // Fixed weather: rain every day and everywhere except the first area requested.
         const wet = { weather_code: 61, precipitation_probability_max: 80, precipitation_sum: 0.2 }
