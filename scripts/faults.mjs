@@ -3255,6 +3255,27 @@ try {
     await page.locator('.pin', { hasText: 'SoCal' }).waitFor({ state: 'detached' })
     await page.locator('main.wide').waitFor()
   })
+  check('no match at a boulder leads to its area on other channels', {}, async ({ page }) => {
+    const spot = '&spot=Buttermilk+Country&map=-118.57901,37.32837,-118.57473,37.33004'
+    await page.goto(base + '?channel=jaredsartini&area=Bishop&grade=V10' + spot)
+    const there = portfolios.adistefano91.filter((c) => c.area === 'Bishop' && c.filters.includes('V10'))
+    assert.ok(there.length > 0)
+    const link = page.locator('.rescue .elsewhere', { hasText: 'Alex Di Stefano' })
+    await link.waitFor()
+    assert.match(await link.innerText(), new RegExp('^In Bishop · ' + there.length + ' climbs? on Alex'))
+    assert.equal(await page.locator('.rescue', { hasText: 'Outside' }).count(), 0)
+    await link.click()
+    await page.locator('.within', { hasText: 'Bishop' }).waitFor()
+    await page.locator('.summary h1', { hasText: new RegExp('^' + there.length + ' ') }).waitFor()
+  })
+  check('a climb without a rating says nothing about it', {}, async ({ page }) => {
+    await page.goto(base + '?channel=jaredsartini&area=Bishop')
+    await page.locator('.row').nth(5).waitFor()
+    assert.equal(await page.locator('.row', { hasText: 'Unrated' }).count(), 0)
+    // Those that have one still show it.
+    await page.goto(base + '?channel=jaredsartini&rating=3')
+    await page.locator('.row .stars').first().waitFor()
+  })
   check('the Manage menu has room for its words', {}, async ({ page, btn }) => {
     await page.goto(base)
     await store(
