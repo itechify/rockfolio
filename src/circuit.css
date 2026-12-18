@@ -320,3 +320,18 @@
 .circuit-reload {
   margin: 16px var(--pad);
 }
+@container app (max-width: 19em) {
+  .circuit-nav {
+    flex-wrap: wrap;
+  }
+  .party-size {
+    gap: 5px;
+  }
+  .party-size svg {
+    display: none;
+  }
+  .party-size button {
+    flex: none;
+    width: 44px;
+  }
+}

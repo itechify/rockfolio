@@ -99,3 +99,14 @@ button.shortlist-toggle[aria-pressed='true'] {
     width: 84px;
   }
 }
+@container app (max-width: 19em) {
+  .dock {
+    flex-wrap: wrap;
+  }
+  .shortlist-tray {
+    display: contents;
+  }
+  .shortlist-tray .shortlist-open {
+    width: auto;
+  }
+}

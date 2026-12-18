@@ -183,3 +183,11 @@ dialog.welcome {
     align-items: flex-start;
   }
 }
+@container app (max-width: 19em) {
+  .welcome-profile {
+    flex-wrap: wrap;
+  }
+  .welcome-places {
+    padding-left: 12px;
+  }
+}

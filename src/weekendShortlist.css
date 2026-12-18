@@ -209,7 +209,8 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
   color: var(--ink);
 }
 .short-day time {
-  width: 32px;
+  min-width: 32px;
+  white-space: nowrap;
 }
 .short-day span {
   color: var(--muted);
@@ -506,4 +507,34 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
 }
 .short-save:has(.short-merge) button:first-child {
   order: 1;
+}
+@container app (min-width: 781px) and (max-width: 48em) {
+  .short-grid,
+  .short-grid:has(.short-column:nth-child(5)) {
+    grid-template-columns: 210px;
+    grid-auto-columns: minmax(330px, 1fr);
+  }
+}
+@container app (max-width: 19em) {
+  /* The title and the notes leave too little room between them, so everything scrolls together. */
+  dialog.short-compare[open] {
+    overflow: auto;
+  }
+  .short-grid {
+    flex: none;
+  }
+  .short-cell {
+    flex-direction: column;
+  }
+  .short-cell > div {
+    flex: none;
+    width: 100%;
+  }
+  .short-field {
+    width: auto;
+  }
+  .short-name,
+  .short-day {
+    flex-wrap: wrap;
+  }
 }

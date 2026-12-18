@@ -112,7 +112,7 @@ article.over .split img {
 .film-picks a {
   position: relative;
   flex: 0 0 62%;
-  height: 128px;
+  min-height: 128px;
   scroll-snap-align: start;
   padding: 10px 12px;
   background: var(--ink);
@@ -549,7 +549,7 @@ article.over .split img {
 }
 @media (max-width: 780px) {
   .film-picks a {
-    height: 100px;
+    min-height: 100px;
   }
   .duo {
     margin-bottom: 8px;
@@ -996,8 +996,9 @@ article.over .split img {
     bottom: 31px;
     gap: 8px;
   }
+  /* Above Show list, however tall its text. */
   .wide .map-layers {
-    bottom: 70px;
+    bottom: calc(52px + 1.125em);
   }
   .orbit button {
     width: 44px;
@@ -1052,5 +1053,10 @@ article.over .split img {
   }
   aside:has(.grade-filter .popover) {
     z-index: 5;
+  }
+}
+@container app (max-width: 19em) {
+  .film-picks a {
+    flex-basis: 88%;
   }
 }

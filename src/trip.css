@@ -1,4 +1,5 @@
 dialog.trip {
+  container-type: inline-size;
   width: 460px;
   padding: 24px 24px 0;
   color: var(--ink);
@@ -160,5 +161,21 @@ dialog.trip {
   .trip-bottom .keep-separate:enabled:hover {
     background: var(--grade);
     color: var(--active);
+  }
+}
+/* Opens outside #root, so it measures its own text. */
+@container (max-width: 17em) {
+  .trip li {
+    grid-template-columns: 24px 1fr;
+  }
+  .trip li > span {
+    grid-column: 2;
+  }
+}
+@media (max-height: 600px) {
+  @container (max-width: 17em) {
+    .trip-bottom {
+      position: static;
+    }
   }
 }
