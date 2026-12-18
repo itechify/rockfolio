@@ -50,7 +50,7 @@ test('zooming preserves the exact set of mapped climbs across clusters', () => {
 })
 
 import { parseAlexTitle, placeAlex } from '../src/alex.ts'
-import { allBeta, betaBeyond, channels, portfolios, gradeFilters, otherBeta } from '../src/catalog.ts'
+import { betaBeyond, channels, portfolios, gradeFilters, otherBeta } from '../src/catalog.ts'
 import { parseGemsTitle } from '../src/gems.ts'
 import { american } from '../src/grades.ts'
 import { parseJaredTitle } from '../src/jared.ts'

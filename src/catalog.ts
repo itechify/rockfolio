@@ -4,7 +4,7 @@ import { parseGemsTitle } from './gems.ts'
 import { american } from './grades.ts'
 import { parseJaredTitle } from './jared.ts'
 import { channel, channels, type Channel } from './channels.ts'
-export { channel, channels, type Channel, isUnnamed, channelFor, rememberChannel } from './channels.ts'
+export { channel, channels, type Channel, isUnnamed, rememberChannel } from './channels.ts'
 
 export type Point = [number, number]
 type Area = { region: string; center: Point | null; group?: string; rock?: string }

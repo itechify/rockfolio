@@ -109,13 +109,11 @@ export function Settled({
   text,
   typed,
   heard,
-  delay = 700,
 }: {
   text: string
   /** What the visitor is typing, which holds the count back until they pause. */
   typed?: string
   heard?: RefObject<HTMLElement | null>
-  delay?: number
 }) {
   const [said, say] = useState('')
   const last = useRef(text)
@@ -124,7 +122,7 @@ export function Settled({
       if (text === last.current) return
       last.current = text
       say(heard?.current && heard.current === document.activeElement ? '' : text)
-    }, delay)
+    }, 700)
     return () => clearTimeout(timer)
   }, [text, typed])
   return (

@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { channelFor, climbs, difficulty, portfolios } from '../src/catalog.ts'
+import { climbs, difficulty, portfolios } from '../src/catalog.ts'
+import { channelFor } from '../src/channels.ts'
 import { added } from '../src/news.ts'
 import {
   arrange,
@@ -14,7 +15,6 @@ import {
   legLabel,
   parkingNear,
   planWalk,
-  tilesAround,
   unplaced,
   walkingOrder,
   waysOf,
@@ -97,18 +97,6 @@ test('a stored forecast starts from today, after the rain of three days', () => 
   // Node reports an American locale, so these are inches.
   assert.deepEqual([0, 0.03, 0.04].map(soaked), [false, false, true])
   assert.deepEqual([0.04, 1.26].map(amount), ['0.1 in', '1.3 in'])
-})
-
-test('a kept area covers the ground around its climbs', () => {
-  assert.deepEqual(tilesAround([], 10, 14), [])
-  // The tile that holds Idyllwild at zoom 12.
-  const tiles = tilesAround([[-116.72, 33.744]], 12, 12)
-  assert.ok(tiles.includes('12/719/1639'))
-  assert.equal(tiles.length, 12)
-  for (const area of new Set(jared.map((c) => c.area))) {
-    const points = jared.filter((c) => c.area === area && c.point).map((c) => c.point)
-    assert.ok(tilesAround(points, 10, 14).length < 300, area)
-  }
 })
 
 test('routes and boulders sort on one difficulty scale', () => {
