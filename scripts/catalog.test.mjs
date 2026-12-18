@@ -268,6 +268,12 @@ test('a climb lists every other channel that filmed it, and a namesake of anothe
       climb.title,
     )
   }
+  // The guide adds the part of the rock to this one's name, as one channel does.
+  const blasted = portfolios.adistefano91.find((c) => c.name === 'Blasted Rock 3 (Center)')
+  assert.deepEqual(
+    betaBeyond(on('adistefano91'))(blasted).map((b) => b.channel.key),
+    ['betabyj', 'jaredsartini'],
+  )
   // Jared filmed two climbs called The Wave at the tramway, V2 and V5.
   const waves = portfolios.jaredsartini.filter((c) => c.name === 'The Wave' && c.area === 'Tramway')
   const gems = waves.map((c) =>
