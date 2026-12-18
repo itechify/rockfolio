@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { returning, seenKey, unseen, whatsNew, type Feature } from './whatsNew'
 
+/** Shortcuts are of no use to a thumb. */
+const relevant = ({ id }: { id: Feature }) =>
+  id !== 'shortcuts' || !matchMedia('(pointer: coarse)').matches
+
 function record() {
   try {
     const saved = JSON.parse(localStorage.getItem(seenKey) ?? '[]')
@@ -16,7 +20,7 @@ function record() {
 function visit() {
   try {
     if (returning(Object.keys(localStorage))) {
-      const fresh = unseen(JSON.parse(localStorage.getItem(seenKey) ?? '[]'))
+      const fresh = unseen(JSON.parse(localStorage.getItem(seenKey) ?? '[]')).filter(relevant)
       const home =
         !location.hash &&
         !document.querySelector('base') &&
@@ -86,7 +90,7 @@ export function useWelcome(say: (message: string) => void) {
     WhatsNew: updates,
     open: () => setPanel('about'),
     openUpdates: () => {
-      setEntries(whatsNew)
+      setEntries(whatsNew.filter(relevant))
       setPanel('updates')
     },
     dot,

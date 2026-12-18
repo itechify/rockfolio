@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { scoutDefault, useScout } from './scout'
 import { address } from './address'
-import { channel, channels, climbs, catalogInfo, type Channel } from './catalog'
+import { channel, channels, catalogInfo, type Channel } from './catalog'
 import { bothGrades, number, otherUnits, switchGrades, switchUnits } from './here'
 import { follow } from './share'
 import { Dropdown } from './ui'
@@ -24,7 +24,6 @@ import { preparePage, playback } from './features'
 import './quickJump.css'
 
 export const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
-const classics = climbs.filter((c) => c.rating === 4).length
 export function Header({
   page,
   saved,
@@ -168,9 +167,6 @@ export function Header({
         <a href={channel.url} target="_blank" rel="noreferrer">
           YouTube channel <ExternalLink size={16} />
         </a>
-        {classics > 0 && (
-          <button onClick={() => navigate('Explore', { rating: 4 })}>🌟 View {classics} Classics</button>
-        )}
         <button aria-pressed={defaultOnly} onClick={() => scoutDefault(!defaultOnly)}>
           Scout only by default {defaultOnly ? <Check size={16} /> : <EyeOff size={16} />}
         </button>

@@ -188,7 +188,7 @@ async function measure(channel) {
   await page.locator('.reveal-map, .results').first().waitFor()
   await search.evaluate((el) => el.blur())
   await time('gradeOpen', () => page.locator('.dropdown.grade-filter > button').first().tap())
-  await time('grade', () => page.locator('.bars button:not([disabled])').nth(3).tap())
+  await time('grade', () => page.locator('.bars button:not(.none)').nth(3).tap())
   await page.keyboard.press('Escape')
   await time('moreOpen', () => page.locator('.dropdown.more-filters > button').tap())
   await time('type2', () => page.locator('.dropdown.more-filters .popover button').last().tap())

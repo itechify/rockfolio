@@ -184,6 +184,11 @@ export function Watch({
           if (!e.repeat) mark.current?.click()
           return
         }
+        if (e.key === 's') {
+          e.preventDefault()
+          if (!e.repeat) toggle()
+          return
+        }
         if (total < 2) return
         if ((e.target as Element).closest('.filmstrip') && ['ArrowLeft', 'ArrowRight'].includes(e.key))
           return

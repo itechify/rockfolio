@@ -1004,22 +1004,50 @@ try {
   check('a climb taken off by mistake comes back', {}, async ({ page, btn }) => {
     await page.goto(base)
     await store(page, [trees[0].id])
+    const settled = async () => {
+      await page.locator('.pin').waitFor()
+      await page.waitForFunction(() => !document.querySelector('[data-moving]'))
+    }
     await page.goto(base + day)
+    await settled()
     await btn('Save ' + trees[0].name).click()
     await page.locator('.row').waitFor({ state: 'detached' })
     // With nothing left saved, the map stays there.
-    await page.locator('.region-btn', { hasText: 'Regions' }).waitFor()
+    const stays = async () => {
+      await page.waitForTimeout(300)
+      assert.equal(await page.locator('[data-moving]').count(), 0)
+    }
+    await stays()
     await btn('Undo').click()
     await page.locator('.row').waitFor()
     assert.deepEqual(await stored(page), [trees[0].id])
     // It stays there as well when no area is open.
     await page.goto(base + '?page=saved')
-    const regions = page.locator('.region-btn', { hasText: 'Regions' })
-    await regions.waitFor()
+    await settled()
     await btn('Save ' + trees[0].name).click()
     await page.locator('.row').waitFor({ state: 'detached' })
-    await page.waitForTimeout(300)
-    assert.ok(await regions.isVisible())
+    await stays()
+  })
+  check('a grade without climbs can end a range', {}, async ({ page, btn }) => {
+    await page.goto(base + '?area=Bishop')
+    await btn('Grade').click()
+    const grades = page.getByRole('group', { name: 'Boulder grades' })
+    await grades.getByRole('button', { name: 'V3, 0 climbs' }).click()
+    await grades.getByRole('button', { name: /^V5, [1-9]/ }).click()
+    await page.waitForURL(/grade=V3-V5/)
+    assert.ok(await page.locator('.row').count())
+    // Regions only show where choosing one changes the list.
+    const regions = page.locator('.region-btn')
+    for (const [to, count] of [
+      ['', 1],
+      ['?page=areas', 1],
+      ['?page=saved', 0],
+      ['#compare', 0],
+    ]) {
+      await page.goto(base + to)
+      await page.locator('.map-tools').waitFor()
+      assert.equal(await regions.count(), count, to)
+    }
   })
   check('a plan names the parking for each drive', {}, async ({ page, btn }) => {
     const far = trees.map((c) => c.point[1])
@@ -1106,11 +1134,11 @@ try {
     await btn('Map options').click()
     await btn('3D terrain').click()
     await page.waitForTimeout(1200)
-    const regions = page.locator('.region-btn')
-    await regions.click()
+    const menu = btn('Map options')
+    if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click()
     arrive()
     await page.waitForTimeout(3800)
-    assert.equal(await regions.getAttribute('aria-expanded'), 'true')
+    assert.equal(await menu.getAttribute('aria-expanded'), 'true')
     const tilted = await pin()
     assert.ok(Math.abs(tilted - flat) < 160, 'The pin moved from ' + flat + ' to ' + tilted)
   })

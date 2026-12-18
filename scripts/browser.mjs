@@ -302,6 +302,9 @@ try {
       await dot.waitFor()
       await updates.click()
       await sheet.waitFor()
+      // Keyboard shortcuts are left out on a phone.
+      const cards = whatsNew.length - (phone ? 1 : 0)
+      assert.equal(await sheet.locator('.update-card').count(), cards)
       if (phone) {
         const { y } = await sheet.locator('.update-art').first().boundingBox()
         const session = await page.context().newCDPSession(page)
@@ -322,9 +325,9 @@ try {
           const [first, second] = document.querySelectorAll('.updates-strip .update-card')
           return Math.abs(first.parentElement.scrollLeft - (second.offsetLeft - first.offsetLeft)) <= 1
         })
-        await sheet.getByText('2 of ' + whatsNew.length, { exact: true }).waitFor({ state: 'attached' })
+        await sheet.getByText('2 of ' + cards, { exact: true }).waitFor({ state: 'attached' })
         await sheet.getByRole('button', { name: 'Previous feature' }).click()
-        await sheet.getByText('1 of ' + whatsNew.length, { exact: true }).waitFor({ state: 'attached' })
+        await sheet.getByText('1 of ' + cards, { exact: true }).waitFor({ state: 'attached' })
       } else {
         await page.keyboard.press('Shift+Tab')
         assert.ok(
@@ -1077,8 +1080,13 @@ try {
       await video.waitFor()
       const sheet = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
       await press('?')
-      await press('s')
       assert.equal(await sheet.count(), 0)
+      const inVideo = page.locator('dialog.video .save')
+      for (const pressed of ['false', 'true']) {
+        await press('s')
+        await page.locator(`dialog.video .save[aria-pressed="${pressed}"]`).waitFor()
+      }
+      assert.equal(await inVideo.innerText(), 'Saved')
       assert.equal(await saved.getAttribute('aria-pressed'), 'true')
       await press('Escape')
       await video.waitFor({ state: 'detached' })

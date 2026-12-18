@@ -32,7 +32,7 @@ import { useOnline } from './here'
 import { MapPins } from './MapPins'
 import { PlaceCard, type Place } from './PlaceCard'
 import { fadeHills, mapStyle, relief } from './style'
-import { catalogInfo, channel, mapRegion, type Climb, type Point } from './catalog'
+import { catalogInfo, channel, type Climb, type Point } from './catalog'
 import { distance, waysOf, type Box, type Cluster, type Walk } from './geo'
 import type { TourActions } from './Tour'
 import { Dropdown } from './ui'
@@ -43,6 +43,7 @@ type Props = {
   startTour?: boolean
   tourActions?: TourActions
   selectedRegion?: string
+  /** Without it, the page has no regions to choose from. */
   chooseRegion?: (place: string) => void
   fullList: boolean
   home: number
@@ -80,9 +81,6 @@ const places = [
   'Europe',
   'World',
 ].filter((p) => p === 'World' || catalogInfo[channel.key].mapRegions.includes(p))
-function inRegion(c: Climb, place: string) {
-  return c.point && (place === 'World' || mapRegion(c) === place)
-}
 // The map can switch between flex and absolute positioning without changing its
 // pixel size. Resizing a WebGL canvas discards its drawing buffer even at the same size.
 function resize(map: GLMap) {
@@ -206,8 +204,7 @@ export function MapView({
   const online = useOnline()
   const named = satellite || !online
   const [moved, setMoved] = useState(false)
-  const [cameraRegion, setRegion] = useState('Regions')
-  const region = selectedRegion ?? cameraRegion
+  const region = selectedRegion ?? 'Regions'
   const [menu, setMenu] = useState(false)
   /** The sign whose name is shown. */
   const [place, setPlace] = useState<Place | null>(null)
@@ -294,9 +291,6 @@ export function MapView({
     m.on('mousemove', ({ point }) => {
       m.getCanvas().style.cursor = signAt(point, 3) ? 'pointer' : ''
     })
-    m.on('dragstart', () => {
-      if (!inTour()) setRegion('Regions')
-    })
     m.on('moveend', (event) => {
       m.getContainer().removeAttribute('data-moving')
       if (event.originalEvent && !inTour()) setMoved(true)
@@ -357,7 +351,6 @@ export function MapView({
       return
     }
     setMoved(false)
-    setRegion('Regions')
     setPlace(null)
     // The list can take its place back in the same moment, which leaves less of the map.
     resize(map.current)
@@ -403,16 +396,7 @@ export function MapView({
   function jump(place: string) {
     setMenu(false)
     regionButton.current?.focus()
-    if (!m) return
-    if (chooseRegion) return chooseRegion(place)
-    if (place === 'Southwest') southwest(m)
-    else
-      fit(
-        m,
-        items.filter((c) => inRegion(c, place)),
-      )
-    setRegion(place)
-    setMoved(true)
+    if (m) chooseRegion?.(place)
   }
   return (
     <section
@@ -486,39 +470,36 @@ export function MapView({
           />
         )}
       </div>
-      <div
-        className="region"
-        onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false)
-        }}
-      >
-        <button
-          ref={regionButton}
-          className="floating region-btn"
-          aria-label={region === 'Regions' ? undefined : 'Region: ' + region}
-          aria-expanded={menu}
-          onClick={() => setMenu(!menu)}
+      {chooseRegion && (
+        <div
+          className="region"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false)
+          }}
         >
-          <Globe2 size={17} />
-          {region}
-          <ChevronDown size={15} />
-        </button>
-        {menu && (
-          <div className="popover">
-            {places.map((place) => (
-              <button
-                key={place}
-                aria-pressed={region === place}
-                disabled={!chooseRegion && !items.some((c) => inRegion(c, place))}
-                onClick={() => jump(place)}
-              >
-                {place}
-                {region === place && <Check size={15} />}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+          <button
+            ref={regionButton}
+            className="floating region-btn"
+            aria-label={region === 'Regions' ? undefined : 'Region: ' + region}
+            aria-expanded={menu}
+            onClick={() => setMenu(!menu)}
+          >
+            <Globe2 size={17} />
+            {region}
+            <ChevronDown size={15} />
+          </button>
+          {menu && (
+            <div className="popover">
+              {places.map((place) => (
+                <button key={place} aria-pressed={region === place} onClick={() => jump(place)}>
+                  {place}
+                  {region === place && <Check size={15} />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       <button
         className="floating expand"
         aria-label={wide ? 'Show climb list' : 'Expand map'}
@@ -558,7 +539,6 @@ export function MapView({
               // Among the boulders, show which are close. Elsewhere, show the areas around.
               const near = items.some((c) => c.precise && c.point && distance(point, c.point) < 3000)
               m?.easeTo({ center: point, zoom: Math.max(near ? 14 : 8.5, m.getZoom()), duration: 650 })
-              setRegion('Regions')
               setMoved(true)
             })
           }
@@ -572,7 +552,6 @@ export function MapView({
           onClick={() => {
             if (m) fit(m, items, parked)
             setMoved(false)
-            setRegion('Regions')
           }}
         >
           <Focus />

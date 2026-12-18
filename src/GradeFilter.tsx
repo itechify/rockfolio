@@ -73,9 +73,7 @@ export function GradeFilter({
       }
     >
       <Head>
-        <strong>
-          {gradeText(gradeLabel(grade)) || 'Any grade'}
-        </strong>
+        <strong>{gradeText(gradeLabel(grade)) || 'Any grade'}</strong>
         <span>{plural(matching)}</span>
         {grade && (
           <button
@@ -107,7 +105,7 @@ export function GradeFilter({
           {bars.map((g) => (
             <button
               key={g}
-              disabled={!count(g) && !covered(g)}
+              className={count(g) ? undefined : 'none'}
               aria-pressed={covered(g)}
               aria-label={[g, bothGrades && european(g), plural(count(g))].filter(Boolean).join(', ')}
               title={plural(count(g))}
