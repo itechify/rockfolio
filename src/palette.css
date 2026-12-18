@@ -175,6 +175,11 @@ dialog.palette {
   color: var(--muted);
   margin-top: 6px;
 }
+.jump-empty button {
+  min-height: 44px;
+  color: var(--active);
+  font-weight: 650;
+}
 .jump-help {
   gap: 5px;
   border-top: 1px solid var(--line);
