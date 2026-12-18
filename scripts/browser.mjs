@@ -2424,7 +2424,14 @@ try {
         await loc('.row').first().click()
         await loc('dialog').waitFor()
         const showing = async (c) => {
-          await loc('dialog h1').filter({ hasText: c.name }).waitFor()
+          const title = loc('dialog h1')
+          await title
+            .filter({ hasText: c.name })
+            .waitFor()
+            .catch(async () => {
+              const shown = (await title.allInnerTexts()).join() || 'no video'
+              assert.fail(`${c.name} should show, not ${shown} at ${page.url()}`)
+            })
           assert.ok(page.url().endsWith('#climb/' + c.id))
         }
         if (width < 500) {
