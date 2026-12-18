@@ -225,7 +225,17 @@ function Editor({
     else if (!sharesNatively()) setCopied(link)
   }
   return (
-    <div className="crux-editor" ref={ref}>
+    <div
+      className="crux-editor"
+      ref={ref}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return
+        // Leaves the cue, not the video.
+        e.preventDefault()
+        e.stopPropagation()
+        close()
+      }}
+    >
       <input
         autoFocus={keyboard}
         aria-label="Crux cue"

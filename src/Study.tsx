@@ -60,6 +60,8 @@ export function Study({
   const [failed, setFailed] = useState(false)
   // The answer can come after the visitor has moved on to the next video.
   const gone = useRef(false)
+  /** The cue being timed. Leaving it, or starting another, calls off the answer still to come. */
+  const timing = useRef(0)
   useEffect(() => {
     gone.current = false
     if (resumed?.slow) control((p) => p.setPlaybackRate(0.5))
@@ -187,16 +189,18 @@ export function Study({
     if (manual) return setDraft('manual')
     // The first connection can take seconds. Accept typing while the clock loads.
     setDraft('waiting')
+    const turn = ++timing.current
+    const left = () => gone.current || timing.current !== turn
     let move: Range | undefined
     try {
       const player = await connect(frame.current!)
-      if (gone.current) return
+      if (left()) return
       const at = player.getCurrentTime()
       const length = Math.floor((player.getDuration?.() || c.seconds) * 2) / 2
       if (Number.isFinite(at) && at >= 0 && length > 0)
         move = capture(at, Math.min(length, c.seconds), c.start)
     } catch {
-      if (gone.current) return
+      if (left()) return
     }
     if (!move) {
       setFailed(true)
@@ -275,6 +279,7 @@ export function Study({
               waiting={draft === 'waiting'}
               save={(move) => save(move, false)}
               cancel={() => {
+                timing.current++
                 setDraft(undefined)
                 mark.current?.focus()
               }}

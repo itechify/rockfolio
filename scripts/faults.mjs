@@ -1138,13 +1138,33 @@ try {
     await page.waitForFunction(() => window.fake.seeks.includes(80))
   })
   check('Escape leaves a crux cue and not the video', {}, async ({ page, btn }) => {
-    await page.route(/iframe_api/, standIn())
+    const answer = Promise.withResolvers()
+    await page.route(/iframe_api/, async (route) => {
+      await answer.promise
+      await standIn()(route)
+    })
     await page.goto(base + '#climb/' + climbs[0].id)
+    const editor = page.locator('.crux-editor')
+    const leave = async () => {
+      await editor.locator('input').first().focus()
+      await page.keyboard.press('Escape')
+      await editor.waitFor({ state: 'detached' })
+      assert.equal(await page.locator('dialog.video').count(), 1)
+    }
     await btn('Mark crux').click()
-    await page.locator('.crux-editor input').first().focus()
-    await page.keyboard.press('Escape')
-    await page.locator('.crux-editor').waitFor({ state: 'detached' })
-    assert.equal(await page.locator('dialog.video').count(), 1)
+    await page.getByText('Getting video time').waitFor()
+    await leave()
+    // The time that comes after all doesn't bring the cue back.
+    answer.resolve()
+    await page.waitForFunction(() => window.fake)
+    await page.waitForTimeout(300)
+    assert.equal(await editor.count(), 0)
+    assert.deepEqual(Object.keys(await stored(page, ':cruxes')), [])
+    // With its time, the cue is saved, and Escape only closes its fields.
+    await btn('Mark crux').click()
+    await btn('start earlier by 0.5 seconds').waitFor()
+    await leave()
+    assert.equal(await page.locator('.crux-chip').count(), 1)
     await page.keyboard.press('Escape')
     await page.locator('dialog.video').waitFor({ state: 'detached' })
   })
