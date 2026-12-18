@@ -72,6 +72,9 @@ dialog.palette {
   border-top: 1px solid var(--line);
 }
 .palette h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font:
     750 13px 'DM Sans Variable',
     sans-serif;
@@ -116,15 +119,20 @@ dialog.palette {
   color: var(--muted);
 }
 .jump-icon img,
-.jump-text img {
+.palette h2 img {
   border-radius: 50%;
   width: 26px;
 }
-.jump-text img {
-  width: 16px;
-  height: 16px;
-  vertical-align: middle;
-  margin-right: 5px;
+.palette h2 img {
+  width: 18px;
+  height: 18px;
+}
+.jump-all {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 6px;
+  color: var(--active);
 }
 .jump-text {
   min-width: 0;

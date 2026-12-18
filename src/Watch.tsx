@@ -24,6 +24,7 @@ import {
   locationName,
   photoAlt,
   positionLabel,
+  type Beta,
   type Climb,
   type Point,
 } from './catalog'
@@ -64,6 +65,7 @@ export function Watch({
   solo,
   watch,
   here,
+  filmedBy,
   ready,
 }: SaveProps &
   Pick<CruxProps, 'cruxes'> & {
@@ -83,6 +85,8 @@ export function Watch({
     solo: () => void
     watch: (c: Climb) => void
     here: Point | null
+    /** A link to another channel's video of this climb. */
+    filmedBy: (other: Beta) => string
     /** The player has loaded. */
     ready: () => void
   }) {
@@ -395,11 +399,7 @@ export function Watch({
               </a>
             )}
             {others.map(({ channel: profile, climb }) => (
-              <a
-                key={profile.key}
-                className="other-beta"
-                href={'?channel=' + profile.key + '#climb/' + climb.id}
-              >
+              <a key={profile.key} className="other-beta" href={filmedBy({ channel: profile, climb })}>
                 <img src={profile.avatar} alt="" />
                 <span>
                   Also filmed by <b>{profile.name}</b>

@@ -9,7 +9,17 @@ import type { Climb, Video } from './catalog.ts'
 export const uploads = { betabyj: videos, jaredsartini: jared, boulderinggems: gems, adistefano91: alex }
 export type Partner = Pick<
   Climb,
-  'id' | 'videoId' | 'name' | 'small' | 'crop' | 'short' | 'start' | 'seconds' | 'grade' | 'gradeFrom'
+  | 'id'
+  | 'videoId'
+  | 'name'
+  | 'area'
+  | 'small'
+  | 'crop'
+  | 'short'
+  | 'start'
+  | 'seconds'
+  | 'grade'
+  | 'gradeFrom'
 >
 export type Partners = Record<string, { key: string; climb: Partner }[]>
 export type Directory = Record<

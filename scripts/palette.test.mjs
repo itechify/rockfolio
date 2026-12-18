@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { channel, channels, gradeFilters, portfolios } from '../src/catalog.ts'
-import { entryKey, highlights, lookup } from '../src/quickSearch.ts'
+import { entryKey, highlights, lookup, uploadDates } from '../src/quickSearch.ts'
 import { searchTest } from '../src/view.ts'
 
 test('quick search ranks exact names before prefixes and keeps each channel with its video', () => {
@@ -29,6 +29,42 @@ test('quick search follows list grades, rock and place aliases', () => {
   assert.equal(lookup('Areas').actionFirst, true)
   assert.equal(lookup('Iron Man').areaFirst, false)
   assert.ok(lookup('sandstone').places[0].detail.includes('Sandstone'))
+})
+
+test('quick search knows how many it leaves out, and lists every channel that has a match', () => {
+  const { local, other, totals, found, places } = lookup('joshua tree v4')
+  assert.deepEqual(
+    totals,
+    Object.fromEntries(
+      channels.map(({ key }) => [key, portfolios[key].filter(searchTest('joshua tree v4')).length]),
+    ),
+  )
+  assert.ok(local.length < totals[channel.key])
+  assert.equal(other.length, 5)
+  assert.equal(new Set(other.map((entry) => entry.channel)).size, 3)
+  assert.equal(places.length, 0)
+  assert.equal(
+    found,
+    Object.values(totals).reduce((a, b) => a + b),
+  )
+  assert.ok(lookup('california').found > lookup('california').places.length)
+  // Only the channels whose climbs have arrived are counted.
+  assert.deepEqual(Object.keys(lookup('joshua tree v4', [channel]).totals), [channel.key])
+})
+
+test('results that look the same say when each was uploaded, and others do not', () => {
+  const twins = lookup('midnight lightning').other
+  assert.deepEqual([...uploadDates(twins).values()], ['Oct 2021', 'Nov 2021'])
+  const dated = (...dates) =>
+    uploadDates(
+      dates.map((date, i) => ({ ...twins[0], climb: { ...twins[0].climb, date, id: 'x' + i } })),
+    )
+  assert.deepEqual([...dated('2021-10-24', '2023-10-24').values()], ['2021', '2023'])
+  assert.deepEqual([...dated('2021-10-24', '2021-10-27').values()], ['Oct 24, 2021', 'Oct 27, 2021'])
+  // A date they share says nothing, and neither does a missing one.
+  assert.equal(dated('2021-10-24', '2021-10-24').size, 0)
+  assert.equal(dated('2021-10-24', '').size, 0)
+  assert.equal(uploadDates(lookup('mf doom').other).size, 0)
 })
 
 test('matches highlight the original spelling without interpreting special characters', () => {

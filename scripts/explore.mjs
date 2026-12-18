@@ -29,7 +29,7 @@ export async function checkExplore(browser, base) {
     await page.keyboard.press('Escape')
     await search.tap()
     await search.fill('Midnight Lightning')
-    await page.getByRole('link', { name: '2 recordings on Alex Di Stefano' }).waitFor()
+    await page.getByRole('link', { name: '2 climbs on Alex Di Stefano' }).waitFor()
     assert.equal(await button('Clear filters').count(), 0)
     assert.equal(await button('Clear search').count(), 1)
     await button('All channels').tap()

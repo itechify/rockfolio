@@ -132,7 +132,7 @@ export function Header({
         <div className="channels">
           <h3>Switch Rockfolio</h3>
           {channels.map((profile) => {
-            const entries = catalogInfo[profile.key]
+            const { ids, areas } = catalogInfo[profile.key]
             return (
               <a
                 key={profile.key}
@@ -143,7 +143,7 @@ export function Header({
                 <span>
                   <b>{profile.name}</b>
                   <small>
-                    {number(entries.ids.length)} entries · {entries.mapped} mapped areas
+                    {number(ids.length)} climbs · {Object.keys(areas).length} areas
                   </small>
                 </span>
                 {profile === channel && <Check size={17} />}
