@@ -11808,7 +11808,18 @@
     "id": "Ca2-rJCjiS0",
     "title": "Roof Jugs Left V3 - Tramway Bouldering",
     "seconds": 44,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "The West Rim",
+        "crag": "Roof Jugs",
+        "point": [
+          -116.64914,
+          33.81779
+        ],
+        "near": "https://openbeta.io/climb/c3b96a24-d037-5bc9-bdcf-280d1c79277c"
+      }
+    ]
   },
   {
     "id": "nkwXPBYm070",
@@ -11984,7 +11995,18 @@
     "id": "z1T-UOTtxwA",
     "title": "Roof Jugs Direct - Tramway Bouldering",
     "seconds": 54,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "sector": "The West Rim",
+        "crag": "Roof Jugs",
+        "point": [
+          -116.64914,
+          33.81779
+        ],
+        "near": "https://openbeta.io/climb/c3b96a24-d037-5bc9-bdcf-280d1c79277c"
+      }
+    ]
   },
   {
     "id": "P8CFM2cH2Zc",
@@ -14245,6 +14267,14 @@
           34.08707
         ],
         "guide": "https://www.mountainproject.com/route/121827393/impaler-arete"
+      },
+      {
+        "sector": "Lonely Stones 2",
+        "point": [
+          -116.25005,
+          34.08707
+        ],
+        "near": "https://www.mountainproject.com/route/121827393/impaler-arete"
       }
     ]
   },

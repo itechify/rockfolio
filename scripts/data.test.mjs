@@ -504,6 +504,19 @@ test('the weather of an area is for a height where somebody climbs', () => {
   assert.deepEqual(wrong, [])
 })
 
+test('a climb that one channel places has that position on the others too', () => {
+  const missing = channels.flatMap((channel) => {
+    const beyond = betaBeyond(channel)
+    return portfolios[channel.key]
+      .filter((c) => !c.precise)
+      .flatMap((c) => {
+        const other = beyond(c).find((o) => o.climb.precise)
+        return other ? [`${channel.key} ${c.id} "${c.name}" is placed by ${other.channel.key}`] : []
+      })
+  })
+  assert.deepEqual(missing, [])
+})
+
 // A guide can put a boulder in the wrong canyon, and a title can name the wrong sector.
 test('a climb is near the others of its sector, and no area borrows a sector from another', () => {
   const placed = Object.values(portfolios)

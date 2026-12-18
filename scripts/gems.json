@@ -297,7 +297,13 @@
     "details": [
       {
         "grade": "V-Green",
-        "gradeFrom": "Jared Sartini"
+        "gradeFrom": "Jared Sartini",
+        "sector": "The Dog Area",
+        "point": [
+          -116.73488,
+          33.84078
+        ],
+        "near": "https://openbeta.io/climb/4f4bb4dc-e162-5ac1-af5b-e8e5b72d70b9"
       }
     ]
   },

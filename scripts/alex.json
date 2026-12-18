@@ -3849,7 +3849,14 @@
       {
         "area": "Tramway",
         "grade": "V3",
-        "gradeFrom": "Jared Sartini"
+        "gradeFrom": "Jared Sartini",
+        "sector": "The West Rim",
+        "crag": "Roof Jugs",
+        "point": [
+          -116.64914,
+          33.81779
+        ],
+        "near": "https://openbeta.io/climb/c3b96a24-d037-5bc9-bdcf-280d1c79277c"
       }
     ]
   },
