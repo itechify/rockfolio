@@ -79,9 +79,12 @@ test('the permit leads the summary, and checking it keeps the full closure note'
     '2 of 3 ready · Partially saved',
   )
   assert.equal(
-    checklist('Horse Flats', [accessCheck('Horse Flats', false), groupCheck('Stop 1')]).summary,
+    checklist('Horse Flats', [accessCheck('Horse Flats', false), groupCheck('Stop 1', undefined, true)])
+      .summary,
     '0 of 1 ready · Share the plan',
   )
+  // A partner who opened the link has nothing left to share.
+  assert.equal(checklist('Smith Rock', [checked, groupCheck('Stop 1')]).summary, '1 of 1 ready')
 })
 
 test('Tramway directions lead to parking and the walk starts at the top, never at a centroid', () => {
@@ -175,22 +178,19 @@ test('a download never counts as complete while it runs, and says nothing once i
   assert.equal(selectionOf(['b', 'a']), selectionOf(['a', 'b']))
 })
 
-test('copy history belongs to one meeting and date, outing dates span grade choices and stop changes', async () => {
+test('copy history belongs to one meeting and date', async () => {
   const { meetingKey } = await import('../src/groupLink.ts')
-  const { outingKey } = await import('../src/outingDate.ts')
   const url = 'https://example.org/?channel=jaredsartini&area=Horse+Flats'
   const saturday = meetingKey(url, '2026-12-19')
   assert.equal(meetingKey(url + '&meet=1', '2026-12-19'), saturday)
   assert.notEqual(meetingKey(url, '2026-12-18'), saturday)
   assert.notEqual(meetingKey(url + '&meet=3', '2026-12-19'), saturday)
-  const group = {
-    type: '',
-    bands: [
-      ['V1', 'V3'],
-      ['V4', 'V6'],
-    ],
-  }
-  assert.equal(outingKey('Horse Flats', [], group), outingKey('Horse Flats', [], { ...group, band: 1 }))
-  assert.equal(outingKey('Tramway', tramway), outingKey('Tramway', tramway.toReversed()))
-  assert.notEqual(outingKey('Tramway', tramway.slice(0, 5)), outingKey('Tramway', tramway.slice(-5)))
+})
+
+test('a chosen day counts until it has passed, and no further than the forecast', async () => {
+  const { inReach } = await import('../src/outingDate.ts')
+  for (const date of ['2026-12-18', '2026-12-19', '2026-12-25'])
+    assert.ok(inReach(date, '2026-12-18'), date)
+  for (const date of [undefined, null, '', 'soon', '2026-12-17', '2026-12-26', '2026-12-32'])
+    assert.ok(!inReach(date, '2026-12-18'), String(date))
 })

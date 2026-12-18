@@ -291,8 +291,19 @@ function App() {
   // Remembers the ways it has found, so that marking a climb plans the rest again in no time.
   const finder = useMemo(() => trailFinder(trails), [trails])
   const walk = useMemo(
-    () => (planning ? planWalk(ordered, shared ? null : here, finder) : null),
-    [planning, ordered, shared, here, finder],
+    () =>
+      !planning
+        ? null
+        : dayPlan
+          ? // The partner's order stands, though theirs may have started from where they were.
+            planWalk(
+              [...listed].sort((a, b) => dayPlan.indexOf(a.id) - dayPlan.indexOf(b.id)),
+              null,
+              finder,
+              true,
+            )
+          : planWalk(ordered, shared ? null : here, finder),
+    [planning, dayPlan, listed, ordered, shared, here, finder],
   )
   const group = useMemo(
     () => (view.circuit?.length ? circuit(listed, view.circuit, grades, finder, type) : null),
@@ -745,11 +756,14 @@ function App() {
                     marks,
                     keep,
                     say,
+                    setToast,
                     play,
                     hover,
                     setHover,
                     build: (circuit) => {
-                      update({ circuit, meet: undefined })
+                      // Back to the guide it came from, with its filters.
+                      if (!circuit && history.state?.fromGuide) history.back()
+                      else update({ circuit, meet: undefined })
                       listOnly(false)
                       setHover('')
                     },

@@ -8,10 +8,10 @@ import {
   editBand,
   encodeReply,
   overlap,
-  nextSaturday,
   receiveReply,
   weekendLabel,
 } from '../src/replies.ts'
+import { nextSaturday } from '../src/forecast.ts'
 
 const area = 'Joshua Tree'
 const items = climbs.filter((c) => c.area === area)

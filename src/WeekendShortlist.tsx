@@ -18,11 +18,10 @@ import {
   X,
 } from 'lucide-react'
 import { climbs, rated, regions } from './catalog'
-import { amount, rainAdvice, type useForecast } from './forecast'
+import { amount, nextSaturday, rainAdvice, type useForecast } from './forecast'
 import type { Marks } from './marks'
 import { months } from './season'
 import { climbLink, follow, pageLink, share, sharesNatively } from './share'
-import { nextSaturday } from './replies'
 import { DepartureButton } from './DepartureButton'
 import { PartnerPlan } from './PartnerPlan'
 import { ReplyForm, useReplies } from './Replies'

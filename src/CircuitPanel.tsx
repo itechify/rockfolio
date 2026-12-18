@@ -7,11 +7,13 @@ import { forDiscipline, nearestBand, scales, matchesBand, type circuit } from '.
 import { metric } from './here'
 import { distanceLabel, legLabel } from './geo'
 import { Drive, Home } from './WalkNote'
-import { toggleSaved, type useMarks } from './marks'
+import { takeBack, toggleSaved, type useMarks } from './marks'
 import { DepartureButton } from './DepartureButton'
 import { useOutingDate } from './outingDate'
 import { groupLink, shareGroup } from './groupLink'
 import { sharesNatively } from './share'
+import type { Message } from './Toast'
+import { closeThen, useBack } from './useBack'
 import './circuit.css'
 
 type Props = Pick<ReturnType<typeof useMarks>, 'marks' | 'keep'> & {
@@ -21,6 +23,7 @@ type Props = Pick<ReturnType<typeof useMarks>, 'marks' | 'keep'> & {
   bands: Band[]
   plan: ReturnType<typeof circuit> | null
   say: (text: string) => void
+  setToast: (message: Message) => void
   play: (c: Climb) => void
   hover: string
   setHover: (id: string) => void
@@ -35,6 +38,9 @@ function defaults(local: string[], i: number): Band {
   const index = Math.floor(local.length * (i % 2 ? 0.6 : 0.3))
   return [local[Math.max(0, index - 1)], local[Math.min(local.length - 1, index + 1)]]
 }
+
+/** The group last chosen in each area, until the tab closes. */
+const chosen = new Map<string, Band[]>()
 
 function Setup({ items, bands, build }: Pick<Props, 'items' | 'bands' | 'build'>) {
   const local = scales(items)
@@ -140,12 +146,13 @@ export default function CircuitPanel({
   keep,
   play,
   say,
+  setToast,
   hover,
   setHover,
   build,
 }: Props) {
   const area = areaItems[0].area
-  const { date } = useOutingDate(area, areaItems, { type, bands })
+  const { date } = useOutingDate(area)
   const items = forDiscipline(areaItems, type)
   const [choice, choose] = useState<number>()
   const band = choice !== undefined && choice < bands.length ? choice : -1
@@ -154,7 +161,9 @@ export default function CircuitPanel({
   const meeting = meet && plan?.stops[meet - 1]
   const [copied, setCopied] = useState<number>()
   const [editing, edit] = useState(false)
+  useBack(() => edit(false), editing)
   const setup = editing || !plan
+  const own = area + '/' + type
   const top = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     top.current?.focus({ preventScroll: true })
@@ -162,10 +171,16 @@ export default function CircuitPanel({
   }, [setup])
   const pending = (personal ?? plan?.climbs ?? []).filter((c) => !marks.saved.includes(c.id))
   function save() {
-    keep((current) =>
-      pending.reduce((m, c) => (m.saved.includes(c.id) ? m : toggleSaved(m, c.id)), current),
-    )
-    say('Saved ' + pending.length + (pending.length === 1 ? ' climb' : ' climbs'))
+    const keyboard = document.activeElement?.matches(':focus-visible')
+    keep((before) => {
+      const after = pending.reduce((m, c) => (m.saved.includes(c.id) ? m : toggleSaved(m, c.id)), before)
+      setToast({
+        text: 'Saved ' + pending.length + (pending.length === 1 ? ' climb' : ' climbs'),
+        keyboard,
+        undo: () => keep((now) => takeBack(now, before, after)),
+      })
+      return after
+    })
   }
   async function send() {
     const url = groupLink(area, { type, bands }, meeting ? meet : undefined)
@@ -205,11 +220,18 @@ export default function CircuitPanel({
         </h1>
         {setup ? (
           <Setup
-            {...{ items, bands }}
+            items={items}
+            bands={bands.length ? bands : (chosen.get(own) ?? [])}
             build={(next) => {
-              choose(undefined)
-              build(next)
-              edit(false)
+              if (next) chosen.set(own, next)
+              // Editing has an entry of its own in the history. The new group belongs to the one below.
+              closeThen(
+                () => {
+                  choose(undefined)
+                  edit(false)
+                },
+                () => build(next),
+              )
             }}
           />
         ) : (

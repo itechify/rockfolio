@@ -758,7 +758,9 @@ test('forecasts read in order, find the weekend and rank dry areas first', () =>
   assert.equal(weekendTitle(A), 'next weekend, Dec 26–27')
   assert.equal(weekendTitle(data.Wet), 'this weekend, Dec 19–20')
   assert.equal(weekendTitle(short), 'next weekend, Dec 26')
-  assert.equal(weekendTitle(undefined), 'this weekend')
+  // Without a forecast, the calendar still knows which weekend comes next.
+  assert.equal(weekendTitle(undefined, new Date(2026, 11, 18)), 'this weekend, Dec 19–20')
+  assert.equal(weekendTitle(undefined, new Date(2026, 11, 20)), 'next weekend, Dec 26–27')
   const gap = daily(week, [0, 0, 0, 0, 0])
   gap.daily.temperature_2m_max[4] = null
   assert.equal(read(['A'], [gap]).A.length, 4)

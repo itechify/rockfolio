@@ -109,6 +109,15 @@ export function useShortlist(
       return next.length > 4 ? current : next
     }
     const next = incoming ? edit(areas) : keep(edit)
+    // The comparison closes with its second area, which one press on a photo is enough for.
+    if (view.shortlist && next.length < 2 && next.length < areas.length)
+      setToast({
+        text: 'Removed ' + area,
+        undo: () =>
+          incoming
+            ? show({ ...view, shortlist: areas })
+            : keep((current) => (sameAreas(current, next) ? local : current)),
+      })
     if (incoming) {
       if (next.length < 2) close()
       else show({ ...view, shortlist: next, reply: undefined })

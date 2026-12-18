@@ -25,7 +25,7 @@ import {
 } from './departure'
 import { channel } from './catalog'
 import { groupLink, linkStatus, shareGroup } from './groupLink'
-import { refreshForecast, useForecast } from './forecast'
+import { nextSaturday, refreshForecast, useForecast, weekend } from './forecast'
 import { dateLabel, nextDate, useOutingDate } from './outingDate'
 import { canKeep } from './offline'
 import { Prepare, sizeLabel } from './Offline'
@@ -90,7 +90,14 @@ export function Departure({
     const anchors = stops?.map((s) => list.find((c) => c.id === (s.anchor ?? s.ids[0]))!)
     return parkingCheck(anchors ?? list, trailFinder(trails), meet > 1 ? anchors?.[meet - 1] : undefined)
   }, [list, stops, meet, trails])
-  const { first, date, select } = useOutingDate(area, list, group, planned)
+  const { first, date, select } = useOutingDate(
+    area,
+    // A guide opened from the comparison is about the same weekend.
+    planned ??
+      (history.state?.fromComparison
+        ? (weekend(forecasts?.[area] ?? [])[0]?.date ?? nextSaturday())
+        : undefined),
+  )
   const [now, tick] = useState(Date.now)
   const [, redraw] = useState(0)
   const checkAccess = (confirmed: boolean) => accessCheck(area, confirmed, date, parking.point)
@@ -109,7 +116,7 @@ export function Departure({
   )
   const url = group && stop ? groupLink(area, group, meet) : ''
   const meeting = 'Meet at stop ' + meet + ' · ' + stop?.name
-  const partners = url ? groupCheck(meeting, linkStatus(url, date)) : undefined
+  const partners = url ? groupCheck(meeting, linkStatus(url, date), history.state?.fromGuide) : undefined
   const place = area + ' · ' + list.length + (list.length === 1 ? ' climb' : ' climbs')
   const { summary, text } = checklist(place + ' · ' + dateLabel(date) + ' · ' + channel.name, [
     access,
@@ -158,7 +165,8 @@ export function Departure({
     }
   }
   async function send() {
-    if (!(await shareGroup(url, meeting, date, meeting))) prompt('Copy this link', url)
+    if (!(await shareGroup(url, meeting, date, dateLabel(date) + ' · ' + meeting)))
+      prompt('Copy this link', url)
     redraw((n) => n + 1)
   }
   async function copyText() {

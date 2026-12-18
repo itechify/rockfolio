@@ -363,8 +363,8 @@ function lotFor(c: Climb, find: Finder, tries: number): [Lot, Way] | [null] {
   if (!ways.length) return [null]
   return ways.reduce((best, way) => (walkTime(way[1]) < walkTime(best[1]) ? way : best))
 }
-function walkFrom(start: Start | null, climbs: Climb[], find: Finder): Walk {
-  const list = walkingOrder(climbs, start?.at)
+function walkFrom(start: Start | null, climbs: Climb[], find: Finder, kept: boolean): Walk {
+  const list = kept ? climbs : walkingOrder(climbs, start?.at)
   const legs = new Map<string, Leg>()
   const walk: Walk = { list, start, legs, onFoot: 0, onTrail: 0, up: 0, drives: 0, time: 0 }
   function go(way?: Way) {
@@ -416,13 +416,21 @@ function walkFrom(start: Start | null, climbs: Climb[], find: Finder): Walk {
   if (car && at && legs.size) walk.home = go(find(at, car, around))
   return walk
 }
-/** The quickest day among these climbs from any of the places to start. */
-export function planWalk(climbs: Climb[], here: Point | null, find = straight): Walk {
+/**
+ * The quickest day among these climbs from any of the places to start.
+ * @param kept Whether to take them in the order given, as a partner planned them.
+ */
+export function planWalk(climbs: Climb[], here: Point | null, find = straight, kept = false): Walk {
+  if (kept)
+    climbs = [
+      ...climbs.filter((c) => c.precise && c.point),
+      ...climbs.filter((c) => !c.precise || !c.point),
+    ]
   const plan = startsOf(climbs, here)
-    .map((start) => walkFrom(start, climbs, straight))
+    .map((start) => walkFrom(start, climbs, straight, kept))
     .reduce((best, walk) => (walk.time < best.time ? walk : best))
   // The order depends on the start, so it holds when the trails load after the list is shown.
-  return find === straight ? plan : walkFrom(plan.start, climbs, find)
+  return find === straight ? plan : walkFrom(plan.start, climbs, find, kept)
 }
 /** The ways on foot and by car through a walk's climbs. A drive starts a new way on foot. */
 export function waysOf({ list, start, legs, home }: Walk) {

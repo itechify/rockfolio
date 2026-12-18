@@ -1,6 +1,6 @@
 import { channel, oneVideoEach, problemOf, slug, type Climb } from './catalog.ts'
 import { matchesBand, scales } from './circuit.ts'
-import { today, type Marks } from './marks.ts'
+import { type Marks } from './marks.ts'
 import { sorts, type Band } from './view.ts'
 
 export type Choice = { area: string; items: Climb[] }
@@ -21,13 +21,6 @@ export function editBand(band: Band | null, end: 0 | 1, grade: string, grades: s
   const high = end === 1 ? grade : (band?.[1] ?? grade)
   const from = scale.indexOf(low)
   return from >= 0 && from <= scale.indexOf(high) ? [low, high] : [grade, grade]
-}
-
-/** If the forecast is unavailable, use the coming Saturday on the visitor's calendar. */
-export function nextSaturday(now = new Date()) {
-  const day = new Date(now)
-  day.setDate(day.getDate() + 6 - day.getDay())
-  return today(day)
 }
 
 export function weekendLabel(weekend: string) {

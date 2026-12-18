@@ -61,6 +61,7 @@ export function useNavigation() {
         savedQuery: savedQuery(next),
         ...(same && { place }),
         fromTray: !!next.shortlist && (mode === 'push' || history.state?.fromTray),
+        fromGuide: !!next.circuit && (mode === 'push' || history.state?.fromGuide),
         fromComparison:
           next.scope?.kind === 'area' &&
           (mode === 'push' ? !!from.shortlist : history.state?.fromComparison),

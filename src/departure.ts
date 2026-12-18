@@ -165,7 +165,9 @@ export function weatherCheck(
   return { title, detail, issue }
 }
 
-export function groupCheck(meeting: string, status?: string): Item {
+/** @param own Planned here, not opened from a partner's link, which has nothing left to share. */
+export function groupCheck(meeting: string, status?: string, own = false): Item {
+  if (!status && !own) return { title: 'Plan link', detail: meeting, issue: null, note: 'Good to know' }
   return {
     title: 'Plan link',
     detail:

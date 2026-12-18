@@ -65,6 +65,17 @@ test('grade buckets, classics and saves are drawn from the same matching climbs 
   assert.ok(verdict.includes(bishop.saved + ' of your saved climbs'))
 })
 
+test('a tie for most saved climbs names no other area', () => {
+  const two = ['Red Rock', 'Bishop'].flatMap((area) => climbs.filter((c) => c.area === area).slice(0, 2))
+  const marks = { ...noMarks, saved: two.map((c) => c.id) }
+  assert.match(compare(blank, marks).verdict, /^Bishop is the best bet · 2 of your saved climbs$/)
+  for (const order of [names, names.toReversed()])
+    assert.match(
+      compareAreas(order, climbs, blank, marks, weather, 11).verdict,
+      /^Bishop is the best bet · 2 of your saved climbs$/,
+    )
+})
+
 test('partial forecasts and missing data do not win as zero rain', () => {
   const days = [{ date: '2026-12-13', rain: 0 }, pair(0)[0]]
   const { columns, best, winner, verdict } = compare(blank, noMarks, {

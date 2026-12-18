@@ -337,6 +337,10 @@ async function tripReadiness(base) {
     await btn(/Download for offline/).tap()
     await btn(/^Resume download/).waitFor()
     await btn('Close offline checklist').tap()
+    // The button still says so after its message was read, and after a reload.
+    await btn('Download stopped · Resume').waitFor()
+    await page.reload()
+    await btn('Download stopped · Resume').waitFor()
     await btn('Save White Flight').tap()
     await page.reload()
     const storage = page.locator('main .trip-storage')
@@ -539,12 +543,7 @@ async function trip(base) {
     assert.equal(await tab.locator('.trip [role=alert]').count(), 0)
     const whole = await stored()
     assert.ok(whole > single)
-    await tab.locator('dialog .trip-storage summary').click()
-    await tab
-      .locator('dialog .trip-storage > div')
-      .filter({ hasText: /1 climb\b/ })
-      .getByRole('button')
-      .click()
+    // It replaces the trip with one of these climbs, and keeps what that had.
     await tab.locator('dialog .trip-storage summary', { hasText: 'Offline trips · 1' }).waitFor()
     assert.ok(
       await tab.evaluate(

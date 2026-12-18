@@ -131,6 +131,23 @@ async function exclusive(work: () => Promise<void>, signal?: AbortSignal) {
     tellTabs()
   }
 }
+/** Saving one more climb and downloading again replaces the trip before it, whose climbs are all here. */
+async function absorb(trip: Trip, index: Cache) {
+  const ids = new Set(trip.ids)
+  const within = (await records()).filter(
+    (t) =>
+      t.key !== trip.key && t.channel === trip.channel && !t.legacy && t.ids.every((id) => ids.has(id)),
+  )
+  // Their files stay in use here, so that removing this trip removes those too.
+  trip.files = [...new Set([trip, ...within].flatMap((t) => t.files))]
+  // Written down before the others go, so the files always have an owner.
+  await index.put(trip.key, Response.json(trip))
+  for (const t of within) {
+    await index.delete(t.key)
+    const key = selectionOf(t.ids)
+    if (!downloadOf(key)?.control) setDownload(key)
+  }
+}
 export const removeTrip = (trip: Trip) =>
   exclusive(async () => {
     // Forget why it stopped, unless it was resumed while this waited.
@@ -238,6 +255,7 @@ const downloadTrip = (
       signal.throwIfAborted()
       trip.ready = coverage(plan, check) === 'pinned'
       if (!trip.ready) throw new Error('Incomplete trip')
+      await absorb(trip, index)
       // The files are what a trip can't do without. The checklist says when the forecast is missing.
       if (plan.weather.some((name) => !check.weather.has(name)))
         await keepWeekend(signal).catch(() => {})

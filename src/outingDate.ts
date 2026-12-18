@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { areas, channel, problemOf, type Climb } from './catalog.ts'
-import type { Group } from './circuit.ts'
+import { areas } from './catalog.ts'
 import { zones } from './sun.ts'
 
 export const dateLabel = (date: string) =>
@@ -18,11 +17,16 @@ export function nextDate(first: string, days = 1) {
   return new Date(Date.parse(first) + days * 86400000).toISOString().slice(0, 10)
 }
 
-// Walking order, current stop and a partner's grade choice don't change the outing.
-export function outingKey(area: string, items: Climb[], group?: Group) {
-  const id = group ? [group.type, group.bands] : [...new Set(items.map((c) => problemOf(c.id)))].sort()
-  return 'rockfolio:outing:' + channel.key + ':' + area + ':' + JSON.stringify(id)
-}
+/** A day out is to an area. Filters, saves, the channel and a group's grades don't change the day. */
+const outingKey = (area: string) => 'rockfolio:outing:' + area
+/** A chosen day that has passed, or is beyond the forecast, no longer counts. */
+export const inReach = (date: string | null | undefined, first: string): date is string =>
+  !!date &&
+  /^\d{4}-\d\d-\d\d$/.test(date) &&
+  Number.isFinite(Date.parse(date)) &&
+  nextDate(date, 0) === date &&
+  date >= first &&
+  date <= nextDate(first, 7)
 
 const fallback = new Map<string, string>()
 function read(key: string) {
@@ -41,20 +45,12 @@ function subscribe(update: () => void) {
     for (const name of events) window.removeEventListener(name, update)
   }
 }
-export function useOutingDate(area: string, items: Climb[], group?: Group, planned?: string) {
-  const key = outingKey(area, items, group)
+export function useOutingDate(area: string, planned?: string) {
+  const key = outingKey(area)
   const first = useSyncExternalStore(subscribe, () => areaDate(area, Date.now()))
-  const selected = useSyncExternalStore(subscribe, () => read(key)) ?? planned
-  const date =
-    selected &&
-    selected >= first &&
-    selected <= nextDate(first, 7) &&
-    /^\d{4}-\d\d-\d\d$/.test(selected) &&
-    Number.isFinite(Date.parse(selected)) &&
-    nextDate(selected, 0) === selected
-      ? selected
-      : first
-  return { date, first, selected, select: (value: string) => saveDate(key, value) }
+  const selected = useSyncExternalStore(subscribe, () => read(key))
+  const date = [selected, planned].find((day) => inReach(day, first)) ?? first
+  return { date, first, select: (value: string) => saveDate(key, value) }
 }
 function saveDate(key: string, value: string) {
   try {

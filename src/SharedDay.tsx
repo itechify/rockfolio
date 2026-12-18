@@ -48,23 +48,22 @@ export function SharedDay({ ids }: { ids: string[] }) {
     // readView has already checked the IDs against this channel.
     const byId = new Map(climbs.map((c) => [c.id, c]))
     const items = ids.map((id) => byId.get(id)!)
-    const { driveMeters, longDrive, partial } = dayRoute(items)
+    const { driveMeters, longDrive, partial } = dayRoute(items, true)
     return { items, legs: groupBy(oneVideoEach(items), (c) => c.area), driveMeters, longDrive, partial }
   }, [ids])
   return (
     <section className="shared-day" aria-label="Shared day plan">
       <div>
         <span>
-          {legs.length} {legs.length === 1 ? 'leg' : 'legs'}
+          {legs.length > 1 && legs.length + ' legs · '}
           {driveMeters > 0 ? (
             <>
-              {' '}
-              · <CarFront size={16} /> {distanceLabel(driveMeters, metric)} in a straight line
+              <CarFront size={16} /> {distanceLabel(driveMeters, metric)} in a straight line
             </>
           ) : partial ? (
-            ' · Drive unknown'
+            'Drive unknown'
           ) : (
-            ' · No drive between stops'
+            'No drive between stops'
           )}
         </span>
         <Prepare items={items} compact />

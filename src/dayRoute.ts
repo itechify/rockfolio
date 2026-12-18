@@ -4,8 +4,9 @@ import { sorts, walking } from './view.ts'
 
 // Use the same starting order as a shared list. Adding a pick can change both the
 // starting lot and the direction of the walk, so compare complete round trips.
-export function dayRoute(items: Climb[]) {
-  const walk = planWalk(items.slice().sort(sorts[walking]), null)
+/** @param kept Whether the order is settled, as in a shared plan. */
+export function dayRoute(items: Climb[], kept = false) {
+  const walk = planWalk(kept ? items : items.slice().sort(sorts[walking]), null, undefined, kept)
   const stops: { parking?: string; driveMeters?: number; climbs: Climb[] }[] = []
   const unknown: Climb[] = []
   for (const c of walk.list) {

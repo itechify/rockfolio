@@ -90,7 +90,8 @@ export function Prepare({
 }) {
   const [open, setOpen] = useState<{ ui: typeof import('./TripDialog'); items: Climb[] }>()
   const [failed, fail] = useState(false)
-  const download = useDownload(selectionOf(items.map((c) => c.id)))
+  const key = selectionOf(items.map((c) => c.id))
+  const download = useDownload(key)
   const trips = useTrips()
   async function check() {
     try {
@@ -101,7 +102,11 @@ export function Prepare({
   }
   if (!items.length) return null
   const progress = download && progressOf(download)
-  const stopped = download && !progress && !trip
+  // Once its message has been read, or after a reload, only the record tells that it never finished.
+  const unfinished = trips.some(
+    (t) => !t.ready && !t.elsewhere && !t.legacy && selectionOf(t.ids) === key,
+  )
+  const stopped = !progress && !trip && (!!download || unfinished)
   const state = quiet ? '' : progress || (stopped ? 'Download stopped' : '')
   const stored = new Set(compact ? trips.flatMap((t) => (t.ready ? t.ids : [])) : [])
   const kept = !!compact && items.every((c) => stored.has(c.id))
@@ -134,7 +139,7 @@ export function Prepare({
           ? failed
             ? 'Retry'
             : progress
-              ? download.waiting
+              ? download?.waiting
                 ? 'Waiting'
                 : progress.split(' ')[1]
               : stopped

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { areas, channel, climbs } from './catalog.ts'
 import { celsius, metric } from './here.ts'
+import { today } from './marks.ts'
 
 export type Day = {
   date: string
@@ -93,7 +94,7 @@ const nextDay = (date: string) =>
  * The coming Saturday and the Sunday after it, counting today. On a Sunday that is next weekend,
  * so two days a week apart never stand in for one weekend. Sunday is left out if it isn't known.
  */
-export function weekend(days: Day[]) {
+export function weekend<T extends Pick<Day, 'date'>>(days: T[]): T[] {
   const at = days.findIndex((d) => weekday(d.date) === 6)
   if (at < 0) return []
   const sunday = days[at + 1]
@@ -106,12 +107,20 @@ const monthDayFormat = new Intl.DateTimeFormat('en-US', {
 })
 const monthDay = (date: string) => monthDayFormat.format(new Date(date + 'T12:00:00Z'))
 /** Which weekend the forecast describes, with its dates, such as "next weekend, Dec 26–27". */
-export function weekendTitle(days?: Day[]) {
-  const dates = days && weekendDates(days)
-  if (!days || !dates) return 'this weekend'
-  return (weekday(days[0].date) === 0 ? 'next weekend, ' : 'this weekend, ') + dates
+export function weekendTitle(days?: Day[], now = new Date()) {
+  const known = days && weekendDates(days)
+  const saturday = nextSaturday(now)
+  const dates = known || weekendDates([{ date: saturday }, { date: nextDay(saturday) }])
+  const sunday = known ? weekday(days[0].date) === 0 : now.getDay() === 0
+  return (sunday ? 'next weekend, ' : 'this weekend, ') + dates
 }
-export function weekendDates(days: Day[]) {
+/** If the forecast is unavailable, use the coming Saturday on the visitor's calendar. */
+export function nextSaturday(now = new Date()) {
+  const day = new Date(now)
+  day.setDate(day.getDate() + 6 - day.getDay())
+  return today(day)
+}
+export function weekendDates(days: Pick<Day, 'date'>[]) {
   const [saturday, sunday] = weekend(days)
   if (!saturday) return ''
   const first = monthDay(saturday.date)

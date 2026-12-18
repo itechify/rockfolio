@@ -61,7 +61,9 @@ export function compareAreas(
     saved: leaders((c) => c.saved),
     classics: leaders((c) => c.classics.length),
   }
-  const most = [...columns].sort((a, b) => b.saved - a.saved)[0]
+  const top = [...columns].sort((a, b) => b.saved - a.saved)[0]
+  // Another area is only worth naming for having more of them.
+  const most = pick?.saved === top.saved ? pick : top
   const reason =
     pick &&
     (pick.rain === undefined

@@ -5,7 +5,7 @@ import { chromium } from 'playwright'
 import sharp from 'sharp'
 import { createServer } from 'vite'
 import { allBeta, climbs as catalog, otherBeta, portfolios } from '../src/catalog.ts'
-import { parkingNear } from '../src/geo.ts'
+import { parkingNear, planWalk } from '../src/geo.ts'
 import { sorts } from '../src/view.ts'
 import { localOnly, openGuide, ownClipboard, safariFocus } from './local.mjs'
 import { service, weather } from './weather.mjs'
@@ -1185,6 +1185,128 @@ try {
       assert.ok(await btn('Next climb').isVisible())
     },
   )
+  const friday = Date.parse('2026-12-18T19:00:00Z')
+  const planDate = (page) => page.getByLabel('Plan date')
+  /** Opens the checklist, reads or sets its date, and closes it. */
+  async function dated(page, btn, choice) {
+    if (choice) await planDate(page).selectOption(choice)
+    const date = await planDate(page).inputValue()
+    await btn('Done').click()
+    await page.locator('dialog.departure').waitFor({ state: 'detached' })
+    return date
+  }
+  check('the day of a trip holds from the comparison to the guide', {}, async ({ page, btn }) => {
+    await page.clock.setFixedTime(new Date(friday))
+    await page.route(service, weather({ from: friday }))
+    const checks = page.locator('.area-guide .departure-button')
+    await page.goto(base + '?page=areas&shortlist=tramway.joshua-tree')
+    await page.locator('.short-name a', { hasText: 'Tramway' }).click()
+    await openGuide(page)
+    await checks.click()
+    assert.equal(await dated(page, btn), '2026-12-19')
+    // Chosen once, it is the day for that area, however its climbs are filtered.
+    await checks.click()
+    await dated(page, btn, '2026-12-20')
+    await page.goto(base + '?area=Tramway&grade=V4')
+    await openGuide(page)
+    await checks.click()
+    assert.equal(await dated(page, btn), '2026-12-20')
+    // Once that has passed, the comparison is about the next weekend again.
+    const tuesday = friday + 4 * 864e5
+    await page.clock.setFixedTime(new Date(tuesday))
+    await page.route(service, weather({ from: tuesday }))
+    await page.goto(base + '?page=areas&shortlist=tramway.joshua-tree')
+    await page.locator('.short-column').first().locator('.departure-button').click()
+    assert.equal(await dated(page, btn), '2026-12-26')
+  })
+  check('a comparison without a forecast names the right weekend', {}, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(friday + 2 * 864e5))
+    await page.route(service, (route) => route.abort())
+    await page.goto(base + '?page=areas&shortlist=tramway.joshua-tree')
+    await page.locator('.short-compare').waitFor()
+    assert.match(await page.locator('.short-compare').innerText(), /next weekend[\s·,]*Dec 26–27/i)
+  })
+  check('removing the second area of a comparison can be undone', {}, async ({ page, btn }) => {
+    for (const own of [true, false]) {
+      await page.goto(base + '?page=areas')
+      if (own) {
+        for (const area of ['Tramway', 'Joshua Tree']) await btn('Shortlist ' + area).click()
+        await btn('Compare areas').click()
+      } else await page.goto(base + '?page=areas&shortlist=tramway.joshua-tree')
+      const compare = page.locator('.short-compare')
+      await compare.getByRole('button', { name: 'Remove Tramway from shortlist' }).click()
+      await compare.waitFor({ state: 'detached' })
+      await page.getByText('Removed Tramway').waitFor()
+      await btn('Undo').click()
+      if (own) await btn('Compare areas').click()
+      await compare.waitFor()
+      assert.equal(await compare.locator('.short-column').count(), 2)
+      await btn('Close shortlist').click()
+      await compare.waitFor({ state: 'detached' })
+      await page.evaluate(() => localStorage.clear())
+    }
+  })
+  check('a group circuit leads back to the guide as it was', {}, async ({ page, btn }) => {
+    await page.goto(base + '?area=Joshua+Tree&grade=V4')
+    await openGuide(page)
+    const filtered = page.url()
+    await btn('Plan for a group').click()
+    const highest = page.getByLabel('Climber 1 maximum')
+    await highest.selectOption('V5')
+    await btn('Build circuit').click()
+    await page.locator('.circuit li').first().waitFor()
+    const built = page.url()
+    // Back leaves the form for changing the group, not the circuit under it.
+    await btn('Edit group').click()
+    await highest.selectOption('V6')
+    await page.goBack()
+    await btn('Edit group').waitFor()
+    assert.equal(page.url(), built)
+    await btn('Edit group').click()
+    await highest.selectOption('V4')
+    await btn('Build circuit').click()
+    await page.waitForFunction((built) => location.href !== built, built)
+    await page.locator('.circuit li').first().waitFor()
+    // Whoever planned it is reminded to share it. All of it can be saved, and taken back.
+    await page.locator('.circuit .departure-button').click()
+    const link = page.locator('dialog.departure li', { hasText: 'Plan link' })
+    await link.getByText('Share the plan').waitFor()
+    await btn('Done').click()
+    await btn('Save all').click()
+    await btn('Undo').click()
+    await btn('Save all').waitFor()
+    assert.deepEqual(await stored(page), [])
+    await page.locator('.circuit-nav button', { hasText: 'Joshua Tree' }).click()
+    await page.locator('.circuit').waitFor({ state: 'detached' })
+    assert.equal(page.url(), filtered)
+    await openGuide(page)
+    await btn('Plan for a group').click()
+    assert.equal(await highest.inputValue(), 'V4')
+  })
+  check('a partner has no plan link left to share, and sees its day', {}, async ({ page, btn }) => {
+    await page.clock.setFixedTime(new Date(friday))
+    await ownClipboard(page.context())
+    await page.goto(base + '?circuit=V1~V3,V4~V5&area=Joshua+Tree&meet=3')
+    await page.locator('.circuit .departure-button').click()
+    const link = page.locator('dialog.departure li', { hasText: 'Plan link' })
+    await link.getByText('Good to know').waitFor()
+    assert.doesNotMatch(await page.locator('.departure-summary').innerText(), /Share the plan/)
+    await planDate(page).selectOption('2026-12-19')
+    await btn('Copy plan link · Sat, Dec 19').click()
+    await link.getByText(/copied on this device/).waitFor()
+    const copied = await page.evaluate(() => navigator.clipboard.readText())
+    assert.match(copied, /^Sat, Dec 19 · Meet at stop 3 · /)
+  })
+  check('a shared day plan keeps the order it was planned in', {}, async ({ page }) => {
+    const area = catalog.filter((c) => c.area === 'Joshua Tree' && c.precise)
+    const planned = planWalk(area.slice(0, 6), null).list
+    const order = [...planned.slice(3), ...planned.slice(0, 3)].map((c) => c.id)
+    await page.goto(base + '?page=saved&plan=1&sort=Walking+order&list=' + order.join('.'))
+    const rows = page.locator('article[data-id]')
+    await rows.nth(5).waitFor()
+    assert.deepEqual(await rows.evaluateAll((all) => all.map((el) => el.dataset.id)), order)
+    assert.doesNotMatch(await page.locator('.shared-day').innerText(), /\bleg/)
+  })
   check('a study control answers before the player does', {}, async ({ page, btn }) => {
     const held = Promise.withResolvers()
     await page.route(/iframe_api/, async (route) => {
