@@ -1756,8 +1756,12 @@ try {
   })
   check('search opened while a video closes stays open', {}, async ({ page, btn }) => {
     await page.addInitScript(() => {
+      // Holds the way back from the video until the search is open.
       const go = history.go.bind(history)
-      history.go = (n) => void setTimeout(() => go(n), 600)
+      history.go = (n) => {
+        window.goNow = () => go(n)
+        history.go = go
+      }
     })
     await page.goto(base)
     await page.locator('.row').first().waitFor()
@@ -1771,6 +1775,7 @@ try {
     const jump = page.locator('dialog.palette')
     await jump.waitFor()
     assert.match(page.url(), /#climb/)
+    await page.evaluate(() => window.goNow())
     await page.waitForURL(url)
     await settled(page)
     assert.ok(await jump.isVisible())
