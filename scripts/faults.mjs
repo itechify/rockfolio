@@ -159,6 +159,25 @@ try {
     await btn('Try again').click()
     await page.locator('.guide-toggle').filter({ hasText: 'Joshua Tree' }).waitFor()
   })
+  check('a channel that is slow to arrive offers a way on', {}, async ({ page, btn }) => {
+    const held = Promise.withResolvers()
+    await page.route(/virtual:catalog\/jaredsartini\.js/, async (route) => {
+      await held.promise
+      await route.continue()
+    })
+    // The wait before it says so is 12 seconds.
+    await page.addInitScript(() => {
+      const wait = window.setTimeout
+      window.setTimeout = (run, ms, ...rest) => wait(run, ms === 12000 ? 200 : ms, ...rest)
+    })
+    await page.goto(base + '?channel=jaredsartini', { waitUntil: 'commit' })
+    await page.getByRole('status').filter({ hasText: 'taking a while' }).waitFor()
+    await btn('Try again').waitFor()
+    assert.equal(await page.locator('.startup a').count(), 3)
+    held.resolve()
+    await page.locator('.row').first().waitFor()
+    assert.equal(await page.locator('.startup').count(), 0)
+  })
   check('the list outlives a lost map download', {}, async ({ page, btn }) => {
     await page.route(/\/src\/MapView\.tsx/, (route) => route.abort())
     await page.goto(base)
