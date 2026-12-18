@@ -61,6 +61,17 @@
     'screen controls' auto / min(46dvh, 44vw, 420px) min(50vw, 460px);
   height: min(94dvh, 820px);
 }
+/* Short windows, such as one zoomed to 200%, keep the room beside a tall video for the climb itself. */
+@media (max-height: 600px) {
+  .short .theater {
+    grid-template:
+      'screen info' minmax(0, 1fr)
+      'screen controls' auto / min(46dvh, 44vw, 420px) min(50vw, 460px);
+  }
+  .short .reel {
+    display: none;
+  }
+}
 .short .reel {
   padding-block: 10px;
   border-top: 1px solid var(--line);
@@ -75,6 +86,7 @@
       );
   }
   .short .reel:has(.filmstrip + .neighbors) {
+    display: block;
     padding-block: 16px;
     border-top: 0;
     border-right: 1px solid var(--line);
@@ -141,6 +153,10 @@
   flex: 0 0 calc((100% - 36px) / 4);
   min-width: 0;
   scroll-snap-align: start;
+}
+/* Holds the grade that is only read aloud, which would widen the whole window otherwise. */
+.reel a {
+  position: relative;
 }
 .filmstrip a {
   display: block;

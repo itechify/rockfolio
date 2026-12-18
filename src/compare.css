@@ -14,6 +14,7 @@
 }
 .study-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -194,8 +195,13 @@ article.over .split img {
   display: none;
 }
 .comparison .screening {
+  /* What the two start controls take from the videos, while they show. */
+  --starts: 0px;
   --inset: 24px;
   padding: 0 var(--inset);
+}
+.comparison .lining {
+  --starts: 42px;
 }
 .comparison-title,
 .credit,
@@ -334,11 +340,11 @@ article.over .split img {
   display: block;
   background-size: cover;
   background-position: center;
-  height: clamp(230px, calc(94dvh - 410px), 650px);
+  height: clamp(230px, calc(94dvh - 368px - var(--starts, 0px)), 650px);
   border-radius: 10px;
 }
 .horizontal :is(iframe, .pair-poster) {
-  height: clamp(210px, min(26vw, 94dvh - 410px), 306px);
+  height: clamp(210px, min(26vw, 94dvh - 368px - var(--starts, 0px)), 306px);
 }
 .pair-poster {
   position: relative;
@@ -515,7 +521,7 @@ article.over .split img {
     width: 100%;
   }
   .angle :is(iframe, .pair-poster) {
-    height: clamp(220px, 94dvh - 470px, 530px);
+    height: clamp(220px, 94dvh - 428px - var(--starts, 0px), 530px);
   }
 }
 @media (max-width: 1130px) {
@@ -599,6 +605,8 @@ article.over .split img {
     width: 45px;
   }
   .comparison {
+    /* Text at twice its size can stretch the page behind past the screen. Stay centered on the screen. */
+    inset: 0 calc(100% - 100vw) calc(100% - 100dvh) 0;
     width: min(96vw, 500px);
     max-width: 96vw;
     max-height: 97dvh;
@@ -643,21 +651,50 @@ article.over .split img {
   .partners img {
     display: none;
   }
-  .angle :is(iframe, .pair-poster),
-  .horizontal :is(iframe, .pair-poster) {
+  /* Both videos end above the controls held at the bottom, however many rows come before them. */
+  .viewing {
+    --bar: calc(109px + max(8px, env(safe-area-inset-bottom)));
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    min-height: calc(97dvh - var(--bar));
+  }
+  .viewing .angles {
+    flex: 1;
+    grid-auto-rows: 1fr;
+  }
+  .viewing .angle {
+    display: flex;
+    flex-direction: column;
+  }
+  .viewing .angle :is(iframe, .pair-poster) {
+    flex: 1 1 140px;
+    min-height: 140px;
+    height: auto;
+  }
+  .apart .viewing {
+    min-height: 0;
+  }
+  .apart .viewing .angle :is(iframe, .pair-poster) {
+    flex: none;
     height: clamp(200px, calc((97dvh - 414px) / 2), 355px);
   }
-  .apart .angles:not(.horizontal) :is(iframe, .pair-poster) {
+  .apart .viewing .angles:not(.horizontal) :is(iframe, .pair-poster) {
     height: clamp(200px, calc((97dvh - 330px) / 2), 355px);
   }
   .alignment {
     margin-top: 4px;
     gap: 4px;
+    flex-wrap: wrap;
   }
   .alignment button:last-child {
     padding: 0 8px;
   }
+  /* Flexible rather than a grid, so that large text takes more rows instead of running together. */
   .transport {
+    display: flex;
+    flex-wrap: wrap;
+    max-width: none;
     position: sticky;
     z-index: 1;
     bottom: 0;
@@ -667,6 +704,27 @@ article.over .split img {
     margin: 0 calc(-1 * var(--inset));
     gap: 5px;
     border-top: 1px solid var(--muted);
+  }
+  .transport > * {
+    flex: 1 1 calc(14.9% - 8px);
+  }
+  .transport > :nth-child(5n + 2) {
+    flex-basis: calc(20.1% - 8px);
+  }
+  .transport > :nth-child(5n + 3) {
+    flex-basis: calc(31.6% - 8px);
+  }
+  .transport > :nth-child(5n + 4) {
+    flex-basis: calc(18.5% - 8px);
+  }
+  .transport button,
+  .transport .rate {
+    height: auto;
+    min-height: 44px;
+  }
+  /* Always in view, so focus in it has no reason to scroll the videos away. */
+  .transport :is(button, select) {
+    scroll-margin-bottom: -112px;
   }
   .transport button {
     font-size: clamp(11px, 3vw, 13px);
@@ -681,6 +739,7 @@ article.over .split img {
     font-size: clamp(12px, 3.45vw, 14px);
   }
   .rate select {
+    min-height: 44px;
     padding: 0 2px;
     text-align: center;
     font-size: 13px;
@@ -735,6 +794,7 @@ article.over .split img {
   }
   .transport button {
     letter-spacing: -0.03em;
+    white-space: normal;
   }
   .transport .start-pair {
     font-size: 12px;
@@ -758,6 +818,142 @@ article.over .split img {
     gap: 0;
   }
   header .brand {
+    display: none;
+  }
+}
+/* As wide as their labels, so that large ones never run into each other. */
+@media (min-width: 360px) and (max-width: 650px), (max-height: 600px) and (min-width: 560px) {
+  .comparison .transport {
+    .start-pair {
+      min-width: calc(4.6em + 21px);
+    }
+    > :nth-child(6) {
+      min-width: max(44px, 3.4em);
+    }
+    > :nth-child(7) {
+      min-width: 5.1em;
+    }
+    > :nth-child(8) {
+      min-width: 7.3em;
+    }
+    > :nth-child(9) {
+      min-width: 5.4em;
+    }
+  }
+}
+/* Zoomed in, or on a phone held sideways, the videos stand side by side over one row of controls. */
+@media (max-height: 600px) and (min-width: 560px) {
+  .comparison {
+    width: min(1110px, 97vw);
+    max-width: 97vw;
+    max-height: 97dvh;
+    scroll-padding-bottom: 64px;
+  }
+  .comparison .screening {
+    display: flex;
+    flex-direction: column;
+    --inset: 11px;
+  }
+  .comparison-title {
+    padding: 6px 0 4px;
+  }
+  .comparison-title h1 {
+    font-size: 20px;
+  }
+  .comparison-title p {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .viewing {
+    --bar: calc(57px + max(4px, env(safe-area-inset-bottom)));
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    min-height: calc(97dvh - var(--bar));
+  }
+  .viewing .angles {
+    flex: 1;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .viewing .angle {
+    display: flex;
+    flex-direction: column;
+  }
+  .viewing .angle :is(iframe, .pair-poster) {
+    flex: 1 1 120px;
+    min-height: 120px;
+    height: auto;
+  }
+  .apart .viewing {
+    min-height: 0;
+  }
+  .apart .viewing .angles :is(iframe, .pair-poster) {
+    flex: none;
+    height: clamp(120px, 97dvh - 260px, 306px);
+  }
+  @media (pointer: coarse) {
+    :is(.viewing, .hint) button {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+  .alignment {
+    margin-top: 4px;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .alignment button:first-of-type {
+    margin-left: 0;
+  }
+  .alignment small {
+    min-width: 44px;
+  }
+  .alignment button:last-child {
+    padding: 0 8px;
+  }
+  .transport {
+    display: flex;
+    flex-wrap: wrap;
+    max-width: none;
+    position: sticky;
+    z-index: 1;
+    bottom: 0;
+    order: 1;
+    background: var(--ink);
+    padding: 4px var(--inset) max(4px, env(safe-area-inset-bottom));
+    margin: 0 calc(-1 * var(--inset));
+    gap: 4px;
+    border-top: 1px solid var(--muted);
+  }
+  .transport > :is(*, :nth-child(n)) {
+    flex: 1 1 auto;
+  }
+  .transport :is(button, .rate) {
+    height: auto;
+    min-height: 44px;
+  }
+  .transport button {
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 2px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .transport :is(button, select) {
+    scroll-margin-bottom: -64px;
+  }
+  .transport .start-pair {
+    flex-direction: row;
+    min-width: 92px;
+    font-size: 13px;
+  }
+  .rate select {
+    min-height: 44px;
+    padding: 0 2px;
+    text-align: center;
+  }
+  .rate svg {
     display: none;
   }
 }

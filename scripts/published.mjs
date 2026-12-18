@@ -256,6 +256,7 @@ async function offlineVideo(base) {
     await tab.goto(base + 'compare/' + id + '/')
     await tab.locator('.partners').getByText('BoulderingGems').click()
     await connected()
+    await tab.getByRole('button', { name: 'Set starts', exact: true }).click()
     for (const button of await tab.getByLabel('Start 0.1 seconds later', { exact: true }).all())
       await button.click()
     await tab.locator('.alignment').last().getByLabel('Start 0.1 seconds later').click()
@@ -1032,7 +1033,7 @@ async function installedShell(base) {
   await tab.goto(base + 'compare/' + pair.id + '/#2/4')
   await tab.waitForURL('**/?channel=betabyj#compare/' + pair.id + '/2/4')
   // YouTube is blocked here, so the marks are in the page but not on screen.
-  assert.equal(await tab.locator('.credit small').last().textContent(), '0:04')
+  assert.equal(await tab.locator('.alignment small').last().textContent(), '0:04')
   assert.match(await tab.locator('dialog iframe').last().getAttribute('src'), /start=4/)
   await tab.goto(base)
   await tab.locator('.row').first().waitFor()

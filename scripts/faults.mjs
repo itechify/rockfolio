@@ -673,7 +673,7 @@ try {
     await page.locator('.row').first().waitFor({ state: 'attached' })
     await page.locator('dialog').waitFor()
   })
-  for (const size of [desktop, touchPhone])
+  for (const size of [desktop, touchPhone, { viewport: { width: 720, height: 450 } }])
     check('a comparison without shared controls at ' + size.viewport.width, size, async ({ page, btn }) => {
       const dialog = page.locator('dialog.comparison')
       await page.route(/embed/, (route) => route.fulfill({ contentType: 'text/html', body: 'Player' }))
