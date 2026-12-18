@@ -4,6 +4,7 @@ import { catalogInfo, channel, channels, type Channel } from './catalog'
 import { shortcut } from './Header'
 import { number } from './here'
 import { follow } from './share'
+import { closeThen, useBack } from './useBack'
 import './welcome.css'
 
 /** From the directory built with the site, so the other channels needn't load first. */
@@ -18,6 +19,7 @@ const total = cards.reduce((sum, card) => sum + card.climbs, 0)
 
 export function Welcome({ close, across }: { close: () => void; across: (profile: Channel) => string }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  useBack(close)
   useLayoutEffect(() => {
     const el = dialog.current!
     el.showModal()
@@ -76,9 +78,11 @@ export function Welcome({ close, across }: { close: () => void; across: (profile
             <a
               key={profile.key}
               href={profile === channel ? '?channel=' + profile.key : across(profile)}
-              onClick={
-                profile === channel && !location.search && !location.hash ? follow(close) : undefined
-              }
+              onClick={(e) => {
+                const { href } = e.currentTarget
+                const here = profile === channel && !location.search && !location.hash
+                follow(() => (here ? close() : closeThen(close, () => location.assign(href))))(e)
+              }}
             >
               <span className="welcome-photos">
                 {photos.map((c) => (

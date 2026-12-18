@@ -26,6 +26,7 @@ import { useCatalogs } from './useCatalogs'
 import { CatalogStatus } from './CatalogStatus'
 import { entryKey, lookup, highlights, uploadDates, type Entry } from './quickSearch'
 import { number } from './here'
+import { closeThen, useBack } from './useBack'
 import { Grade, GradeCredit, Settled } from './ui'
 import { blank, pages, type Page, type View } from './view'
 import { SearchScope } from './Filters'
@@ -66,6 +67,7 @@ export function Palette({
   searchAll: (text: string) => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  useBack(close)
   const list = useRef<HTMLDivElement>(null)
   const [text, setText] = useState(query ?? '')
   const [selected, select] = useState('')
@@ -225,8 +227,7 @@ export function Palette({
     else document.getElementById('jump-' + index)?.scrollIntoView({ block: 'nearest' })
   }, [index, selected, status])
   const choose = (item: Choice) => {
-    close()
-    item.run()
+    closeThen(close, item.run)
   }
 
   return (
@@ -287,8 +288,7 @@ export function Palette({
         <SearchScope
           global
           change={() => {
-            close()
-            localSearch(text)
+            closeThen(close, () => localSearch(text))
           }}
         />
       )}

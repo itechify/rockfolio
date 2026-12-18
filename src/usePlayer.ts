@@ -3,6 +3,7 @@ import { otherBeta, type Climb } from './catalog'
 import { address, hidden, leave, remember, savedQuery } from './address'
 import { playback } from './features'
 import { morph } from './motion'
+import { leaveVideo } from './useBack'
 import { loadMap } from './screens'
 import type { View } from './view'
 
@@ -127,7 +128,7 @@ export function usePlayer({
     // Nobody has seen the row of a climb that a link or a search opened, so the list goes to it.
     if (!depth() || history.state?.sought) stepped.current = now!
     returnToPhoto(() => {
-      if (depth()) history.go(-depth())
+      if (depth()) leaveVideo(depth())
       else remember('replace', address(view), { savedQuery: savedQuery(view) })
       watch(undefined)
     })

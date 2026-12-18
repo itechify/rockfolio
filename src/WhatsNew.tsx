@@ -1,19 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import {
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Flag,
-  ListPlus,
-  Search,
-  X,
-} from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Download, Flag, ListPlus, Search, X } from 'lucide-react'
 import { catalogInfo, channel, climbs, type Climb } from './catalog'
 import type { Page, View } from './view'
 import type { Feature, whatsNew } from './whatsNew'
 import { Coach } from './Coach'
 import { reducedMotion } from './motion'
+import { closeThen, useBack } from './useBack'
 import './whatsNew.css'
 
 const features = {
@@ -133,6 +125,7 @@ type Props = {
 
 export function WhatsNew({ entries, close, demo, show, navigate, play, shortcuts, tourBlocked }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  useBack(close, !demo)
   const strip = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(0)
   const [missing, setMissing] = useState<Feature>()
@@ -163,7 +156,12 @@ export function WhatsNew({ entries, close, demo, show, navigate, play, shortcuts
       }
       if (!button.isConnected || button.disabled) return
     }
-    show(id)
+    closeThen(
+      () => show(id),
+      () => start(id),
+    )
+  }
+  function start(id: Feature) {
     switch (id) {
       case 'tour':
         return navigate('Explore')

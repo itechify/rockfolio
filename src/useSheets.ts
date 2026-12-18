@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { linked } from './address'
+import { watching } from './useBack'
 
 /** Fetches a sheet's code on first use, and says so if it can't. */
 async function load<T>(get: () => Promise<T>, name: string, say: (text: string) => void) {
@@ -27,7 +27,7 @@ export function useSheets(say: (text: string) => void) {
     jump,
     async shortcuts() {
       const sheet = await load(() => import('./Shortcuts'), 'Keyboard shortcuts', say)
-      if (sheet && !linked() && !covered()) setHelp(sheet)
+      if (sheet && !watching() && !covered()) setHelp(sheet)
     },
     /** Opens quick jump, with this search to start from, or closes it. */
     async togglePalette(query?: string) {
@@ -36,9 +36,5 @@ export function useSheets(say: (text: string) => void) {
     },
     closeHelp: () => setHelp(undefined),
     closePalette: () => setJump(undefined),
-    dismiss() {
-      setJump(undefined)
-      setHelp(undefined)
-    },
   }
 }

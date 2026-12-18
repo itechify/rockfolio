@@ -12,6 +12,7 @@ import {
   Search,
   X,
 } from 'lucide-react'
+import { useBack } from './useBack'
 import './shortcuts.css'
 
 const arrows = {
@@ -106,6 +107,7 @@ const groups = [
 
 export function Shortcuts({ close }: { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  useBack(close)
   useLayoutEffect(() => {
     const el = dialog.current!
     el.showModal()

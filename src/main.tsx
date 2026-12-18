@@ -83,7 +83,7 @@ import { useElsewhere } from './useElsewhere'
 import { useMarking } from './useMarking'
 import { usePlayer } from './usePlayer'
 import { loadMap, MapView } from './screens'
-import './useBack'
+import { watching } from './useBack'
 import './compare.css'
 import './motion.css'
 
@@ -329,7 +329,6 @@ function App() {
   }, [problem])
   const change = useEffectEvent(() => {
     welcome.close()
-    sheets.dismiss()
     cancel()
     if (!rightChannel()) return
     const next = currentView()
@@ -349,7 +348,7 @@ function App() {
     const target = e.target
     if (e.defaultPrevented || e.isComposing || !(target instanceof HTMLElement)) return
     const typing = target.matches('input, select, textarea') || target.isContentEditable
-    if (typing || searchPending.current || linked() || document.querySelector('dialog[open]')) return
+    if (typing || searchPending.current || watching() || document.querySelector('dialog[open]')) return
     const row = target.closest('article[data-id]')
     const action = shortcut(e, !!list.current?.contains(target), !!row)
     if (!action) return
