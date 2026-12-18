@@ -41,7 +41,7 @@ test('quick search knows how many it leaves out, and lists every channel that ha
   )
   assert.ok(local.length < totals[channel.key])
   assert.equal(other.length, 5)
-  assert.equal(new Set(other.map((entry) => entry.channel)).size, 3)
+  assert.equal(new Set(other.map((entry) => entry.channel)).size, channels.length - 1)
   assert.equal(places.length, 0)
   assert.equal(
     found,
@@ -87,7 +87,7 @@ test('area destinations include each channel, with exact local matches first', (
   assert.equal(places[0].count, 25)
   const shared = lookup('Joshua Tree').places
   assert.equal(shared[0].channel, channel)
-  assert.equal(new Set(shared.map((place) => place.channel)).size, 4)
+  assert.equal(new Set(shared.map((place) => place.channel)).size, channels.length)
   for (const place of shared)
     assert.equal(
       place.count,

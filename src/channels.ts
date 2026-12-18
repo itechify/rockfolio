@@ -27,6 +27,13 @@ export const channels = [
     url: 'https://www.youtube.com/@Adistefano91',
     avatar: './alex.jpg',
   },
+  {
+    key: 'rockclimbingaddict11',
+    name: 'Bailey Schmidt',
+    handle: '@rockclimbingaddict11',
+    url: 'https://www.youtube.com/@rockclimbingaddict11',
+    avatar: './bailey.jpg',
+  },
 ]
 export type Channel = (typeof channels)[number]
 export const isUnnamed = (search: string) =>

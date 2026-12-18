@@ -466,5 +466,38 @@
     "manager": "Comune di Val Masino",
     "page": "https://www.valmasino.info/faq/",
     "need": "Parking is paid, and driving into Val di Mello needs a pass."
+  },
+  "Rocklands": {
+    "manager": "CapeNature, with partner farms",
+    "page": "https://www.capenature.co.za/reserves/rocklands-in-the-cederberg",
+    "requirement": { "document": "Permit" },
+    "need": "Climbing needs a permit, on the farms too. There are 100 a day.",
+    "restricted": true
+  },
+  "Indian Flats": {
+    "manager": "Cleveland National Forest",
+    "page": "https://www.fs.usda.gov/r05/cleveland/recreation/ataxam-mamtaash-campground",
+    "need": "The campground is open tentatively from July 30 to March 31.",
+    "advice": true
+  },
+  "Echo Cliffs": {
+    "manager": "Santa Monica Mountains National Recreation Area",
+    "page": "https://www.nps.gov/samo/planyourvisit/climbingclosures.htm",
+    "need": "The Grotto and The Lookout’s south buttress are closed to climbing."
+  },
+  "Lizard's Mouth": {
+    "manager": "Los Padres National Forest",
+    "page": "https://www.fs.usda.gov/r05/lospadres/conditions",
+    "need": "Campfires are banned along West Camino Cielo.",
+    "advice": true
+  },
+  "Flagstaff Mountain": {
+    "manager": "City of Boulder Open Space",
+    "page": "https://bouldercolorado.gov/services/climbing-open-space"
+  },
+  "Clear Creek Canyon": {
+    "manager": "Jeffco Parks & Open Space",
+    "page": "https://www.jeffco.us/4072/Climbing",
+    "need": "Crags near mile 270 and Tunnel 2 close February to July for eagles."
   }
 }

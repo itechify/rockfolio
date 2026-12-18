@@ -1,5 +1,6 @@
 import { directory, load, loadIds, type Directory, type Partner } from './uploads.ts'
 import { parseAlexTitle } from './alex.ts'
+import { parseBaileyTitle } from './bailey.ts'
 import { parseGemsTitle } from './gems.ts'
 import { american } from './grades.ts'
 import { parseJaredTitle } from './jared.ts'
@@ -264,6 +265,17 @@ export const areas: Record<string, Area> = {
   Fontainebleau: { region: 'France', center: [2.60038, 48.40969], rock: 'Sandstone' },
   'Val Masino': { region: 'Italy', center: [9.6397, 46.2191], rock: 'Granite' },
   Brione: { region: 'Switzerland', center: [8.79, 46.29], rock: 'Gneiss' },
+  Rocklands: { region: 'South Africa', center: [19.06897, -32.09379], rock: 'Sandstone' },
+  'Indian Flats': { region: 'CA', center: [-116.66098, 33.34944], group: 'San Diego', rock: 'Granite' },
+  'Echo Cliffs': { region: 'CA', center: [-118.92602, 34.12534], group: 'LA Basin', rock: 'Volcanic' },
+  "Lizard's Mouth": {
+    region: 'CA',
+    center: [-119.8665, 34.5024],
+    group: 'Santa Barbara',
+    rock: 'Sandstone',
+  },
+  'Flagstaff Mountain': { region: 'CO', center: [-105.29477, 40.00272], rock: 'Sandstone' },
+  'Clear Creek Canyon': { region: 'CO', center: [-105.3413, 39.741], rock: 'Gneiss' },
 }
 /** What climbers type instead of the full name. */
 export const nicknames: Record<string, string> = {
@@ -273,6 +285,10 @@ export const nicknames: Record<string, string> = {
   'Black Mountain': 'black mtn blackmtn',
   'Mt. Woodson': 'mount woodson mtn woodson',
   'Mount Yonah': 'mt yonah',
+  Rocklands: 'cederberg pakhuis',
+  'Indian Flats': 'ataxam mamtaash warner springs',
+  'Echo Cliffs': 'circle x malibu',
+  'Clear Creek Canyon': 'ccc golden',
   "Moe's Valley": 'moes st george',
   'Red Rock': 'red rocks las vegas',
   Tramway: 'palm springs san jacinto',
@@ -618,6 +634,7 @@ export function mapRegion(c: Climb) {
   if (['NY', 'RI'].includes(c.region)) return 'Northeast'
   if (['BC', 'WA', 'OR'].includes(c.region)) return 'Pacific Northwest'
   if (c.region === 'British Virgin Islands') return 'Caribbean'
+  if (c.region === 'South Africa') return 'South Africa'
   if (['France', 'Italy', 'Portugal', 'Spain', 'Switzerland'].includes(c.region)) return 'Europe'
   // Mammoth goes with Bishop, which shares its pin.
   if (c.region === 'CA' && c.point && c.point[1] > 37.55 && c.group !== 'Eastern Sierra')
@@ -630,6 +647,7 @@ const parse: Record<string, (videos: Video[]) => Climb[]> = {
   jaredsartini: (videos) => catalogOf(videos, parseJaredTitle),
   boulderinggems: (videos) => catalogOf(videos, parseGemsTitle),
   adistefano91: (videos) => catalogOf(videos, parseAlexTitle),
+  rockclimbingaddict11: (videos) => catalogOf(videos, parseBaileyTitle),
 }
 export const portfolios: Record<string, Climb[]> = {}
 const pending = new Map<string, Promise<void>>()

@@ -1,8 +1,8 @@
 # Rockfolio
 
-[Explore Rockfolio](https://itechify.github.io/rockfolio/) · [Compare beta](https://itechify.github.io/rockfolio/#compare) · [Jared Sartini](https://itechify.github.io/rockfolio/?channel=jaredsartini) · [BoulderingGems](https://itechify.github.io/rockfolio/?channel=boulderinggems) · [Alex Di Stefano](https://itechify.github.io/rockfolio/?channel=adistefano91)
+[Explore Rockfolio](https://itechify.github.io/rockfolio/) · [Compare beta](https://itechify.github.io/rockfolio/#compare) · [Jared Sartini](https://itechify.github.io/rockfolio/?channel=jaredsartini) · [BoulderingGems](https://itechify.github.io/rockfolio/?channel=boulderinggems) · [Alex Di Stefano](https://itechify.github.io/rockfolio/?channel=adistefano91) · [Bailey Schmidt](https://itechify.github.io/rockfolio/?channel=rockclimbingaddict11)
 
-An interactive climbing atlas for four YouTube channels: [Beta by J](https://www.youtube.com/@BetaByJ), [Jared Sartini](https://www.youtube.com/@jaredsartini), [BoulderingGems](https://www.youtube.com/@BoulderingGems) and [Alex Di Stefano](https://www.youtube.com/@Adistefano91). Use the channel menu in the header to switch. The default is Beta by J. Append `?channel=jaredsartini`, `boulderinggems` or `adistefano91` to open another collection directly. Explore the terrain or satellite map, narrow the results by grade, type or star rating, and open an embedded YouTube video. The map starts in the Southwest. The region menu adapts to each channel. On matching climbs, the video player links directly to every other channel’s beta.
+An interactive climbing atlas for five YouTube channels: [Beta by J](https://www.youtube.com/@BetaByJ), [Jared Sartini](https://www.youtube.com/@jaredsartini), [BoulderingGems](https://www.youtube.com/@BoulderingGems), [Alex Di Stefano](https://www.youtube.com/@Adistefano91) and [Bailey Schmidt](https://www.youtube.com/@rockclimbingaddict11). Use the channel menu in the header to switch. The default is Beta by J. Append `?channel=jaredsartini`, `boulderinggems`, `adistefano91` or `rockclimbingaddict11` to open another collection directly. Explore the terrain or satellite map, narrow the results by grade, type or star rating, and open an embedded YouTube video. The map starts in the Southwest. Back, Forward and a reload return to where you took it. The region menu adapts to each channel. On matching climbs, the video player links directly to every other channel’s beta.
 
 ## Compare two sends
 
@@ -119,6 +119,14 @@ The December 16, 2026 import has all 223 uploads, which make 259 entries in 25 p
 
 - Titles give the grade, some in the European scale. Descriptions give the place. [src/alex.ts](src/alex.ts) reads both.
 - 209 entries have the position of their boulder or sector. In Fontainebleau it comes from [Boolder](https://www.boolder.com/), and names that several problems share there keep the forest’s center. Val Masino’s sectors come from [MadBoulder](https://www.madboulder.org/val-masino).
+
+### Bailey Schmidt
+
+The December 18, 2026 import has 350 of 399 uploads, one entry each, in 25 areas. The other 49 are surfing, music, family, gym problems, falls, clips that name no climb, and second copies of the same clip.
+
+- Titles give the place, the climb and its grade. [src/bailey.ts](src/bailey.ts) reads them, with the channel’s names for places and the older titles written another way. The channel doesn’t rate climbs.
+- 257 entries have the position of their boulder or sector, from [OpenBeta](https://openbeta.io/), [Mountain Project](https://www.mountainproject.com/) or another channel’s video of the climb. The others show at the center of their area. Many of those are first ascents, which no guide lists.
+- Rocklands, Indian Flats, Echo Cliffs, Lizard’s Mouth, Flagstaff Mountain and Clear Creek Canyon came with this channel. Their stone and land managers were read on December 18, 2026.
 
 ## Refresh
 

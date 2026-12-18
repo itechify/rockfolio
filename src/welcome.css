@@ -56,8 +56,15 @@ dialog.welcome {
 }
 .welcome-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
+}
+/* Five channels, as two and then three. */
+.welcome-grid a {
+  grid-column: span 2;
+}
+.welcome-grid a:nth-child(-n + 2) {
+  grid-column: span 3;
 }
 .welcome-grid a {
   display: block;
@@ -88,6 +95,7 @@ dialog.welcome {
 .welcome-profile {
   padding: 12px 12px 0;
   font-weight: 650;
+  text-wrap: balance;
 }
 .welcome-profile img {
   width: 40px;
@@ -164,7 +172,8 @@ dialog.welcome {
     margin: 12px 0 8px;
   }
   .welcome-grid {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
     gap: 8px;
   }
   .welcome-profile {

@@ -85,6 +85,7 @@ const places = [
   'Pacific Northwest',
   'Caribbean',
   'Europe',
+  'South Africa',
   'World',
 ].filter((p) => p === 'World' || catalogInfo[channel.key].mapRegions.includes(p))
 // The map can switch between flex and absolute positioning without changing its

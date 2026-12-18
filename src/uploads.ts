@@ -2,11 +2,18 @@
 // interface to the browser, with one dynamic import per channel.
 import videos from '../scripts/videos.json' with { type: 'json' }
 import alex from '../scripts/alex.json' with { type: 'json' }
+import bailey from '../scripts/bailey.json' with { type: 'json' }
 import gems from '../scripts/gems.json' with { type: 'json' }
 import jared from '../scripts/jared.json' with { type: 'json' }
 import type { Climb, Video } from './catalog.ts'
 
-export const uploads = { betabyj: videos, jaredsartini: jared, boulderinggems: gems, adistefano91: alex }
+export const uploads = {
+  betabyj: videos,
+  jaredsartini: jared,
+  boulderinggems: gems,
+  adistefano91: alex,
+  rockclimbingaddict11: bailey,
+}
 export type Partner = Pick<
   Climb,
   | 'id'

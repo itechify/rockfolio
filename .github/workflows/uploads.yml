@@ -50,8 +50,9 @@ jobs:
           node scripts/sync.mjs @jaredsartini
           node scripts/sync.mjs @BoulderingGems
           node scripts/sync.mjs @Adistefano91
+          node scripts/sync.mjs @rockclimbingaddict11
           cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
-          git add scripts/{videos,jared,gems,alex}.json public/thumbs
+          git add scripts/{videos,jared,gems,alex,bailey}.json public/thumbs
           if ! git diff --cached --quiet; then
             git diff --cached --binary > "$RUNNER_TEMP/uploads/uploads.patch"
             echo "found=true" >> "$GITHUB_OUTPUT"

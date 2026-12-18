@@ -15,6 +15,13 @@
     [-117.28513, 33.15646, "Gold/Senior Permit Parking"],
     [-117.28668, 33.15696, "Lower Loop Lot"]
   ],
+  "San Diego": [
+    [-117.1343, 33.47792, "Temecula Parkway Park & Ride"],
+    [-117.10484, 33.45355, "Self Park"],
+    [-117.10689, 33.45766, "Gaming Commission Parking"],
+    [-117.1082, 33.4558, "Silver Feathers Parking"],
+    [-117.10451, 33.45544, "Valet Parking"]
+  ],
   "Cedar Creek Falls": [[-116.71529, 33.00236, ""]],
   "Mission Gorge": [
     [-117.04157, 32.83972, "Old Mission Dam Trailhead Parking"],
@@ -34,7 +41,13 @@
     [-118.00331, 34.32378, "Devil's Canyon Trailhead Parking"]
   ],
   "Corona Del Mar": [[-117.87333, 33.61514, ""]],
-  "Big Bear": [[-117.04379, 34.20798, "Children's Forest Trailhead"]],
+  "Big Bear": [
+    [-116.93613, 34.23768, "Civic Center Parking Lot"],
+    [-116.90788, 34.24309, "Alden Road Parking Lot"],
+    [-116.91238, 34.24296, "Nottinghams Parking"],
+    [-116.91318, 34.24048, "Whiskey Dave's parking"],
+    [-116.91016, 34.24078, "Knickerbocker Parking Lot"]
+  ],
   "Holcomb Valley": [
     [-116.87894, 34.30733, "Central Parking"],
     [-116.86429, 34.29281, ""]
@@ -126,7 +139,10 @@
     [-105.31988, 39.98637, ""],
     [-105.27227, 39.98614, ""]
   ],
-  "Estes Park": [[-105.51274, 40.39648, "Lumpy Ridge Trail Head"]],
+  "Estes Park": [
+    [-105.51274, 40.39648, "Lumpy Ridge Trail Head"],
+    [-105.63968, 40.31085, "Glacier Gorge Junction"]
+  ],
   "Big Rock": [
     [-82.80879, 34.95025, "Rocky Bald Parking Area"],
     [-82.79224, 34.94858, "Cedar Rock Parking Area"]
@@ -187,10 +203,6 @@
     [-117.03729, 32.83539, ""],
     [-117.0243, 32.84623, ""],
     [-117.00427, 32.83389, ""]
-  ],
-  "Lake Ramona": [
-    [-116.93803, 32.99967, "Free Street Parking"],
-    [-116.95812, 33.00793, ""]
   ],
   "Red Rock": [
     [-115.42116, 36.1568, "Kraft Mountain Parking Area"],
@@ -404,5 +416,27 @@
     [9.64089, 46.21928, ""],
     [9.6358, 46.22476, ""],
     [9.63772, 46.21651, ""]
+  ],
+  "Rocklands": [
+    [19.06916, -32.12004, ""],
+    [19.03038, -32.05136, ""]
+  ],
+  "Echo Cliffs": [[-118.92678, 34.11126, "Sandstone Peak Trailhead Parking"]],
+  "Flagstaff Mountain": [
+    [-105.29802, 40.02012, "Centennial Trailhead"],
+    [-105.29538, 40.01402, "The Peoples' Crossing Trailhead"],
+    [-105.29271, 39.9975, "Gregory Canyon Trailhead"],
+    [-105.27146, 40.00958, "Handicapped Parking 380"],
+    [-105.29462, 40.00642, "Halfway House"],
+    [-105.2927, 40.00594, "Panorama Point"],
+    [-105.27671, 40.01934, "Pearl & 15th"],
+    [-105.28108, 40.01843, "11th & Spruce"],
+    [-105.28048, 40.01646, "11th & Walnut"],
+    [-105.28222, 40.01619, ""]
+  ],
+  "Clear Creek Canyon": [
+    [-105.43725, 39.74605, "Clear Creek Greenway East Parking"],
+    [-105.40638, 39.74312, "Peaks To Plains Trailhead"],
+    [-105.41165, 39.74043, ""]
   ]
 }

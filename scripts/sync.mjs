@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { parseAlexTitle, placeAlex } from '../src/alex.ts'
+import { parseBaileyTitle } from '../src/bailey.ts'
 import { areas, channels, parseTitle } from '../src/catalog.ts'
 import { parseGemsTitle } from '../src/gems.ts'
 import { parseJaredTitle } from '../src/jared.ts'
@@ -51,6 +52,64 @@ const source = {
     // The titles don't say where the climbs are.
     place: placeAlex,
     notClimbs: [],
+  },
+  rockclimbingaddict11: {
+    id: 'UCQGmWQsqVmrDOysr4vnseUw',
+    file: 'bailey.json',
+    parse: parseBaileyTitle,
+    // Surfing, music, family, gyms, falls, and clips that name neither a climb nor a grade.
+    notClimbs: [
+      'HNkGeO7Y6jY',
+      'yN4WZEs6TQw',
+      'n6ssgtKm1UY',
+      'Rht9Bo8ZEpg',
+      'ieEguoi0nm4',
+      'GJ_Wiw8SHKY',
+      'LJhuzre6aJA',
+      '1nUBu40wFVA',
+      'Vmau4s3o9aU',
+      'co6sxFRXSMg',
+      'eEYZwtZajdY',
+      'vMImYRpbz9o',
+      'wLFhUqsy31o',
+      'Vms7DYmRWO8',
+      'DQK0LO_2mjI',
+      'tjjWidw_j44',
+      '_CI-GIOrl98',
+      'fuWMs-RBUsY',
+      't4pU4rJCNbk',
+      'czE_CIhpBxc',
+      'MjgI34dI4nw',
+      'RN8nvr3VLV0',
+      'wkSn7ifG43o',
+      'iex0_F3s_zM',
+      'NNcOFNX_BhU',
+      'X5o-Lk2u8oo',
+      'KxIzUyR6dys',
+      '-X1yi4sFd4k',
+      'o_4bgluy3fc',
+      'ogIqs6FRknM',
+      'sMAWlgT1gdU',
+      'DWNEhwrQycI',
+      'mt7qCq7OMW0',
+      '5fJFUzOd3kQ',
+      'dI3wFEcOtJY',
+      'fXw3uWnhv14',
+      'rKSroresP_g',
+      'wS3rHqynl5g',
+      'xT6RwQQP6j0',
+      // Portrait crops and second uploads of videos that are here.
+      'esUETiYdJL4',
+      'XZk2WAsls4g',
+      'MF8BDYKZGkE',
+      'iG26Hl-mQjE',
+      'yTwnwwZCuT0',
+      'kRYrdA7X_z0',
+      'Pq9FHIZAB8M',
+      'QnyfFW8cFOQ',
+      'wVfAcQ6fLqE',
+      'N6PQm5QET8I',
+    ],
   },
 }[channel.key]
 /** The first channel's videos hold one climb each. The others follow the order of their uploads. */

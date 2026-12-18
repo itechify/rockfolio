@@ -52,6 +52,7 @@ test('zooming preserves the exact set of mapped climbs across clusters', () => {
 import { parseAlexTitle, placeAlex } from '../src/alex.ts'
 import { betaBeyond, channels, portfolios, gradeFilters, otherBeta } from '../src/catalog.ts'
 import { parseGemsTitle } from '../src/gems.ts'
+import { parseBaileyTitle } from '../src/bailey.ts'
 import { american } from '../src/grades.ts'
 import { parseJaredTitle } from '../src/jared.ts'
 test('Jared uses asterisks, including Classic, and missing ratings stay unranked', () => {
@@ -125,6 +126,36 @@ test("Alex Di Stefano's titles end in the grade, and the place is in the descrip
   assert.deepEqual(placeAlex('Split Rock\nTruckee, CA'), { area: 'Truckee' })
   assert.deepEqual(placeAlex('Donner Lake\nLake Tahoe, CA'), { area: 'Truckee' })
   assert.equal(placeAlex('One of the best!'), undefined)
+})
+test("Bailey Schmidt's titles give the place, the climb and its grade", () => {
+  const read = (title) => {
+    const [p] = parseBaileyTitle(title)
+    return p && [p.area, p.sector, p.name, p.grade, p.first]
+  }
+  assert.deepEqual(read('Red Rock - Subzero V7'), ['Red Rock', '', 'Subzero', 'V7', false])
+  assert.deepEqual(read('Indian Flats - Obsidian Edge (FA)'), [
+    'Indian Flats',
+    '',
+    'Obsidian Edge',
+    '',
+    true,
+  ])
+  assert.deepEqual(read('Joe’s Valley - Wills of Fire V6')?.slice(0, 4), [
+    "Joe's Valley",
+    '',
+    'Wills of Fire',
+    'V6',
+  ])
+  assert.deepEqual(read('Rocklands bouldering - Kasteelport V9')?.slice(0, 4), [
+    'Rocklands',
+    '',
+    'Kasteelport',
+    'V9',
+  ])
+  // The hill above Boulder, Colorado, has the same name as the town in Arizona.
+  assert.equal(read('Flagstaff Bouldering - New Beginnings V8')[0], 'Flagstaff Mountain')
+  assert.equal(read('Clear Creek Canyon - Handicapable 5.12b')[3], '5.12b')
+  assert.equal(read('Just a session'), undefined)
 })
 test('Jared entries preserve media IDs, per-climb links, stars and map grouping', () => {
   const js = portfolios.jaredsartini
@@ -298,7 +329,7 @@ test('sandstone is known, and a search finds it', () => {
   const all = Object.values(portfolios).flat()
   const found = all.filter((c) => c.search.includes('sandstone'))
   const places = new Set(found.map((c) => c.area))
-  assert.ok(places.size === 24 && [...places].every(sandstone))
+  assert.ok(places.size === 27 && [...places].every(sandstone))
   for (const area of ['Red Rock', 'Horse Pens 40', "Moe's Valley", 'Albarracín'])
     assert.ok(places.has(area), area)
   assert.ok(!sandstone('Joshua Tree') && !sandstone('Nowhere'))

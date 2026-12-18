@@ -49,6 +49,7 @@ export const zones: Record<string, string> = {
   Italy: 'Europe/Rome',
   Spain: 'Europe/Madrid',
   Portugal: 'Europe/Lisbon',
+  'South Africa': 'Africa/Johannesburg',
 }
 /** Today at an area, by its own clocks. */
 export function sunTimes(name: string, now = Date.now()) {

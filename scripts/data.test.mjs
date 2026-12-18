@@ -7,6 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { areas, bareName, betaBeyond, channels, normalize, portfolios, slug } from '../src/catalog.ts'
 import { uploads } from '../src/uploads.ts'
 import { parseAlexTitle } from '../src/alex.ts'
+import { parseBaileyTitle } from '../src/bailey.ts'
 import { parseGemsTitle } from '../src/gems.ts'
 import { parseJaredTitle } from '../src/jared.ts'
 import { parseTitle } from '../src/catalog.ts'
@@ -19,6 +20,7 @@ const parsers = {
   jaredsartini: parseJaredTitle,
   boulderinggems: parseGemsTitle,
   adistefano91: parseAlexTitle,
+  rockclimbingaddict11: parseBaileyTitle,
 }
 /** Kilometers, accurate enough at the scale of an area. */
 function km(a, b) {
@@ -50,6 +52,7 @@ const boxes = {
   Italy: [35.4, 47.1, 6.5, 18.6],
   Switzerland: [45.8, 47.9, 5.9, 10.6],
   'British Virgin Islands': [18.3, 18.8, -64.8, -64.2],
+  'South Africa': [-34.9, -22.1, 16.4, 32.9],
 }
 const inside = ([lng, lat], [south, north, west, east]) =>
   lat >= south && lat <= north && lng >= west && lng <= east
@@ -226,6 +229,7 @@ test('grades give every climb the filters and place on the difficulty scale the 
     jaredsartini: [null, 1, 2, 3, 4],
     boulderinggems: [null],
     adistefano91: [null],
+    rockclimbingaddict11: [null],
   }
   for (const c of entries)
     assert.ok(stars[c.key].includes(c.rating), label(c) + ' has the rating ' + c.rating)
@@ -330,6 +334,8 @@ test('a pair on one guide page shares a name, except the reviewed few', () => {
       'jaredsartini m4XpmVsp4lI|adistefano91 e43oi3OWFfM',
       'jaredsartini Zmkwk9B6ZIQ|adistefano91 LZIN7m8GQiM',
       'jaredsartini qBvOIcRZ49Y|adistefano91 dPJBQshXUT0',
+      'jaredsartini m4XpmVsp4lI|rockclimbingaddict11 TNSkw428AxY',
+      'jaredsartini Zmkwk9B6ZIQ|rockclimbingaddict11 Soi1W-aK1Os',
       'jaredsartini aaVb7tnA0kM|boulderinggems qcKwn7_VGlc',
       // The same page for the sit start and its "Yabo".
       'betabyj PBm1FtI5A3s|adistefano91 ZpxIyIda8wQ',
@@ -341,12 +347,12 @@ test('a pair on one guide page shares a name, except the reviewed few', () => {
       return [pair, b + '|' + a]
     }),
   )
-  for (const [a, b] of pairs) {
-    const shared = [...spellings(a)].some((name) => spellings(b).has(name))
+  const strangers = pairs.flatMap(([a, b]) => {
     const key = a.key + ' ' + a.id + '|' + b.key + ' ' + b.id
-    if (!shared)
-      assert.ok(reviewed.has(key), key + ': "' + a.name + '" and "' + b.name + '" share no name')
-  }
+    const shared = [...spellings(a)].some((name) => spellings(b).has(name))
+    return shared || reviewed.has(key) ? [] : [key + ': ' + a.name + ' | ' + b.name]
+  })
+  assert.deepEqual(strangers, [], 'These share no name')
 })
 
 test('a climb is paired both ways, unless it is one of several in a longer video with no start', () => {
