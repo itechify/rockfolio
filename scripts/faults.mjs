@@ -997,6 +997,30 @@ try {
     near(again[0], 1, 0.5, 'this channel’s start')
     near(again[1], 3, 0.5, 'the other channel’s start')
   })
+  check('stepping back goes on past the starts', {}, async ({ page, btn }) => {
+    await comparing(page, '#compare/' + uneven.id)
+    await btn('Play both').click()
+    await btn('Pause both').click()
+    await scrub(page, [5, 8])
+    await btn('Set starts').click()
+    assert.deepEqual(await times(page), [5, 8])
+    await btn('Back 2 s').click()
+    assert.deepEqual(await times(page), [3, 6])
+    await btn('Back 0.1 seconds').click()
+    assert.deepEqual(
+      (await times(page)).map((t) => t.toFixed(1)),
+      ['2.9', '5.9'],
+    )
+    // The first to reach its beginning holds both.
+    await btn('Back 2 s').click()
+    await btn('Back 2 s').click()
+    const [a, b] = await times(page)
+    assert.equal(a, 0)
+    near(b, 3, 0.001, 'still in step')
+    await btn('Replay').click()
+    const replayed = await times(page)
+    near(replayed[0], 5, 0.5, 'Replay keeps the start')
+  })
   check('a comparison that fails lets the list load', {}, async ({ page }) => {
     await page.goto(base + '#compare/' + climbs.find(otherBeta).id)
     await page.locator('.row').first().waitFor({ state: 'attached' })

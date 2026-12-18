@@ -97,7 +97,7 @@ export function useTransport(starts: Pair, lengths: Pair, enabled: boolean) {
   }
   function move(by: number) {
     setLoop(null)
-    seek(shiftPair(positions(), by, starts, limits()))
+    seek(shiftPair(positions(), by, [0, 0], limits()))
     // Fine steps are for inspecting a paused frame.
     if (!running || Math.abs(by) < 1) pause()
   }
