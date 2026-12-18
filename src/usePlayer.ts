@@ -37,14 +37,18 @@ export function usePlayer({
   /** Other channels filmed the open climb, so stepping goes from one comparison to the next. */
   pairing: boolean
 }) {
-  // The first tap would otherwise wait for this app's own player code. It comes after the map's, which
-  // a slow first visit needs sooner. Nothing here asks YouTube for anything, and a failed download is
-  // left for the tap to repeat.
+  // The first tap would otherwise wait for this app's own player or page code. It comes after the map's,
+  // which a slow first visit needs sooner. Nothing here asks YouTube for anything, and a failed download
+  // is left for the tap to repeat.
   useEffect(() => {
     if (now) return
-    const early = () => void import('./playback').catch(() => {})
+    const early = async () => {
+      await import('./playback').catch(() => {})
+      await import('./places').catch(() => {})
+      await import('./savedTools').catch(() => {})
+    }
     const idle = globalThis.requestIdleCallback ?? ((go: () => void) => setTimeout(go, 2000))
-    void loadMap().then(() => idle(early))
+    void loadMap().then(() => idle(() => void early()))
   }, [])
   const paired = view.page === 'Compare'
   // Marking the open climb can take it off the list. Stepping goes on from where it was.

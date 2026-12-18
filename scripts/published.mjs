@@ -961,6 +961,7 @@ try {
   checks.add('trip', () => trip(base))
   checks.add('offlineVideo', () => offlineVideo(base))
   checks.add('slowSaved', () => slowSaved(base))
+  checks.add('fetchedAhead', () => fetchedAhead(base))
   checks.add('slowVideo', () => slowVideo(base))
   checks.add('lostVideo', () => lostVideo(base))
   checks.add('locateClimb', () => locateClimb(base))
@@ -1064,6 +1065,15 @@ async function phoneTab(run) {
     await context.close()
   }
 }
+/** The other pages' code follows the map's, so that the first tap on Areas or Saved needn't wait for it. */
+function fetchedAhead(base) {
+  return phoneTab(async (tab) => {
+    const parts = [videoCode(), /\/assets\/places-[^/]*\.js/, /\/assets\/savedTools-[^/]*\.js/]
+    const asked = Promise.all(parts.map((part) => tab.waitForRequest(part)))
+    await tab.goto(base + '?channel=jaredsartini')
+    await asked
+  })
+}
 /** A tap on a climb shows it was heard while the player's code is still on its way. */
 function slowVideo(base) {
   return phoneTab(async (tab) => {
@@ -1126,11 +1136,11 @@ async function slowSaved(base) {
       await held.promise
       await route.continue()
     })
+    const asked = tab.waitForRequest(tools)
     await tab.goto(base + '?channel=jaredsartini')
     await tab.locator('.row').first().waitFor()
     await tab.locator('.results .save').first().tap()
     await tab.locator('.results .save.marked').first().waitFor()
-    const asked = tab.waitForRequest(tools)
     await tab.locator('nav a', { hasText: 'Saved' }).tap()
     await asked
     await tab.evaluate(async () => {
