@@ -41,7 +41,7 @@ export const MapPins = memo(function MapPins(props: Props) {
     const frame = map.getContainer()
     const origin = frame.getBoundingClientRect()
     const buttons = frame.parentElement!.querySelectorAll(
-      '.map-layers, .map-tools, .region-btn, .expand, .search-view',
+      '.map-layers, .map-tools, .region-btn, .expand, .search-view, .maplibregl-compact-show',
     )
     const controls = Array.from(buttons, (button) => {
       const rect = button.getBoundingClientRect()
@@ -52,7 +52,8 @@ export const MapPins = memo(function MapPins(props: Props) {
         bottom: rect.bottom - origin.top + 4,
       }
     })
-    const size = { width, height }
+    // The list's rounded top covers the last of a phone's map.
+    const size = { width, height: small ? height - 20 : height }
     const pins = arrange(nearby, (p) => map.project(p), zoom, small, measure, controls, size)
     return { groups, pins, zoom }
   }, [map, items, stops, small, revision, width, height])

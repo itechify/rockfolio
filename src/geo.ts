@@ -155,14 +155,23 @@ export function arrange(
         )
       if (overlaps(left, top)) {
         const [fromX, fromY] = [left, top]
-        // A spot past the edge of the map would hide part of the pin, so it's the last resort.
+        // Past the edge of the map, part of the pin is hidden. Moving a little further is better than
+        // that, but not a long way from its place. A place out there keeps its pin there.
+        const [right, bottom] = [frame.width - half, frame.height - below]
+        const onMap = x > 0 && x < frame.width && y > 0 && y < frame.height
         const hidden = (a: number, b: number) =>
-          a < half || a > frame.width - half || b < above || b > frame.height - below ? 1e4 : 0
+          onMap ? Math.max(0, half - a, a - right) + Math.max(0, above - b, b - bottom) : 0
+        const edges = onMap && Number.isFinite(right + bottom)
         let best = Infinity
         const rows = [fromY, ...placed.flatMap((p) => [p.top - below, p.bottom + above])]
-        for (const a of [fromX, ...placed.flatMap((p) => [p.left - half, p.right + half])])
+        const columns = [fromX, ...placed.flatMap((p) => [p.left - half, p.right + half])]
+        if (edges) {
+          rows.push(above, bottom)
+          columns.push(half, right)
+        }
+        for (const a of columns)
           for (const b of rows) {
-            const far = Math.hypot(a - fromX, b - fromY) + hidden(a, b)
+            const far = Math.hypot(a - fromX, b - fromY) + 2 * hidden(a, b)
             if (far >= best || overlaps(a, b)) continue
             best = far
             left = a
