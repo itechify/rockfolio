@@ -44,6 +44,11 @@ const stored = (page, suffix = '') =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]'), 'rockfolio:@BetaByJ' + suffix)
 const store = (page, ids) =>
   page.evaluate((ids) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(ids)), ids)
+/** Once what a click set off has been drawn, so that nothing more is to come. */
+const settled = (page) =>
+  page.evaluate(async () => {
+    for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame)
+  })
 /** A player that answers as YouTube's would, after a while. */
 const standIn =
   (delay = 0) =>
@@ -779,6 +784,106 @@ try {
     const { y } = await last.boundingBox()
     assert.ok(y > 0 && y < 768, 'The row is at ' + y)
     assert.ok((await focused()).includes('climb/' + climbs.at(-1).id))
+  })
+  for (const [name, size] of [
+    ['a desktop', desktop],
+    ['a phone', touchPhone],
+  ])
+    check('a climb someone sent stays in the list on ' + name, size, async ({ page, btn, focused }) => {
+      const order = jared.toSorted(sorts.Featured)
+      const sent = order[806]
+      const row = rowOf(page, sent)
+      /** Whether its row shows, at rest. */
+      const shows = () =>
+        page.waitForFunction((id) => {
+          const row = document.querySelector('.results article[data-id="' + id + '"]')
+          const list = document.querySelector('.results')?.getBoundingClientRect()
+          const { top, bottom } = row?.getBoundingClientRect() ?? {}
+          return !!list && top >= list.top - 1 && top < innerHeight && bottom > list.top
+        }, sent.id)
+      const kept = () => page.waitForFunction(() => history.state?.place)
+      const link = base + '?channel=jaredsartini#climb/' + sent.id
+      await page.goto(link)
+      await page.locator('dialog.video').waitFor()
+      await btn('Close video').click()
+      await shows()
+      await page.waitForFunction(
+        (id) => document.activeElement.closest('article')?.dataset.id === id,
+        sent.id,
+      )
+      assert.ok((await focused()).includes('climb/' + sent.id))
+      // All the rows before it would hold up a phone.
+      assert.ok((await page.locator('.results article').count()) <= 100)
+      await kept()
+      await page.reload()
+      await shows()
+      // Rows above it are drawn on the way up, in their order, and nothing moves meanwhile.
+      await page.goto(link.replace('#', '&again#'))
+      await btn('Close video').click()
+      await shows()
+      await kept()
+      const jumps = await page.evaluate(async () => {
+        const list = document.querySelector('.results')
+        const frame = () => new Promise(requestAnimationFrame)
+        const jumps = []
+        for (let i = 0; i < 25; i++) {
+          const top = list.getBoundingClientRect().top
+          const row = [...list.querySelectorAll('article')].find(
+            (row) => row.getBoundingClientRect().bottom > top,
+          )
+          const before = row.getBoundingClientRect().top
+          list.scrollBy(0, -200)
+          await frame()
+          await frame()
+          jumps.push(Math.abs(row.getBoundingClientRect().top - before - 200))
+        }
+        return jumps
+      })
+      assert.ok(Math.max(...jumps) < 30, 'The list jumps: ' + jumps)
+      const ids = await page
+        .locator('.results article')
+        .evaluateAll((rows) => rows.map((row) => row.dataset.id))
+      const at = order.findIndex((c) => c.id === ids[0])
+      assert.ok(at < 786, 'No rows above were drawn')
+      assert.deepEqual(
+        ids,
+        order.slice(at, at + ids.length).map((c) => c.id),
+      )
+      // So does a jump to the very top.
+      await page.locator('.results').evaluate((el) => el.scrollTo(0, 0))
+      await rowOf(page, order[0]).waitFor()
+      assert.equal(await page.locator('.results article').first().getAttribute('data-id'), order[0].id)
+      // A list without the climb stays where it is.
+      await page.goto(base + '?channel=jaredsartini&grade=V0#climb/' + sent.id)
+      await btn('Close video').click()
+      await page.locator('.row').first().waitFor()
+      await settled(page)
+      assert.equal(await row.count(), 0)
+      assert.equal(await page.locator('.results').evaluate((el) => el.scrollTop), 0)
+    })
+  check('a climb found in All channels stays in the list', {}, async ({ page, btn }) => {
+    const order = jared.toSorted(sorts.Featured)
+    const sent = order[806]
+    const shown = () =>
+      page.waitForFunction((id) => document.activeElement.closest('article')?.dataset.id === id, sent.id)
+    const find = async () => {
+      await page.locator('.row').first().waitFor()
+      await page.keyboard.press('Control+k')
+      await page.getByPlaceholder('Search all channels').fill(sent.name)
+      await page.getByRole('option').filter({ hasText: sent.name }).first().click()
+      await page.locator('dialog.video').waitFor()
+    }
+    await page.goto(base + '?channel=jaredsartini')
+    await find()
+    await btn('Close video').click()
+    await shown()
+    // Back leaves the list where it was.
+    await page.goto(base + '?channel=jaredsartini&page=explore')
+    await find()
+    await page.goBack()
+    await page.locator('dialog').waitFor({ state: 'detached' })
+    await settled(page)
+    assert.equal(await page.locator('.results').evaluate((el) => el.scrollTop), 0)
   })
   for (const [name, size, full] of [
     ['a desktop', { viewport: { width: 1440, height: 900 } }],

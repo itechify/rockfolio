@@ -401,7 +401,7 @@ function App() {
     }
     // Choosing a pin again once it is the whole list starts its first video.
     if (group.items.length === 1 || (scope && results.length === group.items.length)) {
-      play(group.items[0], false, paired, true)
+      play(group.items[0], false, paired, 'pin')
       return
     }
     show(
@@ -629,7 +629,7 @@ function App() {
               requestAnimationFrame(() => input.current?.focus())
             }}
             close={sheets.closePalette}
-            play={(c) => play(c, false, false)}
+            play={(c) => play(c, false, false, 'search')}
             navigate={(to, area) => {
               watch(undefined)
               navigate(to, area ? { scope: { kind: 'area', label: area } } : along(to))
@@ -914,6 +914,7 @@ function App() {
               )}
               {walk && !inArea && <WalkNote walk={walk} />}
               {!areaItems.length && empty}
+              {rows.above > 0 && <div style={{ height: rows.above }} />}
               {isAreas && guide ? (
                 <guide.AreaList
                   {...{ byArea, month, weather, savedIn, kept, here }}
@@ -935,7 +936,7 @@ function App() {
                   }}
                 />
               ) : (
-                rows.shown.map((c, i) => (
+                rows.shown.map(([c, i]) => (
                   <Fragment key={c.id}>
                     {walk && stretch(c) !== stretch(results[i - 1]) && (
                       <Stretch
