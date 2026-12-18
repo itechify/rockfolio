@@ -280,12 +280,15 @@ export const areas: Record<string, Area> = {
 }
 /** What climbers type instead of the full name. */
 export const nicknames: Record<string, string> = {
-  'Joshua Tree': 'jtree josh',
+  'Joshua Tree': 'jtree j-tree josh',
   'Horse Pens 40': 'hp40 hp 40 horsepens',
   'Stone Fort': 'little rock city lrc chattanooga',
   'Black Mountain': 'black mtn blackmtn',
   'Mt. Woodson': 'mount woodson mtn woodson',
   'Mount Yonah': 'mt yonah',
+  'Mount Rubidoux': 'mt rubidoux',
+  'Mt. Baldy': 'mount baldy',
+  'Little Cottonwood Canyon': 'lcc',
   Rocklands: 'cederberg pakhuis',
   'Indian Flats': 'ataxam mamtaash warner springs',
   'Echo Cliffs': 'circle x malibu',
@@ -304,6 +307,8 @@ const parts: [area: string, sector: RegExp, names: string][] = [
   ],
   ['Bishop', /happ|slow dance|tom peter|savannah|serengeti|west rim/i, 'happy boulders happies'],
   ['Bishop', /^sad|kindergarten/i, 'sad boulders sads'],
+  ['Bishop', /^(happ|sad)/i, 'volcanic tablelands'],
+  ['Bishop', /^druid/i, 'druids'],
   ['Red Rock', /kraft/i, 'kraft boulders'],
 ]
 export const regions: Record<string, string> = {
@@ -358,6 +363,8 @@ export const normalize = (value: string) =>
     .trim()
 /** What a search looks through, where "&" and "and" are the same. */
 export const searchText = (value: string) => normalize(value).replaceAll('&', 'and')
+/** Only the letters and digits, for names that are typed as one word. */
+export const solid = (text: string) => text.replace(/[^\p{L}\d]/gu, '')
 export function parseTitle(title: string) {
   const match = title.match(/^(.+?)\s*\(((?:V|5\.|\d[a-c])[^)]+)\)(.*?)\s*(?: - |\|)\s*(.+)$/i)
   if (!match) return null
@@ -540,6 +547,7 @@ function makeClimb(
       group,
       rock,
       rating === 4 ? 'classic' : '',
+      /\bSDS\b/i.test(video.title) ? 'sit' : '',
     ].join(' '),
   )
   return {
@@ -564,6 +572,8 @@ function makeClimb(
     chapter,
     /** Where it begins is known, or it has the video to itself. */
     timed: !chapter || !!clip,
+    /** A later climb of a title that names several. Nobody has noted where it begins. */
+    later: part > 0 && !clip,
     aka: details.aka ?? parsed.aka ?? '',
     also: parsed.aka ?? '',
     guide: details.guide ?? '',
@@ -580,6 +590,7 @@ function makeClimb(
     point,
     group,
     search,
+    joined: solid(searchText(parsed.name)),
     precise: !!details.point,
     /** The far part of the area that stands in for its position. */
     around,

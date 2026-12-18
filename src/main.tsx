@@ -31,7 +31,6 @@ import {
   groupBy,
   sandstone,
   slug,
-  searchText,
 } from './catalog'
 import { awayLabel, legLabel, nearestOrder, planWalk, waysOf, type Cluster } from './geo'
 import { circuit } from './circuit'
@@ -48,8 +47,8 @@ import {
   scopeItems,
   scopeOf,
   nameRank,
+  rankText,
   sorts,
-  tidy,
   walking,
   writeView,
   type Page,
@@ -286,9 +285,9 @@ function App() {
       return [...listed].sort((a, b) => at.get(b.id)! - at.get(a.id)!)
     }
     const by = sorts[sort] ?? sorts[blank.sort]
-    const query = sort === blank.sort && tidy(typed)
+    const query = sort === blank.sort && rankText(typed)
     // Featured has no say over a climb asked for by name.
-    const named = query && new Map(listed.map((c) => [c, nameRank(searchText(c.name), query)]))
+    const named = query && new Map(listed.map((c) => [c, nameRank(rankText(c.name), query)]))
     return [...listed].sort(
       (a, b) => (named ? named.get(a)! - named.get(b)! : 0) || by(a, b) || a.rank - b.rank,
     )
@@ -368,7 +367,7 @@ function App() {
   }, [listed, center, home, scope?.kind, !listed.length && scope?.label])
   framed.current = focus
   framedFor.current = frameKey
-  const suggestions = useMemo(
+  const rescued = useMemo(
     () => (results.length ? null : rescue(climbs, filter, searchable, metric)),
     [results, filterKey, onSaved],
   )
@@ -560,7 +559,7 @@ function App() {
   }
   const actions = useRef<RowActions>(null!)
   actions.current = { play, toggle, hover: setHover, focus: rows.setCursor }
-  const { across, elsewhere, status, filmedBy } = useElsewhere(
+  const { across, elsewhere, status, spelling, filmedBy } = useElsewhere(
     view,
     typed,
     filterKey,
@@ -656,6 +655,8 @@ function App() {
     play(others[Math.floor(Math.random() * others.length)] ?? results[0], false, undefined, 'search')
   }
   const count = isAreas ? byArea.length : results.length
+  // A spelling from this channel comes first.
+  const suggestions = rescued && { ...rescued, correction: rescued.correction || spelling }
   const empty = suggestions && (
     <Empty
       {...{

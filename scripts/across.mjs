@@ -314,6 +314,44 @@ export function checkAcross(checks, browser, base) {
     assert.deepEqual(kept, ids)
   })
 
+  add('a misspelled climb of another channel is found from the list', async ({ page, open }) => {
+    await open('?channel=betabyj')
+    await page.getByRole('searchbox').fill('soul slingr')
+    const fix = page.locator('.rescue p button', { hasText: 'soul slinger' })
+    await fix.click()
+    // This channel still has none, and those that do are a tap away.
+    const { key, name } = channels.find(({ key }) => matching(key, 'soul slinger').length)
+    const there = page.locator('.empty a', { hasText: name }).first()
+    await there.waitFor()
+    assert.match(await there.getAttribute('href'), new RegExp('channel=' + key))
+  })
+
+  add('All channels puts the climb that was named above others that match', async ({ page, open }) => {
+    const q = 'cracker boy'
+    assert.ok(matching('betabyj', q).every((c) => !c.name.includes('Cracker Boy')))
+    await open('?channel=betabyj')
+    await jump(page, q)
+    const choices = page.locator('.palette').getByRole('option')
+    await choices.filter({ hasText: 'Cracker Boy' }).nth(2).waitFor()
+    await page.waitForFunction(() =>
+      document.querySelector('.palette [role=option] strong')?.textContent.startsWith('Cracker Boy'),
+    )
+    assert.equal(await choices.first().getAttribute('aria-selected'), 'true')
+  })
+
+  add('a later climb of a video says that its start is unknown', async ({ page, open }) => {
+    const c = portfolios.jaredsartini.find(
+      ({ name, videoId, id }) => /^Yabba/.test(name) && id !== videoId,
+    )
+    await open('?channel=jaredsartini')
+    await page.goto(base + '?channel=jaredsartini#climb/' + c.id)
+    await page.locator('.details .collection', { hasText: 'start unknown' }).waitFor()
+    // The first one begins with the video.
+    await page.goto(base + '?channel=jaredsartini#climb/' + c.videoId)
+    await page.locator('dialog h1', { hasText: 'Cole Arete' }).waitFor()
+    assert.equal(await page.locator('.details .collection').count(), 0)
+  })
+
   checks.add('every page counts climbs and areas alike', async () => {
     const page = await browser().newPage({ viewport: { width: 1440, height: 900 } })
     await localOnly(page.context())

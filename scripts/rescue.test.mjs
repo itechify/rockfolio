@@ -12,6 +12,7 @@ const climb = (grade, patch = {}) => ({
   grade,
   filters: gradeFilters(grade),
   area: 'Tramway',
+  joined: '',
   search: 'roof',
   type: 'Boulder',
   rating: 3,

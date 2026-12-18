@@ -329,7 +329,7 @@ export function Watch({
               </button>
               <SaveButton c={c} saved={saved} toggle={toggle} large />
             </div>
-            {!hidden && !c.timed && (
+            {!hidden && (!c.timed || c.later) && (
               <p className="collection">
                 In {c.title} · start unknown. Playback starts at the beginning.
               </p>

@@ -36,6 +36,8 @@ import {
   searchTest,
   sorts,
   suggest,
+  rankText,
+  nameRank,
   walking,
   writeView,
 } from '../src/view.ts'
@@ -153,6 +155,69 @@ test('two grade choices make a range and a third starts over', () => {
   assert.deepEqual(names(range), names(new Set(each).values().toArray()))
   assert.ok(filterClimbs(climbs, { ...blank, grade: 'V-Easy-V0' }).length >= 6)
   assert.deepEqual(gradeOrder(climbs).slice(0, 3), ['V-Easy', 'V0', 'V1'])
+})
+test('a search finds a climb in the words that people use for it', () => {
+  const all = Object.values(portfolios).flat()
+  const found = (q) => all.filter(searchTest(q))
+  const named = (q, name) =>
+    assert.ok(
+      found(q).some((c) => c.name.includes(name)),
+      q,
+    )
+  // As in the title of a video, with "The" where there is none, and other words for a sit start.
+  named('iron man (v4)', 'Iron Man')
+  named('The Visor', 'Visor')
+  named('flyboy sit start', 'Flyboy')
+  named('false blockhead sds', 'False Blockhead')
+  for (const [one, other] of [
+    ['the buttermilks', 'buttermilks'],
+    ['mt rubidoux', 'mount rubidoux'],
+    ['mount baldy', 'mt. baldy'],
+    ['j-tree', 'joshua tree'],
+    ['lcc', 'little cottonwood canyon'],
+    ['druids', 'druid stones'],
+  ]) {
+    assert.ok(found(one).length, one)
+    assert.equal(found(one).length, found(other).length, one)
+  }
+  // However a name is spaced, it finds every channel's video of the climb.
+  for (const [one, other] of [
+    ['swingdance', 'swing dance'],
+    ['crack-o-pop', 'crack o pop'],
+  ]) {
+    const spaced = found(other).filter((c) => c.name.toLowerCase().startsWith(other))
+    assert.ok(spaced.length > 1, other)
+    assert.ok(
+      spaced.every((c) => found(one).includes(c)),
+      one,
+    )
+  }
+  // "The" alone is still a word, and grades still mean grades.
+  assert.ok(found('the').length)
+  assert.ok(found('the v3').every((c) => c.filters.includes('V3')))
+})
+test('the climb whose name was typed comes first, with its area or without', () => {
+  const rank = (name, q) => nameRank(rankText(name), rankText(q))
+  assert.equal(rank('The Mandala', 'mandala'), 0)
+  assert.equal(rank('Iron Man (stand)', 'iron man stand'), 0)
+  assert.ok(rank('Swing Dance', 'swing dance tramway') < rank('Swing Dance Left', 'swing dance tramway'))
+  assert.ok(rank('NRA', 'nra black mountain') < rank('Black NRA Arete', 'nra black mountain'))
+  assert.equal(rank('', 'bishop'), 3)
+})
+test('a suggested spelling holds for the search as a whole', () => {
+  const all = Object.values(portfolios).flat()
+  for (const [typed, name] of [
+    ['humping the walrus', 'walrus'],
+    ['yaba daba dont', 'yabba dabba dont'],
+    ['soulslinger', 'soul slinger'],
+    ['midnight lightening', 'midnight lightning'],
+  ]) {
+    const fixed = suggest(typed, all)
+    assert.ok(fixed.includes(name), typed + ' → ' + fixed)
+    assert.ok(all.some(searchTest(fixed)), fixed)
+  }
+  // Nothing to fix is no reason to suggest the same again.
+  assert.equal(suggest('the mandala', all), '')
 })
 test('search reads grades as grades and suggests a spelling', () => {
   const entry = (grade, search) => ({ filters: [grade], search })

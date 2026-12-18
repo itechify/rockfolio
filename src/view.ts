@@ -1,6 +1,6 @@
 // Public filters live in the address. A Saved search can match private notes, so it
 // stays in the browser history entry, out of requests and copied links.
-import { groupBy, mapRegion, searchText, slug, type Climb } from './catalog.ts'
+import { groupBy, mapRegion, searchText, slug, solid, type Climb } from './catalog.ts'
 import { chapterCues, transferred, type Cruxes } from './crux.ts'
 import { europeanTest } from './grades.ts'
 import { isAdrift, isUnplaced, levelFor, placesAt, type Box } from './geo.ts'
@@ -111,25 +111,31 @@ export function extendGrade(current: string, next: string) {
   return ends.join('-')
 }
 
-/** A search as typed, without what only separates its words, as in "Bishop, V 3". */
+/** A search as typed, without what only separates its words, as in "Bishop, V 3" or "Iron Man (V4)". */
 export const tidy = (q: string) =>
   searchText(q)
-    .replace(/[,;\s]+/g, ' ')
+    .replace(/[,;()[\]\s]+/g, ' ')
     .replace(/\bv (?=\d)/g, 'v')
     .trim()
-/** A search in words, where "v3 to v5" is one of them and "near" is none. */
-function wordsOf(q: string) {
+/** A search in words, where "v3 to v5" is one of them and "near" and "the" are none. */
+export function wordsOf(q: string) {
   const words = tidy(q)
     .replace(/\b(v\d+|vb)\s*(?:-|–|\bto\b)\s*(v?\d+)\b/g, '$1-$2')
+    .replace(/\b(sds|sit[ -]?start)\b/g, 'sit')
     .split(/\s+/)
     .filter(Boolean)
-  const found = words.filter((word) => word !== 'near')
+  const found = words.filter((word) => word !== 'near' && word !== 'the')
   return found.length ? found : words
 }
-/** How well a climb's own name answers a search: exactly, from its start, somewhere or not at all. */
+/** A name or a search to compare by `nameRank`, as people rarely type "The". */
+export const rankText = (text: string) => tidy(text).replace(/^the (?=.)/, '')
+/** How well a climb's own name answers a search: exactly, from its start, somewhere or not at all.
+ * Both come from `rankText`. */
 export function nameRank(name: string, query: string) {
   if (name === query) return 0
   if (name.startsWith(query)) return 1
+  // The rest of the search can say where it is, as in "Swing Dance Tramway".
+  if (name && (query.startsWith(name + ' ') || query.endsWith(' ' + name))) return 1
   if (name.includes(query)) return 2
   return 3
 }
@@ -163,7 +169,11 @@ function wordTest(word: string): (c: Climb) => boolean {
   if (grade) return (c) => matchesGrade(c, grade)
   const [, from] = word.match(andUp) ?? []
   if (from) return (c) => matchesGrade(c, 'V' + from + '-V99')
-  return europeanTest(word) ?? ((c) => c.search.includes(word))
+  const european = europeanTest(word)
+  if (european) return european
+  // "Swing Dance" can be typed as one word. A short one would match the start of too many names.
+  const joined = word.length > 4 ? solid(word) : ''
+  return (c) => c.search.includes(word) || (joined.length > 4 && c.joined.startsWith(joined))
 }
 export function searchTest(q: string) {
   const tests = wordsOf(q).map(wordTest)
@@ -245,7 +255,6 @@ function vocabulary(list: Climb[]) {
   }
   return words
 }
-const solid = (text: string) => text.replace(/[^\p{L}\d]/gu, '')
 const names = new WeakMap<Climb[], Map<string, string>>()
 /** The names of climbs and areas, found by their letters alone. */
 function nameIndex(list: Climb[]) {
@@ -266,30 +275,43 @@ export function suggest(q: string, list: Climb[]) {
   // Only the spaces are different, as in "redrock" or "white fl ight".
   const whole = named.get(solid(typed))
   if (whole && whole !== typed && list.some(searchTest(whole))) return whole
-  const fixed = typed
-    .split(' ')
-    .filter(Boolean)
-    .map((word) => {
-      // Ratings have a filter of their own, and no search finds them.
-      if (word.length < 4 || /^stars?$/.test(word) || list.some((c) => c.search.includes(word)))
-        return word
-      const apart = named.get(word)
-      if (apart) return apart
-      const limit = word.length < 8 ? 1 : 2
-      let best = word
-      let score = Infinity
-      for (const [candidate, uses] of words) {
-        const edits = distance(word, candidate, limit)
-        const value = edits - Math.min(uses, 99) / 100
-        if (edits <= limit && value < score) {
-          best = candidate
-          score = value
-        }
-      }
-      return best
-    })
-    .join(' ')
-  return fixed !== typed && list.some(searchTest(fixed)) ? fixed : ''
+  // For each word, itself and what it could stand for, by the number of edits.
+  const options = wordsOf(typed).map((word) => {
+    const test = wordTest(word)
+    const found = [{ text: word, edits: 0, uses: 0, test }]
+    // Ratings have a filter of their own, and no search finds them.
+    if (word.length < 4 || /^stars?$/.test(word) || vGrade(word)) return found
+    const apart = named.get(word)
+    if (apart && apart !== word)
+      found.push({ text: apart, edits: 0.5, uses: 0, test: searchTest(apart) })
+    const limit = word.length < 8 ? 1 : 2
+    for (const [text, uses] of words) {
+      const edits = distance(word, text, limit)
+      if (edits && edits <= limit)
+        found.push({ text, edits, uses, test: (c) => c.search.includes(text) })
+    }
+    return found.sort((a, b) => a.edits - b.edits || b.uses - a.uses)
+  })
+  // The climb that takes the fewest edits has all of the words, not just each of them somewhere.
+  let best = ''
+  let score = Infinity
+  for (const c of list) {
+    let edits = 0
+    let uses = 0
+    const fixed = []
+    for (const choices of options) {
+      const choice = choices.find(({ test }) => test(c))
+      if (!choice) break
+      edits += choice.edits
+      uses += Math.min(choice.uses, 99)
+      fixed.push(choice.text)
+    }
+    const value = edits - uses / 1000
+    if (fixed.length < options.length || !edits || value >= score) continue
+    score = value
+    best = fixed.join(' ')
+  }
+  return best && list.some(searchTest(best)) ? best : ''
 }
 
 // Addresses round coordinates, so a climb on the very edge needs a meter of slack.

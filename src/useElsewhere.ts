@@ -13,8 +13,18 @@ import {
   portfolios,
   regions,
   searchText,
+  solid,
 } from './catalog'
-import { blank, filterClimbs, isFiltered, scopeItems, searchTest, writeView, type View } from './view'
+import {
+  blank,
+  filterClimbs,
+  isFiltered,
+  scopeItems,
+  searchTest,
+  suggest,
+  writeView,
+  type View,
+} from './view'
 import { savedFrom } from './marks'
 import { useCatalogs } from './useCatalogs'
 import type { Elsewhere } from './Empty'
@@ -29,7 +39,16 @@ function outline({ climb }: Beta, type: string) {
   const search = searchText(
     [name, grade, area, nicknames[area], region, regions[region], rock].join(' '),
   )
-  return { id, area, grade, type, region, search, point: center, filters: gradeFilters(grade) } as Climb
+  const joined = solid(searchText(name))
+  const filters = gradeFilters(grade)
+  return { id, area, grade, type, region, search, joined, point: center, filters } as Climb
+}
+/** One list for as long as no other channel arrives, as its words are collected once. */
+let everyone: { ready: Channel[]; climbs: Climb[] } | undefined
+function climbsOf(ready: Channel[]) {
+  if (everyone?.ready !== ready)
+    everyone = { ready, climbs: ready.flatMap(({ key }) => portfolios[key]) }
+  return everyone.climbs
 }
 
 /**
@@ -113,6 +132,16 @@ export function useElsewhere(
           }),
     [results, filterKey, status, waiting],
   )
+  // Nothing here or elsewhere, but another channel may have it in another spelling.
+  const spelling = useMemo(
+    () =>
+      !results.length && checkOthers && !waiting && typed.trim() && status && !status.loading
+        ? elsewhere.length
+          ? ''
+          : suggest(typed, climbsOf(status.ready))
+        : '',
+    [elsewhere, status],
+  )
   // A search on Saved may hold private notes, and Compare lists other climbs. Neither goes along.
   const follows = page === 'Explore' || isAreas
   const partners = now && follows && typed ? allBeta(now) : []
@@ -136,5 +165,5 @@ export function useElsewhere(
     const place: View = { ...blank, scope: { kind: 'area', label: climb.area } }
     return across(profile, to ? typed : '', to || place) + '#climb/' + climb.id
   }
-  return { across, elsewhere, status, filmedBy }
+  return { across, elsewhere, status, spelling, filmedBy }
 }

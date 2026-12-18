@@ -8,12 +8,11 @@ import {
   normalize,
   portfolios,
   regions,
-  searchText,
   type Channel,
   type Climb,
 } from './catalog.ts'
 import { english } from './here.ts'
-import { nameRank, pages, searchTest, suggest, tidy } from './view.ts'
+import { nameRank, pages, rankText, searchTest, suggest, tidy, wordsOf } from './view.ts'
 
 // The catalog already indexes each climb's full search text. Keep its name separately for ranking.
 export type Entry = { channel: Channel; climb: Climb }
@@ -23,7 +22,7 @@ function index(profiles: Channel[]) {
       portfolios[profile.key].map((climb) => ({
         climb,
         channel: profile,
-        name: searchText(climb.name),
+        name: rankText(climb.name),
       })),
     )
     .sort((a, b) => a.climb.rank - b.climb.rank)
@@ -46,7 +45,7 @@ const places = channels
         label,
         detail,
         count,
-        name: normalize(label),
+        name: rankText(label),
         search: normalize([label, nicknames[label], region, detail].join(' ')),
       }
     }),
@@ -55,10 +54,11 @@ const places = channels
 
 export function lookup(text: string, ready = channels, selected = '') {
   const query = tidy(text)
-  const words = query ? query.split(' ') : []
+  const words = query ? wordsOf(query) : []
+  const named = rankText(query)
   const test = searchTest(query)
   const byName = (a: { name: string }, b: { name: string }) =>
-    nameRank(a.name, query) - nameRank(b.name, query)
+    nameRank(a.name, named) - nameRank(b.name, named)
   if (indexed !== ready) {
     indexed = ready
     rest = index(ready.filter((p) => p !== channel))
@@ -94,11 +94,28 @@ export function lookup(text: string, ready = channels, selected = '') {
     .sort(byName)
   const matchedAreas = everyArea.slice(0, query ? channels.length : 2)
   // A destination should open with Enter even if its name occurs in many video titles.
-  const areaFirst = matchedAreas[0]?.name === query
+  const areaFirst = matchedAreas[0]?.name === named
+  /** Channels that have a climb of this name, when this one only has others that match. */
+  const rank = (entry?: Entry) => (query && entry ? nameRank(rankText(entry.climb.name), named) : 3)
+  const namedElsewhere = new Set(
+    Math.min(3, ...local.map(rank)) < 3
+      ? []
+      : other.filter((entry) => rank(entry) < 2).map((entry) => entry.channel.key),
+  )
   const actionFirst = pages.some((page) => normalize(page) === query)
   /** Every climb and area found, listed or not. */
   const found = Object.values(totals).reduce((sum, n) => sum + n, everyArea.length)
-  return { local, other, totals, found, places: matchedAreas, words, areaFirst, actionFirst }
+  return {
+    local,
+    other,
+    totals,
+    found,
+    places: matchedAreas,
+    words,
+    areaFirst,
+    actionFirst,
+    namedElsewhere,
+  }
 }
 
 /** A nearby spelling that some channel has results for. Only for a search that found nothing. */

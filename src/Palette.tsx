@@ -76,7 +76,7 @@ export function Palette({
   const [text, setText] = useState(query ?? '')
   const [selected, select] = useState('')
   const status = useCatalogs()
-  const { local, other, totals, found, places, words, areaFirst, actionFirst } = useMemo(
+  const { local, other, totals, found, places, words, areaFirst, actionFirst, namedElsewhere } = useMemo(
     () => lookup(text, status?.ready, selected),
     [text, status, selected],
   )
@@ -212,9 +212,10 @@ export function Palette({
   const all: Group[] = [
     climbsOn(channel, local),
     { title: 'Areas', items: areaChoices, first: areaFirst },
-    ...groupBy(other, (entry) => entry.channel.key).map(([, entries]) =>
-      climbsOn(entries[0].channel, entries),
-    ),
+    ...groupBy(other, (entry) => entry.channel.key).map(([key, entries]) => ({
+      ...climbsOn(entries[0].channel, entries),
+      first: namedElsewhere.has(key),
+    })),
     { title: 'Actions', items: actions, first: actionFirst },
   ]
   const groups = all
