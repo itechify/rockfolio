@@ -53,6 +53,7 @@ export function Palette({
   across,
   random,
   query,
+  typed,
   localSearch,
   searchAll,
 }: {
@@ -62,6 +63,8 @@ export function Palette({
   across: (profile: Channel, query?: string, extra?: Partial<View>) => string
   random?: () => void
   query?: string
+  /** The query was typed for this search, while it was still loading. */
+  typed?: boolean
   localSearch: (text: string) => void
   /** Lists every climb on this channel that the search finds. */
   searchAll: (text: string) => void
@@ -81,7 +84,7 @@ export function Palette({
     const el = dialog.current!
     el.showModal()
     // What came along from the page goes with the next letter, if that starts something new.
-    if (!matchMedia('(pointer: coarse)').matches) field.current!.select()
+    if (!typed && !matchMedia('(pointer: coarse)').matches) field.current!.select()
     const viewport = window.visualViewport
     const size = () => el.style.setProperty('--available', (viewport?.height ?? innerHeight) + 'px')
     size()
@@ -239,7 +242,7 @@ export function Palette({
     <dialog
       ref={dialog}
       className="palette"
-      aria-label="Quick jump"
+      aria-label="Search all channels"
       onCancel={close}
       onClick={(e) => {
         if (e.target === e.currentTarget) close()
@@ -285,7 +288,7 @@ export function Palette({
             }
           }}
         />
-        <button onClick={close} aria-label="Esc, close quick jump" aria-keyshortcuts="Escape">
+        <button onClick={close} aria-label="Esc, close search" aria-keyshortcuts="Escape">
           <kbd>Esc</kbd>
           <X size={20} />
         </button>
@@ -298,7 +301,7 @@ export function Palette({
           }}
         />
       )}
-      <div id="jump-results" ref={list} role="listbox" aria-label="Quick jump results">
+      <div id="jump-results" ref={list} role="listbox" aria-label="Search results">
         {groups.map(({ title, avatar, items }) => (
           <div role="group" aria-label={title} key={title}>
             <h2 aria-hidden="true">

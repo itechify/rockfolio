@@ -1072,4 +1072,13 @@ article.over .split img {
   .film-picks a {
     flex-basis: 88%;
   }
+  /* As wide as its words, in as many rows as that takes. */
+  .transport > :nth-child(n) {
+    flex: 1 1 auto;
+  }
+  .transport button {
+    padding-inline: 4px;
+    flex-direction: row;
+    gap: 4px;
+  }
 }

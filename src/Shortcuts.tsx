@@ -55,7 +55,7 @@ const groups = [
       ['Focus search', '/'],
       ['Go to results', 'Enter'],
       ['Clear search', 'Esc'],
-      ['Quick jump', '⌘ K', 'or', 'Ctrl K'],
+      ['Search all channels', '⌘ K', 'or', 'Ctrl K'],
       ['Choose a match', '↑', '↓', 'Enter'],
     ],
   },

@@ -8,9 +8,22 @@ function setting(key: string) {
     return null
   }
 }
-/** Choosing what the visitor's country uses goes back to following it. */
-function choose(key: string, value: string | null) {
+const switchedKey = 'rockfolio:switched'
+type Switched = { said: string; nearest: boolean }
+/** What was switched just before this page reloaded, told once. */
+export const switched = (() => {
   try {
+    const raw = sessionStorage.getItem(switchedKey)
+    sessionStorage.removeItem(switchedKey)
+    return raw ? (JSON.parse(raw) as Switched) : null
+  } catch {
+    return null
+  }
+})()
+/** Choosing what the visitor's country uses goes back to following it. */
+function choose(key: string, value: string | null, note: Switched) {
+  try {
+    sessionStorage.setItem(switchedKey, JSON.stringify(note))
     if (value === null) localStorage.removeItem(key)
     else localStorage.setItem(key, value)
     location.reload()
@@ -33,7 +46,12 @@ const unitNames = (metric: boolean, celsius: boolean) =>
 export const otherUnits = chosen
   ? unitNames(kilometers, centigrade)
   : unitNames(!kilometers, !kilometers)
-export const switchUnits = () => choose(unitsKey, chosen ? null : kilometers ? 'miles' : 'metric')
+/** @param nearest The list is in order of distance, which the reload should bring back. */
+export const switchUnits = (nearest: boolean) =>
+  choose(unitsKey, chosen ? null : kilometers ? 'miles' : 'metric', {
+    said: 'Showing ' + otherUnits,
+    nearest,
+  })
 
 const gradesKey = 'rockfolio:grades'
 const chosenGrades = setting(gradesKey)
@@ -41,7 +59,20 @@ const chosenGrades = setting(gradesKey)
 const inEurope = Intl.DateTimeFormat().resolvedOptions().timeZone?.startsWith('Europe/') ?? false
 /** Give European grades beside the channel's own. */
 export const bothGrades = chosenGrades ? chosenGrades === 'both' : inEurope
-export const switchGrades = () => choose(gradesKey, chosenGrades ? null : inEurope ? 'plain' : 'both')
+export const switchGrades = (nearest: boolean) =>
+  choose(gradesKey, chosenGrades ? null : inEurope ? 'plain' : 'both', {
+    said: 'European grades ' + (bothGrades ? 'hidden' : 'shown'),
+    nearest,
+  })
+
+/** The words around a date are English, so its month and day are too, in the visitor's own order. */
+export const english = /^en\b/i.test(navigator.language) ? navigator.language : 'en-US'
+/** Times keep to 12 or 24 hours, whichever the visitor's language uses. */
+export const clock: Intl.DateTimeFormatOptions = {
+  hour: 'numeric',
+  minute: '2-digit',
+  hourCycle: new Intl.DateTimeFormat([], { hour: 'numeric' }).resolvedOptions().hourCycle,
+}
 const formats = new Map<number, Intl.NumberFormat>()
 /** Written as in the visitor's country. One formatter per precision, since lists write hundreds. */
 export function number(n: number, digits = 0) {

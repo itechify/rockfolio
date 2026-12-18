@@ -2,7 +2,7 @@
 // matters where a sector sits thousands of feet above the nearest town.
 import { useEffect, useMemo, useState } from 'react'
 import { areas, channel, climbs } from './catalog.ts'
-import { celsius, metric } from './here.ts'
+import { celsius, english, metric } from './here.ts'
 import { today } from './marks.ts'
 
 export type Day = {
@@ -12,7 +12,7 @@ export type Day = {
   low: number
   /** Chance of rain or snow in percent. */
   rain: number | null
-  /** How much of it, as water, in inches or millimeters. */
+  /** How much of it, as water. In millimeters beside °C, in inches beside °F. */
   fell: number | null
   wind: number
 }
@@ -82,9 +82,9 @@ export function fromToday(places: Places, now: number, updated = now) {
   return { forecasts, fell, partial, timing }
 }
 /** A millimeter is enough to wet the rock. */
-export const soaked = (fell = 0) => fell >= (metric ? 1 : 0.04)
+export const soaked = (fell = 0) => fell >= (celsius ? 1 : 0.04)
 export const amount = (fell: number) =>
-  metric ? Math.round(fell) + ' mm' : Math.max(0.1, fell).toFixed(1) + ' in'
+  celsius ? Math.round(fell) + ' mm' : Math.max(0.1, fell).toFixed(1) + ' in'
 const weekday = (date: string) => new Date(date + 'T12:00:00Z').getUTCDay()
 const short = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export const dayName = (days: Day[], day: Day) => (days[0] === day ? 'Today' : short[weekday(day.date)])
@@ -100,12 +100,11 @@ export function weekend<T extends Pick<Day, 'date'>>(days: T[]): T[] {
   const sunday = days[at + 1]
   return sunday?.date === nextDay(days[at].date) ? [days[at], sunday] : [days[at]]
 }
-const monthDayFormat = new Intl.DateTimeFormat('en-US', {
+const monthDayFormat = new Intl.DateTimeFormat(english, {
   month: 'short',
   day: 'numeric',
   timeZone: 'UTC',
 })
-const monthDay = (date: string) => monthDayFormat.format(new Date(date + 'T12:00:00Z'))
 /** Which weekend the forecast describes, with its dates, such as "next weekend, Dec 26–27". */
 export function weekendTitle(days?: Day[], now = new Date()) {
   const known = days && weekendDates(days)
@@ -123,11 +122,10 @@ export function nextSaturday(now = new Date()) {
 export function weekendDates(days: Pick<Day, 'date'>[]) {
   const [saturday, sunday] = weekend(days)
   if (!saturday) return ''
-  const first = monthDay(saturday.date)
-  if (!sunday) return first
-  const last = monthDay(sunday.date)
-  const sameMonth = first.split(' ')[0] === last.split(' ')[0]
-  return first + '–' + (sameMonth ? last.split(' ')[1] : last)
+  const [first, last = first] = [saturday, sunday]
+    .filter(Boolean)
+    .map(({ date }) => new Date(date + 'T12:00:00Z'))
+  return monthDayFormat.formatRange(first, last).replace(/\s*–\s*/, '–')
 }
 /** Compare both days. A missing probability isn't a promise of dry rock. */
 export function weekendChance(days?: Day[]) {
@@ -209,23 +207,52 @@ export function sky(code: number): Sky {
 
 const names = [...new Set(climbs.map((c) => c.area))].filter((name) => areas[name]?.center)
 const hour = 3600000
-type Reading = { time: number; places: Places }
-const key = 'rockfolio:forecast:v2:' + channel.key + (celsius ? ':c' : ':f') + (metric ? ':km' : ':mi')
+type Units = { celsius: boolean; metric: boolean }
+type Reading = { time: number; places: Places; units: Units }
+const key = 'rockfolio:forecast:v3:' + channel.key
+const units: Units = { celsius, metric }
+const same = (a: Units, b: Units) => a.celsius === b.celsius && a.metric === b.metric
+
+/** A forecast in other units than it came in. Without a signal it can't be asked for again. */
+export function inUnits(places: Places, from: Units, to: Units): Places {
+  if (same(from, to)) return places
+  const degrees = (t: number) =>
+    from.celsius === to.celsius ? t : Math.round(to.celsius ? ((t - 32) * 5) / 9 : (t * 9) / 5 + 32)
+  const water = from.celsius === to.celsius ? 1 : to.celsius ? 25.4 : 1 / 25.4
+  const speed = from.metric === to.metric ? 1 : to.metric ? 1.609344 : 1 / 1.609344
+  return Object.fromEntries(
+    Object.entries(places).map(([name, { offset, days }]) => [
+      name,
+      {
+        offset,
+        days: days.map((day) => ({
+          ...day,
+          high: degrees(day.high),
+          low: degrees(day.low),
+          fell: day.fell == null ? null : day.fell * water,
+          wind: Math.round(day.wind * speed),
+        })),
+      },
+    ]),
+  )
+}
 let request: Promise<Reading> | undefined
 let asked = 0
 const listeners = new Set<(reading: Reading) => void>()
 /** The last forecast on this device. Four days later it says too little. */
 function last(): Reading | null {
   try {
-    const { time, places } = JSON.parse(localStorage.getItem(key) ?? '{}') as Reading
-    return places && Date.now() - time < 96 * hour ? { time, places } : null
+    const reading = JSON.parse(localStorage.getItem(key) ?? '{}') as Reading
+    if (!reading.places || Date.now() - reading.time >= 96 * hour) return null
+    return { ...reading, places: inUnits(reading.places, reading.units, units) }
   } catch {
     return null
   }
 }
 function load(force = false, signal?: AbortSignal): Promise<Reading> {
   const stored = last()
-  if (!force && stored && Date.now() - stored.time < hour) return Promise.resolve(stored)
+  if (!force && stored && same(stored.units, units) && Date.now() - stored.time < hour)
+    return Promise.resolve(stored)
   const along = (axis: 0 | 1) => names.map((name) => areas[name].center![axis].toFixed(3)).join(',')
   const query = new URLSearchParams({
     latitude: along(1),
@@ -234,7 +261,7 @@ function load(force = false, signal?: AbortSignal): Promise<Reading> {
       'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max',
     temperature_unit: celsius ? 'celsius' : 'fahrenheit',
     wind_speed_unit: metric ? 'kmh' : 'mph',
-    precipitation_unit: metric ? 'mm' : 'inch',
+    precipitation_unit: celsius ? 'mm' : 'inch',
     timezone: 'auto',
     past_days: String(past),
     forecast_days: '8',
@@ -251,6 +278,7 @@ function load(force = false, signal?: AbortSignal): Promise<Reading> {
       const reading = {
         time: Date.now(),
         places: readForecast(names, Array.isArray(json) ? json : [json]),
+        units,
       }
       try {
         localStorage.setItem(key, JSON.stringify(reading))

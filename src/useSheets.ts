@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { watching } from './useBack'
 import { waitFor } from './Waiting'
 
@@ -13,15 +13,21 @@ async function load<T>(get: () => Promise<T>, name: string, say: (text: string) 
 /** A sheet that arrives after another dialog took the screen stays closed. */
 const covered = () => !!document.querySelector('dialog[open]')
 
-/** The dialogs whose code loads when first asked for: keyboard shortcuts and quick jump. */
+/** The dialogs whose code loads when first asked for: keyboard shortcuts and search of all channels. */
 export function useSheets(say: (text: string) => void) {
   const [help, setHelp] = useState<typeof import('./Shortcuts')>()
-  const [jump, setJump] = useState<{ Palette: typeof import('./Palette').Palette; query?: string }>()
-  // Fetched while idle, so the first letters typed after the shortcut reach the box.
+  const [jump, setJump] = useState<{
+    Palette: typeof import('./Palette').Palette
+    query?: string
+    typed?: boolean
+  }>()
+  /** What is typed while the search is still loading. */
+  const early = useRef<string>(undefined)
+  // Fetched while idle, so that it seldom has to load then.
   useEffect(() => {
-    const early = () => void import('./Palette').catch(() => {})
+    const fetch = () => void import('./Palette').catch(() => {})
     const idle = globalThis.requestIdleCallback ?? ((go: () => void) => setTimeout(go, 2000))
-    idle(early)
+    idle(fetch)
   }, [])
   return {
     help,
@@ -30,10 +36,24 @@ export function useSheets(say: (text: string) => void) {
       const sheet = await load(() => import('./Shortcuts'), 'Keyboard shortcuts', say)
       if (sheet && !watching() && !covered()) setHelp(sheet)
     },
-    /** Opens quick jump, with this search to start from, or closes it. */
+    /** Opens the search of all channels, with this to start from, or closes it. */
     async togglePalette(query?: string) {
-      const palette = await load(() => import('./Palette'), 'Quick jump', say)
-      if (palette) setJump((open) => (open ? undefined : { Palette: palette.Palette, query }))
+      if (!jump) early.current ??= ''
+      const palette = await load(() => import('./Palette'), 'Search', say)
+      const typed = early.current
+      early.current = undefined
+      if (palette)
+        setJump((open) =>
+          open ? undefined : { Palette: palette.Palette, query: typed || query, typed: !!typed },
+        )
+    },
+    /** Keeps what is typed before the box is there, instead of taking it for shortcuts. */
+    typeAhead(e: KeyboardEvent) {
+      if (early.current === undefined) return false
+      const plain = !e.ctrlKey && !e.metaKey && !e.altKey
+      if (e.key.length === 1 && (plain || e.key.toLowerCase() === 'k')) e.preventDefault()
+      if (e.key.length === 1 && plain) early.current += e.key
+      return true
     },
     closeHelp: () => setHelp(undefined),
     closePalette: () => setJump(undefined),

@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import type { Climb, Point } from './catalog'
 import { weekendTitle, type useForecast } from './forecast'
+import { clock, english } from './here'
 import { months } from './season'
 import { bestBets, ruledOut, type AreaSummary } from './bestBets'
 import { areaLink, follow } from './share'
@@ -50,12 +51,7 @@ function BestBets({
       )}
       {since > 0 && (
         <small>
-          Forecast from{' '}
-          {new Date(since).toLocaleString([], {
-            weekday: 'long',
-            hour: 'numeric',
-            minute: '2-digit',
-          })}
+          Forecast from {new Date(since).toLocaleString(english, { weekday: 'long', ...clock })}
         </small>
       )}
       <small role="status" className={typical ? undefined : 'sr'}>

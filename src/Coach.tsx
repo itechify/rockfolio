@@ -6,7 +6,7 @@ const tips = {
   tour: ['.tour-play', 'Pause here to explore a stop.'],
   shortlist: ['.area-choice .shortlist-toggle:not([aria-disabled=true])', 'Pick 2–4 areas to compare.'],
   crux: ['.mark-crux', 'Mark a move, then tap its time to loop it.'],
-  offline: ['.trip:has(.trip-place) .trip-bottom button', 'Check what’s missing before you download.'],
+  offline: ['.departure-actions .prepare', 'Check what’s missing before you download.'],
   search: ['.rescue p button', 'Try the suggested spelling.'],
   shortcuts: ['.shortcut-groups dd', 'Press J for the next climb and ? for this list.'],
 }

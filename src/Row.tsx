@@ -139,14 +139,15 @@ export const Row = memo(function Row({
           <Flipbook still={scout.still.has(c.videoId)} videoId={c.videoId}>
             {photo(c, priority)}
           </Flipbook>
-          {paired && other ? (
+          {paired && other && (
             <Flipbook
               still={hidden || scout.still.has(other.climb.videoId)}
               videoId={other.climb.videoId}
             >
               {photo(other.climb, priority)}
             </Flipbook>
-          ) : (
+          )}
+          {(hidden || !paired || !other) && (
             <span className="duration" aria-hidden="true">
               {hidden ? (
                 <>{scoutOnly} Scout only</>

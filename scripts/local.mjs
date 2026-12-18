@@ -70,3 +70,20 @@ export async function openGuide(page) {
   const toggle = page.locator('.guide-toggle')
   if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
 }
+/** The page with every text at twice its size, as a phone's setting makes it. */
+export const doubleText = (page) =>
+  page.evaluate(() => {
+    const sizes = [...document.querySelectorAll('body, body *')].map((el) => [
+      el,
+      parseFloat(getComputedStyle(el).fontSize),
+    ])
+    for (const [el, size] of sizes) el.style.setProperty('font-size', size * 2 + 'px', 'important')
+    // Chromium keeps the old answer of a container query in em when only the text size changes. A
+    // phone has its text size before the page is drawn.
+    const containers = sizes
+      .map(([el]) => el)
+      .filter((el) => getComputedStyle(el).containerType !== 'normal')
+    for (const el of containers) el.style.containerType = 'normal'
+    document.body.getBoundingClientRect()
+    for (const el of containers) el.style.containerType = ''
+  })

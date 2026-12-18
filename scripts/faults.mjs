@@ -7,7 +7,7 @@ import { createServer } from 'vite'
 import { allBeta, climbs as catalog, otherBeta, portfolios } from '../src/catalog.ts'
 import { parkingNear, planWalk } from '../src/geo.ts'
 import { sorts } from '../src/view.ts'
-import { localOnly, openGuide, ownClipboard, safariFocus } from './local.mjs'
+import { doubleText, localOnly, openGuide, ownClipboard, safariFocus } from './local.mjs'
 import { service, weather } from './weather.mjs'
 import { suite } from './pool.mjs'
 
@@ -1389,6 +1389,148 @@ try {
     assert.equal((await chosen.innerText()).trim(), other.name)
     assert.match(page.url(), new RegExp('/' + other.key + '$'))
   })
+  for (const [name, size] of [
+    ['a desktop', desktop],
+    ['a phone', touchPhone],
+  ])
+    check('every Show me reaches what it shows on ' + name, size, async ({ page, btn }) => {
+      await page.route(/iframe_api/, standIn())
+      const shown = ['Map tour', 'Weekend shortlist', 'Cruxes', 'Get ready offline', 'Smarter search']
+      if (size === desktop) shown.push('Keyboard shortcuts')
+      await page.goto(base)
+      await page.locator('.row').first().waitFor()
+      await page.evaluate(() => localStorage.setItem('rockfolio:welcome', '1'))
+      for (const feature of shown) {
+        await page.goto(base)
+        await page.locator('.profile .toggle').click()
+        await page.getByRole('button', { name: /^What’s new/ }).click()
+        await btn('Show me ' + feature).click()
+        await page.locator('.coach').waitFor()
+        const target = page.locator('[aria-describedby="feature-tip"]')
+        // Anything but the shortcuts, which are a list to read, is ready to press.
+        if (feature !== 'Keyboard shortcuts')
+          assert.ok(await target.evaluate((el) => el === document.activeElement), feature)
+      }
+    })
+  check(
+    'new units keep the order, the forecast and the focus',
+    { permissions: ['geolocation'], geolocation: { latitude: 32.95, longitude: -117.18 } },
+    async ({ page, btn }) => {
+      const wet = { temperature_2m_max: 50, precipitation_sum: 0.5, wind_speed_10m_max: 30 }
+      await page.route(service, weather({ day: () => wet }))
+      await page.goto(base + '?area=Bishop')
+      await openGuide(page)
+      await page.locator('.week li').first().waitFor()
+      assert.match(await page.locator('.fell').innerText(), /^1\.5 in /)
+      await page.goto(base)
+      await page.locator('.sort .toggle').click()
+      await btn('Nearest').click()
+      await page.locator('.sort .toggle', { hasText: 'Nearest' }).waitFor()
+      const first = await page.locator('article').first().getAttribute('data-id')
+      // No signal from here on.
+      await page.route(service, (route) => route.abort())
+      await page.locator('.profile .toggle').click()
+      await btn('Use kilometers and °C').click()
+      await page.locator('.toast', { hasText: 'Showing kilometers and °C' }).waitFor()
+      assert.ok(
+        await page.locator('.profile .toggle').evaluate((el) => el === document.activeElement),
+        'The focus is lost',
+      )
+      await page.locator('.sort .toggle', { hasText: 'Nearest' }).waitFor()
+      assert.equal(await page.locator('article').first().getAttribute('data-id'), first)
+      assert.match(await page.locator('article .place').first().innerText(), /\d (km|m)$/)
+      await page.goto(base + '?area=Bishop')
+      await openGuide(page)
+      await page.locator('.week li').first().waitFor()
+      assert.match(await page.locator('.fell').innerText(), /^38 mm /)
+      assert.equal(await page.locator('.week strong').first().innerText(), '10°')
+    },
+  )
+  for (const [locale, title, rise] of [
+    ['en-GB', '19–20 Dec', /^Sunrise \d?\d:\d\d, sunset 16:/],
+    ['de-DE', 'Dec 19–20', /^Sunrise \d?\d:\d\d, sunset 16:/],
+    ['en-US', 'Dec 19–20', /^Sunrise \d:\d\d\sAM, sunset 4:/],
+  ])
+    check('dates and times suit ' + locale, { locale }, async ({ page }) => {
+      const from = Date.parse('2026-12-16T12:00:00Z')
+      await page.clock.setFixedTime(new Date(from))
+      await page.route(service, weather({ from }))
+      await page.goto(base + '?page=areas')
+      await page.locator('#best-heading', { hasText: 'this weekend, ' + title }).waitFor()
+      await page.goto(base + '?area=Bishop')
+      await openGuide(page)
+      assert.match(await page.getByText(/^Sunrise/).innerText(), rise)
+    })
+  check('Scout only says what it does, and can be undone', {}, async ({ page, btn }) => {
+    const paired = climbs.filter((c) => otherBeta(c))
+    await page.goto(base + '?page=compare')
+    const row = rowOf(page, paired[0])
+    await row.waitFor()
+    await page.locator('.profile .toggle').click()
+    await page.getByRole('button', { name: /^Scout only by default Hide videos until/ }).click()
+    await row.getByText('Scout only').waitFor()
+    await btn('Undo').click()
+    await row.getByText('Scout only').waitFor({ state: 'detached' })
+  })
+  check('letters typed while the search loads go into it', {}, async ({ page }) => {
+    const gate = Promise.withResolvers()
+    await page.route(/Palette\.tsx/, async (route) => {
+      await gate.promise
+      await route.continue()
+    })
+    await page.goto(base)
+    await page.locator('.row').first().focus()
+    await page.keyboard.press('Control+k')
+    await page.keyboard.type('spirals')
+    gate.resolve()
+    const box = page.getByRole('combobox')
+    await box.waitFor()
+    assert.equal(await box.inputValue(), 'spirals')
+    assert.deepEqual(await stored(page), [])
+    // The next letter goes after them.
+    await page.keyboard.type('x')
+    assert.equal(await box.inputValue(), 'spiralsx')
+  })
+  for (const [width, height] of [
+    [844, 390],
+    [683, 384],
+  ])
+    check(
+      'the channel menu shows its settings at ' + width + 'x' + height,
+      { viewport: { width, height } },
+      async ({ page, btn }) => {
+        await page.goto(base + '?page=saved')
+        await page.locator('.profile .toggle').click()
+        const last = await page.locator('.profile .popover > *').last().boundingBox()
+        assert.ok(last.y + last.height <= height, 'The last setting ends at ' + (last.y + last.height))
+        // Over a page already in use, About is closed rather than started from.
+        await page.getByRole('button', { name: 'About Rockfolio' }).click()
+        await page.getByRole('button', { name: /^Keep exploring You’re on/ }).click()
+        await page.locator('.welcome').waitFor({ state: 'detached' })
+        assert.match(page.url(), /page=saved/)
+      },
+    )
+  check(
+    'Compare’s controls keep apart in large text on a small phone',
+    { viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true },
+    async ({ page, btn }) => {
+      await page.route(/iframe_api/, standIn())
+      await page.goto(base + '?page=compare')
+      await page.locator('.row').first().click()
+      await page.locator('.transport button:enabled', { hasText: 'Set starts' }).waitFor()
+      await doubleText(page)
+      await settled(page)
+      const spills = await page
+        .locator('.transport > *')
+        .evaluateAll((all) =>
+          all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.innerText),
+        )
+      assert.deepEqual(spills, [])
+      const bar = await page.locator('.transport').boundingBox()
+      assert.ok(bar.height <= 320, 'The controls take ' + bar.height)
+      if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
+    },
+  )
   check('a study control answers before the player does', {}, async ({ page, btn }) => {
     const held = Promise.withResolvers()
     await page.route(/iframe_api/, async (route) => {
@@ -1611,6 +1753,7 @@ try {
     assert.equal(requests.length, 1)
     assert.equal(requests[0].get('temperature_unit'), 'celsius')
     assert.equal(requests[0].get('wind_speed_unit'), 'mph')
+    assert.equal(requests[0].get('precipitation_unit'), 'mm')
     await page.clock.setSystemTime(new Date('2026-12-20T10:00:00Z'))
     const again = page.waitForRequest(service)
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))

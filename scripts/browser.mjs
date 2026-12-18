@@ -11,7 +11,7 @@ import { areas, channels, climbs as catalog, portfolios, otherBeta } from '../sr
 import { blank, filterClimbs, matchesGrade, sorts } from '../src/view.ts'
 import { seenKey, whatsNew } from '../src/whatsNew.ts'
 import { planWalk } from '../src/geo.ts'
-import { localOnly, openGuide, ownClipboard } from './local.mjs'
+import { doubleText, localOnly, openGuide, ownClipboard } from './local.mjs'
 import { checkAcross } from './across.mjs'
 import { checkExplore } from './explore.mjs'
 import { checkPlanning } from './planning.mjs'
@@ -1217,7 +1217,7 @@ try {
       await focused(1)
       await press('?')
       await sheet.waitFor()
-      assert.match(await sheet.innerText(), /Quick jump[\s\S]*Change pair/)
+      assert.match(await sheet.innerText(), /Search all channels[\s\S]*Change pair/)
       await press('s')
       await press('j')
       await press('Escape')
@@ -1795,23 +1795,6 @@ try {
       await dialog.waitFor({ state: 'hidden' })
       assert.deepEqual(errors, [])
       await page.close()
-    })
-  /** The page with every text at twice its size, as a phone's setting makes it. */
-  const doubleText = (page) =>
-    page.evaluate(() => {
-      const sizes = [...document.querySelectorAll('body, body *')].map((el) => [
-        el,
-        parseFloat(getComputedStyle(el).fontSize),
-      ])
-      for (const [el, size] of sizes) el.style.setProperty('font-size', size * 2 + 'px', 'important')
-      // Chromium keeps the old answer of a container query in em when only the text size changes. A
-      // phone has its text size before the page is drawn.
-      const containers = sizes
-        .map(([el]) => el)
-        .filter((el) => getComputedStyle(el).containerType !== 'normal')
-      for (const el of containers) el.style.containerType = 'normal'
-      document.body.getBoundingClientRect()
-      for (const el of containers) el.style.containerType = ''
     })
   // 720x450 and 640x400 are desktop windows zoomed to 200%.
   for (const [width, height] of [
@@ -2987,7 +2970,7 @@ try {
         const trigger =
           width < 500
             ? btn('All channels')
-            : page.getByRole('button', { name: /^All channels .*Quick jump/ })
+            : page.getByRole('button', { name: /^Search All channels/ })
         if (width < 500) await page.getByRole('searchbox').tap()
         await trigger.focus()
         await page.keyboard.press('Control+k')

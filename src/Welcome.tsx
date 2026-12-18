@@ -17,7 +17,16 @@ function preview(profile: Channel) {
 const cards = channels.map(preview)
 const total = cards.reduce((sum, card) => sum + card.climbs, 0)
 
-export function Welcome({ close, across }: { close: () => void; across: (profile: Channel) => string }) {
+export function Welcome({
+  close,
+  across,
+  again,
+}: {
+  close: () => void
+  across: (profile: Channel) => string
+  /** Opened from the menu, over a page that is already in use. */
+  again: boolean
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
   useBack(close)
   useLayoutEffect(() => {
@@ -66,9 +75,10 @@ export function Welcome({ close, across }: { close: () => void; across: (profile
           try.
         </p>
         <button className="welcome-start primary" onClick={close}>
-          <span>Just explore</span>
+          <span>{again ? 'Keep exploring' : 'Just explore'}</span>
           <small>
-            Start with {channel.name} · {number(catalogInfo[channel.key].count)} climbs
+            {again ? 'You’re on' : 'Start with'} {channel.name} ·{' '}
+            {number(catalogInfo[channel.key].count)} climbs
           </small>
           <ArrowRight size={18} />
         </button>

@@ -89,10 +89,13 @@ function save(prefs: Preferences) {
   }
   update(prefs)
 }
+/** Returns the way back. */
 export function scoutDefault(defaultOnly: boolean) {
+  const before = current
   // Turning protection back on starts fresh. Keep individually protected climbs when turning it off.
   const choices = Object.fromEntries(Object.entries(current.choices).filter(([, value]) => value))
   save({ defaultOnly, choices })
+  return () => save({ defaultOnly: before.defaultOnly, choices: before.choices })
 }
 export function scoutClimb(c: Climb, on: boolean) {
   function choose() {

@@ -1,5 +1,6 @@
 import { channel, oneVideoEach, problemOf, slug, type Climb } from './catalog.ts'
 import { matchesBand, scales } from './circuit.ts'
+import { english } from './here.ts'
 import { type Marks } from './marks.ts'
 import { sorts, type Band } from './view.ts'
 
@@ -26,7 +27,7 @@ export function editBand(band: Band | null, end: 0 | 1, grade: string, grades: s
 export function weekendLabel(weekend: string) {
   const saturday = new Date(weekend + 'T12:00Z')
   const sunday = new Date(+saturday + 86400000)
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(english, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

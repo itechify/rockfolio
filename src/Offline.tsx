@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDownToLine, CircleCheck, HardDrive, Trash2 } from 'lucide-react'
 import { climbs, type Climb } from './catalog'
-import { useOnline } from './here'
+import { english, useOnline } from './here'
 import {
   progressOf,
   selectionOf,
@@ -17,7 +17,7 @@ import './offline.css'
 export const sizeLabel = (bytes: number) =>
   bytes < 1e6 ? Math.ceil(bytes / 1000) + ' KB' : Math.ceil(bytes / 1e6) + ' MB'
 const date = (time: number) =>
-  new Date(time).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  new Date(time).toLocaleDateString(english, { month: 'short', day: 'numeric' })
 
 /** Never reuse an inventory for a different selection, even during a slow cache read. */
 export function TripBadge({ items }: { items: Climb[] }) {

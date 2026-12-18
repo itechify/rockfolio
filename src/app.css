@@ -1696,6 +1696,13 @@ iframe {
 .profile .popover > :is(button, a) > svg {
   color: var(--muted);
 }
+.profile .popover button small {
+  display: block;
+  font-weight: 500;
+  font-size: 12px;
+  margin-top: 2px;
+  color: var(--muted);
+}
 .channels {
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
@@ -1728,6 +1735,28 @@ iframe {
 .channels a > span {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+/* A phone on its side: in two columns, so that the settings show without scrolling. */
+@media (max-height: 480px) and (min-width: 560px) {
+  .profile .popover {
+    width: 540px;
+    columns: 2;
+    column-gap: 6px;
+  }
+  .profile .popover > * {
+    break-inside: avoid;
+  }
+  .channels {
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .channels h3 {
+    margin: 6px 12px;
+  }
+  .channels a {
+    padding-block: 5px;
+  }
 }
 .channels img,
 .other-beta img {

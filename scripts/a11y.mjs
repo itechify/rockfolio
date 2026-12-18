@@ -62,7 +62,7 @@ export async function accessibility(browser, base) {
     if (phone) await page.getByRole('searchbox').tap()
     const jump = phone ? button('All channels') : page.locator('.quick-jump')
     await jump.press('Enter')
-    await modal('Quick jump', '.palette [role=option]', jump)
+    await modal('Search all channels', '.palette [role=option]', jump)
     await page.keyboard.press('?')
     await modal('Shortcuts', '.shortcuts', jump)
     const profile = page.locator('.profile .toggle')

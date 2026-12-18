@@ -18,6 +18,7 @@ import { address } from './address'
 import { channel, channels, catalogInfo, type Channel } from './catalog'
 import { bothGrades, number, otherUnits, switchGrades, switchUnits } from './here'
 import { follow } from './share'
+import type { Message } from './Toast'
 import { Dropdown } from './ui'
 import { blank, pages, type Page, type View } from './view'
 import { preparePage, playback } from './features'
@@ -29,6 +30,8 @@ export function Header({
   page,
   saved,
   empty,
+  nearest,
+  say,
   navigate,
   along,
   across,
@@ -44,6 +47,9 @@ export function Header({
   saved: number
   /** Nothing is listed, so there is nothing to pick from. */
   empty: boolean
+  /** The list is in order of distance. */
+  nearest: boolean
+  say: (message: Message) => void
   navigate: (to: Page, patch?: Partial<View>) => void
   /** Filters that a page passes on to another. */
   along: (to: Page) => Partial<View>
@@ -96,7 +102,7 @@ export function Header({
         </button>
         <button
           className="quick-jump"
-          aria-label={'All channels ' + shortcut + ', Quick jump'}
+          aria-label={'Search All channels ' + shortcut}
           aria-haspopup="dialog"
           aria-keyshortcuts="Control+k Meta+k"
           title={'Search all channels (' + shortcut + ')'}
@@ -168,13 +174,26 @@ export function Header({
         <a href={channel.url} target="_blank" rel="noreferrer">
           YouTube channel <ExternalLink size={16} />
         </a>
-        <button aria-pressed={defaultOnly} onClick={() => scoutDefault(!defaultOnly)}>
-          Scout only by default {defaultOnly ? <Check size={16} /> : <EyeOff size={16} />}
+        <button
+          aria-pressed={defaultOnly}
+          onClick={() => {
+            const undo = scoutDefault(!defaultOnly)
+            say({
+              text: defaultOnly ? 'Videos show right away' : 'Videos hide until you reveal them',
+              undo,
+            })
+          }}
+        >
+          <span>
+            Scout only by default
+            <small>Hide videos until you reveal them</small>
+          </span>{' '}
+          {defaultOnly ? <Check size={16} /> : <EyeOff size={16} />}
         </button>
-        <button onClick={switchUnits}>
+        <button onClick={() => switchUnits(nearest)}>
           Use {otherUnits} <Ruler size={16} />
         </button>
-        <button onClick={switchGrades}>
+        <button onClick={() => switchGrades(nearest)}>
           {bothGrades ? 'Hide' : 'Show'} European grades <BarChart3 size={16} />
         </button>
       </Dropdown>

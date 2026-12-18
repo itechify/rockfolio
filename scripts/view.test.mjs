@@ -55,6 +55,7 @@ import {
   amount,
   dayName,
   fromToday,
+  inUnits,
   readForecast,
   sky,
   soaked,
@@ -101,6 +102,17 @@ test('a stored forecast starts from today, after the rain of three days', () => 
   // Node reports an American locale, so these are inches.
   assert.deepEqual([0, 0.03, 0.04].map(soaked), [false, false, true])
   assert.deepEqual([0.04, 1.26].map(amount), ['0.1 in', '1.3 in'])
+})
+
+test('a saved forecast reads the same in other units', () => {
+  const day = { date: '2026-12-18', code: 61, high: 50, low: 32, rain: 80, fell: 0.5, wind: 10 }
+  const american = { celsius: false, metric: false }
+  const metric = { celsius: true, metric: true }
+  const shown = (to) => inUnits({ Bishop: { offset: 0, days: [day] } }, american, to).Bishop.days[0]
+  assert.deepEqual(shown(metric), { ...day, high: 10, low: 0, fell: 12.7, wind: 16 })
+  // Britain: rain in millimeters beside °C, and wind in miles.
+  assert.deepEqual(shown({ celsius: true, metric: false }), { ...day, high: 10, low: 0, fell: 12.7 })
+  assert.deepEqual(shown(american), day)
 })
 
 test('routes and boulders sort on one difficulty scale', () => {

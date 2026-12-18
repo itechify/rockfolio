@@ -17,7 +17,7 @@ import { __iconData as Star } from 'lucide-react/icons/star'
 import { rated, ratingName, type Climb } from './catalog'
 import { american, european } from './grades'
 import { Photo } from './Photo'
-import { bothGrades } from './here'
+import { bothGrades, english } from './here'
 import { icon } from './icons'
 
 // Shared by every row and area card.
@@ -253,7 +253,7 @@ export function Options({
 export function dateLabel(date: string) {
   const day = new Date(date + 'T12:00')
   const year = day.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'
-  return day.toLocaleDateString([], { month: 'short', day: 'numeric', year })
+  return day.toLocaleDateString(english, { month: 'short', day: 'numeric', year })
 }
 export type SaveProps = { saved: boolean; toggle: () => void }
 export function SaveButton({

@@ -9,7 +9,7 @@ import { __iconData as CloudSun } from 'lucide-react/icons/cloud-sun'
 import { __iconData as Sun } from 'lucide-react/icons/sun'
 import { icon } from './icons'
 import { spread } from './heights'
-import { metric } from './here'
+import { clock, english, metric } from './here'
 import {
   amount,
   dayName,
@@ -149,9 +149,7 @@ export const Credit = ({ since }: { since: number }) => (
   <p className="credit-weather">
     {since > 0 && (
       <strong>
-        Last updated{' '}
-        {new Date(since).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' })}
-        .{' '}
+        Last updated {new Date(since).toLocaleString(english, { weekday: 'long', ...clock })}.{' '}
       </strong>
     )}
     Area forecast with chance of rain or snow from{' '}

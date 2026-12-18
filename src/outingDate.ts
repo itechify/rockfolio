@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import { areas } from './catalog.ts'
+import { english } from './here.ts'
 import { zones } from './sun.ts'
 
 export const dateLabel = (date: string) =>
-  new Date(date + 'T12:00Z').toLocaleDateString('en-US', {
+  new Date(date + 'T12:00Z').toLocaleDateString(english, {
     timeZone: 'UTC',
     month: 'short',
     day: 'numeric',

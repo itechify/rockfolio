@@ -62,7 +62,7 @@ export async function checkScout(browser, base) {
       }, id)
       await page.reload()
       await press(page.locator('.profile .toggle'))
-      await click('Scout only by default')
+      await press(page.getByRole('button', { name: /^Scout only by default/ }))
       const row = page.locator('article[data-id="' + id + '"] .row')
       await row.getByText('Scout only').waitFor()
       if (!phone) {

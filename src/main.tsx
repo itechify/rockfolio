@@ -55,7 +55,7 @@ import {
   type Page,
   type View,
 } from './view'
-import { metric, number, useHere, useOnline } from './here'
+import { metric, number, switched, useHere, useOnline } from './here'
 import { useWelcome } from './useWelcome'
 import { useNews } from './news'
 import { forgetRetired, useMarks, VideoCruxes } from './marks'
@@ -172,6 +172,13 @@ function App() {
   /** Needs the visitor's position, so it stays out of the address. */
   const [byDistance, setByDistance] = useState(false)
   const nearest = byDistance && !!here
+  // New units and grades take a reload. Say what changed, and go back to where it was done.
+  useEffect(() => {
+    if (!switched) return
+    say(switched.said)
+    document.querySelector<HTMLElement>('.profile .toggle')?.focus({ preventScroll: true })
+    if (switched.nearest) findMe(() => setByDistance(true))
+  }, [])
   const weather = useForecast(page === 'Areas' || scope?.kind === 'area')
   const { forecasts, fell, since } = weather
   const dayPlan = view.plan ? shared : null
@@ -406,6 +413,7 @@ function App() {
   })
   const keys = useEffectEvent((e: KeyboardEvent) => {
     const target = e.target
+    if (sheets.typeAhead(e)) return
     if (e.defaultPrevented || e.isComposing || !(target instanceof HTMLElement)) return
     const typing = target.matches('input, select, textarea') || target.isContentEditable
     // Control+K deletes to the end of the line on a Mac.
@@ -695,13 +703,17 @@ function App() {
           {...{ page, navigate, along, across, random }}
           saved={saved.length}
           empty={!count}
+          nearest={nearest}
+          say={setToast}
           search={() => togglePalette()}
           shortcuts={shortcuts}
           about={welcome.open}
           updates={welcome.openUpdates}
           unseen={welcome.dot}
         />
-        {welcome.Welcome && <welcome.Welcome close={welcome.close} across={across} />}
+        {welcome.Welcome && (
+          <welcome.Welcome close={welcome.close} across={across} again={welcome.again} />
+        )}
         {welcome.WhatsNew && (
           <welcome.WhatsNew
             {...welcome}
@@ -716,6 +728,7 @@ function App() {
         {jump && (
           <jump.Palette
             query={jump.query}
+            typed={jump.typed}
             localSearch={(q) => {
               update({ q })
               requestAnimationFrame(() => input.current?.focus())

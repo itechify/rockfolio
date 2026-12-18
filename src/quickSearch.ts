@@ -11,6 +11,7 @@ import {
   type Channel,
   type Climb,
 } from './catalog.ts'
+import { english } from './here.ts'
 import { nameRank, pages, searchTest, suggest, tidy } from './view.ts'
 
 // The catalog already indexes each climb's full search text. Keep its name separately for ranking.
@@ -122,7 +123,7 @@ export function uploadDates(entries: Entry[]) {
   for (const [, group] of alike) {
     if (group.length < 2 || !group.every(({ climb }) => climb.date)) continue
     for (const [i, options] of formats.entries()) {
-      const { format } = (formatters[i] ??= new Intl.DateTimeFormat([], options))
+      const { format } = (formatters[i] ??= new Intl.DateTimeFormat(english, options))
       const labels = group.map(({ climb }) => format(new Date(climb.date + 'T12:00')))
       const told = new Set(labels).size
       // Even the full date can be the same for some of them.

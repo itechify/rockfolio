@@ -1,5 +1,6 @@
 // Sunrise and sunset, worked out on the device so that they are there without a signal.
 import { areas, type Point } from './catalog.ts'
+import { clock as hours, english } from './here.ts'
 
 const sin = (degrees: number) => Math.sin((degrees * Math.PI) / 180)
 const cos = (degrees: number) => Math.cos((degrees * Math.PI) / 180)
@@ -56,7 +57,6 @@ export function sunTimes(name: string, now = Date.now()) {
   if (!center || !timeZone) return null
   // Swedes write their dates in this order.
   const light = daylight(center, new Date(now).toLocaleDateString('sv', { timeZone }))
-  const clock = (time: number) =>
-    new Date(time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone })
+  const clock = (time: number) => new Date(time).toLocaleTimeString(english, { ...hours, timeZone })
   return light && { rise: clock(light.rise), set: clock(light.set) }
 }

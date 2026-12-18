@@ -44,6 +44,7 @@ type Panel = typeof import('./Welcome') | typeof import('./WhatsNew')
 export function useWelcome(say: (message: string) => void) {
   const [panel, setPanel] = useState<Panel | typeof offer>(offer)
   const [entries, setEntries] = useState<readonly (typeof whatsNew)[number][]>(fresh)
+  const [asked, ask] = useState(false)
   const [dot, setDot] = useState(!!fresh.length)
   const [demo, show] = useState<Feature>()
   const close = () => {
@@ -88,7 +89,12 @@ export function useWelcome(say: (message: string) => void) {
   return {
     Welcome: ui && 'Welcome' in ui ? ui.Welcome : null,
     WhatsNew: updates,
-    open: () => setPanel('about'),
+    /** Asked for, rather than shown to someone new. */
+    again: offer !== 'about' || asked,
+    open: () => {
+      ask(true)
+      setPanel('about')
+    },
     openUpdates: () => {
       setEntries(whatsNew.filter(relevant))
       setPanel('updates')
