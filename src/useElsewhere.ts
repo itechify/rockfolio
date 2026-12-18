@@ -13,7 +13,7 @@ import {
   portfolios,
   regions,
   searchText,
-  solid,
+  joinNames,
 } from './catalog'
 import {
   blank,
@@ -39,7 +39,7 @@ function outline({ climb }: Beta, type: string) {
   const search = searchText(
     [name, grade, area, nicknames[area], region, regions[region], rock].join(' '),
   )
-  const joined = solid(searchText(name))
+  const joined = joinNames([name, area])
   const filters = gradeFilters(grade)
   return { id, area, grade, type, region, search, joined, point: center, filters } as Climb
 }

@@ -174,8 +174,9 @@ function wordTest(word: string): (c: Climb) => boolean {
   const european = europeanTest(word)
   if (european) return european
   // "Swing Dance" can be typed as one word. A short one would match the start of too many names.
-  const joined = word.length > 4 ? solid(word) : ''
-  return (c) => c.search.includes(word) || (joined.length > 4 && c.joined.startsWith(joined))
+  const joined = solid(word)
+  if (joined.length < 5) return (c) => c.search.includes(word)
+  return (c) => c.search.includes(word) || c.joined.includes(' ' + joined)
 }
 export function searchTest(q: string) {
   const tests = wordsOf(q).map(wordTest)
@@ -274,7 +275,7 @@ export function suggest(q: string, list: Climb[]) {
   const words = vocabulary(list)
   const named = nameIndex(list)
   const typed = tidy(q)
-  // Only the spaces are different, as in "redrock" or "white fl ight".
+  // Only the spaces are different, as in "white fl ight".
   const whole = named.get(solid(typed))
   if (whole && whole !== typed && list.some(searchTest(whole))) return whole
   // For each word, itself and what it could stand for, by the number of edits.

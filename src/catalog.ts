@@ -365,6 +365,9 @@ export const normalize = (value: string) =>
 export const searchText = (value: string) => normalize(value).replaceAll('&', 'and')
 /** Only the letters and digits, for names that are typed as one word. */
 export const solid = (text: string) => text.replace(/[^\p{L}\d]/gu, '')
+/** Each of these names as one word, with a space before it. */
+export const joinNames = (names: string[]) =>
+  names.map((name) => name && ' ' + solid(searchText(name))).join('')
 export function parseTitle(title: string) {
   const match = title.match(/^(.+?)\s*\(((?:V|5\.|\d[a-c])[^)]+)\)(.*?)\s*(?: - |\|)\s*(.+)$/i)
   if (!match) return null
@@ -590,7 +593,8 @@ function makeClimb(
     point,
     group,
     search,
-    joined: solid(searchText(parsed.name)),
+    /** Its name and those of its places, to find them typed as one word. */
+    joined: joinNames([parsed.name, area, sector, crag]),
     precise: !!details.point,
     /** The far part of the area that stands in for its position. */
     around,

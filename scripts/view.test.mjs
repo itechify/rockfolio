@@ -193,6 +193,14 @@ test('a search finds a climb in the words that people use for it', () => {
       one,
     )
   }
+  // So does the name of a place, even where a climb has the same name.
+  for (const [one, other] of [
+    ['blackmountain', 'Black Mountain'],
+    ['stoney-point', 'Stoney Point'],
+    ['happyboulders', 'Happy Boulders'],
+  ])
+    for (const c of all.filter((c) => c.area === other || c.sector === other))
+      assert.ok(searchTest(one)(c), one + ': ' + c.name)
   // "The" alone is still a word, and grades still mean grades.
   assert.ok(found('the').length)
   assert.ok(found('the v3').every((c) => c.filters.includes('V3')))
@@ -244,7 +252,10 @@ test('search reads grades as grades and suggests a spelling', () => {
   assert.ok(!searchTest('v 5')(entry('5.8+', 'route 5.8+ v gully 5')))
   for (const grade of ['V4', 'V5', 'V12']) assert.ok(searchTest('v4+')(entry(grade, 'slab')), grade)
   assert.ok(!searchTest('v4+')(entry('V3', 'slab v4+')))
-  assert.equal(suggest('redrock v3', portfolios.jaredsartini), 'red rock v3')
+  // A place typed as one word needs no suggestion.
+  const there = portfolios.jaredsartini.filter(searchTest('redrock v3'))
+  assert.ok(there.length)
+  assert.deepEqual(there, portfolios.jaredsartini.filter(searchTest('red rock v3')))
   assert.equal(suggest('ironman', portfolios.jaredsartini), 'iron man')
   assert.equal(suggest('huntsmen grafiti', climbs), 'huntsman graffiti')
   assert.equal(suggest('bihsop', climbs), 'bishop')
