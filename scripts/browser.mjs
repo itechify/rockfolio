@@ -212,6 +212,48 @@ try {
     }
     await page.close()
   })
+  checks.add('crowded pins hold still while the map moves', async () => {
+    const page = await browser.newPage({ viewport: { width: 320, height: 568 } })
+    await localOnly(page.context())
+    await page.goto(app.resolvedUrls.local[0] + '?channel=boulderinggems')
+    await page.locator('.pin').first().waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    // The map opens its credits as it starts and closes them once it has loaded.
+    await page.locator('.maplibregl-compact:not(.maplibregl-compact-show)').waitFor()
+    await page.locator('.canvas:not([data-moving])').waitFor()
+    /** Where each pin is, from the first one. */
+    const places = () =>
+      page.evaluate(() => {
+        const pins = Array.from(document.querySelectorAll('.marker'), (el) => ({
+          id: el.querySelector('.pin').dataset.id,
+          at: el.style.transform.match(/-?[\d.]+/g).map(Number),
+        }))
+        return pins
+          .map(({ id, at }) => [id, ...at.map((n, i) => Math.round(n - pins[0].at[i]))].join(' '))
+          .join('\n')
+      })
+    const closed = await places()
+    await page.locator('.maplibregl-ctrl-attrib-button').click()
+    let before = closed
+    for (let left = 40; before === closed && left; left--) {
+      await page.waitForTimeout(50)
+      before = await places()
+    }
+    assert.notEqual(before, closed, 'Pins make room for the credits')
+    // The first drag closes the credits, but the pins wait for its end to take back the room.
+    const { x, y } = await page.locator('.canvas').boundingBox()
+    await page.mouse.move(x + 150, y + 20)
+    await page.mouse.down()
+    for (let i = 1; i <= 10; i++) {
+      await page.mouse.move(x + 150 + i, y + 20 + i)
+      await page.evaluate(() => new Promise(requestAnimationFrame))
+    }
+    assert.equal(await page.locator('.maplibregl-compact-show').count(), 0)
+    assert.equal(await page.locator('.canvas[data-moving]').count(), 1)
+    assert.equal(await places(), before)
+    await page.mouse.up()
+    await page.close()
+  })
   checks.add('filters follow channel and place', async () => {
     const page = await browser.newPage({
       viewport: { width: 1024, height: 768 },

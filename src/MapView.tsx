@@ -262,6 +262,10 @@ export function MapView({
     })
     fadeHills(m)
     const draw = () => tick((k) => k + 1)
+    // Pins hold still during a move, and its end arranges them anyway. A drag also closes the credits.
+    const settled = () => {
+      if (!m.isMoving()) draw()
+    }
     m.on('move', moveExtras)
     m.on('moveend', draw)
     m.on('idle', draw)
@@ -327,17 +331,17 @@ export function MapView({
     const observer = new ResizeObserver(() => resize(m))
     observer.observe(container.current!)
     // A label font loading or 3D adding orbit controls changes the free space.
-    const controls = new ResizeObserver(draw)
+    const controls = new ResizeObserver(settled)
     const frame = container.current!.parentElement!
     for (const button of frame.querySelectorAll('.map-layers, .region-btn, .map-tools'))
       controls.observe(button)
     // Opening the credits moves the layers button on a phone. The map opens them itself as it loads.
     // After a tap they only take their full width with the second attribute.
-    const credits = new MutationObserver(draw)
+    const credits = new MutationObserver(settled)
     const credit = m.getContainer().querySelector('details')
     if (credit) credits.observe(credit, { attributeFilter: ['class', 'open'] })
     document.fonts.ready.then(() => {
-      if (map.current === m) draw()
+      if (map.current === m) settled()
     })
     draw()
     return () => {
