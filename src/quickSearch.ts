@@ -11,7 +11,7 @@ import {
   type Channel,
   type Climb,
 } from './catalog.ts'
-import { pages, searchTest } from './view.ts'
+import { pages, searchTest, suggest } from './view.ts'
 
 // The catalog already indexes each climb's full search text. Keep its name separately for ranking.
 export type Entry = { channel: Channel; climb: Climb }
@@ -29,6 +29,8 @@ function index(profiles: Channel[]) {
 const home = index([channel])
 let rest: typeof home = []
 let indexed: Channel[] | undefined
+/** One list for as long as no other channel arrives, as its words are collected once. */
+let everything: Climb[] = []
 export const entryKey = (entry: Entry) => 'climb/' + entry.channel.key + '/' + entry.climb.id
 
 /** From the directory built with the site, so other channels' areas show before their climbs load. */
@@ -64,6 +66,7 @@ export function lookup(text: string, ready = channels, selected = '') {
   if (indexed !== ready) {
     indexed = ready
     rest = index(ready.filter((p) => p !== channel))
+    everything = [...home, ...rest].map((entry) => entry.climb)
   }
   /** How many climbs match on each channel, by its key. */
   const totals: Record<string, number> = {}
@@ -101,6 +104,9 @@ export function lookup(text: string, ready = channels, selected = '') {
   const found = Object.values(totals).reduce((sum, n) => sum + n, everyArea.length)
   return { local, other, totals, found, places: matchedAreas, words, areaFirst, actionFirst }
 }
+
+/** A nearby spelling that some channel has results for. Only for a search that found nothing. */
+export const correct = (text: string) => suggest(text, everything)
 
 // Making a formatter takes longer than the rest of a search, so each is made once, when first needed.
 const formats = [

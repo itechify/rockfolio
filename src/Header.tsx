@@ -23,7 +23,8 @@ import { blank, pages, type Page, type View } from './view'
 import { preparePage, playback } from './features'
 import './quickJump.css'
 
-export const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
+export const mac = /Mac|iPhone|iPad/.test(navigator.platform)
+export const shortcut = mac ? '⌘ K' : 'Ctrl K'
 export function Header({
   page,
   saved,

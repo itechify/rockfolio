@@ -5,9 +5,11 @@
 // CHECKS=a,b runs only the checks with those names, or CHECKS='a|b' when a name has a comma (end a
 // single one with |); REPEAT=n queues each check n times,
 // to chase a flaky one. Both default to everything, once.
+// KEEP_GOING=1 runs the rest after a failure too, to see them all.
 
 const jobs = Math.max(1, Number(process.env.BROWSER_JOBS) || 3)
 const timing = !!process.env.TIMING
+const keepGoing = !!process.env.KEEP_GOING
 const only = process.env.CHECKS?.split(process.env.CHECKS.includes('|') ? '|' : ',')
   .map((name) => name.trim())
   .filter(Boolean)
@@ -54,7 +56,7 @@ export function suite(title) {
       const pending = queue.splice(0)
       let failure
       const worker = async () => {
-        while (pending.length && !failure) {
+        while (pending.length && (keepGoing || !failure)) {
           const { name, run } = pending.shift()
           try {
             await time(name, run)

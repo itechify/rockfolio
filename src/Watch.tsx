@@ -153,7 +153,7 @@ export function Watch({
     else setManual(true)
   }
   const others = scout.partners(c)
-  const { angle, dialog, change: writeCrux, deleteFailed } = useAngles(c, cruxes, keep, frame)
+  const { angle, dialog, change: writeCrux, deleteFailed } = useAngles(c, cruxes, saved, keep, frame)
   const neighbors = nearby(c, climbs, swiping ? 3 : Infinity)
   const parking = parkingNear(c)
   const away = awayLabel(here, c, metric)

@@ -71,7 +71,7 @@ import { address, currentView, identity, linked, nameChannel, pairLink, rightCha
 import { Empty, MoreHere, SavedHere } from './Empty'
 import { rescue } from './rescue'
 import { Filters, grades } from './Filters'
-import { Header } from './Header'
+import { Header, mac } from './Header'
 import { Toast, type Message } from './Toast'
 import { turnPage } from './motion'
 import { chapterCues } from './crux'
@@ -133,16 +133,20 @@ function App() {
   const [waiting, setWaiting] = useState(!!now && !!player && navigator.onLine)
   const start = () => setWaiting(false)
   const [wide, expand] = useState(false)
-  const [fullList, listOnly] = useState(false)
+  /** Your own saves cover a phone's map at first. A walk is for looking at on it. */
+  const opensFull = ({ page, list, sort }: View) =>
+    page === 'Saved' && !list && sort !== walking && saved.length > 0
+  const [fullList, listOnly] = useState(() => opensFull(view))
   const [toast, setToast] = useState<Message | null>(null)
   const say = (text: string) => setToast({ text })
   const welcome = useWelcome(say)
   const [mapReady, setMapReady] = useState(false)
   const sheets = useSheets(say)
   const { help, jump, shortcuts } = sheets
+  /** Starts from what is typed, if anything. A search on Saved stays there. */
   function togglePalette(fromField = false) {
     welcome.close()
-    void sheets.togglePalette(fromField && page !== 'Saved' ? q : undefined)
+    void sheets.togglePalette(page !== 'Saved' && (q || fromField) ? q : undefined)
   }
   const position = useHere()
   const { here, locating, problem, locate: findMe, dismiss } = position
@@ -184,9 +188,10 @@ function App() {
     toResults()
   }
   function navigate(to: Page, patch: Partial<View> = {}, mode: 'push' | 'replace' = 'push') {
-    show({ ...blank, sort: orderOf(to), page: to, ...patch }, mode, true)
+    const next = { ...blank, sort: orderOf(to), page: to, ...patch }
+    show(next, mode, true)
     expand(false)
-    listOnly(false)
+    listOnly(opensFull(next))
     setHover('')
   }
   /** Keep the chosen region and climbing filters when switching between the list and its areas. */
@@ -219,6 +224,8 @@ function App() {
   const [returnPlan, setReturnPlan] = useState<string[]>()
   const tracked = page === 'Saved' && !shared
   const mostCruxes = tracked && sort === 'Most cruxes'
+  /** Your own saves start with the one you are most likely to be looking for. */
+  const latest = tracked && sort === blank.sort
   const walkable = page === 'Saved' || (!!scope && !isAreas)
   const onFoot = walkable && sort === walking
   const together = listed.every((c) => c.area === listed[0].area)
@@ -234,6 +241,10 @@ function App() {
     if (mostCruxes) {
       const count = (c: Climb) => chapterCues(c, searchable.cruxes).length
       return [...listed].sort((a, b) => count(b) - count(a) || a.rank - b.rank)
+    }
+    if (latest) {
+      const at = new Map(saved.map((id, i) => [id, i]))
+      return [...listed].sort((a, b) => at.get(b.id)! - at.get(a.id)!)
     }
     const by = sorts[sort] ?? sorts[blank.sort]
     return [...listed].sort((a, b) => by(a, b) || a.rank - b.rank)
@@ -337,6 +348,7 @@ function App() {
     if (stepped.current) stepped.current = climb ?? stepped.current
     const arrive = () => {
       restore(next)
+      if (next.page !== page) listOnly(opensFull(next))
       watch(climb)
       setComparing(pairLink())
     }
@@ -348,10 +360,19 @@ function App() {
     const target = e.target
     if (e.defaultPrevented || e.isComposing || !(target instanceof HTMLElement)) return
     const typing = target.matches('input, select, textarea') || target.isContentEditable
-    if (typing || searchPending.current || watching() || document.querySelector('dialog[open]')) return
+    // Control+K deletes to the end of the line on a Mac.
+    const jumping = mac ? e.metaKey : e.ctrlKey
+    if (
+      (typing && !jumping) ||
+      searchPending.current ||
+      watching() ||
+      document.querySelector('dialog[open]')
+    )
+      return
     const row = target.closest('article[data-id]')
-    const action = shortcut(e, !!list.current?.contains(target), !!row)
-    if (!action) return
+    const inList = target === heard.current || !!list.current?.contains(target)
+    const action = shortcut(e, inList, !!row)
+    if (!action || (typing && action !== 'jump')) return
     if (action === 'next' || action === 'previous') {
       if (view.circuit || isAreas || waiting || !results.length) return
       e.preventDefault()
@@ -473,6 +494,7 @@ function App() {
     now,
   )
   const listOrder = sort in sorts && (sort !== walking || onFoot) ? sort : blank.sort
+  const firstName = tracked ? 'Last saved' : blank.sort
   /** Across several areas, what shows first is that each area's climbs come together. */
   const walkName = page === 'Saved' && !dayPlan && !together ? 'By area' : walking
   const order = nearest
@@ -485,7 +507,9 @@ function App() {
           : 'Most climbs'
         : listOrder === walking
           ? walkName
-          : listOrder
+          : latest
+            ? firstName
+            : listOrder
   const week = forecasts?.[inArea]
   /** The day ahead in the open area: what is saved there, from one boulder to the next. */
   const plan: View = {
@@ -753,7 +777,9 @@ function App() {
                               (name) =>
                                 (name !== walking || walkable) && (name !== 'Highest rated' || rated),
                             )
-                            .map((name) => (name === walking ? walkName : name))),
+                            .map((name) =>
+                              name === walking ? walkName : name === blank.sort ? firstName : name,
+                            )),
                       ...(tracked ? ['Most cruxes'] : []),
                       'Nearest',
                     ]}
@@ -764,7 +790,12 @@ function App() {
                         return findMe(() => turn === chosen.current && setByDistance(true))
                       setByDistance(false)
                       update({
-                        sort: next === 'Most climbs' ? blank.sort : next === walkName ? walking : next,
+                        sort:
+                          next === 'Most climbs' || next === firstName
+                            ? blank.sort
+                            : next === walkName
+                              ? walking
+                              : next,
                       })
                     }}
                   />

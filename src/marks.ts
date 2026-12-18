@@ -18,6 +18,12 @@ export function toggleSaved(marks: Marks, id: string): Marks {
     : [...marks.saved, id]
   return { ...marks, saved }
 }
+/** Saves these climbs again, each where it was in the order before. */
+export function restoreSaved(marks: Marks, ids: string[], before: string[]): Marks {
+  const saved = new Set([...marks.saved, ...ids])
+  const old = before.filter((id) => saved.has(id))
+  return { ...marks, saved: [...new Set([...old, ...saved])] }
+}
 /** The date on the visitor's own calendar. */
 export function today(now = new Date()) {
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()]

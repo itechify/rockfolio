@@ -210,7 +210,9 @@ export function suggest(q: string, list: Climb[]) {
     .split(/\s+/)
     .filter(Boolean)
     .map((word) => {
-      if (word.length < 4 || list.some((c) => c.search.includes(word))) return word
+      // Ratings have a filter of their own, and no search finds them.
+      if (word.length < 4 || /^stars?$/.test(word) || list.some((c) => c.search.includes(word)))
+        return word
       const limit = word.length < 8 ? 1 : 2
       let best = word
       let score = Infinity

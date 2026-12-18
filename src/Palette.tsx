@@ -24,7 +24,7 @@ import {
 } from './catalog'
 import { useCatalogs } from './useCatalogs'
 import { CatalogStatus } from './CatalogStatus'
-import { entryKey, lookup, highlights, uploadDates, type Entry } from './quickSearch'
+import { correct, entryKey, lookup, highlights, uploadDates, type Entry } from './quickSearch'
 import { number } from './here'
 import { closeThen, useBack } from './useBack'
 import { Grade, GradeCredit, Settled } from './ui'
@@ -69,6 +69,7 @@ export function Palette({
   const dialog = useRef<HTMLDialogElement>(null)
   useBack(close)
   const list = useRef<HTMLDivElement>(null)
+  const field = useRef<HTMLInputElement>(null)
   const [text, setText] = useState(query ?? '')
   const [selected, select] = useState('')
   const status = useCatalogs()
@@ -79,6 +80,8 @@ export function Palette({
   useLayoutEffect(() => {
     const el = dialog.current!
     el.showModal()
+    // What came along from the page goes with the next letter, if that starts something new.
+    if (!matchMedia('(pointer: coarse)').matches) field.current!.select()
     const viewport = window.visualViewport
     const size = () => el.style.setProperty('--available', (viewport?.height ?? innerHeight) + 'px')
     size()
@@ -226,6 +229,8 @@ export function Palette({
     if (!selected || !index) list.current!.scrollTop = 0
     else document.getElementById('jump-' + index)?.scrollIntoView({ block: 'nearest' })
   }, [index, selected, status])
+  const none = !status?.loading && !status?.missing.length && !choices.length
+  const correction = useMemo(() => (none ? correct(text) : ''), [none, text])
   const choose = (item: Choice) => {
     closeThen(close, item.run)
   }
@@ -252,6 +257,7 @@ export function Palette({
       <div className="jump-field">
         <Search size={21} />
         <input
+          ref={field}
           role="combobox"
           aria-label="Search all channels"
           aria-expanded="true"
@@ -327,13 +333,28 @@ export function Palette({
             ? ''
             : choices.length
               ? number(matches) + (matches === 1 ? ' match' : ' matches')
-              : 'No matches across channels'
+              : 'No matches across channels' + (correction && '. Did you mean ' + correction + '?')
         }
       />
-      {!status?.loading && !status?.missing.length && !choices.length && (
+      {none && (
         <div className="jump-empty">
           <strong>No matches across channels</strong>
-          <p>Try a climb name, area or grade.</p>
+          {correction ? (
+            <p>
+              Did you mean{' '}
+              <button
+                onClick={() => {
+                  setText(correction)
+                  field.current!.focus()
+                }}
+              >
+                {correction}
+              </button>
+              ?
+            </p>
+          ) : (
+            <p>Try a climb name, area or grade.</p>
+          )}
         </div>
       )}
       <div className="jump-help">

@@ -1,8 +1,8 @@
-import { useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Columns2 } from 'lucide-react'
 import { channel, channels, climbs, idsOf, type Climb } from './catalog'
 import { overlaps, type Crux } from './crux'
-import { shelfOf, writeCrux, type useMarks } from './marks'
+import { shelfOf, toggleSaved, writeCrux, type useMarks } from './marks'
 import { detachPeer } from './angles'
 import { connect } from './players'
 import { useScout } from './scout'
@@ -10,6 +10,7 @@ import { useScout } from './scout'
 export function useAngles(
   c: Climb,
   cruxes: Crux[],
+  saved: boolean,
   keep: ReturnType<typeof useMarks>['keep'],
   frame: RefObject<HTMLIFrameElement | null>,
 ) {
@@ -62,6 +63,11 @@ export function useAngles(
   const dialog = open && move && eligible(move) && (
     <open.Dialog {...{ c, move, partners, keep }} close={() => setOpen(undefined)} />
   )
+  /** The crux that saved this climb. Deleting it at once takes the save back, unless more was added. */
+  const saver = useRef('')
+  useEffect(() => {
+    if (!saved) saver.current = ''
+  }, [saved])
   function change(item: Crux, remove = false) {
     setDeleteError(undefined)
     keep((own) => {
@@ -82,7 +88,10 @@ export function useAngles(
           }
         }
       }
-      return writeCrux(own, c, item, remove)
+      const next = writeCrux(own, c, item, remove)
+      if (!remove && !own.saved.includes(c.id)) saver.current = item.id
+      const alone = !own.notes[c.id] && !next.cruxes?.[c.videoId]
+      return remove && saver.current === item.id && alone ? toggleSaved(next, c.id) : next
     })
   }
   return { angle, dialog, change, deleteFailed: deleteError === c }

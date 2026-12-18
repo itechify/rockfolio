@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { Climb } from './catalog'
-import { toggleSaved, type Marks, type useMarks } from './marks'
+import { restoreSaved, toggleSaved, type Marks, type useMarks } from './marks'
 import type { Message } from './Toast'
 import type { View } from './view'
 
@@ -26,14 +26,19 @@ export function useMarking({
   toResults: () => void
 }) {
   const tracked = view.page === 'Saved' && !view.list
-  function removed(climbs: Climb[], keyboard: boolean) {
+  /** @param saved What was saved before, for the order. */
+  function removed(climbs: Climb[], keyboard: boolean, saved: string[]) {
     setToast({
       text: 'Removed ' + (climbs.length === 1 ? climbs[0].name : climbs.length + ' climbs'),
       // Other marks can change before Undo, so it brings back these climbs only. Their notes and
       // cruxes never left.
       undo: () =>
         keep((marks) =>
-          climbs.reduce((m, c) => (m.saved.includes(c.id) ? m : toggleSaved(m, c.id)), marks),
+          restoreSaved(
+            marks,
+            climbs.map((c) => c.id),
+            saved,
+          ),
         ),
       keyboard,
       restores: climbs.at(-1)!.id,
@@ -49,22 +54,27 @@ export function useMarking({
       last.current = now
       return
     }
-    const gone = [...taken.current].filter(
-      (c) => before.current?.includes(c.id) && !marks.saved.includes(c.id),
-    )
+    const saved = before.current ?? []
+    const gone = [...taken.current].filter((c) => saved.includes(c.id) && !marks.saved.includes(c.id))
     before.current = undefined
     taken.current.clear()
     if (!tracked || !gone.length) return
     // Without its row, focus has nowhere to return to. After stepping on, it goes to another row.
     const keyboard = !document.documentElement.hasAttribute('data-pointer')
-    removed(gone, keyboard && gone.includes(last.current!))
+    removed(gone, keyboard && gone.includes(last.current!), saved)
   }, [now])
   function toggle(c: Climb) {
-    keep((marks) => toggleSaved(marks, c.id))
+    // Taken off and saved again while its video plays, a climb keeps its place among the saves.
+    const back = before.current?.includes(c.id)
+    keep((marks) =>
+      back && !marks.saved.includes(c.id)
+        ? restoreSaved(marks, [c.id], before.current!)
+        : toggleSaved(marks, c.id),
+    )
     if (!tracked || !marks.saved.includes(c.id)) return
     if (now) return void taken.current.add(c)
     // The row disappears from this page, so offer a way back.
-    removed([c], !!document.activeElement?.matches(':focus-visible'))
+    removed([c], !!document.activeElement?.matches(':focus-visible'), marks.saved)
     toResults()
   }
   return { toggle }

@@ -145,6 +145,8 @@ test('search reads grades as grades and suggests a spelling', () => {
   assert.equal(suggest('bihsop', climbs), 'bishop')
   assert.equal(suggest('xqzjwv', climbs), '')
   assert.equal(suggest('bishop', climbs), '')
+  // Ratings aren't searched, and “start” is no better.
+  assert.equal(suggest('3 stars', portfolios.jaredsartini), '')
 })
 test('views survive a trip through the address', () => {
   const map = { kind: 'map', label: 'Map view', box: [-118.5, 37.2, -118.1, 37.5] }
