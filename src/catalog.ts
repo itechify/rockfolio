@@ -585,7 +585,8 @@ function catalogOf(uploads: Video[], parse: (title: string) => Parsed[]) {
       const { area, sector } = { ...parts[0], ...details[0] }
       const parsed = {
         area,
-        sector: sector ?? '',
+        // Its own part of the area, or that of the whole video.
+        sector: c.sector ?? sector ?? '',
         name: c.name,
         grade: '',
         rating: null,
@@ -807,7 +808,8 @@ export type Beta = { channel: Channel; climb: Partner }
 export function bareName({ name, aka }: { name: string; aka?: string }) {
   return normalize((aka || name).replace(/\s*\((?:two betas|alt\. angle|2nd view)\)/i, ''))
     .replace(/^the /, '')
-    .replace(/[\s-]/g, '')
+    .replace(/&/g, 'and')
+    .replace(/[^\p{L}\d]/gu, '')
 }
 function sameNames(c: Climb) {
   // Humber Park is the trailhead above Idyllwild, and the channels file its boulders differently.

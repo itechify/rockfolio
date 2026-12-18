@@ -188,7 +188,7 @@
       {
         "name": "Detached Flake",
         "sector": "North Wall Boulders",
-        "crag": "The Farm",
+        "crag": "Farm",
         "point": [
           -123.12676,
           49.69408
@@ -1720,10 +1720,7 @@
         "area": "Black Mountain",
         "sector": "Roadside Corral",
         "crag": "G Boulder (aka Cosmos Boulder)",
-        "point": [
-          -116.8479,
-          33.86366
-        ],
+        "point": null,
         "guide": "https://openbeta.io/climb/ad87a722-1e4d-5369-be50-6f12b7a82f00"
       }
     ]
@@ -1885,10 +1882,7 @@
         "area": "Black Mountain",
         "sector": "Central Corral",
         "crag": "Consumption Boulder",
-        "point": [
-          -116.72178,
-          33.91363
-        ],
+        "point": null,
         "guide": "https://openbeta.io/climb/f13d7cfb-c2a9-5e15-a580-50a40ac181be"
       }
     ]
@@ -2317,10 +2311,7 @@
         "area": "Black Mountain",
         "sector": "Roadside Corral",
         "crag": "P Boulder (aka Regen Boulder)",
-        "point": [
-          -116.76573,
-          33.87715
-        ],
+        "point": null,
         "guide": "https://openbeta.io/climb/23913bc9-b30c-5121-9a37-07f83d5bf518"
       }
     ]
@@ -4043,7 +4034,7 @@
       {
         "area": "Red Rock",
         "sector": "Kraft",
-        "crag": "The Pearl",
+        "crag": "Pearl",
         "point": [
           -115.41487,
           36.15924
@@ -4063,7 +4054,7 @@
       {
         "area": "Red Rock",
         "sector": "Black Velvet Canyon Boulders",
-        "crag": "The Red Dragon Boulder",
+        "crag": "Red Dragon Boulder",
         "point": [
           -115.46313,
           36.03575

@@ -1088,7 +1088,12 @@
     "id": "AdDL0LvKkMU",
     "title": "Benji's Butter Nuggets - Mt. Woodson Bouldering",
     "seconds": 73,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "aka": "Benji's Butter Nugget"
+      }
+    ]
   },
   {
     "id": "t1nW7_XxIPE",
@@ -3126,7 +3131,8 @@
         "guide": "https://openbeta.io/climb/88de7cfe-706d-5fb1-8dc4-b5a775a9c25e",
         "crag": "Solaire Boulder",
         "grade": "V6",
-        "sector": "Northern Area"
+        "sector": "Northern Area",
+        "aka": "Solaire Sit"
       }
     ]
   },
@@ -5689,8 +5695,9 @@
           -116.66707,
           33.77243
         ],
-        "guide": "https://www.mountainproject.com/route/121053289/meadow-rail-problem",
-        "grade": "V0"
+        "grade": "V0",
+        "gradeFrom": "Mountain Project",
+        "near": "https://www.mountainproject.com/route/121053289/meadow-rail-problem"
       },
       {
         "crag": "Laws Caramba Trail",
@@ -10914,7 +10921,13 @@
     "id": "f7_YosBkJ-I",
     "title": "The Church of the Lost and Found Right V3 - Bishop Bouldering",
     "seconds": 54,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "area": "Mammoth Lakes",
+        "sector": "Pocketopia"
+      }
+    ]
   },
   {
     "id": "Vq0gzDVXkIE",
@@ -10997,7 +11010,13 @@
     "id": "U-qkxum3o-Q",
     "title": "The Church of the Lost and Found V1 - Bishop Bouldering",
     "seconds": 60,
-    "short": true
+    "short": true,
+    "details": [
+      {
+        "area": "Mammoth Lakes",
+        "sector": "Pocketopia"
+      }
+    ]
   },
   {
     "id": "qwN74nVFJT4",
@@ -11288,8 +11307,7 @@
           -116.6492,
           33.8129
         ],
-        "guide": "https://www.mountainproject.com/route/108167494/snake-eyes-direct",
-        "aka": "Snake Eyes Direct"
+        "guide": "https://www.mountainproject.com/route/108167494/snake-eyes-direct"
       }
     ]
   },
@@ -12331,7 +12349,12 @@
     "id": "UO_VcyQIk6Y",
     "title": "Guidebook Slut Junkies - Tramway Bouldering",
     "seconds": 81,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "aka": "Guidebook Slut Junkie"
+      }
+    ]
   },
   {
     "id": "nUWmV198hkk",
@@ -15737,7 +15760,8 @@
           -117.053,
           34.22093
         ],
-        "near": "https://openbeta.io/climb/fa5dd3f1-07fa-52f7-90e0-612a8b2229e6"
+        "near": "https://openbeta.io/climb/fa5dd3f1-07fa-52f7-90e0-612a8b2229e6",
+        "area": "Snow Valley"
       }
     ]
   },
@@ -16142,7 +16166,18 @@
     "id": "MBAYMsTndt8",
     "title": "Don's Dyno - Tramway Bouldering",
     "seconds": 55,
-    "short": false
+    "short": false,
+    "details": [
+      {
+        "sector": "The Beach",
+        "crag": "Dyno Boulder",
+        "point": [
+          -116.6482,
+          33.81657
+        ],
+        "guide": "https://www.mountainproject.com/route/106832268/the-outcast-aka-dons-dyno"
+      }
+    ]
   },
   {
     "id": "DnvWV5Qst7o",
@@ -17758,7 +17793,8 @@
           33.22256
         ],
         "guide": "https://www.mountainproject.com/route/112432066/steel-toe",
-        "aka": "Steel Toe"
+        "aka": "Steel Toe",
+        "first": true
       }
     ]
   },
@@ -17893,7 +17929,8 @@
           33.1613
         ],
         "guide": "https://openbeta.io/climb/c81b6b89-416f-5262-829d-7f9cd5deb15c",
-        "crag": "Circus Tent Boulder"
+        "crag": "Circus Tent Boulder",
+        "first": true
       }
     ]
   },

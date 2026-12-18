@@ -92,7 +92,7 @@ The December 15, 2026 snapshot has 135 climb videos from 136 uploads. It exclude
 
 ### Jared Sartini
 
-The December 15, 2026 import checked 1,108 uploads and included 1,104 climbing videos and Shorts. It omits Duck Pass Loop, Scenes From Mt. Whitney and two Tramway scenery videos. The index has 1,264 entries across 60 mapped areas. A named climb gets its own entry when a title clearly separates problems. Another 130 entries are climbs inside 28 longer videos, taken from the times listed in their descriptions. Unnamed, generic and uncertain lines stay part of the session, and sessions without listed times are one entry. Alternate takes keep their own videos. The entries are not a count of distinct ascents.
+The December 15, 2026 import checked 1,108 uploads and included 1,104 climbing videos and Shorts. It omits Duck Pass Loop, Scenes From Mt. Whitney and two Tramway scenery videos. The index has 1,266 entries across 62 mapped areas. A named climb gets its own entry when a title clearly separates problems. Another 130 entries are climbs inside 28 longer videos, taken from the times listed in their descriptions. Unnamed, generic and uncertain lines stay part of the session, and sessions without listed times are one entry. Alternate takes keep their own videos. The entries are not a count of distinct ascents.
 
 - [scripts/jared.json](scripts/jared.json) follows the public YouTube uploads playlist order. Each video's optional `details` array corresponds to the parts returned by [src/jared.ts](src/jared.ts). Keep the order stable when correcting the parser. A session's `chapters` hold the climbs inside it with their start in seconds. Links number them in order after the parts, so inserting one changes the links of those that follow.
 - An asterisk is one star and four mark a Classic. A missing score is Unrated. All titles were checked. YouTube rate-limited individual watch pages after 390 descriptions. Eleven explicit ratings from the descriptions were manually added where the title had none. Ratings outside the supported scale, ambiguous scores and guidebook ratings are excluded.
@@ -106,7 +106,7 @@ The December 15, 2026 import checked 1,108 uploads and included 1,104 climbing v
 
 ### BoulderingGems
 
-The December 16, 2026 import has 922 of 934 uploads. The other twelve are music, workouts and falls. The 922 make 1,070 entries in 73 places, 92 of them climbs inside longer videos.
+The December 16, 2026 import has 922 of 934 uploads. The other twelve are music, workouts and falls. The 922 make 1,070 entries in 75 places.
 
 - Titles give the place first and neither grades nor stars. [src/gems.ts](src/gems.ts) reads them, with the channel’s names for places, climbs that share a title and the First Ascent note.
 - Grades and positions come from [OpenBeta](https://openbeta.io/), and from the route lists that [Mountain Project](https://www.mountainproject.com/) lets anyone export for climbs that OpenBeta doesn’t have. Matching used normalized names within the area, then each doubtful pair was read by hand. A climb without a grade in either takes the one from another channel’s video of it, and the player names the source. 377 entries have none and stay ungraded. Many are the channel’s own first ascents, which no guide lists.

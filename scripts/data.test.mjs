@@ -321,24 +321,20 @@ test('cross-channel pairs are in one area, near each other and graded alike', ()
 })
 
 test('a pair on one guide page shares a name, except the reviewed few', () => {
-  // Pairs on one guide page whose names share nothing, all read by hand. Most add a note to one name
-  // ("TR", "A Pair of Flashes", a sector) or are a longer video of the same problem.
+  // Pairs on one guide page whose names share nothing, all read by hand. Most add a sector to one name
+  // or are a longer video of the same problem.
   const reviewed = new Set(
     [
-      // Names with an addition: "Moffat Problem/Chili Sauce", "(Xenophilia Area)", "TR", "A Pair of Flashes".
+      // Names with an addition: "Moffat Problem/Chili Sauce", "(Xenophilia Area)".
       'jaredsartini m4XpmVsp4lI|adistefano91 e43oi3OWFfM',
       'jaredsartini Zmkwk9B6ZIQ|adistefano91 LZIN7m8GQiM',
       'jaredsartini qBvOIcRZ49Y|adistefano91 dPJBQshXUT0',
-      'jaredsartini wQywTcqkXDo|boulderinggems 4xfkDy5nMiE',
-      'jaredsartini osZdTu6pYYo|boulderinggems 8sRujwjmtNY',
       'jaredsartini aaVb7tnA0kM|boulderinggems qcKwn7_VGlc',
       // The same page for the sit start and its "Yabo".
       'betabyj PBm1FtI5A3s|adistefano91 ZpxIyIda8wQ',
       // A video of three problems, the first of which is the page's problem.
       'jaredsartini MoYs7KDWX3Y|boulderinggems BRik0YobkjE',
       'jaredsartini MoYs7KDWX3Y|adistefano91 2JzPUbk2xtc',
-      // Wrong. The first of Jared's two climbs carries the second's guide page: see the report.
-      'jaredsartini lemqmZ_BbEM|boulderinggems vvOiMAh416I',
     ].flatMap((pair) => {
       const [a, b] = pair.split('|')
       return [pair, b + '|' + a]
@@ -433,7 +429,12 @@ test('the parts of a place are spelled one way within an area', () => {
   for (const field of ['sector', 'crag']) {
     const groups = Object.groupBy(
       entries.filter((c) => c[field]),
-      (c) => c.area + '|' + normalize(c[field]).replace(/[^a-z0-9]/g, ''),
+      (c) =>
+        c.area +
+        '|' +
+        normalize(c[field])
+          .replace(/^the /, '')
+          .replace(/[^a-z0-9]/g, ''),
     )
     for (const [key, group] of Object.entries(groups))
       assert.equal(

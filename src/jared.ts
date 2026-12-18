@@ -43,6 +43,25 @@ const locationsByName: Record<string, string> = {
   'Double Clutch': 'McCain Valley',
   'Trailside Arete': 'Cedar Creek Falls',
 }
+/** What else a title says beside the name: a boulder, the occasion or how dangerous it is. */
+const renamed: Record<string, string> = {
+  'Ludicrous Speed Low ish': 'Ludicrous Speed Low',
+  'Hueco Problem CVPC Steel Toe': 'Steel Toe',
+  'Unnamed R': 'Unnamed',
+  'R Arete': 'Arete',
+  'False Up 20: A Pair of Flashes': 'False Up 20',
+  'Homage, Cupeño Boulder': 'Homage',
+  'Homage, right Cupeño Boulder': 'Homage, right',
+  'Medicine Doctor, Cupeño Boulder': 'Medicine Doctor',
+  'Redacted, Cupeño Boulder': 'Redacted',
+  'Thanos, Marvel Area': 'Thanos',
+  'Hocus Pocus, 2 Betas': 'Hocus Pocus',
+  'Jump Chump J1': 'Jump Chump',
+  'Star Boulder (GTR) on my birthday': 'Star Boulder (GTR)',
+  'All Pain, No Gain (Chosspile Area at Barker Dam)': 'All Pain, No Gain',
+  'Hueco Right (Boulder Basin Dyno Boulder)': 'Hueco Right',
+  'Orange Jules (Dog Area)': 'Orange Jules',
+}
 const splitClimbs =
   /\s+(?:\+|\/|&)\s+|(?<=\(V4\)|V3|”) and (?=The Penthouse|Left Arete|“Beyond Pluto)|(?<=Snake Eyes V4)\//
 const gradePattern = /\bV(?:\d+(?:[/-]\d+)?[+\-]?|-(?:Green|Blue|Yellow))s?/i
@@ -67,7 +86,13 @@ export function parseJaredTitle(title: string) {
   }
   const parts = /Lamda \/ Tree Shark|Manx \/ Pig Sty|Jump, Stick, & Surmount/.test(raw)
     ? [raw]
-    : raw.split(splitClimbs)
+    : raw.startsWith("Jabba's Arete")
+      ? // One grade for all three.
+        raw
+          .replace(' (V-Greens)', '')
+          .split(', ')
+          .map((name) => name + ' (V-Green)')
+      : raw.split(splitClimbs)
   return parts
     .filter((p) => p !== 'Others')
     .map((part) => {
@@ -81,20 +106,24 @@ export function parseJaredTitle(title: string) {
       let name = part
         .replace(/\*+/g, '')
         .replace(/[“”"]/g, '')
-        .replace(/\s*\((?:possible FAs?|flash!?)\)/gi, '')
+        .replace(/\s*\((?:possible (?:FAs?|first ascent)|flash!?)\)/gi, '')
       if (paired) name = name.replace(paired, '')
       else if (v) name = name.replace(gradePattern, '')
       if (yds && !part.startsWith('5.')) name = name.replace(yds, '')
       name = name
-        .replace(/\(\s*\)|,\s*\)|\s+TR$|\s+Send Train$|\s+(?:Flash|OS)$/gi, (t) =>
+        .replace(/\(\s*\)|,\s*\)|\s+TR\s*$|\s+Send Train$|\s+(?:Flash|OS)$/gi, (t) =>
           t.trim().startsWith(',') ? ')' : '',
         )
         .replace(/\s+/g, ' ')
         .replace(/\s+([,:])/, '$1')
+        // A first ascent shows on its own, where the title is sure of it.
+        .replace(/,?\s+(?:possible FA|FA(?: \((?:possible|potential)\))?)(?=$|[\s,])/i, '')
+        .replace(/\s+CVPC\s*$/, '')
+        .trim()
         .replace(/^Direct$/, raw.startsWith('Snake Eyes') ? 'Snake Eyes Direct' : 'Direct')
         .replace(/^ChIna Cat/, 'China Cat')
         .trim()
         .replace(/,$/, '')
-      return { area, name, grade, type, rating, sector: sector[place] ?? '' }
+      return { area, name: renamed[name] ?? name, grade, type, rating, sector: sector[place] ?? '' }
     })
 }

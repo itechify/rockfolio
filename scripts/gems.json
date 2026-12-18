@@ -2827,7 +2827,7 @@
       {
         "type": "Route",
         "sector": "Fry Koegel Trail",
-        "crag": "The Lighthouse Area",
+        "crag": "Lighthouse Area",
         "point": [
           -116.9743,
           33.01205
@@ -3020,7 +3020,7 @@
       },
       {
         "name": "Green Wall Arete",
-        "sector": "Buttermilks Main",
+        "sector": "Buttermilk Country",
         "crag": "Green Wall Boulder",
         "point": [
           -118.57534,
@@ -8710,7 +8710,7 @@
     "details": [
       {
         "type": "Route",
-        "sector": "The Outback",
+        "sector": "Outback",
         "crag": "Rock Hudson",
         "point": [
           -116.1629,
@@ -10200,10 +10200,7 @@
       {
         "type": "Route",
         "crag": "North Slope",
-        "point": [
-          -116.94636,
-          33.01205
-        ],
+        "point": null,
         "guide": "https://openbeta.io/climb/4d756fff-deea-5103-b341-e12fa3f3be81",
         "grade": "5.12"
       }
@@ -10436,10 +10433,7 @@
     "details": [
       {
         "crag": "Summit Area",
-        "point": [
-          -116.94636,
-          33.01205
-        ],
+        "point": null,
         "guide": "https://openbeta.io/climb/91ee106b-4e46-5195-a8a3-799156807614",
         "grade": "V3"
       }
@@ -10949,10 +10943,7 @@
       {
         "type": "Route",
         "crag": "Summit Area",
-        "point": [
-          -116.94636,
-          33.01205
-        ],
+        "point": null,
         "guide": "https://openbeta.io/climb/9e4080e0-8c82-5055-9d93-c7fc7673bec4",
         "grade": "5.11-"
       }
@@ -10968,10 +10959,7 @@
       {
         "type": "Route",
         "crag": "Summit Area",
-        "point": [
-          -116.94636,
-          33.01205
-        ],
+        "point": null,
         "guide": "https://openbeta.io/climb/02d98c38-12a6-5f4c-b1cb-3f3cdf2f45d7",
         "grade": "5.10"
       }
@@ -11005,10 +10993,7 @@
       {
         "type": "Route",
         "crag": "Summit Area",
-        "point": [
-          -116.94636,
-          33.01205
-        ],
+        "point": null,
         "guide": "https://openbeta.io/climb/23cab18e-0c64-557c-abda-b79e90a4946c",
         "grade": "5.10+"
       }
@@ -11472,10 +11457,7 @@
       {
         "sector": "Central Corral",
         "crag": "Consumption Boulder",
-        "point": [
-          -116.72178,
-          33.91363
-        ],
+        "point": null,
         "guide": "https://openbeta.io/climb/f13d7cfb-c2a9-5e15-a580-50a40ac181be",
         "grade": "V6"
       }
@@ -11919,10 +11901,7 @@
       {
         "sector": "Summit Area",
         "crag": "Summit Area",
-        "point": [
-          -116.94636,
-          33.01205
-        ],
+        "point": null,
         "near": "https://openbeta.io/climb/85fe0e8b-71a9-57b4-8740-7b739c04b80a"
       }
     ]
@@ -12372,7 +12351,7 @@
     "details": [
       {
         "sector": "Gateway Canyon",
-        "crag": "The Pork Chop Boulder",
+        "crag": "Pork Chop Boulder",
         "point": [
           -115.41266,
           36.16403
@@ -12940,8 +12919,8 @@
         "sector": "Undiscovered Country",
         "crag": "Black Cauldron Boulder",
         "point": [
-          -116.63663,
-          33.82028
+          -116.64718,
+          33.81068
         ],
         "guide": "https://openbeta.io/climb/d1067dc6-f972-573a-bfeb-1e332ced27a3",
         "grade": "V4"
@@ -13334,10 +13313,7 @@
       {
         "sector": "Undiscovered Country",
         "crag": "Lightning Boulder",
-        "point": [
-          -116.63663,
-          33.82028
-        ],
+        "point": null,
         "guide": "https://openbeta.io/climb/89e3d099-b3a4-5ecc-821b-b5c5309ff787",
         "grade": "V0+"
       }
@@ -13823,7 +13799,7 @@
     "details": [
       {
         "sector": "Kraft",
-        "crag": "The Pearl",
+        "crag": "Pearl",
         "point": [
           -115.41487,
           36.15924

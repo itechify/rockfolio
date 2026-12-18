@@ -136,7 +136,7 @@ test('Jared entries preserve media IDs, per-climb links, stars and map grouping'
     assert.ok(c.name && c.area && c.seconds > 0)
     if (c.point) assert.ok(Math.abs(c.point[0]) <= 180 && Math.abs(c.point[1]) <= 85)
     if (c.precise) assert.ok(c.guide || c.near || c.creatorPoint, c.id)
-    if (c.gradeFrom) assert.ok(c.guide || c.gradeFrom === 'Beta by J')
+    if (c.gradeFrom) assert.ok(c.guide || c.near || c.gradeFrom === 'Beta by J', c.id)
   }
   const pair = js.filter((c) => c.title.startsWith('Cole Arete ** /'))
   assert.equal(pair.length, 2)
@@ -150,6 +150,37 @@ test('Jared entries preserve media IDs, per-climb links, stars and map grouping'
   for (const zoom of [2, 5, 6, 8, 11, 16]) {
     assert.equal(clusters(js, zoom).flatMap((c) => c.items).length, js.filter((c) => !!c.point).length)
   }
+})
+
+test('Jared names leave out first ascents, grades and the occasion', () => {
+  const names = (title) => parseJaredTitle(title).map((p) => p.name)
+  for (const [title, name] of [
+    ['Arpeggio Possible FA (alt. angle) - Culp Valley Bouldering', 'Arpeggio (alt. angle)'],
+    ['Unnamed Face, Possible FA - Culp Valley Bouldering', 'Unnamed Face'],
+    ['Hyperjets V6 FA (possible) - Culp Valley Bouldering', 'Hyperjets'],
+    ['Circus Tent Traverse V5 FA - Culp Valley Bouldering', 'Circus Tent Traverse'],
+    ['"Idyllically" (Possible First Ascent) - Idyllwild Bouldering', 'Idyllically'],
+    ['The Cave TR 5.11a - Mount Woodson', 'The Cave'],
+    ['Cracked Egg CVPC - Culp Valley Bouldering', 'Cracked Egg'],
+    // A name that only begins like one.
+    ['Fat Cat V3 - Culp Valley Bouldering', 'Fat Cat'],
+  ])
+    assert.deepEqual(names(title), [name], title)
+  assert.deepEqual(names('Snake Eyes V4/Direct V2 - Tramway Bouldering'), [
+    'Snake Eyes',
+    'Snake Eyes Direct',
+  ])
+  const jabba = parseJaredTitle(
+    "Jabba's Arete, Jabba's Face, Road Arete (V-Greens) - Black Mountain Bouldering",
+  )
+  assert.deepEqual(
+    jabba.map((p) => [p.name, p.grade]),
+    [
+      ["Jabba's Arete", 'V-Green'],
+      ["Jabba's Face", 'V-Green'],
+      ['Road Arete', 'V-Green'],
+    ],
+  )
 })
 
 test('BoulderingGems and Alex Di Stefano have complete entries of their own', () => {
