@@ -51,8 +51,11 @@ jobs:
             node scripts/sync.mjs "$handle" ||
               printf '### %s: could not be checked\n\nThe log has the reason.\n\n' "$handle" >> "$REPORT"
           done
+          # New climbs can be in a far part of an area that had none without a position. The tests say
+          # what is missing if this can't read a title yet.
+          node scripts/sectors.mjs || true
           cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
-          git add scripts/{videos,jared,gems,alex,bailey}.json public/thumbs
+          git add scripts/{videos,jared,gems,alex,bailey}.json src/sectors.json public/thumbs
           if ! git diff --cached --quiet; then
             git diff --cached --binary > "$RUNNER_TEMP/uploads/uploads.patch"
             echo "found=true" >> "$GITHUB_OUTPUT"
@@ -111,11 +114,11 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "$branch"
-          git apply --index --include='scripts/*.json' --include='public/thumbs/*.webp' "$RUNNER_TEMP/uploads/uploads.patch"
+          git apply --index --include='scripts/*.json' --include='src/sectors.json' --include='public/thumbs/*.webp' "$RUNNER_TEMP/uploads/uploads.patch"
           git commit -m 'Add new uploads'
           git push origin "$branch"
           {
             cat "$RUNNER_TEMP/uploads/report.md"
-            echo 'The build passed with these videos, and so did the tests apart from any listed above. New climbs sit at the center of their area until someone adds a position. Merging publishes the site.'
+            echo 'The build passed with these videos, and so did the tests apart from any listed above. New climbs sit in the middle of their area, or of a far part of it, until someone adds a position. Merging publishes the site.'
           } > "$RUNNER_TEMP/body.md"
           gh pr create --base "$GITHUB_REF_NAME" --head "$branch" --title 'Add new uploads' --body-file "$RUNNER_TEMP/body.md"

@@ -303,10 +303,19 @@ test('one area splits into its sectors, apart from climbs without an exact spot'
     const list = jared.filter((c) => c.area === area && c.point)
     const pins = clusters(list, 9.8)
     assert.ok(pins.length >= 4, area)
+    // Those known to be in a far part wait there, and the others in the middle of the area.
     const vague = pins.filter((p) => p.vague)
-    assert.equal(vague.length, 1, area)
-    assert.equal(vague[0].label, unplaced)
-    assert.deepEqual(names(vague[0].items), names(list.filter((c) => !c.precise)))
+    const parts = Map.groupBy(
+      list.filter((c) => !c.precise),
+      (c) => c.around,
+    )
+    assert.equal(vague.length, parts.size, area)
+    for (const { label, items } of vague) {
+      const [{ around, name }] = items
+      assert.deepEqual(names(items), names(parts.get(around)))
+      const place = around ? around + ', approximate' : unplaced
+      assert.equal(label, items.length > 1 ? place : name)
+    }
     // Choosing either kind of pin lists its own climbs only.
     for (const pin of pins.filter((p) => p.items.length > 1)) {
       const found = scopeItems(scopeOf(pin.label, pin.items, list, 9.8), jared)
@@ -1076,7 +1085,7 @@ test('approximate pins of several areas say which is which', () => {
   assert.ok(pins.length > 1)
   assert.equal(new Set(pins.map((p) => p.label)).size, pins.length)
   for (const pin of pins) {
-    assert.equal(pin.label, pin.items[0].area + ', approximate')
+    assert.equal(pin.label, (pin.items[0].around || pin.items[0].area) + ', approximate')
     const scope = scopeOf(pin.label, pin.items, list, 11)
     assert.deepEqual(names(scopeItems(scope, jared)).sort(), names(pin.items).sort())
   }

@@ -297,7 +297,7 @@ function App() {
   /** The part of a walk that a climb belongs to: its area, or its sector within one area. */
   const stretch = (c?: Climb) => {
     if (!c) return ''
-    if (!c.precise) return 'Somewhere in ' + c.area
+    if (!c.precise) return 'Somewhere in ' + (c.around || c.area)
     return oneArea ? c.sector || 'Elsewhere in ' + c.area : c.area
   }
   // A day reaches few areas. A longer list is for looking at, and would load them all.

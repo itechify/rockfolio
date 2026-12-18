@@ -20,6 +20,8 @@ import { parseBaileyTitle } from '../src/bailey.ts'
 import { parseGemsTitle } from '../src/gems.ts'
 import { parseJaredTitle } from '../src/jared.ts'
 import { parseTitle } from '../src/catalog.ts'
+import sectors from '../src/sectors.json' with { type: 'json' }
+import { farParts } from './sectors.mjs'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const entries = Object.entries(portfolios).flatMap(([key, list]) => list.map((c) => ({ key, ...c })))
@@ -158,12 +160,28 @@ test('coordinates are real positions inside their region and near their area', (
   }
 })
 
-test('a climb without a position of its own shows at its area center, and a mapped one has an area with a center', () => {
+test('a climb without a position of its own shows at its area center or the far part it is in', () => {
   for (const c of entries) {
     if (c.precise) continue
     const center = areas[c.area]?.center ?? null
-    assert.deepEqual(c.point, center, label(c))
+    assert.deepEqual(c.point, sectors[c.area]?.[c.around] ?? center, label(c))
+    if (c.around) assert.ok([c.crag, c.sector].includes(c.around), label(c))
   }
+  for (const c of entries) if (c.precise) assert.equal(c.around, '', label(c))
+})
+
+// A climb from Laws Caramba Trail once showed in the middle of Idyllwild, 6 km from there.
+test('far parts with unplaced climbs are on record, about where their placed climbs are', () => {
+  const parts = farParts()
+  assert.ok(parts.length > 10)
+  for (const [area, name, point] of parts) {
+    const kept = sectors[area]?.[name]
+    assert.ok(kept, `${area}: ${name} is missing. Run node scripts/sectors.mjs`)
+    assert.ok(km(kept, point) < 1, `${area}: ${name} has moved. Run node scripts/sectors.mjs`)
+  }
+  const unplaced = entries.filter((c) => !c.precise).map((c) => c.area + '|' + c.around)
+  for (const [area, names] of Object.entries(sectors))
+    for (const name of Object.keys(names)) assert.ok(unplaced.includes(area + '|' + name), name)
 })
 
 test('identical coordinates are only shared inside one area, and not by a crowd', () => {

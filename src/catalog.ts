@@ -5,6 +5,7 @@ import { parseGemsTitle } from './gems.ts'
 import { american } from './grades.ts'
 import { parseJaredTitle } from './jared.ts'
 import { channel, channels, type Channel } from './channels.ts'
+import sectors from './sectors.json' with { type: 'json' }
 export { channel, channels, type Channel, isUnnamed, rememberChannel } from './channels.ts'
 
 export type Point = [number, number]
@@ -513,7 +514,9 @@ function makeClimb(
   const sector = parsed.sector || details.sector || ''
   const crag = cragName(details.crag)
   const { region, center, group, rock } = areas[area] ?? { region: '', center: null }
-  const point = (details.point as Point | null) ?? center
+  const far = (sectors as unknown as Record<string, Record<string, Point>>)[area]
+  const around = details.point ? '' : ([crag, sector].find((name) => far?.[name]) ?? '')
+  const point = (details.point as Point | null) ?? far?.[around] ?? center
   // After the hand-picked ones, the best rated. Among the rest, those that can be looked up and found.
   const tier = 5 - (rating ? rating + 1 : grade && details.point ? 1 : 0)
   const country = region === 'BC' ? 'Canada' : regions[region] ? 'United States USA' : region
@@ -578,6 +581,8 @@ function makeClimb(
     group,
     search,
     precise: !!details.point,
+    /** The far part of the area that stands in for its position. */
+    around,
     rank: turn < 0 ? turn : tier * 10000 + turn,
     thumb: './thumbs/' + video.id + '.webp',
     small: './small/' + video.id + '.webp',

@@ -1,0 +1,32 @@
+{
+  "Bishop": {
+    "Buttermilk Country": [-118.57694, 37.32841],
+    "Happy Boulders": [-118.4505, 37.41712],
+    "Sad Boulders": [-118.43391, 37.42161]
+  },
+  "Black Mountain": {
+    "Groupsites 4&5": [-116.74536, 33.83665]
+  },
+  "Idyllwild": {
+    "Laws Caramba Trail": [-116.66259, 33.7704],
+    "Peak 8,468": [-116.66678, 33.78246],
+    "Red Tahquitz": [-116.65137, 33.76166],
+    "South Ridge Boulders": [-116.69183, 33.73897],
+    "Willow Creek Trail": [-116.66118, 33.78058]
+  },
+  "Joshua Tree": {
+    "Outback": [-116.16455, 34.02099],
+    "Painted Savage Boulders": [-116.15085, 33.98331],
+    "Planet X Area": [-116.15593, 33.99623]
+  },
+  "June Lake": {
+    "Bachar Boulders": [-119.0545, 37.8259]
+  },
+  "Mammoth Lakes": {
+    "Way Lake": [-118.99239, 37.58141]
+  },
+  "Red Rock": {
+    "Mustang Canyon": [-115.45715, 36.04687],
+    "Oak Creek Canyon Boulders": [-115.48059, 36.10418]
+  }
+}

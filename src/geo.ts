@@ -24,7 +24,7 @@ for (const [area, places] of Object.entries(facts.starts as Record<string, Omit<
 
 /** Names the pin of climbs known to be somewhere in an area, beside others with an exact spot. */
 export const unplaced = 'Approximate'
-/** Follows the name of the area where pins of several show. */
+/** Follows the name of a far part, or of the area where pins of several show. */
 const unplacedIn = ', approximate'
 export const isUnplaced = (label: string) => label === unplaced || label.endsWith(unplacedIn)
 export type Cluster = {
@@ -55,7 +55,7 @@ function pinName(items: Climb[], whole: boolean) {
   // Several sectors share the pin. Beside others of the same area, its name would say nothing.
   return whole ? area : sector + ' +' + (sectors.length - 1)
 }
-function middle(items: Climb[]) {
+export function middle(items: Climb[]) {
   const point: Point = [0, 0]
   for (const c of items) {
     point[0] += c.point![0] / items.length
@@ -107,11 +107,12 @@ export function clusters(climbs: Climb[], zoom: number) {
   // One area alone splits into its sectors as soon as it is opened, however far out that is.
   const fine = zoom >= 10.5 || perArea.length === 1
   const located = new Set(mapped.filter((c) => c.precise).map((c) => c.area))
-  const vague = (c: Climb) => !c.precise && located.has(c.area)
+  const vague = (c: Climb) => !c.precise && (!!c.around || located.has(c.area))
   const groups = fine
     ? groupBy(mapped, (c) => {
-        // These all sit at the center of the area, which is no reason to count them with its climbs.
-        if (vague(c)) return c.area + '-vague'
+        // These all sit at the center of the area or of one part, which is no reason to count them
+        // with the climbs there.
+        if (vague(c)) return c.area + '-vague-' + c.around
         const grid = 360 / (512 * Math.pow(2, Math.floor(zoom)))
         const [x, y] = c.point!
         return c.area + '-' + Math.round(x / (grid * 84)) + '-' + Math.round(y / (grid * 66))
@@ -122,7 +123,8 @@ export function clusters(climbs: Climb[], zoom: number) {
     const [{ area }] = items
     const whole = items.length === sizes.get(area)
     const apart = items.length > 1 && vague(items[0])
-    const nowhere = perArea.length > 1 ? area + unplacedIn : unplaced
+    const part = items[0].around || (perArea.length > 1 && area)
+    const nowhere = part ? part + unplacedIn : unplaced
     const label = !fine ? key : apart ? nowhere : pinName(items, whole)
     return { label, items, point: middle(items), vague: fine && !items[0].precise }
   })
