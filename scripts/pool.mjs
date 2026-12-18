@@ -2,12 +2,13 @@
 // context, so checks share nothing but the browser process and the local server.
 // BROWSER_JOBS sets how many run at once (default 3; 1 runs them one by one, in order).
 // TIMING=1 prints how long each check took.
-// CHECKS=a,b runs only the checks with those names; REPEAT=n queues each check n times,
+// CHECKS=a,b runs only the checks with those names, or CHECKS='a|b' when a name has a comma (end a
+// single one with |); REPEAT=n queues each check n times,
 // to chase a flaky one. Both default to everything, once.
 
 const jobs = Math.max(1, Number(process.env.BROWSER_JOBS) || 3)
 const timing = !!process.env.TIMING
-const only = process.env.CHECKS?.split(',')
+const only = process.env.CHECKS?.split(process.env.CHECKS.includes('|') ? '|' : ',')
   .map((name) => name.trim())
   .filter(Boolean)
 const chosen = (name) => !only?.length || only.includes(name)
