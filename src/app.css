@@ -1033,6 +1033,8 @@ iframe {
 }
 .place-save .save {
   flex: none;
+  /* Saving doesn't nudge the location beside it. */
+  min-width: 92px;
   padding: 10px;
   min-height: 44px;
   border-radius: 9px;

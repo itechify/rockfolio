@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { ArrowRight, ArrowUpDown, ChevronRight, Columns2, Film, Search } from 'lucide-react'
+import { ArrowRight, ArrowUpDown, ChevronRight, Columns2, Flag, Search } from 'lucide-react'
 import { catalogInfo, channel, channels, type Channel } from './catalog'
 import { shortcut } from './Header'
 import { number } from './here'
@@ -107,8 +107,8 @@ export function Welcome({ close, across }: { close: () => void; across: (profile
             Compare beta across channels
           </li>
           <li className="welcome-desktop">
-            <Film />
-            Pick a video from Up next
+            <Flag />
+            Loop a crux at half speed
           </li>
           <li className="welcome-phone">
             <ArrowUpDown />

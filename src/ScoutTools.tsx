@@ -1,10 +1,23 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { CirclePlay, EyeOff } from 'lucide-react'
 import type { Climb } from './catalog'
 import { revealScope, scoutClimb } from './scout'
 import './scout.css'
 
-export function ScoutTools({ c, hidden, solo }: { c: Climb; hidden: boolean; solo: () => void }) {
+/** Sits with sharing below the study tools, so that it never outranks the beta itself. While the
+ * beta is hidden, nothing comes between the climb and Reveal beta. */
+export function ScoutTools({
+  c,
+  hidden,
+  solo,
+  children,
+}: {
+  c: Climb
+  hidden: boolean
+  solo: () => void
+  /** Actions that share its row. */
+  children: ReactNode
+}) {
   const [sheet, show] = useState<typeof import('./Reveal')>()
   const button = useRef<HTMLButtonElement>(null)
   function reveal() {
@@ -28,25 +41,6 @@ export function ScoutTools({ c, hidden, solo }: { c: Climb; hidden: boolean; sol
   }
   return (
     <>
-      <div className="scout-tools">
-        <button
-          ref={button}
-          className="secondary"
-          aria-haspopup={hidden ? 'dialog' : undefined}
-          title={hidden ? 'Reveal beta' : 'Hide video, previews and move cues for ' + revealScope(c)}
-          onClick={choose}
-        >
-          {hidden ? (
-            <>
-              <CirclePlay size={18} /> Reveal beta
-            </>
-          ) : (
-            <>
-              <EyeOff size={18} /> Scout only
-            </>
-          )}
-        </button>
-      </div>
       {hidden && (
         <div className="scout-status" role="status">
           <strong>
@@ -56,6 +50,26 @@ export function ScoutTools({ c, hidden, solo }: { c: Climb; hidden: boolean; sol
           {c.chapter && <p>This cover may show another climb.</p>}
         </div>
       )}
+      <div className="actions">
+        {children}
+        <button
+          ref={button}
+          className="scout-toggle"
+          aria-haspopup={hidden ? 'dialog' : undefined}
+          title={hidden ? 'Reveal beta' : 'Hide video, previews and move cues for ' + revealScope(c)}
+          onClick={choose}
+        >
+          {hidden ? (
+            <>
+              <CirclePlay size={17} /> Reveal beta
+            </>
+          ) : (
+            <>
+              <EyeOff size={17} /> Scout only
+            </>
+          )}
+        </button>
+      </div>
       {hidden && sheet && <sheet.Reveal c={c} reveal={reveal} close={() => show(undefined)} />}
     </>
   )

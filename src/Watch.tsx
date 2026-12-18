@@ -286,7 +286,6 @@ export function Watch({
               </button>
               <SaveButton c={c} saved={saved} toggle={toggle} large />
             </div>
-            <ScoutTools key={c.id} {...{ c, hidden, solo }} />
             {!hidden && !c.timed && (
               <p className="collection">
                 In {c.title} · start unknown. Playback starts at the beginning.
@@ -303,7 +302,7 @@ export function Watch({
             {!sharedCover && deleteFailed && (
               <p role="alert">Couldn’t delete this cue. Check storage and try again.</p>
             )}
-            <div className="actions">
+            <ScoutTools key={c.id} {...{ c, hidden, solo }}>
               <button className="copy" onClick={copy}>
                 {shared ? (
                   <Check size={17} />
@@ -314,7 +313,7 @@ export function Watch({
                 )}
                 {shared ? 'Link copied' : sharesNatively() ? 'Share' : 'Copy link'}
               </button>
-            </div>
+            </ScoutTools>
             {manual && (
               <input aria-label="Climb link" readOnly value={link} onFocus={(e) => e.target.select()} />
             )}

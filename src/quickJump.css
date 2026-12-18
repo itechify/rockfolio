@@ -103,8 +103,9 @@
   }
 }
 @media (max-width: 780px) {
+  /* Hidden but still in place, so that the tabs don't shift from one page to the next. */
   #root:has(main:not(.wide) .search-scope) .header-tools .quick-jump {
-    display: none;
+    visibility: hidden;
   }
   header nav {
     margin-left: auto;

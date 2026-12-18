@@ -89,7 +89,7 @@ export function Empty({
         <>
           <Bookmark />
           <h2>Save your next climb</h2>
-          <p>Save climbs to keep them here.</p>
+          <p>Tap the bookmark on a climb to keep it here.</p>
           <SavedThere />
           <button onClick={() => navigate('Explore')}>Explore climbs</button>
           {imports}

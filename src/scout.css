@@ -27,17 +27,7 @@
   font-size: 14px;
   margin-top: 8px;
 }
-.scout-tools {
-  display: flex;
-  gap: 8px;
-  width: 100%;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
-.scout-tools > button {
-  flex: 1 0 auto;
-}
-.scout-tools > button svg,
+.scout-toggle svg,
 .scout-status svg {
   color: var(--active);
 }
