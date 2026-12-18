@@ -125,8 +125,10 @@ test('routes and boulders sort on one difficulty scale', () => {
   assert.ok(difficulty('5.12a') > difficulty('5.11c'))
   assert.equal(difficulty(''), null)
   assert.equal(difficulty('V-Blue'), null)
-  assert.match(order(climbs, 'Hardest')[0].grade, /^V7/)
-  assert.match(order(jared, 'Hardest')[0].grade, /9/)
+  for (const list of [climbs, jared]) {
+    const top = Math.max(...list.map((c) => c.difficulty ?? -1))
+    assert.equal(order(list, 'Hardest')[0].difficulty, top)
+  }
 })
 test('climbs without a difficulty come last in both directions', () => {
   for (const sort of ['Hardest', 'Easiest']) {
@@ -342,7 +344,7 @@ test('crowded pins move to the nearest free spot', () => {
 test('a crowded pin stays on the map while there is room', () => {
   const pins = [5, 1].map((count, i) => ({
     label: String(i),
-    items: Array(count).fill(climbs[0]),
+    items: Array(count).fill(climbs.find((c) => c.precise)),
     point: [200, 60 - i * 20],
   }))
   const place = (frame) =>

@@ -256,6 +256,18 @@ test('a climb lists every other channel that filmed it, and a namesake of anothe
   assert.ok(betaBeyond(on('betabyj'))(cube).length >= 2)
   const most = Math.max(...portfolios.betabyj.map((c) => betaBeyond(on('betabyj'))(c).length))
   assert.ok(most >= 2)
+  // A climb with a second name is still found under its first, and a misspelled one under its second.
+  for (const [id, key] of [
+    ['avq_TvDd9Aw', 'boulderinggems'],
+    ['tLJ0867GBx8', 'adistefano91'],
+    ['FZLYOte1eqg', 'adistefano91'],
+  ]) {
+    const climb = portfolios.rockclimbingaddict11.find((c) => c.videoId === id)
+    assert.ok(
+      betaBeyond(on('rockclimbingaddict11'))(climb).some((b) => b.channel.key === key),
+      climb.title,
+    )
+  }
   // Jared filmed two climbs called The Wave at the tramway, V2 and V5.
   const waves = portfolios.jaredsartini.filter((c) => c.name === 'The Wave' && c.area === 'Tramway')
   const gems = waves.map((c) =>

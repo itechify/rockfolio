@@ -84,7 +84,8 @@ test('area destinations include each channel, with exact local matches first', (
   const { places, areaFirst } = lookup('Fontainebleau')
   assert.ok(areaFirst)
   assert.equal(places[0].channel.key, 'adistefano91')
-  assert.equal(places[0].count, 25)
+  const here = portfolios.adistefano91.filter((c) => c.area === 'Fontainebleau')
+  assert.equal(places[0].count, here.length)
   const shared = lookup('Joshua Tree').places
   assert.equal(shared[0].channel, channel)
   assert.equal(new Set(shared.map((place) => place.channel)).size, channels.length)
@@ -119,9 +120,9 @@ test('a selected climb stays available even when later arrivals fill the result 
 test('French route grades and Font boulder grades find the right climbs in both searches', () => {
   const gems = portfolios.boulderinggems
   const found = gems.filter(searchTest('7b'))
-  const white = gems.find((c) => c.name === 'White Mamba')
+  const white = gems.find((c) => c.name === 'White Mamba' && c.grade)
   assert.ok(found.includes(white))
-  assert.equal(lookup('7B white mamba').other[0].climb, white)
+  assert.equal(lookup('7B white mamba').other[0].climb.name, white.name)
   assert.ok(!lookup('7b+ white mamba').other.length)
   assert.ok(!searchTest('7')(white))
   assert.ok(found.some((c) => c.type === 'Boulder' && c.grade === 'V8'))

@@ -856,7 +856,7 @@ function sameNames(c: Climb) {
   })
   const names = [
     bareName(c),
-    ...[...spelled, ...(c.also ? [c.also, c.name] : [])].map((name) => bareName({ name })),
+    ...[...spelled, c.name, ...(c.also ? [c.also] : [])].map((name) => bareName({ name })),
   ]
   return [...new Set(names)].map((name) => area + '|' + name)
 }

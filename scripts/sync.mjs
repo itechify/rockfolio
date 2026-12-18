@@ -112,6 +112,8 @@ const source = {
     ],
   },
 }[channel.key]
+/** Taken off a channel but kept here on purpose, so they need no look every week. */
+const knownGone = []
 /** The first channel's videos hold one climb each. The others follow the order of their uploads. */
 const several = source.file !== 'videos.json'
 const target = new URL(source.file, import.meta.url)
@@ -137,7 +139,7 @@ const uploads = new Map(
   ]),
 )
 const existing = new Set(videos.map((v) => v.id))
-const gone = videos.filter((v) => !uploads.has(v.id))
+const gone = videos.filter((v) => !uploads.has(v.id) && !knownGone.includes(v.id))
 // A few removals are plausible. Many mean that the listing came back incomplete.
 if (gone.length > 10) throw new Error(gone.length + ' known videos are missing from the listing')
 const response = await fetch('https://www.youtube.com/feeds/videos.xml?channel_id=' + source.id)
@@ -211,6 +213,10 @@ for (const entry of rows.reverse()) {
           id +
           '` to `notClimbs` in `scripts/sync.mjs`.',
       )
+    // An ending the parser doesn't know leaves the grade in the name.
+    for (const { name, grade } of parsed)
+      if (!grade && /\bV\d|\b5\.\d/i.test(name))
+        notes.push(quoted(name) + ' still holds a grade. Teach `parse` to read its title.')
     const times = timedLines(description)
     if (several && times.length)
       notes.push('Names climbs inside it. Copy them to `chapters`: ' + times.map(quoted).join(', '))
@@ -226,7 +232,21 @@ for (const entry of rows.reverse()) {
     problems.push(quoted(title) + ' ' + link(id) + ' could not be added: ' + quoted(reason))
   }
 }
-for (const v of gone) problems.push(quoted(v.title) + ' is in the catalog but no longer on the channel.')
+for (const v of gone)
+  problems.push(
+    quoted(v.title) +
+      ' is in the catalog but no longer on the channel. Take it out, or add `' +
+      v.id +
+      '` to `knownGone` in `scripts/sync.mjs`.',
+  )
+const titles = new Map(rows.map((entry) => [entry.id, entry.title]))
+for (const v of videos) {
+  const title = titles.get(v.id)
+  if (title && title !== v.title)
+    problems.push(
+      quoted(v.title) + ' ' + link(v.id) + ' is now called ' + quoted(title) + '. Update its `title`.',
+    )
+}
 
 if (added.length) {
   if (several)

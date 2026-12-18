@@ -110,7 +110,9 @@ test('typing a V grade gives the same plan and share query as selecting it', () 
     assert.deepEqual(typed, compare({ ...blank, grade }))
     assert.equal(writeView(typed.filters, ''), '?grade=' + grade)
   }
-  assert.equal(compare({ ...blank, q: 'v4' }).columns[0].items.length, 6)
+  const fours = climbs.filter((c) => c.area === names[0] && c.filters.includes('V4'))
+  const { items } = compare({ ...blank, q: 'v4' }).columns[0]
+  assert.deepEqual(new Set(items), new Set(fours))
 })
 
 test('comparison links preserve combined and European grade constraints and omit free text', () => {
