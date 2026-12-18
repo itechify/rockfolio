@@ -3,11 +3,17 @@
 // the middle of the whole area would put somewhere else entirely.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { areas, portfolios } from '../src/catalog.ts'
-import { distance, middle } from '../src/geo.ts'
 
 /** In meters. From here on it is another hike or another drive. */
 const far = 1500
 const all = Object.values(portfolios).flat()
+// The weekly check runs this before it installs any package, which src/geo.ts would need.
+const middle = (points) => [0, 1].map((i) => points.reduce((sum, p) => sum + p[i], 0) / points.length)
+/** In meters, accurate enough within an area. */
+function distance(a, b) {
+  const x = (a[0] - b[0]) * Math.cos((((a[1] + b[1]) / 2) * Math.PI) / 180)
+  return Math.hypot(x, a[1] - b[1]) * 111195
+}
 /** [area, name, point] for each part that an unplaced climb needs. */
 export function farParts() {
   const found = new Map()
@@ -21,7 +27,7 @@ export function farParts() {
       )
       const spots = [...new Map(there.map((o) => [o.point.join(), o])).values()]
       if (!spots.length) continue
-      const point = middle(spots).map((n) => Number(n.toFixed(5)))
+      const point = middle(spots.map((o) => o.point)).map((n) => Number(n.toFixed(5)))
       const wide = Math.max(...spots.map((o) => distance(o.point, point)))
       // A part nearly as wide as it is far would only trade one guess for another.
       if (distance(point, center) >= Math.max(far, 2 * wide)) found.set(c.area + '|' + name, point)

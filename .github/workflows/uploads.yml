@@ -53,7 +53,8 @@ jobs:
           done
           # New climbs can be in a far part of an area that had none without a position. The tests say
           # what is missing if this can't read a title yet.
-          node scripts/sectors.mjs || true
+          node scripts/sectors.mjs ||
+            printf '### Far parts of areas: could not be updated\n\nThe log has the reason.\n\n' >> "$REPORT"
           cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
           git add scripts/{videos,jared,gems,alex,bailey}.json src/sectors.json public/thumbs
           if ! git diff --cached --quiet; then

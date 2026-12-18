@@ -61,7 +61,7 @@ function pinName(items: Climb[], whole: boolean) {
   // Several sectors share the pin. Beside others of the same area, its name would say nothing.
   return whole ? area : sector + ' +' + (sectors.length - 1)
 }
-export function middle(items: Climb[]) {
+function middle(items: Climb[]) {
   const point: Point = [0, 0]
   for (const c of items) {
     point[0] += c.point![0] / items.length
