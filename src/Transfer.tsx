@@ -3,6 +3,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useScout } from './scout'
 import {
+  Check,
   ChevronDown,
   ClipboardPaste,
   Download,
@@ -69,6 +70,7 @@ export async function bringTicks(file: File, keep: (change: (marks: Marks) => Ma
   const ticks = reader.readExport(text)
   if (!ticks?.length) return { toast: wrong }
   const undo: (() => void)[] = []
+  const unstored: string[] = []
   let here = ''
   keep((own) => {
     const next = joinMarks(own, reader.marksFrom(ticks, climbs, own))
@@ -88,7 +90,8 @@ export async function bringTicks(file: File, keep: (change: (marks: Marks) => Ma
       undo.push(() => shelf.write(takeBack(shelf.read(), own, next)))
       found.push(other.name + ': ' + gained)
     } catch {
-      /* Storage is disabled, so only this page can show anything. */
+      // The list itself says so for this channel.
+      unstored.push(other.name)
     }
   }
   const news = found.filter(Boolean).join('. ')
@@ -96,14 +99,19 @@ export async function bringTicks(file: File, keep: (change: (marks: Marks) => Ma
     ticks,
     channels.map(({ key }) => portfolios[key]),
   )
+  const full = unstored.length
+    ? ' This browser couldn’t store the climbs on ' + unstored.join(' and ') + '.'
+    : ''
   const rest = missing ? ' ' + missing + (missing === 1 ? ' has' : ' have') + ' no video here.' : ''
   const toast: Message = news
-    ? { text: news + (rest && '.' + rest), undo: () => undo.forEach((back) => back()) }
+    ? { text: news + ((rest || full) && '.' + rest + full), undo: () => undo.forEach((back) => back()) }
     : {
         text:
           missing === total
             ? 'None of the climbs in that file have a video here.'
-            : 'Nothing in that file is new here.' + rest,
+            : full
+              ? full.trim() + rest
+              : 'Nothing in that file is new here.' + rest,
       }
   return { toast, saved: !!here }
 }
@@ -149,9 +157,17 @@ export function ImportActions({
       your other device.
     </p>
   )
-  if (!gains(marks, joinMarks(marks, all.brought))) return warning
-  const count = results.length
   const total = incoming.saved.length
+  if (!gains(marks, joinMarks(marks, all.brought)))
+    return (
+      warning ||
+      (total > 0 && !plan && (
+        <p className="had" role="status">
+          <Check size={16} /> {total === 1 ? 'Already saved' : 'All of these are already saved'}
+        </p>
+      ))
+    )
+  const count = results.length
   const matches =
     count < total &&
     importPreview(
@@ -301,7 +317,7 @@ export function ImportMenu({
               <MonitorSmartphone size={16} />
               <span>
                 My other device
-                <small>Private link with all saves, notes and cruxes.</small>
+                <small>Private link with your {channel.name} saves, notes and cruxes.</small>
               </span>
             </button>
             <details name="files" onToggle={revealFiles}>
@@ -329,7 +345,8 @@ export function ImportMenu({
   )
 }
 
-const key = 'rockfolio:reminded'
+/** Each channel's link is its own, so each has its own reminder. */
+const key = 'rockfolio:reminded:' + channel.handle
 /**
  * Safari, and every browser on an iPhone, deletes what a page stored after seven days without a tap
  * on it. Apps on the Home Screen are spared. See https://webkit.org/tracking-prevention/.
@@ -353,7 +370,9 @@ export function Reminder({ send }: { send: () => void }) {
     <div className="reminder">
       <p>
         This browser can delete your saves after a week without a visit.{' '}
-        <button onClick={send}>{phone ? 'Send yourself' : 'Copy'} a backup link</button>
+        <button onClick={send}>
+          {phone ? 'Send yourself' : 'Copy'} a backup link for {channel.name}
+        </button>
         {phone ? ', or add Rockfolio to your Home Screen and paste the link there.' : ' to be safe.'}
       </p>
       <button

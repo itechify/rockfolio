@@ -292,7 +292,7 @@ function App() {
     return [...listed].sort(
       (a, b) => (named ? named.get(a)! - named.get(b)! : 0) || by(a, b) || a.rank - b.rank,
     )
-  }, [listed, sort, nearest, onSaved, here, typed])
+  }, [listed, sort, nearest, latest, onSaved, here, typed])
   const planning = onFoot && !nearest
   /** The part of a walk that a climb belongs to: its area, or its sector within one area. */
   const stretch = (c?: Climb) => {
@@ -522,6 +522,8 @@ function App() {
   }
   async function shareList() {
     const ids = results.map((c) => c.id)
+    // Saves are kept oldest first, so whoever saves them all has them in the same order.
+    if (latest) ids.reverse()
     // One area is a day out. Saves from several are a list, even in an order that could be driven.
     const plan = listOrder === walking && results.every((c) => c.area === results[0].area)
     const link = pageLink(
@@ -859,7 +861,9 @@ function App() {
                             .map((name) =>
                               name === walking ? walkName : name === blank.sort ? firstName : name,
                             )),
-                      ...(tracked ? ['Most cruxes'] : []),
+                      ...(mostCruxes || (tracked && Object.keys(searchable.cruxes ?? {}).length)
+                        ? ['Most cruxes']
+                        : []),
                       'Nearest',
                     ]}
                     selected={order}
@@ -909,7 +913,7 @@ function App() {
             )}
             {temporary && (
               <div className="notice">
-                Storage is unavailable. Saves last only while this tab is open.
+                This browser can’t store your changes. They last only while this tab is open.
               </div>
             )}
             {/* In sight however far the list is scrolled. */}
@@ -1194,6 +1198,7 @@ function App() {
               toggle={() => toggle(now)}
               cruxes={marks.cruxes?.[now.videoId] ?? []}
               keep={keep}
+              temporary={temporary}
               note={marks.notes[now.id] ?? ''}
               write={(text) => write(now, text)}
               locate={() => locate(now)}

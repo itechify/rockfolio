@@ -1,6 +1,14 @@
 import { useEffect, useRef } from 'react'
 import type { Climb } from './catalog'
-import { restoreSaved, toggleSaved, writeNote, type Marks, type useMarks } from './marks'
+import {
+  importPreview,
+  joinMarks,
+  restoreSaved,
+  toggleSaved,
+  writeNote,
+  type Marks,
+  type useMarks,
+} from './marks'
 import type { Message } from './Toast'
 import type { View } from './view'
 
@@ -90,11 +98,14 @@ export function useMarking({
     saver.current = ''
     // Taken off and saved again while its video plays, a climb keeps its place among the saves.
     const back = before.current?.includes(c.id)
-    keep((marks) =>
-      back && !marks.saved.includes(c.id)
-        ? restoreSaved(marks, [c.id], before.current!)
-        : toggleSaved(marks, c.id),
-    )
+    const { list, notes, cruxes } = view
+    keep((marks) => {
+      if (marks.saved.includes(c.id)) return toggleSaved(marks, c.id)
+      if (back) return restoreSaved(marks, [c.id], before.current!)
+      // A climb in a private link comes with the note and cues shown there.
+      if (!list?.includes(c.id)) return toggleSaved(marks, c.id)
+      return joinMarks(marks, importPreview({ saved: list, notes, cruxes }, [c.id]).brought)
+    })
     if (!tracked || !marks.saved.includes(c.id)) return
     if (now) return void taken.current.add(c)
     // The row disappears from this page, so offer a way back.

@@ -1,7 +1,7 @@
 // A visitor's saved climbs, their notes and timed cues, kept on this device for each channel.
-import { joinCruxes, readCruxes, cruxCount, type Crux, type Cruxes } from './crux.ts'
+import { joinCruxes, overlaps, readCruxes, cruxCount, type Crux, type Cruxes } from './crux.ts'
 import { createContext, useEffect, useRef, useState } from 'react'
-import { channel, climbs, groupBy, idsOf, type Climb, type Channel } from './catalog.ts'
+import { channel, chaptersOf, climbs, groupBy, idsOf, type Climb, type Channel } from './catalog.ts'
 
 export type Notes = Record<string, string>
 export type Marks = {
@@ -37,7 +37,15 @@ export function writeNote(marks: Marks, id: string, text: string): Marks {
   const saved = marks.saved.includes(id) ? marks : toggleSaved(marks, id)
   return { ...saved, notes: { ...others, [id]: text } }
 }
+/** The climb that a cue is about, as a longer video can have played on into the next one. */
+export function cueHome(c: Climb, item: Crux) {
+  if (overlaps(c, item)) return c
+  // The entry for the whole video holds every cue.
+  const there = chaptersOf(c).filter((other) => overlaps(other, item))
+  return there.sort((a, b) => a.length - b.length)[0] ?? c
+}
 export function writeCrux(marks: Marks, c: Climb, item: Crux, remove = false): Marks {
+  const { id } = cueHome(c, item)
   const cruxes = { ...marks.cruxes }
   const list = (cruxes[c.videoId] ?? []).filter((other) => other.id !== item.id)
   if (!remove) list.push(item)
@@ -45,7 +53,7 @@ export function writeCrux(marks: Marks, c: Climb, item: Crux, remove = false): M
   else delete cruxes[c.videoId]
   return {
     ...marks,
-    saved: remove || marks.saved.includes(c.id) ? marks.saved : [...marks.saved, c.id],
+    saved: remove || marks.saved.includes(id) ? marks.saved : [...marks.saved, id],
     cruxes,
   }
 }
@@ -140,6 +148,27 @@ export function joinMarks(own: Marks, brought: Marks): Marks {
     saved: [...new Set([...own.saved, ...brought.saved])],
     notes: joinNotes(own.notes, brought.notes),
     ...((own.cruxes || brought.cruxes) && { cruxes: joinCruxes(own.cruxes, brought.cruxes) }),
+  }
+}
+/**
+ * Marks that this page couldn't store, with what other tabs stored meanwhile.
+ * @param base What was stored when that failed.
+ */
+export function catchUp(mine: Marks, base: Marks, now: Marks): Marks {
+  const added = now.saved.filter((id) => !base.saved.includes(id) && !mine.saved.includes(id))
+  const removed = new Set(base.saved.filter((id) => !now.saved.includes(id)))
+  const changed = pick(now.notes, (id) => now.notes[id] !== base.notes[id])
+  const untouched = pick(changed, (id) => mine.notes[id] === base.notes[id])
+  const cruxes = Object.fromEntries(
+    Object.entries(now.cruxes ?? {}).map(([video, list]) => {
+      const known = new Set(base.cruxes?.[video]?.map(({ id }) => id))
+      return [video, list.filter(({ id }) => !known.has(id))]
+    }),
+  )
+  return {
+    saved: [...mine.saved.filter((id) => !removed.has(id)), ...added],
+    notes: joinNotes({ ...mine.notes, ...untouched }, changed),
+    cruxes: joinCruxes(mine.cruxes, cruxes),
   }
 }
 
@@ -270,7 +299,7 @@ export function useMarks() {
   const [marks, setMarks] = useState(own.read)
   const [temporary, setTemporary] = useState(false)
   /** Holds the marks once this device refuses to store them. */
-  const unstored = useRef<Marks | null>(null)
+  const unstored = useRef<{ marks: Marks; base: Marks } | null>(null)
   useEffect(() => {
     const refresh = () => {
       if (!unstored.current) setMarks(own.read())
@@ -289,7 +318,9 @@ export function useMarks() {
   }, [])
   /** Changes what is stored now, so that nothing another tab wrote is lost. */
   function keep(change: (marks: Marks) => Marks) {
-    const next = change(unstored.current ?? own.read())
+    const last = unstored.current
+    const stored = own.read()
+    const next = change(last ? catchUp(last.marks, last.base, stored) : stored)
     setMarks(next)
     try {
       own.write(next)
@@ -300,7 +331,7 @@ export function useMarks() {
         navigator.storage?.persist?.().catch(() => {})
       }
     } catch {
-      unstored.current = next
+      unstored.current = { marks: next, base: own.read() }
     }
     setTemporary(!!unstored.current)
   }

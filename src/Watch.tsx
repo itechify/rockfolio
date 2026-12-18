@@ -55,6 +55,7 @@ export function Watch({
   toggle,
   cruxes,
   keep,
+  temporary,
   note,
   write,
   close,
@@ -75,6 +76,8 @@ export function Watch({
   Pick<CruxProps, 'cruxes'> & {
     c: Climb
     keep: ReturnType<typeof useMarks>['keep']
+    /** The browser doesn't store what is written here. */
+    temporary: boolean
     note: string
     write: (text: string) => void
     close: () => void
@@ -387,6 +390,11 @@ export function Watch({
                     onChange={(e) => write(e.target.value)}
                   />
                 </label>
+                {temporary && (
+                  <p className="unstored" role="alert">
+                    This browser can’t store your changes. They last only while this tab is open.
+                  </p>
+                )}
                 <a href={youtube(c)} target="_blank" rel="noreferrer">
                   <CirclePlay size={17} />
                   <span>

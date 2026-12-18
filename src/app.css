@@ -1931,6 +1931,14 @@ iframe {
     background: var(--grade);
   }
 }
+.list-tools .had {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--muted);
+}
 .list-tools .cut {
   flex-basis: 100%;
   font-size: 14px;
@@ -2673,6 +2681,12 @@ body:has(.page) {
   border-radius: 9px;
   background: var(--field);
   cursor: text;
+}
+.unstored {
+  margin-bottom: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--active);
 }
 .note svg {
   flex: none;

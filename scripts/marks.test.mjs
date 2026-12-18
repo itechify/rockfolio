@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { channels, portfolios, problemKey, problemOf } from '../src/catalog.ts'
 import {
+  catchUp,
   forgetRetired,
   gains,
   importPreview,
@@ -244,4 +245,37 @@ test('a link from an older version imports its saves, notes and cues and ignores
   // Writing any view over that address clears the old parts.
   const rewritten = new URLSearchParams(writeView({ ...blank, page: 'Saved' }, query + '&channel=x'))
   assert.deepEqual([...rewritten.keys()], ['channel', 'page'])
+})
+
+test('a page that could not store its marks takes in what other tabs stored', () => {
+  const cue = (id, text) => ({ id, start: 10, end: 14, cue: text })
+  const base = { saved: ['a', 'b'], notes: { a: 'Old' }, cruxes: { v: [cue('1', 'Heel')] } }
+  const mine = { saved: ['a', 'b', 'c'], notes: { a: 'Older still', c: 'Mine' }, cruxes: base.cruxes }
+  // Nothing happened elsewhere, so a note typed here letter by letter isn't joined with the stored one.
+  assert.deepEqual(catchUp(mine, base, base), mine)
+  const now = {
+    saved: ['b', 'd'],
+    notes: { a: 'Old', d: 'Theirs' },
+    cruxes: { v: [cue('1', 'Heel'), cue('2', 'Toe')] },
+  }
+  assert.deepEqual(catchUp(mine, base, now), {
+    saved: ['b', 'c', 'd'],
+    notes: { a: 'Older still', c: 'Mine', d: 'Theirs' },
+    cruxes: now.cruxes,
+  })
+  const both = catchUp(mine, base, { ...base, notes: { a: 'Dry' } })
+  assert.equal(both.notes.a, 'Older still\nDry')
+})
+test('a cue corrected on one device reaches the other beside the first', () => {
+  const cued = (text) => ({ ...noMarks, cruxes: { v: [{ id: '1', start: 10, end: 14, cue: text }] } })
+  const joined = joinMarks(cued('Left heel'), cued('Right heel'))
+  assert.deepEqual(
+    joined.cruxes.v.map(({ cue }) => cue),
+    ['Left heel', 'Right heel'],
+  )
+  assert.equal(new Set(joined.cruxes.v.map(({ id }) => id)).size, 2)
+  assert.equal(gains(cued('Left heel'), joined), '1 crux')
+  // Once is enough.
+  assert.deepEqual(joinMarks(joined, cued('Right heel')), joined)
+  assert.deepEqual(joinMarks(joined, cued('Left heel')), joined)
 })

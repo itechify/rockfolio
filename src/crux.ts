@@ -102,7 +102,7 @@ export function transferred(text: string, videos: Map<string, number>) {
   }
 }
 
-/** Importing a backup twice keeps local edits and adds each new mark once. */
+/** Importing a backup twice adds each new mark once. One edited on either device stays in both versions. */
 export function joinCruxes(own: Cruxes = {}, brought: Cruxes = {}) {
   const result = { ...own }
   for (const [video, list] of Object.entries(brought)) {
@@ -114,7 +114,17 @@ export function joinCruxes(own: Cruxes = {}, brought: Cruxes = {}) {
       const angle = links.get(item.id)
       return !item.angle && angle ? { ...item, angle } : item
     })
-    result[video] = [...updated, ...list.filter((c) => !ids.has(c.id))]
+    const same = (a: Crux, b: Crux) => a.start === b.start && a.end === b.end && a.cue === b.cue
+    const news = list.flatMap((item) => {
+      if (!ids.has(item.id)) return [item]
+      // A pairing joins the cue that is here, as it is written here.
+      if (item.angle || here.some((mine) => same(mine, item))) return []
+      let n = 2
+      while (ids.has(item.id + '.' + n)) n++
+      const { start, end, cue } = item
+      return [{ id: item.id + '.' + n, start, end, cue }]
+    })
+    result[video] = [...updated, ...news]
   }
   return result
 }

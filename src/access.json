@@ -471,7 +471,7 @@
     "manager": "CapeNature, with partner farms",
     "page": "https://www.capenature.co.za/reserves/rocklands-in-the-cederberg",
     "requirement": { "document": "Permit" },
-    "need": "Climbing needs a permit, on the farms too. There are 100 a day.",
+    "need": "Climbing needs a permit, on the farms too. Only 100 are given a day.",
     "restricted": true
   },
   "Indian Flats": {

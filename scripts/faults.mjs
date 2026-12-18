@@ -11,6 +11,7 @@ import { doubleText, localOnly, openGuide, ownClipboard, safariFocus } from './l
 import { service, weather } from './weather.mjs'
 import { suite } from './pool.mjs'
 import { checkMapUse } from './mapUse.mjs'
+import { checkKeeping } from './keeping.mjs'
 
 // In the order shown, since only the first rows are drawn at once.
 const climbs = catalog.toSorted(sorts.Featured)
@@ -320,7 +321,7 @@ try {
     )
     await page.goto(base + '?page=saved')
     await btn('Manage').click()
-    await btn('My other device Private link with all saves, notes and cruxes.').click()
+    await btn('My other device Private link with your Beta by J saves, notes and cruxes.').click()
     await page.locator('.toast').filter({ hasText: 'Link copied' }).waitFor()
     const link = await page.evaluate(() => navigator.clipboard.readText())
     await page.evaluate(() => localStorage.removeItem('rockfolio:@BetaByJ'))
@@ -1564,6 +1565,7 @@ try {
       if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
     },
   )
+  checkKeeping(check, base, standIn)
   checkMapUse(check, base)
   check('a study control answers before the player does', {}, async ({ page, btn }) => {
     const held = Promise.withResolvers()
@@ -2633,6 +2635,10 @@ try {
     await page.goto(base)
     const bishop = climbs.filter((c) => c.area === 'Bishop').slice(0, 2)
     await store(page, [trees[0].id, ...bishop.map((c) => c.id)])
+    await page.evaluate(
+      (cruxes) => localStorage.setItem('rockfolio:@BetaByJ:cruxes', JSON.stringify(cruxes)),
+      { [trees[0].videoId]: [{ id: 'heel', start: 4, end: 8, cue: 'Heel' }] },
+    )
     const order = async (name) => {
       await page.locator('.sort .toggle').click()
       await btn(name).click()
