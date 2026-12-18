@@ -281,10 +281,14 @@ export function suggest(q: string, list: Climb[]) {
   // For each word, itself and what it could stand for, by the number of edits.
   const parts = wordsOf(typed)
   // A short word is near too many others to go by, unless a longer one comes with it.
-  const least = parts.some((word) => word.length > 3 && !vGrade(word)) ? 3 : 4
+  const long = parts.filter((word) => word.length > 3 && !vGrade(word)).length
+  const least = long ? 3 : 4
   const options = parts.map((word) => {
     const test = wordTest(word)
     const found = [{ text: word, edits: 0, uses: 0, test }]
+    // Two longer words name a climb without the one between them, as in "leap off logic".
+    if (long > 1 && word.length < 4 && /^\p{L}+$/u.test(word) && !vGrade(word))
+      found.push({ text: '', edits: 1.5, uses: 0, test: () => true })
     // Ratings have a filter of their own, and no search finds them.
     if (word.length < least || /^stars?$/.test(word) || vGrade(word)) return found
     const apart = named.get(word)
@@ -317,7 +321,7 @@ export function suggest(q: string, list: Climb[]) {
     const value = edits - uses / 1000
     if (fixed.length < options.length || !edits || value >= score) continue
     score = value
-    best = fixed.join(' ')
+    best = fixed.filter(Boolean).join(' ')
   }
   return best && list.some(searchTest(best)) ? best : ''
 }

@@ -221,6 +221,8 @@ test('a suggested spelling holds for the search as a whole', () => {
     ['soulslinger', 'soul slinger'],
     ['midnight lightening', 'midnight lightning'],
     ['stone of cld fire', 'stone of cold fire'],
+    ['leap off logic', 'leap logic'],
+    ['gatorade in aa wine glass', 'gatorade in wine glass'],
     ['perception decepton/capstone', 'perception deception capstone'],
   ]) {
     const fixed = suggest(typed, all)
@@ -230,6 +232,8 @@ test('a suggested spelling holds for the search as a whole', () => {
   // A short word alone could be anything.
   assert.equal(suggest('xzq', all), '')
   assert.equal(suggest('xzq v4', all), '')
+  // A number says which one it is, so it is never left out.
+  assert.equal(suggest('site 588 slab', all), '')
   // Nothing to fix is no reason to suggest the same again.
   assert.equal(suggest('the mandala', all), '')
 })
