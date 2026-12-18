@@ -65,9 +65,11 @@ export function SavedHere() {
         <a
           key={profile.key}
           href={'?channel=' + profile.key + '&page=saved'}
-          title={'Saved on ' + profile.name}
+          title={number(count) + ' saved on ' + profile.name}
         >
           <img src={profile.avatar} alt="" />
+          {/* The same mark as on a saved climb says what is counted where there is no room for words. */}
+          {others.length > 1 && <Bookmark size={12} fill="currentColor" />}
           <span>
             {number(count)}
             <span className="sr"> saved {count === 1 ? 'climb' : 'climbs'}</span>
@@ -244,6 +246,8 @@ export function Empty({
             )
           )}
           <CatalogStatus status={status} />
+          {/* Only the number of saves there. The search may hold a private note, so it stays here. */}
+          {page === 'Saved' && !shared && view.q && <SavedThere />}
         </>
       )}
     </div>

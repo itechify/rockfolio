@@ -44,6 +44,11 @@ const stored = (page, suffix = '') =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]'), 'rockfolio:@BetaByJ' + suffix)
 const store = (page, ids) =>
   page.evaluate((ids) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(ids)), ids)
+/** Once what a click set off has been drawn, so that nothing more is to come. */
+const settled = (page) =>
+  page.evaluate(async () => {
+    for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame)
+  })
 /** A player that answers as YouTube's would, after a while. */
 const standIn =
   (delay = 0) =>
@@ -274,6 +279,132 @@ try {
     await page.reload()
     await page.locator('.row').waitFor()
     assert.equal(await page.locator('.reminder').count(), 0)
+  })
+  check('a climb removed inside its video offers Undo after it', {}, async ({ page, btn, focused }) => {
+    const [a, b, c] = climbs
+    const marks = {
+      '': [a.id, b.id, c.id],
+      ':notes': { [a.id]: 'Left heel' },
+      ':cruxes': { [a.videoId]: [{ id: 'one', start: 2, end: 6, cue: 'Toe in' }] },
+    }
+    const read = () =>
+      page.evaluate(
+        (keys) => keys.map((key) => JSON.parse(localStorage.getItem('rockfolio:@BetaByJ' + key))),
+        Object.keys(marks),
+      )
+    await page.goto(base)
+    await page.evaluate((marks) => {
+      for (const key in marks)
+        localStorage.setItem('rockfolio:@BetaByJ' + key, JSON.stringify(marks[key]))
+    }, marks)
+    await page.goto(base + '?page=saved')
+    const save = page.locator('dialog .place-save .save')
+    const toast = page.locator('.toast')
+    await rowOf(page, a).locator('.row').click()
+    await save.click()
+    assert.equal(await toast.count(), 0)
+    await btn('Close video').click()
+    await toast.filter({ hasText: 'Removed ' + a.name }).waitFor()
+    await btn('Undo').click()
+    await rowOf(page, a).locator('.noted', { hasText: 'Left heel' }).waitFor()
+    const [saved, notes, cruxes] = await read()
+    assert.deepEqual(saved.toSorted(), marks[''].toSorted())
+    assert.deepEqual(notes, marks[':notes'])
+    assert.deepEqual(cruxes, marks[':cruxes'])
+    // Saving it again before closing leaves nothing to undo.
+    await rowOf(page, a).locator('.row').click()
+    await save.click()
+    await save.click()
+    await btn('Close video').click()
+    await page.locator('dialog').waitFor({ state: 'detached' })
+    await settled(page)
+    assert.equal(await toast.count(), 0)
+    // The keyboard lands on Undo, as it does after a row.
+    await rowOf(page, b).locator('.row').focus()
+    await page.keyboard.press('Enter')
+    await save.focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Escape')
+    await page.locator('.toast button:focus').waitFor()
+    assert.match(await focused(), />Undo</)
+    await page.keyboard.press('Enter')
+    await rowOf(page, b).waitFor()
+    // Several at once come back together.
+    await page.locator('.row').first().click()
+    await save.click()
+    await btn('Next climb').click()
+    await save.click()
+    await btn('Close video').click()
+    await toast.filter({ hasText: 'Removed 2 climbs' }).waitFor()
+    assert.equal(await page.locator('article').count(), 1)
+    await btn('Undo').click()
+    await page.locator('.row').nth(2).waitFor()
+    assert.deepEqual((await read())[0].toSorted(), marks[''].toSorted())
+  })
+  check('a Saved search mentions saves on other channels', {}, async ({ page }) => {
+    await page.goto(base)
+    await page.evaluate(
+      ([own, theirs]) => {
+        localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(own))
+        localStorage.setItem('rockfolio:@jaredsartini', JSON.stringify(theirs))
+      },
+      [[climbs[0].id], jared.slice(0, 4).map((c) => c.id)],
+    )
+    await page.goto(base + '?page=saved')
+    const search = page.getByPlaceholder('Search saved climbs')
+    await search.fill('private heel')
+    const there = page.locator('.empty .elsewhere')
+    await there.waitFor()
+    assert.equal(await there.innerText(), '4 saved climbs by Jared Sartini')
+    for (const href of await page.locator('a').evaluateAll((links) => links.map((a) => a.href)))
+      assert.doesNotMatch(href, /private|heel/)
+    await there.click()
+    await page.waitForURL('**/?channel=jaredsartini&page=saved')
+    await page.locator('.summary h1', { hasText: '4 saved climbs' }).waitFor()
+    assert.equal(await page.getByRole('searchbox').inputValue(), '')
+  })
+  check('only saves in one area are sent as a day plan', {}, async ({ page, btn }) => {
+    const from = (area, n) => catalog.filter((c) => c.area === area).slice(0, n)
+    const picks = [...from('Bishop', 2), ...from('Joshua Tree', 2), ...from('Red Rock', 2)]
+    await page.addInitScript(() => {
+      navigator.share = undefined
+      navigator.clipboard.writeText = async (text) => void (window.copied = text)
+    })
+    await page.goto(base)
+    await store(
+      page,
+      picks.map((c) => c.id),
+    )
+    const send = async () => {
+      await page.getByRole('button', { name: /^Share \d climbs/ }).click()
+      await page.waitForFunction(() => window.copied)
+      const { search, hash } = new URL(await page.evaluate(() => window.copied))
+      return base + search + hash
+    }
+    await page.goto(base + '?page=saved')
+    await page.locator('.sort .toggle').click()
+    await btn('By area').click()
+    await page.locator('.sort .toggle', { hasText: 'By area' }).waitFor()
+    // The address keeps the older name, which links and bookmarks have.
+    assert.match(page.url(), /sort=Walking\+order/)
+    const far = await send()
+    await page.goto(base + '?page=saved&sort=Walking+order&area=Bishop')
+    await page.locator('.sort .toggle', { hasText: 'Walking order' }).waitFor()
+    const near = await send()
+    await page.goto(far)
+    await page.locator('.summary h1', { hasText: '6 shared climbs' }).waitFor()
+    assert.equal(await page.locator('.shared-day').count(), 0)
+    const headings = await page.locator('.stretch').allInnerTexts()
+    assert.deepEqual(headings.map((text) => text.split('\n')[0].trim()).toSorted(), [
+      'Bishop',
+      'Joshua Tree',
+      'Red Rock',
+    ])
+    await page.goto(near)
+    await page.locator('h1', { hasText: 'Day plan · 2 climbs' }).waitFor()
+    // Links sent before still open as the plans they were.
+    await page.goto(base + '?page=saved&sort=Walking+order&list=' + picks.map((c) => c.id).join('.'))
+    await page.locator('h1', { hasText: 'Day plan · 6 climbs' }).waitFor()
   })
   check('Undo stays within reach of the keyboard', {}, async ({ page, focused }) => {
     const ids = climbs.slice(0, 6).map((c) => c.id)
@@ -779,6 +910,106 @@ try {
     const { y } = await last.boundingBox()
     assert.ok(y > 0 && y < 768, 'The row is at ' + y)
     assert.ok((await focused()).includes('climb/' + climbs.at(-1).id))
+  })
+  for (const [name, size] of [
+    ['a desktop', desktop],
+    ['a phone', touchPhone],
+  ])
+    check('a climb someone sent stays in the list on ' + name, size, async ({ page, btn, focused }) => {
+      const order = jared.toSorted(sorts.Featured)
+      const sent = order[806]
+      const row = rowOf(page, sent)
+      /** Whether its row shows, at rest. */
+      const shows = () =>
+        page.waitForFunction((id) => {
+          const row = document.querySelector('.results article[data-id="' + id + '"]')
+          const list = document.querySelector('.results')?.getBoundingClientRect()
+          const { top, bottom } = row?.getBoundingClientRect() ?? {}
+          return !!list && top >= list.top - 1 && top < innerHeight && bottom > list.top
+        }, sent.id)
+      const kept = () => page.waitForFunction(() => history.state?.place)
+      const link = base + '?channel=jaredsartini#climb/' + sent.id
+      await page.goto(link)
+      await page.locator('dialog.video').waitFor()
+      await btn('Close video').click()
+      await shows()
+      await page.waitForFunction(
+        (id) => document.activeElement.closest('article')?.dataset.id === id,
+        sent.id,
+      )
+      assert.ok((await focused()).includes('climb/' + sent.id))
+      // All the rows before it would hold up a phone.
+      assert.ok((await page.locator('.results article').count()) <= 100)
+      await kept()
+      await page.reload()
+      await shows()
+      // Rows above it are drawn on the way up, in their order, and nothing moves meanwhile.
+      await page.goto(link.replace('#', '&again#'))
+      await btn('Close video').click()
+      await shows()
+      await kept()
+      const jumps = await page.evaluate(async () => {
+        const list = document.querySelector('.results')
+        const frame = () => new Promise(requestAnimationFrame)
+        const jumps = []
+        for (let i = 0; i < 25; i++) {
+          const top = list.getBoundingClientRect().top
+          const row = [...list.querySelectorAll('article')].find(
+            (row) => row.getBoundingClientRect().bottom > top,
+          )
+          const before = row.getBoundingClientRect().top
+          list.scrollBy(0, -200)
+          await frame()
+          await frame()
+          jumps.push(Math.abs(row.getBoundingClientRect().top - before - 200))
+        }
+        return jumps
+      })
+      assert.ok(Math.max(...jumps) < 30, 'The list jumps: ' + jumps)
+      const ids = await page
+        .locator('.results article')
+        .evaluateAll((rows) => rows.map((row) => row.dataset.id))
+      const at = order.findIndex((c) => c.id === ids[0])
+      assert.ok(at < 786, 'No rows above were drawn')
+      assert.deepEqual(
+        ids,
+        order.slice(at, at + ids.length).map((c) => c.id),
+      )
+      // So does a jump to the very top.
+      await page.locator('.results').evaluate((el) => el.scrollTo(0, 0))
+      await rowOf(page, order[0]).waitFor()
+      assert.equal(await page.locator('.results article').first().getAttribute('data-id'), order[0].id)
+      // A list without the climb stays where it is.
+      await page.goto(base + '?channel=jaredsartini&grade=V0#climb/' + sent.id)
+      await btn('Close video').click()
+      await page.locator('.row').first().waitFor()
+      await settled(page)
+      assert.equal(await row.count(), 0)
+      assert.equal(await page.locator('.results').evaluate((el) => el.scrollTop), 0)
+    })
+  check('a climb found in All channels stays in the list', {}, async ({ page, btn }) => {
+    const order = jared.toSorted(sorts.Featured)
+    const sent = order[806]
+    const shown = () =>
+      page.waitForFunction((id) => document.activeElement.closest('article')?.dataset.id === id, sent.id)
+    const find = async () => {
+      await page.locator('.row').first().waitFor()
+      await page.keyboard.press('Control+k')
+      await page.getByPlaceholder('Search all channels').fill(sent.name)
+      await page.getByRole('option').filter({ hasText: sent.name }).first().click()
+      await page.locator('dialog.video').waitFor()
+    }
+    await page.goto(base + '?channel=jaredsartini')
+    await find()
+    await btn('Close video').click()
+    await shown()
+    // Back leaves the list where it was.
+    await page.goto(base + '?channel=jaredsartini&page=explore')
+    await find()
+    await page.goBack()
+    await page.locator('dialog').waitFor({ state: 'detached' })
+    await settled(page)
+    assert.equal(await page.locator('.results').evaluate((el) => el.scrollTop), 0)
   })
   for (const [name, size, full] of [
     ['a desktop', { viewport: { width: 1440, height: 900 } }],

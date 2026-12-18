@@ -187,6 +187,15 @@
   height: 18px;
   border-radius: 50%;
 }
+/* Each count sits closer to its own channel than to the next. */
+.saved-here a:has(svg) {
+  gap: 2px;
+  padding: 0 2px;
+}
+.saved-here svg {
+  flex-shrink: 0;
+  margin-bottom: 3px;
+}
 @container app (max-width: 19em) {
   .summary > div:has(.saved-here) {
     flex-basis: auto;

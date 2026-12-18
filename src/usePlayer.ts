@@ -29,7 +29,7 @@ export function usePlayer({
   setComparing: (pair: boolean) => void
   view: View
   results: Climb[]
-  /** Takes the climb that the list returns to after stepping. */
+  /** Takes the climb that the list returns to after stepping, a link or a search. */
   stepped: RefObject<Climb | null>
   /** Other channels filmed the open climb, so stepping goes from one comparison to the next. */
   pairing: boolean
@@ -72,7 +72,8 @@ export function usePlayer({
   function returnToPhoto(update: () => void) {
     morph(origin.current?.climb === now ? origin.current?.photo : null, false, update)
   }
-  function play(c: Climb, replace = false, pair = paired, fromPin = false) {
+  /** @param from Where it was chosen. A search result has no place in the list to return to. */
+  function play(c: Climb, replace = false, pair = paired, from: 'row' | 'pin' | 'search' = 'row') {
     const loading = playback.wait()
     if (!replace) arrived.current = 0
     const hash = (pair ? '#compare/' : '#climb/') + c.id
@@ -85,6 +86,7 @@ export function usePlayer({
         hidden: hidden(),
         savedQuery: savedQuery(view),
         standalone: over ? history.state?.standalone : !results.includes(c),
+        sought: from === 'search',
         // The address of a comparison opens the list of them, which starts at its top.
         ...((!pair || view.page !== 'Explore') && { place }),
         ...(over && { below: now.id }),
@@ -96,7 +98,7 @@ export function usePlayer({
     }
     if (now || pair) return open()
     const photo = document.querySelector<HTMLElement>(
-      fromPin
+      from === 'pin'
         ? `.pin[data-id="${c.id}"] > img`
         : `article[data-id="${c.id}"] .thumbnail:not(.split) img`,
     )
@@ -122,6 +124,8 @@ export function usePlayer({
   }
   function close() {
     if (comparing && below()) return history.back()
+    // Nobody has seen the row of a climb that a link or a search opened, so the list goes to it.
+    if (!depth() || history.state?.sought) stepped.current = now!
     returnToPhoto(() => {
       if (depth()) history.go(-depth())
       else remember('replace', address(view), { savedQuery: savedQuery(view) })
