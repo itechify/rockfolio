@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { areas, bareName, betaBeyond, channels, normalize, portfolios, slug } from '../src/catalog.ts'
-import { uploads } from '../src/uploads.ts'
+import { facts, uploads } from '../src/uploads.ts'
 import { parseAlexTitle } from '../src/alex.ts'
 import { parseBaileyTitle } from '../src/bailey.ts'
 import { parseGemsTitle } from '../src/gems.ts'
@@ -462,4 +462,17 @@ test('raw titles keep the stray spaces the channels typed, and the parsers remov
       assert.equal(part.name, part.name.replace(/\s+/g, ' ').trim(), v.id)
       assert.equal(part.area, part.area.replace(/\s+/g, ' ').trim(), v.id)
     }
+})
+// Leavenworth's weather once came from a ridge a kilometer above every boulder.
+test('the weather of an area is for a height where somebody climbs', () => {
+  const placed = Object.groupBy(
+    Object.values(portfolios)
+      .flat()
+      .filter((c) => c.precise && c.point && facts.climate[c.area]),
+    (c) => c.area,
+  )
+  const wrong = Object.entries(placed)
+    .filter(([, list]) => list.length > 1 && list.every((c) => facts.heights[c.point.join()]))
+    .map(([area]) => area)
+  assert.deepEqual(wrong, [])
 })
