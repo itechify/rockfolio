@@ -81,9 +81,10 @@ export function useKeptPlace(
   latest.current = note
   useEffect(() => {
     onLeave(() => latest.current())
-    // From the first touch on, the list is the visitor's. Before it has been drawn, the place still holds.
+    // From the first touch on, the list is the visitor's. Until its rows have been drawn and have their
+    // real height, the place still holds, or a tap in those few frames would leave it somewhere else.
     const release = () => {
-      if (settling.current >= 0) held.current = null
+      if (!settling.current) held.current = null
     }
     const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown']
     for (const type of inputs) window.addEventListener(type, release, { capture: true, passive: true })

@@ -846,9 +846,16 @@ try {
             [id, offset],
           )
           .catch(() => {})
-        const now = await still()
-        assert.equal(now[0], id, what)
-        assert.ok(Math.abs(now[1] - offset) <= 2, what + ': ' + now[1] + ' for ' + offset)
+        const first = await still()
+        // Between two rows, a fraction of a pixel decides which is the first. Measure the one that was.
+        const now = await results.evaluate((el, id) => {
+          const item = el.querySelector(`article[data-id="${id}"], [data-area="${id}"]`)
+          return item && item.getBoundingClientRect().top - el.getBoundingClientRect().top
+        }, id)
+        assert.ok(
+          now !== null && Math.abs(now - offset) <= 2,
+          `${what}: ${id} is at ${now} instead of ${offset}, under ${first}`,
+        )
         assert.equal(await page.locator('main.full-list').count(), full ? 1 : 0, what + ': list size')
       }
       await page.goto(base + '?channel=jaredsartini')
