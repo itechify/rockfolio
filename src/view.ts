@@ -278,12 +278,12 @@ export function suggest(q: string, list: Climb[]) {
   // Only the spaces are different, as in "white fl ight".
   const whole = named.get(solid(typed))
   if (whole && whole !== typed && list.some(searchTest(whole))) return whole
-  // For each word, itself and what it could stand for, by the number of edits.
   // A hyphen joins two words, each with a spelling of its own.
   const parts = wordsOf(typed.replace(/(?<=\p{L}{2})-(?=\p{L}{2})/gu, ' '))
   // A short word is near too many others to go by, unless a longer one comes with it.
   const long = parts.filter((word) => word.length > 3 && !vGrade(word)).length
   const least = long ? 3 : 4
+  // For each word, itself and what it could stand for, by the number of edits.
   const options = parts.map((word) => {
     const test = wordTest(word)
     const found = [{ text: word, edits: 0, uses: 0, test }]
