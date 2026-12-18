@@ -7,7 +7,7 @@ import { createServer } from 'vite'
 import { allBeta, climbs as catalog, otherBeta, portfolios } from '../src/catalog.ts'
 import { parkingNear } from '../src/geo.ts'
 import { sorts } from '../src/view.ts'
-import { localOnly, openGuide, safariFocus } from './local.mjs'
+import { localOnly, openGuide, ownClipboard, safariFocus } from './local.mjs'
 import { service, weather } from './weather.mjs'
 import { suite } from './pool.mjs'
 
@@ -276,16 +276,95 @@ try {
         assert.ok((await shown('.results')) >= height - 125, 'the whole list is short')
       },
     )
-  check('Undo brings back only its own climb', {}, async ({ page, btn }) => {
-    const [a, b] = climbs
+  check('Undo brings back every climb just removed, in order', {}, async ({ page, btn }) => {
+    const [a, b, c, d] = climbs
     await page.goto(base)
-    await store(page, [a.id, b.id])
+    await store(page, [a.id, b.id, c.id, d.id])
     await page.goto(base + '?page=saved')
+    const said = (text) => page.locator('.toast').filter({ hasText: text }).waitFor()
+    await btn('Save ' + c.name).click()
+    await said('Removed ' + c.name)
     await btn('Save ' + a.name).click()
+    await said('Removed 2 climbs')
     await btn('Save ' + b.name).click()
+    await said('Removed 3 climbs')
+    await btn('Undo').click()
+    await rowOf(page, a).waitFor()
+    assert.deepEqual(await stored(page), [a.id, b.id, c.id, d.id])
+    // Once its message has gone, a removal stays.
+    await btn('Save ' + a.name).click()
+    await btn('Dismiss notification').click()
+    await btn('Save ' + b.name).click()
+    await said('Removed ' + b.name)
     await btn('Undo').click()
     await rowOf(page, b).waitFor()
-    assert.deepEqual(await stored(page), [b.id])
+    assert.deepEqual(await stored(page), [b.id, c.id, d.id])
+  })
+  check('a private link that was cut off says so', {}, async ({ page, btn }) => {
+    await ownClipboard(page.context())
+    const ids = climbs.slice(0, 5).map((c) => c.id)
+    await page.goto(base)
+    await store(page, ids)
+    await page.evaluate(
+      ([key, id]) => localStorage.setItem(key, JSON.stringify({ [id]: 'Bring the big pad' })),
+      ['rockfolio:@BetaByJ:notes', ids[4]],
+    )
+    await page.goto(base + '?page=saved')
+    await btn('Manage').click()
+    await btn('My other device Private link with all saves, notes and cruxes.').click()
+    await page.locator('.toast').filter({ hasText: 'Link copied' }).waitFor()
+    const link = await page.evaluate(() => navigator.clipboard.readText())
+    await page.evaluate(() => localStorage.removeItem('rockfolio:@BetaByJ'))
+    const warning = page.getByRole('alert').filter({ hasText: 'Part of this link is missing' })
+    let visit = 0
+    // A change after the # alone would not load the page again.
+    const open = (url) => page.goto(url.replace('?', '?visit=' + ++visit + '&'))
+    await open(link)
+    await page.getByRole('button', { name: /^Import all 5/ }).waitFor()
+    assert.equal(await warning.count(), 0)
+    await open(link.slice(0, -4))
+    await warning.waitFor()
+    await open(link.slice(0, link.indexOf(ids[2])))
+    await warning.waitFor()
+    await btn('Save all 2').waitFor()
+    await open(link.slice(0, link.indexOf(ids[0]) + 4))
+    await page.locator('.toast').filter({ hasText: 'That link has no climbs' }).waitFor()
+    // Share sheets put a title before the link.
+    await page.evaluate((text) => navigator.clipboard.writeText(text), 'My climbs on Rockfolio ' + link)
+    await btn('Import').click()
+    await page.getByRole('button', { name: /^Paste a link/ }).click()
+    await page.getByRole('button', { name: /^Import all 5/ }).waitFor()
+  })
+  check('GPX says how many climbs have a place on the map', {}, async ({ page, btn }) => {
+    const gems = portfolios.boulderinggems
+    const placed = gems.find((c) => c.point)
+    const board = gems.find((c) => !c.point)
+    await page.goto(base + '?channel=boulderinggems')
+    await page.evaluate(
+      (ids) => localStorage.setItem('rockfolio:@BoulderingGems', JSON.stringify(ids)),
+      [placed.id, board.id],
+    )
+    await page.goto(base + '?channel=boulderinggems&page=saved')
+    await btn('Manage').click()
+    await page.locator('summary', { hasText: 'Export' }).click()
+    await btn('GPX · 1 of 2').waitFor()
+  })
+  check('a deleted crux comes back with Undo', {}, async ({ page, btn }) => {
+    await page.route(/youtube/, standIn())
+    await page.goto(base + '#climb/' + climbs[0].id)
+    await btn('Mark crux').click()
+    await btn('Delete crux').waitFor()
+    await page.getByRole('textbox', { name: 'Crux cue' }).fill('Left heel')
+    const cues = () => page.evaluate(() => localStorage.getItem('rockfolio:@BetaByJ:cruxes'))
+    const before = await cues()
+    assert.match(before, /Left heel/)
+    await btn('Delete crux').click()
+    await page.locator('.crux-deleted button:focus').waitFor()
+    assert.doesNotMatch(await cues(), /Left heel/)
+    await page.keyboard.press('Enter')
+    await page.locator('[data-crux]:focus', { hasText: 'Left heel' }).waitFor()
+    assert.equal(await cues(), before)
+    assert.equal(await page.locator('.crux-deleted').count(), 0)
   })
   check('notes written in another tab stay', {}, async ({ page, btn }) => {
     const [a, b] = climbs

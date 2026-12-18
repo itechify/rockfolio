@@ -66,3 +66,10 @@ test('the Rating column depends on the channel, even for a list of unrated climb
     assert.equal('Rating' in row, ['betabyj', 'jaredsartini'].includes(key), key)
   }
 })
+
+test('leaves out what XML cannot hold', () => {
+  const c = portfolios.jaredsartini.find((c) => c.point)
+  const file = gpx([c], 'Trip', { [c.id]: 'Left\u000b hand\u0000 & <right>' })
+  assert.doesNotMatch(file, /[\0\x0b]/)
+  assert.match(parse(file).getElementsByTagName('desc')[0].textContent, /Left hand & <right>$/)
+})

@@ -1898,6 +1898,12 @@ iframe {
     background: var(--grade);
   }
 }
+.list-tools .cut {
+  flex-basis: 100%;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--active);
+}
 .list-tools > .primary {
   /* Shares the row with the others unless what it brings makes it long. */
   flex: 1 0 auto;

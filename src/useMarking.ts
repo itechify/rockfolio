@@ -13,6 +13,7 @@ export function useMarking({
   keep,
   view,
   now,
+  toast,
   setToast,
   toResults,
 }: {
@@ -21,14 +22,23 @@ export function useMarking({
   view: View
   /** The open video, which keeps its own Save button in view. */
   now: Climb | undefined
+  /** The message on the screen. */
+  toast: Message | null
   setToast: (message: Message) => void
   /** Moves focus to the list, as the row that had it is leaving. */
   toResults: () => void
 }) {
   const tracked = view.page === 'Saved' && !view.list
+  const undoable = useRef<{ toast: Message; climbs: Climb[]; saved: string[] }>(undefined)
   /** @param saved What was saved before, for the order. */
   function removed(climbs: Climb[], keyboard: boolean, saved: string[]) {
-    setToast({
+    const earlier = undoable.current
+    // Undo is still offered for the ones before, so it goes on covering them.
+    if (earlier && earlier.toast === toast) {
+      climbs = [...earlier.climbs.filter((c) => !saved.includes(c.id)), ...climbs]
+      saved = [...new Set([...earlier.saved, ...saved])]
+    }
+    const message: Message = {
       text: 'Removed ' + (climbs.length === 1 ? climbs[0].name : climbs.length + ' climbs'),
       // Other marks can change before Undo, so it brings back these climbs only. Their notes and
       // cruxes never left.
@@ -42,7 +52,9 @@ export function useMarking({
         ),
       keyboard,
       restores: climbs.at(-1)!.id,
-    })
+    }
+    undoable.current = { toast: message, climbs, saved }
+    setToast(message)
   }
   /** What was saved when the video opened, and what its Save button took off since. */
   const before = useRef<string[]>(undefined)

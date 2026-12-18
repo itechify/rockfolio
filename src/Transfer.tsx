@@ -23,7 +23,8 @@ import { Dropdown } from './ui'
 /** The part of a link that holds a list. Only this page ever opens it, whatever site it names. */
 function listIn(text: string) {
   try {
-    const { search, hash } = new URL(text.trim())
+    // Share sheets and messages put words around a link.
+    const { search, hash } = new URL(text.match(/https?:\/\/\S+/i)![0])
     return /[?&#]list=/.test(search + hash) ? search + hash : ''
   } catch {
     return ''
@@ -91,9 +92,19 @@ export async function bringTicks(file: File, keep: (change: (marks: Marks) => Ma
     }
   }
   const news = found.filter(Boolean).join('. ')
+  const { total, missing } = reader.unfilmed(
+    ticks,
+    channels.map(({ key }) => portfolios[key]),
+  )
+  const rest = missing ? ' ' + missing + (missing === 1 ? ' has' : ' have') + ' no video here.' : ''
   const toast: Message = news
-    ? { text: news, undo: () => undo.forEach((back) => back()) }
-    : { text: 'Nothing in that file is new here.' }
+    ? { text: news + (rest && '.' + rest), undo: () => undo.forEach((back) => back()) }
+    : {
+        text:
+          missing === total
+            ? 'None of the climbs in that file have a video here.'
+            : 'Nothing in that file is new here.' + rest,
+      }
   return { toast, saved: !!here }
 }
 
@@ -105,6 +116,7 @@ export function ImportActions({
   keep,
   setToast,
   plan = false,
+  cut,
 }: {
   incoming: Marks
   results: Climb[]
@@ -113,6 +125,8 @@ export function ImportActions({
   setToast: (message: Message) => void
   /** A day plan's own list stays the focus, so importing it is secondary. */
   plan?: boolean
+  /** Part of the link was lost on the way. */
+  cut: boolean
 }) {
   function save(brought: Marks) {
     const keyboard = document.activeElement?.matches(':focus-visible')
@@ -129,7 +143,13 @@ export function ImportActions({
   const scout = useScout()
   const all = importPreview(incoming)
   const visible = all.videos.filter(({ video }) => !scout.still.has(video))
-  if (!gains(marks, joinMarks(marks, all.brought))) return null
+  const warning = cut && (
+    <p className="cut" role="alert">
+      Part of this link is missing, so some climbs, notes or cruxes may not be here. Copy it again on
+      your other device.
+    </p>
+  )
+  if (!gains(marks, joinMarks(marks, all.brought))) return warning
   const count = results.length
   const total = incoming.saved.length
   const matches =
@@ -140,6 +160,7 @@ export function ImportActions({
     )
   return (
     <>
+      {warning}
       {visible.length > 0 && (
         <details className="incoming-cruxes">
           <summary>
@@ -333,9 +354,7 @@ export function Reminder({ send }: { send: () => void }) {
       <p>
         This browser can delete your saves after a week without a visit.{' '}
         <button onClick={send}>{phone ? 'Send yourself' : 'Copy'} a backup link</button>
-        {phone
-          ? ', or add Rockfolio to your Home Screen and paste the link there.'
-          : ' to be safe.'}
+        {phone ? ', or add Rockfolio to your Home Screen and paste the link there.' : ' to be safe.'}
       </p>
       <button
         aria-label="Dismiss"

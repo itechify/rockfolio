@@ -42,6 +42,7 @@ import {
   fold,
   isFiltered,
   savedMatch,
+  seal,
   searchableMarks,
   scopeItems,
   scopeOf,
@@ -71,6 +72,7 @@ import {
   address,
   currentView,
   deadLink,
+  incomplete,
   identity,
   linked,
   nameChannel,
@@ -150,6 +152,7 @@ function App() {
   const [fullList, listOnly] = useState(() => opensFull(view))
   const [toast, setToast] = useState<Message | null>(null)
   const say = (text: string) => setToast({ text })
+  const [cut] = useState(incomplete)
   const welcome = useWelcome(say)
   const [mapReady, setMapReady] = useState(false)
   const sheets = useSheets(say)
@@ -431,7 +434,7 @@ function App() {
       window.removeEventListener('hashchange', change)
     }
   }, [])
-  const { toggle } = useMarking({ marks, keep, view, now, setToast, toResults })
+  const { toggle } = useMarking({ marks, keep, view, now, toast, setToast, toResults })
   function select(group: Pick<Cluster, 'label' | 'items'>, zoom: number) {
     setHover('')
     if (view.circuit?.length) {
@@ -489,14 +492,14 @@ function App() {
         '&',
       ),
     )
-    if (!(await share(link, ids.length + ' climbs on Rockfolio'))) prompt('Copy this link', link)
-    else if (!sharesNatively())
-      say('Link to ' + ids.length + (ids.length === 1 ? ' climb' : ' climbs') + ' copied')
+    const what = ids.length + (ids.length === 1 ? ' climb' : ' climbs')
+    if (!(await share(link, what + ' on Rockfolio'))) prompt('Copy this link', link)
+    else if (!sharesNatively()) say('Link to ' + what + ' copied')
   }
   /** Saves stay in one browser, so this link carries all of them, with their notes and cues. */
   async function shareMarks() {
     const own: View = { ...blank, page: 'Saved', list: saved, notes: marks.notes, cruxes: marks.cruxes }
-    const link = pageLink(fold(writeView(own, '')).replace('?', '&'))
+    const link = pageLink(fold(seal(writeView(own, ''))).replace('?', '&'))
     if (!(await share(link, 'My climbs on Rockfolio'))) prompt('Copy this link', link)
     else if (!sharesNatively())
       say('Link copied. Open or paste it on your other device to import your climbs.')
@@ -550,10 +553,16 @@ function App() {
   const around = scope?.kind === 'spot' ? scope.area : inArea
   if (around && !grounds.includes(around)) grounds.push(around)
   const noted = shared ? notes : marks.notes
+  const placed = results.filter((c) => c.point).length
+  /** A GPS app has no use for a climb without a position. */
+  const some = placed < results.length ? ' · ' + placed + ' of ' + results.length : ''
   const waypoints = (title: string, file: string, includeNotes = false) =>
     results.some((c) => c.point && (!includeNotes || noted[c.id])) && (
       <button
-        title="Waypoints for Gaia GPS, onX and other map apps"
+        title={
+          'Waypoints for Gaia GPS, onX and other map apps' +
+          (some && '. The rest have no known position.')
+        }
         onClick={() =>
           download(
             [
@@ -570,7 +579,7 @@ function App() {
         }
       >
         <MapPinned size={16} />
-        {includeNotes ? 'GPX with my notes' : 'GPX'}
+        {(includeNotes ? 'GPX with my notes' : 'GPX') + some}
       </button>
     )
   const exportSheet = (includeNotes = false) =>
@@ -884,6 +893,7 @@ function App() {
                   <tools.ImportActions
                     {...{ incoming, results, marks, keep, setToast }}
                     plan={!!dayPlan}
+                    cut={cut}
                   />
                   <button
                     onClick={() => {

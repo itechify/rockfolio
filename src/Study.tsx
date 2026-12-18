@@ -46,6 +46,8 @@ export function Study({
   const jumped = useRef(0)
   const [range, setRange] = useState<(Range & { crux?: string }) | null>(null)
   const [editing, edit] = useState('')
+  /** The crux deleted last, to bring back with Undo. */
+  const [deleted, setDeleted] = useState<Crux>()
   const [keyboard, setKeyboard] = useState(false)
   const [draft, setDraft] = useState<'waiting' | 'manual'>()
   const cue = useRef<HTMLInputElement>(null)
@@ -165,6 +167,7 @@ export function Study({
   }
   async function add(fromKeyboard: boolean) {
     expand(true)
+    setDeleted(undefined)
     if (draft) {
       if (fromKeyboard) cue.current?.focus()
       return
@@ -196,6 +199,7 @@ export function Study({
   }
   function change(item: Crux, remove = false) {
     writeCrux(item, remove)
+    setDeleted(remove ? item : undefined)
     if (range?.crux !== item.id) return
     if (remove) stop()
     else if (item.start !== range.start || item.end !== range.end) replay(item, item.id)
@@ -274,6 +278,24 @@ export function Study({
             play={play}
             active={range?.crux}
           />
+          {deleted && !cruxes.some(({ id }) => id === deleted.id) && (
+            <p className="crux-deleted" role="status">
+              Crux deleted
+              {/* Takes the focus that went with the crux. */}
+              <button
+                autoFocus
+                onClick={() => {
+                  // Deleting it also took it off the other video it was paired with.
+                  const { angle: _, ...single } = deleted
+                  flushSync(() => change(single))
+                  const chip = `[data-crux="${CSS.escape(single.id)}"]`
+                  tools.current!.querySelector<HTMLElement>(chip)?.focus()
+                }}
+              >
+                Undo
+              </button>
+            </p>
+          )}
           {/* Last, so that it shares a row with the other occasional actions. */}
           <button
             className="mark-crux quiet"

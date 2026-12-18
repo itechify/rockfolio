@@ -34,20 +34,32 @@ export function readExport(text: string): Tick[] | null {
 const routeOf = (c: Climb) =>
   c.guide.match(/mountainproject\.com\/route\/(\d+)/)?.[1] ??
   String((routes as Record<string, number>)[c.id] ?? '')
-/** What a file says about these climbs. Each route is marked on one video, as it would be by hand. */
-export function marksFrom(ticks: Tick[], list: Climb[], own: Marks): Marks {
+const latest = (all: Tick[]) => all.reduce((day, tick) => (tick.day > day ? tick.day : day), '')
+/** The climb each route in a file is marked on, one video as it would be by hand. */
+function matched(ticks: Tick[], list: Climb[], saved: string[]) {
   const byRoute = new Map(groupBy(list, routeOf))
-  const marks: Marks = structuredClone(noMarks)
-  for (const [route, all] of groupBy(ticks, (tick) => tick.route)) {
+  return groupBy(ticks, (tick) => tick.route).flatMap(([route, all]) => {
     const videos = byRoute.get(route) ?? []
     const named = videos.filter(({ name }) => bareName({ name }) === bareName(all[0]))
     // Several climbs can share one page there. Without the same name, there is no telling which it was.
     const climbs = new Set(videos.map(({ name }) => bareName({ name })))
     const likely = named.length || climbs.size > 1 ? named : videos
     const climb =
-      likely.find((c) => own.saved.includes(c.id)) ??
-      likely.sort((a, b) => a.name.length - b.name.length)[0]
-    if (!climb) continue
+      likely.find((c) => saved.includes(c.id)) ?? likely.sort((a, b) => a.name.length - b.name.length)[0]
+    return climb ? [{ route, climb, all }] : []
+  })
+}
+/** How many routes a file has, and how many of them no channel filmed. */
+export function unfilmed(ticks: Tick[], lists: Climb[][]) {
+  const filmed = new Set(lists.flatMap((list) => matched(ticks, list, []).map(({ route }) => route)))
+  const total = new Set(ticks.map(({ route }) => route)).size
+  return { total, missing: total - filmed.size }
+}
+/** What a file says about these climbs. The last one climbed goes last, as if saved that day. */
+export function marksFrom(ticks: Tick[], list: Climb[], own: Marks): Marks {
+  const marks: Marks = structuredClone(noMarks)
+  const found = matched(ticks, list, own.saved)
+  for (const { climb, all } of found.sort((a, b) => latest(a.all).localeCompare(latest(b.all)))) {
     marks.saved.push(climb.id)
     for (const { note } of [...all].sort((a, b) => a.day.localeCompare(b.day)))
       if (note) marks.notes = joinNotes(marks.notes, { [climb.id]: note })

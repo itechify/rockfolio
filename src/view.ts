@@ -162,6 +162,13 @@ export function searchableMarks(marks: Marks, hidden: Set<string>) {
   }
 }
 
+/** A long text from just before the first word that matches, since a row shows only two lines. */
+function from(text: string, matches: (word: string) => boolean) {
+  const words = [...text.matchAll(/\S+/g)]
+  const first = words.findIndex(([word]) => matches(normalize(word)))
+  if (first < 0 || words[first].index < 50) return text
+  return '… ' + text.slice(words[first - 3]?.index ?? words[first].index)
+}
 /** Return the private field that explains a match, or an empty string for a catalog match.
  * As in Explore, a grade word always tests the climb's grade. */
 export function savedMatch(q: string, marks: Marks) {
@@ -179,7 +186,10 @@ export function savedMatch(q: string, marks: Marks) {
       const field = { ...c, search: normalize(text) }
       const left = missing.filter((test) => !test(field))
       if (left.length === missing.length) continue
-      matched.push(label + ' · ' + text)
+      const gone = missing.filter((test) => !left.includes(test))
+      matched.push(
+        label + ' · ' + from(text, (word) => gone.some((test) => test({ ...c, search: word }))),
+      )
       if (!left.length) return matched.join(' · ')
       missing = left
     }
@@ -332,6 +342,7 @@ const keys = [
   'list',
   'plan',
   'cruxes',
+  'check',
   // Sends, their days and attempt notes from older versions. Never read, and cleared on writing.
   'show',
   'day',
@@ -407,6 +418,22 @@ export function fold(query: string) {
   const hidden = new URLSearchParams([...lists, ...notes, ...texts])
   // Safari before 17 can't count them.
   return hidden.toString() ? '?' + params + '#' + hidden : query
+}
+/** A number for the list, notes and cruxes in a query, which changes when any of it is lost. */
+function sumOf(params: URLSearchParams) {
+  let sum = 0
+  for (const [key, value] of params)
+    if (key === 'list' || key === 'cruxes' || key.startsWith(note))
+      for (const c of key + value + ' ') sum = (Math.imul(sum, 31) + c.codePointAt(0)!) >>> 0
+  return sum.toString(36)
+}
+/** Puts that number first in a link meant for another device. Messages can cut off a long address. */
+export const seal = (query: string) =>
+  '?check=' + sumOf(new URLSearchParams(query)) + '&' + query.replace('?', '')
+/** Whether part of such a link is missing. Links from older versions don't say. */
+export function cutShort(query: string) {
+  const params = new URLSearchParams(query)
+  return params.has('check') && params.get('check') !== sumOf(params)
 }
 /** Read a view back. Anything the catalog does not recognize is ignored. */
 export function readView(query: string, hash: string, list: Climb[], savedQuery = ''): View {

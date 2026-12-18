@@ -75,7 +75,12 @@ export async function share(
 }
 
 const escapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
-const xml = (s: string) => s.replace(/[&<>"]/g, (c) => escapes[c])
+/** Text for an XML file, without the characters that XML has no way to write. */
+export const xml = (text: string, most = Infinity) =>
+  text
+    .replace(/[\0-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, '')
+    .slice(0, most)
+    .replace(/[&<>"]/g, (c) => escapes[c])
 export const youtube = (c: Pick<Climb, 'videoId' | 'start'>) =>
   'https://www.youtube.com/watch?v=' + c.videoId + (c.start ? '&t=' + c.start + 's' : '')
 export const directions = ([lng, lat]: Point) =>

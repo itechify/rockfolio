@@ -2,7 +2,7 @@
 // grade 5.10 into 5.1, and lands in a single column where commas mark decimals.
 import { catalogInfo, channel, locationName, ratingName, type Climb } from './catalog.ts'
 import type { Marks } from './marks.ts'
-import { youtube } from './share.ts'
+import { xml as escaped, youtube } from './share.ts'
 
 type Cell = string | number | { link: string }
 const fieldsOfClimb: [title: string, width: number, value: (c: Climb, marks: Marks) => Cell][] = [
@@ -21,14 +21,8 @@ const fieldsOfClimb: [title: string, width: number, value: (c: Climb, marks: Mar
   ['Longitude', 11, (c) => (c.precise && c.point ? c.point[0] : '')],
 ]
 
-const escapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
-const xml = (text: string) =>
-  text
-    // Characters that XML has no way to write.
-    .replace(/[\0-\x08\x0b\x0c\x0e-\x1f￾￿]/g, '')
-    // The most that Excel accepts in a cell.
-    .slice(0, 32767)
-    .replace(/[&<>"]/g, (c) => escapes[c])
+/** Within the most that Excel accepts in a cell. */
+const xml = (text: string) => escaped(text, 32767)
 const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
 const office = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 const main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'

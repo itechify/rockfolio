@@ -12,7 +12,7 @@ import {
 } from './catalog.ts'
 import { parseCrux } from './crux.ts'
 import type { Pair } from './sync.ts'
-import { fold, folded, readView, writeView, type View } from './view.ts'
+import { cutShort, fold, folded, readView, writeView, type View } from './view.ts'
 
 export function linked() {
   const [mode, id] = location.hash.split('/')
@@ -64,6 +64,9 @@ export async function deadLink() {
     const gone = channels.every((profile) => idsOf(profile)?.has(id) === false)
     return gone ? 'That climb isn’t here any more.' : ''
   }
+  const query = allParts()
+  if (/[?&]list=/.test(query) ? !currentView().list : cutShort(query))
+    return 'That link has no climbs from ' + channel.name + '. It may have been cut off.'
   const lost = new URLSearchParams(location.search).get('area') && !currentView().scope
   return lost ? channel.name + ' has no climbs in that area.' : ''
 }
@@ -99,13 +102,10 @@ export function lineUp(c: Climb, other: Beta, starts?: Pair) {
  */
 export const hidden = (): string =>
   folded.test(location.hash) ? location.hash : (history.state?.hidden ?? '')
-export const currentView = () =>
-  readView(
-    location.search + hidden().replace('#', '&'),
-    location.hash,
-    climbs,
-    history.state?.savedQuery,
-  )
+const allParts = () => location.search + hidden().replace('#', '&')
+export const currentView = () => readView(allParts(), location.hash, climbs, history.state?.savedQuery)
+/** Whether the link that opened this page lost part of its list, notes or cruxes on the way. */
+export const incomplete = () => cutShort(allParts())
 export const address = (view: View) =>
   location.pathname +
   named(fold(writeView(view, location.search))) +

@@ -21,6 +21,7 @@ import {
 } from '../src/geo.ts'
 import {
   blank,
+  cutShort,
   extendGrade,
   filterClimbs,
   gradeLabel,
@@ -28,7 +29,9 @@ import {
   readView,
   fold,
   scopeItems,
+  savedMatch,
   scopeOf,
+  seal,
   searchTest,
   sorts,
   suggest,
@@ -41,7 +44,7 @@ import { toggleSaved, writeNote } from '../src/marks.ts'
 import { european } from '../src/grades.ts'
 import routes from '../src/routes.json' with { type: 'json' }
 import { gpx } from '../src/share.ts'
-import { marksFrom, readExport } from '../src/ticks.ts'
+import { marksFrom, readExport, unfilmed } from '../src/ticks.ts'
 import { trailFinder, trailsOf } from '../src/trails.ts'
 import { spreadsheet } from '../src/sheet.ts'
 import { seasonName, years } from '../src/season.ts'
@@ -971,4 +974,40 @@ test('pin placement leaves room for measured names and map controls', () => {
   )
   assert.ok(a.top + 45 < controls[0].top)
   assert.ok(b.left - a.left >= 104)
+})
+
+test('a private link cut off anywhere is noticed', () => {
+  const list = climbs.slice(0, 4).map((c) => c.id)
+  const [video] = list[0].split('~')
+  const full = { ...blank, page: 'Saved', list, notes: { [list[1]]: 'Crimp … 指 👍' } }
+  const cruxes = { [video]: [{ id: 'one', start: 1, end: 3, cue: 'Heel é' }] }
+  for (const view of [{ ...full, notes: {} }, full, { ...full, cruxes }]) {
+    const link = '?channel=betabyj&' + fold(seal(writeView(view, ''))).slice(1)
+    const read = (text) => text.replace('#', '&')
+    assert.equal(cutShort(read(link)), false)
+    for (let end = link.indexOf('&list=') + 1; end < link.length; end++)
+      assert.ok(cutShort(read(link.slice(0, end))), link.slice(0, end))
+  }
+  // Older links don't say what they held.
+  assert.equal(cutShort(writeView(full, '')), false)
+})
+test('a match late in a long note starts just before it', () => {
+  const [c] = climbs
+  const note = 'one two three four five six '.repeat(10) + 'then the Zébra hold'
+  const found = (q, text) => savedMatch(q, { ...noMarks, notes: { [c.id]: text } })(c)
+  assert.equal(found('zebra', note), 'Note · … six then the Zébra hold')
+  assert.equal(found('two', note), 'Note · ' + note)
+  assert.equal(found('指', note + ' 指'), 'Note · … the Zébra hold 指')
+})
+test('an import counts the routes without a video and ends with the last one climbed', () => {
+  const [a, b] = climbs.filter((c) => /mountainproject\.com\/route\/\d+/.test(c.guide))
+  const line = (c, day) => `${day},${c.name},${c.guide}`
+  const other = { name: 'Elsewhere', guide: 'https://www.mountainproject.com/route/1' }
+  const ticks = readExport(
+    ['Date,Route,URL', line(a, '2026-05-02'), line(other, '2026-05-01'), line(b, '2026-04-30')].join(
+      '\n',
+    ),
+  )
+  assert.deepEqual(marksFrom(ticks, climbs, noMarks).saved, [b.id, a.id])
+  assert.deepEqual(unfilmed(ticks, [climbs]), { total: 3, missing: 1 })
 })

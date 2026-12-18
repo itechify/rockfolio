@@ -54,6 +54,12 @@
   border-color: var(--accent);
   justify-content: space-between;
 }
+.crux-deleted {
+  display: flex;
+  align-items: center;
+  flex-basis: 100%;
+  gap: 8px;
+}
 .crux {
   width: 100%;
   font-size: 13px;
