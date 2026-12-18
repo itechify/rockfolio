@@ -19,6 +19,13 @@ const pinsAt = (page) =>
     }
     return Object.fromEntries(read().map(([id, x, y]) => [id, [x, y]]))
   })
+/** The same from the middle of the map, which stays put when a line above the map arrives late. */
+async function viewAt(page) {
+  const pins = await pinsAt(page)
+  const { x, y, width, height } = await page.locator('.map').boundingBox()
+  const from = ([px, py]) => [Math.round(px - x - width / 2), Math.round(py - y - height / 2)]
+  return Object.fromEntries(Object.entries(pins).map(([id, at]) => [id, from(at)]))
+}
 /** Whether every pin is back where it was, give or take the rounding of a kept camera. */
 const alike = (a, b) =>
   Object.keys(a).length === Object.keys(b).length &&
@@ -109,29 +116,29 @@ export function checkMapUse(check, base) {
         await page.goto(base)
         await page.locator('.pin').first().waitFor()
         const zoom = page.getByRole('button', { name: 'Zoom in', exact: true })
-        const start = await pinsAt(page)
+        const start = await viewAt(page)
         await zoom.click()
-        const taken = await pinsAt(page)
+        const taken = await viewAt(page)
         assert.ok(!alike(start, taken))
         const { id } = await middlePin(page)
         await page.locator('.pin[data-id="' + id + '"]').click()
         await page.waitForURL(/[?&](?:area|place|spot|pin|map)=/)
         await page.waitForFunction(() => !document.querySelector('.page-turning'))
-        const opened = await pinsAt(page)
+        const opened = await viewAt(page)
         assert.ok(!alike(taken, opened), 'What was opened is framed')
         await zoom.click()
-        const inside = await pinsAt(page)
+        const inside = await viewAt(page)
         assert.ok(!alike(opened, inside))
         await page.goBack()
         await page.waitForURL((url) => !/[?&](?:area|place|spot|pin|map)=/.test(url.href))
         await page.locator('.summary h1', { hasText: /climbs/ }).waitFor({ state: 'attached' })
-        same(taken, await pinsAt(page), 'Back')
+        same(taken, await viewAt(page), 'Back')
         await page.goForward()
         await page.waitForURL(/[?&](?:area|place|spot|pin|map)=/)
-        same(inside, await pinsAt(page), 'Forward')
+        same(inside, await viewAt(page), 'Forward')
         await page.reload()
         await page.locator('.pin').first().waitFor()
-        same(inside, await pinsAt(page), 'Reload')
+        same(inside, await viewAt(page), 'Reload')
         // Asking for all results is a wish for a new view, which a reload keeps as well.
         await page.getByRole('button', { name: 'Fit all results' }).click()
         const fitted = await pinsAt(page)
