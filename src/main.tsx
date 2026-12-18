@@ -83,6 +83,7 @@ import { useElsewhere } from './useElsewhere'
 import { useMarking } from './useMarking'
 import { usePlayer } from './usePlayer'
 import { loadMap, MapView } from './screens'
+import './useBack'
 import './compare.css'
 import './motion.css'
 

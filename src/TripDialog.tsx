@@ -18,6 +18,7 @@ import { useOnline } from './here'
 import { canKeep, useTrips } from './offline'
 import { sizeLabel, Storage } from './Offline'
 import { estimate } from './trip'
+import { useBack } from './useBack'
 import './trip.css'
 
 function Checklist({ check, busy }: { check: Inventory; busy: boolean }) {
@@ -147,6 +148,7 @@ export function TripDialog({ items, close }: { items: Climb[]; close: () => void
     control?.abort()
     close()
   }
+  useBack(exit)
   const ready = check && check.status !== 'missing'
   // Say when a download starts and ends, without reading every file out.
   const [began, setBegan] = useState(false)

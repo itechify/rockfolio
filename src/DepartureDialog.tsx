@@ -31,6 +31,7 @@ import { Prepare, sizeLabel } from './Offline'
 import { land } from './season'
 import { sharesNatively } from './share'
 import { trailFinder } from './trails'
+import { useBack } from './useBack'
 import { useTrails } from './useTrails'
 import { useTrip } from './TripDialog'
 import './departure.css'
@@ -170,6 +171,7 @@ export function Departure({
     copy('')
     close()
   }
+  useBack(exit)
   return createPortal(
     <dialog
       className="departure"
