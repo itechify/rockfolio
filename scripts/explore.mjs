@@ -48,8 +48,10 @@ export async function checkExplore(browser, base) {
     assert.equal(await button('Clear filters').count(), 1)
     await button('Clear filters').tap()
     assert.equal(await search.inputValue(), '')
-    // Saved has a search only once something is saved.
-    await page.locator('article .save').first().tap()
+    // The list is back in its own order once it is whole.
+    await page.locator('.summary h1', { hasText: climbs.length + ' climbs' }).waitFor()
+    // Saved has a search only once there are climbs to choose from.
+    for (const i of [0, 1]) await page.locator('article .save').nth(i).tap()
     await page.getByRole('link', { name: 'Saved', exact: true }).tap()
     await search.fill('private heel correction')
     assert.equal(await page.locator('.search-scope').count(), 0)

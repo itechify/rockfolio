@@ -725,7 +725,7 @@ try {
         localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(own))
         localStorage.setItem('rockfolio:@jaredsartini', JSON.stringify(theirs))
       },
-      [[climbs[0].id], jared.slice(0, 4).map((c) => c.id)],
+      [climbs.slice(0, 2).map((c) => c.id), jared.slice(0, 4).map((c) => c.id)],
     )
     await page.goto(base + '?page=saved')
     const search = page.getByPlaceholder('Search saved climbs')
@@ -1675,9 +1675,9 @@ try {
     await page.locator('dialog[open] input').waitFor()
     await page.keyboard.press('Escape')
     await btn('Explore climbs').click()
-    await page.locator('article .save').first().click()
+    for (const i of [0, 1]) await page.locator('article .save').nth(i).click()
     await page.goto(base + '?page=saved')
-    await page.locator('.row').waitFor()
+    await page.locator('.row').nth(1).waitFor()
     assert.ok((await tools.count()) >= 2)
   })
   for (const size of [desktop, touchPhone])

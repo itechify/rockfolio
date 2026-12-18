@@ -158,10 +158,14 @@ export function checkAcross(checks, browser, base) {
     await area('Tramway')
     // What is typed on Saved can be private, and stays there.
     const dot = portfolios.betabyj.find((c) => c.name === 'Black Dot')
-    await page.evaluate((id) => {
-      localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify([id]))
-      localStorage.setItem('rockfolio:@BetaByJ:notes', JSON.stringify({ [id]: 'private heel' }))
-    }, dot.id)
+    const another = portfolios.betabyj.find((c) => c !== dot)
+    await page.evaluate(
+      ([id, other]) => {
+        localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify([id, other]))
+        localStorage.setItem('rockfolio:@BetaByJ:notes', JSON.stringify({ [id]: 'private heel' }))
+      },
+      [dot.id, another.id],
+    )
     await open('?channel=betabyj&page=saved')
     await page.getByRole('searchbox').fill('private heel')
     await page.locator('.noted', { hasText: 'private heel' }).waitFor()
@@ -243,7 +247,7 @@ export function checkAcross(checks, browser, base) {
     const two = page.getByRole('link', { name: '2 saved climbs on Jared Sartini', exact: true })
     await two.waitFor()
     await fits(true)
-    await save([some(2, 1), some(3, 12)])
+    await save([some(2, 2), some(3, 12)])
     // The longest name, with a count for each of the others.
     for (const key of ['betabyj', 'boulderinggems']) {
       await open('?channel=' + key + '&page=saved')

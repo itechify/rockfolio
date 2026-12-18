@@ -314,10 +314,10 @@ try {
     await page.getByRole('button', { name: 'Clear search' }).click()
     await page.locator('.row').first().waitFor()
     assert.equal(await search.inputValue(), '')
-    // Saved has a search only once something is saved.
+    // Saved has a search only once there are climbs to choose from.
     await page.evaluate(
-      (id) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify([id])),
-      portfolios.betabyj[0].id,
+      (ids) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(ids)),
+      portfolios.betabyj.slice(0, 2).map((c) => c.id),
     )
     await page.goto(base + '&page=saved')
     await search.fill('private note')
@@ -1554,7 +1554,7 @@ try {
       const row = page.locator('article[data-id="' + c.id + '"]')
       await row.getByText('1 crux').waitFor()
       await page.goto(base + '?page=saved&sort=Most+cruxes')
-      await btn('Sort: Most cruxes').waitFor()
+      await row.getByText('1 crux').waitFor()
       await press(btn('Manage'))
       await press(page.getByRole('button', { name: /^My other device/ }))
       await page.locator('.toast').filter({ hasText: 'Link copied' }).waitFor()
@@ -2608,6 +2608,8 @@ try {
         await btn('Close comparison').click()
         await btn('Close video').click()
         await loc('dialog').waitFor({ state: 'detached' })
+        // Closing goes back in the history, which can finish after the window is gone.
+        await page.waitForURL((url) => url.hash === '#compare')
         await page.goto(firstPair + '/2.5/4')
         await loc('dialog iframe').nth(1).waitFor()
         assert.equal(await loc('.alignment small').first().textContent(), '0:02.5')
@@ -2967,9 +2969,9 @@ try {
         assert.equal(await areaBar('V5').getAttribute('aria-pressed'), 'true')
         await page.goto(app.resolvedUrls.local[0] + '?channel=boulderinggems&area=Joshua+Tree')
         await grades.click()
-        await areaBar('5.11a').click()
+        await areaBar('5.11').click()
         const routes = portfolios.boulderinggems.filter(
-          (c) => c.area === 'Joshua Tree' && matchesGrade(c, '5.11a'),
+          (c) => c.area === 'Joshua Tree' && matchesGrade(c, '5.11'),
         )
         await expectCount(routes.length)
         assert.match(await loc('.grade-filter .popover').innerText(), /OpenBeta/)
