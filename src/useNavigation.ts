@@ -22,7 +22,6 @@ export function useNavigation() {
   orders.current[view.page] = view.sort === walking ? blank.sort : view.sort
   /** A view on its way in. Changes made before the page turns build on it, not on the old one. */
   const coming = useRef<View | null>(null)
-  const recenter = () => setHome((x) => x + 1)
   /** @param around The climb to frame in the new view, once it shows. */
   function show(
     next: View,
@@ -39,7 +38,7 @@ export function useNavigation() {
         if (coming.current === next) coming.current = null
         setView(next)
         centerOn(around)
-        if (resetMap) recenter()
+        if (resetMap) setHome((x) => x + 1)
       })
     // Keep the current page interactive while the new view downloads. A second
     // navigation or Back can supersede this one before the transition starts.
@@ -81,7 +80,6 @@ export function useNavigation() {
     /** Takes the view that the address names after Back or Forward, keeping an equal one as it is. */
     restore: (next: View) => setView((prev) => (identity(prev) === identity(next) ? prev : next)),
     home,
-    recenter,
     center,
     centerOn,
   }

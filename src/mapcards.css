@@ -22,7 +22,7 @@
   box-shadow: 0 2px 8px #21231f33;
   z-index: 3;
 }
-.canvas[data-moving] ~ .markers :is(.edge-arrow, .peek) {
+.canvas[data-moving] .markers :is(.edge-arrow, .peek) {
   display: none;
 }
 .peek {

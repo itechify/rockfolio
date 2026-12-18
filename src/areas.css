@@ -36,7 +36,7 @@
 }
 .best-bets p,
 .best-bets small,
-.best-bets a {
+.best-bets :is(a, .bet-coming) {
   grid-column: 1 / -1;
 }
 .best-bets p,
@@ -45,12 +45,14 @@
   font-size: 13px;
   line-height: 1.4;
 }
-.best-bets a {
+.best-bets :is(a, .bet-coming) {
+  display: flex;
+  align-items: center;
   justify-content: flex-start;
   padding: 8px 0;
   gap: 12px;
 }
-.best-bets a + a {
+.best-bets :is(a, .bet-coming) + :is(a, .bet-coming) {
   border-top: 1px solid var(--line);
 }
 .best-bets img {
@@ -60,7 +62,23 @@
   object-fit: cover;
   background: var(--grade);
 }
-.best-bets a > span {
+.bet-coming i {
+  width: 56px;
+  height: 42px;
+  border-radius: 9px;
+  background: var(--line);
+}
+.bet-coming span i {
+  width: 110px;
+  height: 14px;
+  margin-block: 3px 2px;
+  border-radius: 4px;
+}
+.bet-coming span i + i {
+  width: 180px;
+  height: 11px;
+}
+.best-bets :is(a, .bet-coming) > span {
   display: grid;
   gap: 3px;
   overflow-wrap: anywhere;

@@ -1697,11 +1697,11 @@ try {
       const crack = strip.getByRole('link', { name: /Crack O Pop/ })
       await crack.waitFor()
       assert.equal(await crack.locator('.pick-photos img').count(), 2)
-      assert.equal(await crack.locator('.filmed-by img').count(), 4)
+      assert.equal(await crack.locator('.filmed-by img').count(), 5)
       assert.deepEqual([...catalogs], ['boulderinggems'])
       await crack.click()
       await page.waitForFunction(() => window.feeds?.length === 2)
-      assert.equal(await dialog.locator('.partners button').count(), 3)
+      assert.equal(await dialog.locator('.partners button').count(), 4)
       assert.ok(await btn('Play both').isDisabled())
       // It holds the place of the controls that would do nothing yet.
       assert.equal(await dialog.locator(':is(.transport, .alignment) button:visible').count(), 1)

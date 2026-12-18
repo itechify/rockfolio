@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cardPosition, edgeArrow, shared } from '../src/mapGeometry.ts'
+import { cardPosition, clearOf, edgeArrow, shared } from '../src/mapGeometry.ts'
 
 const map = { width: 800, height: 600 }
 const card = { width: 256, height: 200 }
@@ -48,4 +48,18 @@ test('a view shares what an earlier one covered', () => {
   assert.equal(shared(known, [5, 0, 15, 10]), 0.5)
   assert.equal(shared(known, [-5, -5, 15, 15]), 0.25)
   assert.equal(shared(known, [20, 20, 30, 30]), 0)
+})
+
+test('a card moves the shortest way clear of the buttons, and stays on the map', () => {
+  const box = (left, top, width, height) => ({ left, top, right: left + width, bottom: top + height })
+  const frame = box(0, 0, 390, 400)
+  const tools = box(336, 200, 44, 190)
+  const region = box(12, 12, 120, 44)
+  assert.equal(clearOf(box(60, 100, 208, 90), [tools, region], frame), null)
+  // A nudge to the left is less than lifting it over the buttons.
+  assert.deepEqual(clearOf(box(140, 250, 208, 90), [tools, region], frame), [-18, 0])
+  // Moving left would leave the map, so it goes up.
+  assert.deepEqual(clearOf(box(4, 180, 340, 60), [tools, region], frame), [0, -46])
+  // Buttons without a size are hidden.
+  assert.equal(clearOf(box(60, 100, 208, 90), [box(100, 120, 0, 0)], frame), null)
 })

@@ -10,6 +10,7 @@ import { sorts } from '../src/view.ts'
 import { doubleText, localOnly, openGuide, ownClipboard, safariFocus } from './local.mjs'
 import { service, weather } from './weather.mjs'
 import { suite } from './pool.mjs'
+import { checkMapUse } from './mapUse.mjs'
 
 // In the order shown, since only the first rows are drawn at once.
 const climbs = catalog.toSorted(sorts.Featured)
@@ -36,7 +37,8 @@ async function isolated(options, run) {
 async function inside(context, run) {
   await localOnly(context)
   const page = await context.newPage()
-  page.setDefaultTimeout(8000)
+  // Several maps drawn in software at once can hold a page up for seconds.
+  page.setDefaultTimeout(20000)
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.route(/youtube/, (route) => route.abort())
@@ -160,7 +162,7 @@ try {
     await page.route(chunk, (route) => route.abort())
     await page.goto(base + '?channel=jaredsartini&area=Joshua+Tree')
     await page.getByRole('alert').filter({ hasText: 'Jared Sartini' }).waitFor()
-    assert.equal(await page.locator('.startup a').count(), 3)
+    assert.equal(await page.locator('.startup a').count(), 4)
     assert.match(await page.title(), /Jared Sartini/)
     await page.unroute(chunk)
     await btn('Try again').click()
@@ -180,7 +182,7 @@ try {
     await page.goto(base + '?channel=jaredsartini', { waitUntil: 'commit' })
     await page.getByRole('status').filter({ hasText: 'taking a while' }).waitFor()
     await btn('Try again').waitFor()
-    assert.equal(await page.locator('.startup a').count(), 3)
+    assert.equal(await page.locator('.startup a').count(), 4)
     held.resolve()
     await page.locator('.row').first().waitFor()
     assert.equal(await page.locator('.startup').count(), 0)
@@ -1346,10 +1348,10 @@ try {
   check('other channels say when they haven’t been to the area', {}, async ({ page, btn }) => {
     await page.goto(base + '?channel=adistefano91&area=Yosemite%20Valley&q=v3')
     const lines = page.locator('.rescue .elsewhere')
-    await lines.nth(2).waitFor()
+    await lines.nth(3).waitFor()
     const texts = await lines.allInnerTexts()
     const outside = texts.map((text) => text.startsWith('Outside Yosemite Valley · '))
-    assert.deepEqual(outside, [false, false, true], texts.join(' | '))
+    assert.deepEqual(outside, [false, false, true, true], texts.join(' | '))
     // Choosing such a channel says why the area is gone.
     await page.goto(base + '?area=Squamish')
     await page.locator('.row').first().waitFor()
@@ -1542,6 +1544,7 @@ try {
       if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
     },
   )
+  checkMapUse(check, base)
   check('a study control answers before the player does', {}, async ({ page, btn }) => {
     const held = Promise.withResolvers()
     await page.route(/iframe_api/, async (route) => {
@@ -1783,7 +1786,7 @@ try {
     const typical = page.locator('.best-bets').getByText('Based on a typical December')
     const missing = page.locator('.area-guide').getByText('Forecast unavailable')
     await page.goto(base + '?page=areas')
-    await page.locator('.best-bets a').first().waitFor()
+    await page.locator('.bet-coming').first().waitFor()
     await asked.promise
     await settled(page)
     assert.equal(await typical.count(), 0)

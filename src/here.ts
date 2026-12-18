@@ -114,7 +114,7 @@ export function useHere() {
         if (here) return
         setProblem(
           code === 1
-            ? 'Allow location access in your browser to see distances.'
+            ? 'Allow location access in your browser to see what’s near you.'
             : 'Your location is unavailable. Try again in the open.',
         )
       },

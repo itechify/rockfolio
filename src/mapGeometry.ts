@@ -34,6 +34,39 @@ export function edgeArrow(pin: Anchor, { width, height }: Size) {
 
 export type Obstacle = { left: number; right: number; top: number; bottom: number }
 
+/** The controls and notices lying over the map. */
+export const obstacles =
+  '.map-layers, .map-tools, .region-btn, .expand, .search-view, .map-error, .maplibregl-ctrl-attrib'
+
+/** The shortest way to move a card clear of everything else within the map, if it isn't clear yet. */
+export function clearOf(card: Obstacle, others: Obstacle[], map: Obstacle): [number, number] | null {
+  const gap = 6
+  const covered = (x: number, y: number) =>
+    others.some(
+      (o) =>
+        o.right > o.left &&
+        card.left + x < o.right + gap - 1 &&
+        card.right + x > o.left - gap + 1 &&
+        card.top + y < o.bottom + gap - 1 &&
+        card.bottom + y > o.top - gap + 1,
+    )
+  const inside = (x: number, y: number) =>
+    card.left + x >= map.left &&
+    card.right + x <= map.right &&
+    card.top + y >= map.top &&
+    card.bottom + y <= map.bottom
+  if (!covered(0, 0)) return null
+  const ways = others.flatMap((o): [number, number][] => [
+    [0, o.top - gap - card.bottom],
+    [0, o.bottom + gap - card.top],
+    [o.left - gap - card.right, 0],
+    [o.right + gap - card.left, 0],
+  ])
+  const clear = ways.filter(([x, y]) => inside(x, y) && !covered(x, y))
+  const far = ([x, y]: [number, number]) => Math.abs(x + y)
+  return clear.sort((a, b) => far(a) - far(b))[0] ?? null
+}
+
 /** Space around the photo center for the badge above and the padded label below. */
 export function pinSize(textWidth: number, small: boolean) {
   const pill = small ? Math.min(138, textWidth + 12) : Math.min(180, textWidth + 18)

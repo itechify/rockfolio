@@ -54,7 +54,7 @@ function BestBets({
           Forecast from {new Date(since).toLocaleString(english, { weekday: 'long', ...clock })}
         </small>
       )}
-      <small role="status" className={typical ? undefined : 'sr'}>
+      <small role="status" className={typical || pending ? undefined : 'sr'}>
         {pending
           ? 'Checking weekend forecasts'
           : typical
@@ -63,6 +63,17 @@ function BestBets({
       </small>
       {picks.map(({ area, items, seasonal, wet, rain, saved }) => {
         const [{ id, small, crop }] = items
+        // The forecast can choose others, and a link shouldn't change under a finger.
+        if (pending)
+          return (
+            <div key={area} className="bet-coming" aria-hidden="true">
+              <i />
+              <span>
+                <i />
+                <i />
+              </span>
+            </div>
+          )
         const weather =
           rain === undefined
             ? wet < 20

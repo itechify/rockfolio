@@ -81,6 +81,7 @@ import {
   nameChannel,
   pairLink,
   rightChannel,
+  listOf,
 } from './address'
 import { Empty, MoreHere, SavedHere } from './Empty'
 import { rescue } from './rescue'
@@ -125,8 +126,7 @@ function useSame<T>(next: T[]) {
   return kept.current
 }
 function App() {
-  const { view, show, update, orderOf, cancel, restore, home, recenter, center, centerOn } =
-    useNavigation()
+  const { view, show, update, orderOf, cancel, restore, home, center, centerOn } = useNavigation()
   const { page, q, grade, rating, type, sort, scope, list: shared } = view
   const { notes, cruxes } = view
   const [hover, setHover] = useState('')
@@ -481,7 +481,8 @@ function App() {
       return
     }
     // Choosing a pin again once it is the whole list starts its first video.
-    if (group.items.length === 1 || (scope && results.length === group.items.length)) {
+    // Areas are there to be opened, even one with a single climb.
+    if (!isAreas && (group.items.length === 1 || (scope && results.length === group.items.length))) {
       play(group.items[0], false, paired, 'pin')
       return
     }
@@ -763,7 +764,6 @@ function App() {
             {...{ fullList, listOnly }}
             reveal={() => {
               listOnly(false)
-              recenter()
               input.current?.blur()
             }}
             planner={
@@ -1104,6 +1104,7 @@ function App() {
             ) : (
               <MapView
                 home={home}
+                listed={listOf(view)}
                 fullList={fullList}
                 onMapReady={setMapReady}
                 startTour={welcome.demo === 'tour'}

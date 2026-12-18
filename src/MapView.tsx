@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { createPortal } from 'react-dom'
 import {
   Map as GLMap,
   AttributionControl,
@@ -35,10 +36,12 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { groundOf, placeScale, placeSign, type Ground } from './ground'
 import { installOffline, trackMapRequest } from './offline'
 import { useOnline } from './here'
+import { currentView, listOf, remember } from './address'
 import { MapPins } from './MapPins'
 import { PlaceCard, type Place } from './PlaceCard'
 import { fadeHills, mapStyle, relief } from './style'
 import { catalogInfo, channel, type Climb, type Point } from './catalog'
+import { clearOf, obstacles } from './mapGeometry'
 import { distance, waysOf, type Box, type Cluster, type Walk } from './geo'
 import type { TourActions } from './Tour'
 import { Dropdown, useOutside } from './ui'
@@ -53,6 +56,8 @@ type Props = {
   chooseRegion?: (place: string) => void
   fullList: boolean
   home: number
+  /** Which list this is. */
+  listed: string
   paired: boolean
   searchView: (box: Box) => void
   /** Show exactly this part of the map. */
@@ -99,8 +104,22 @@ function resize(map: GLMap) {
   )
     map.resize()
 }
-/** Shows all of these places, unless that is further out than `least`. */
-function fit(map: GLMap, items: { point: Point | null; precise?: boolean }[], from?: Point, least = 0) {
+/** The camera as the browser's history keeps it. */
+type Kept = { center: Point; zoom: number }
+/** Whether a climb shows with this place in the middle. */
+function inReach(map: GLMap, from: Point, to: Point, zoom: number) {
+  const { clientWidth, clientHeight } = map.getContainer()
+  const meters = (78271.5 * Math.cos((from[1] * Math.PI) / 180)) / 2 ** zoom
+  return distance(from, to) < 0.4 * Math.min(clientWidth, clientHeight) * meters
+}
+/** Shows all of these places. If that is no closer than `least`, it goes there, around one of them. */
+function fit(
+  map: GLMap,
+  items: { point: Point | null; precise?: boolean }[],
+  from?: Point,
+  least = 0,
+  around?: Point,
+) {
   const bounds = new LngLatBounds()
   if (from) bounds.extend(from)
   for (const item of items) if (item.point) bounds.extend(item.point)
@@ -121,7 +140,10 @@ function fit(map: GLMap, items: { point: Point | null; precise?: boolean }[], fr
     maxZoom: items.some((i) => i.precise) ? 16 : 12,
   })
   if (camera?.zoom === undefined) return
-  camera.zoom = Math.max(camera.zoom, least)
+  if (camera.zoom < least) {
+    map.easeTo({ zoom: least, around, duration: 600 })
+    return
+  }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) map.jumpTo(camera)
   else {
     const levels = Math.abs(camera.zoom - map.getZoom())
@@ -162,6 +184,7 @@ export function MapView({
   tourActions,
   fullList,
   home,
+  listed,
   selectedRegion,
   chooseRegion,
   paired,
@@ -191,7 +214,7 @@ export function MapView({
   const activate = useCallback((group: Cluster, zoom: number) => {
     // Joined pins stand for places with nothing in common but their spot, so the list stays as it is.
     if (!group.parts) return selection.current(group, zoom)
-    fit(map.current!, group.parts, undefined, map.current!.getZoom() + 1)
+    fit(map.current!, group.parts, undefined, map.current!.getZoom() + 1, group.point)
     setMoved(true)
   }, [])
   const [phone, setPhone] = useState(() => matchMedia('(max-width: 780px)').matches)
@@ -206,6 +229,14 @@ export function MapView({
   const map = useRef<GLMap | null>(null)
   const initial = useRef(true)
   const searched = useRef('')
+  /** What the camera was last pointed at. */
+  const framed = useRef<unknown[]>([])
+  /** The list it was pointed at. */
+  const shown = useRef('')
+  /** Whether that came from Back, Forward or a reload, which bring the camera along. */
+  const returning = useRef(false)
+  /** Counts the times the map began to move or to show something else. */
+  const stirred = useRef(0)
   const [revision, tick] = useState(0)
   const [loaded, setLoaded] = useState(false)
   const [tour, setTour] = useState<typeof import('./Tour')>()
@@ -213,11 +244,19 @@ export function MapView({
   const touring = tour && tourActions
   const [tilted, setTilted] = useState(false)
   const [satellite, setSatellite] = useState(false)
+  /** Whether the satellite images fail to arrive. */
+  const [blank, setBlank] = useState(false)
   const [ground, setGround] = useState<Ground>({ type: 'FeatureCollection', features: [] })
   // The satellite view has no names of its own, and neither does a map that can't load.
   const online = useOnline()
   const named = satellite || !online
-  const [moved, setMoved] = useState(false)
+  const [moved, showMoved] = useState(false)
+  /** Whether the visitor took the map somewhere else since it was last framed. */
+  const taken = useRef(false)
+  const setMoved = (value: boolean) => {
+    taken.current = value
+    showMoved(value)
+  }
   const region = selectedRegion ?? 'Regions'
   const [menu, setMenu] = useState(false)
   const regionMenu = useRef<HTMLDivElement>(null)
@@ -288,6 +327,7 @@ export function MapView({
     m.on('sourcedata', ({ sourceId }) => sourceId === relief.source && rise())
     m.on('resize', draw)
     m.on('movestart', (e) => {
+      stirred.current++
       m.getContainer().setAttribute('data-moving', '')
       dismissPin()
       if (!('rise' in e)) setMenu(false)
@@ -301,8 +341,13 @@ export function MapView({
       ]
       return m.queryRenderedFeatures(box, { layers: ['ground-places'] })[0]
     }
-    m.on('click', ({ point }) => {
-      if (inTour()) return
+    // Pins and cards lie on the map, so that a drag, a wheel or a pinch can begin on them.
+    const onMap = (e: MouseEvent) => !(e.target as Element).closest('.markers')
+    m.on('dblclick', (e) => {
+      if (!onMap(e.originalEvent)) e.preventDefault()
+    })
+    m.on('click', ({ point, originalEvent }) => {
+      if (inTour() || !onMap(originalEvent)) return
       const sign = signAt(point, 12)
       if (sign?.geometry.type !== 'Point') return setPlace(null)
       const { kind, name } = sign.properties
@@ -334,7 +379,14 @@ export function MapView({
       setError(true)
       installOffline()
     }
-    m.on('error', (e) => 'sourceId' in e && e.sourceId === 'earth' && lose())
+    m.on('error', (e) => {
+      if (!('sourceId' in e)) return
+      if (e.sourceId === 'earth') lose()
+      if (e.sourceId === 'sat') setBlank(true)
+    })
+    m.on('sourcedata', ({ sourceId, tile }) => {
+      if (sourceId === 'sat' && tile?.state === 'loaded') setBlank(false)
+    })
     // Some connections never answer. The map goes on once this one does.
     const late = setTimeout(lose, 20000)
     m.on('sourcedata', ({ sourceId }) => sourceId === 'earth' && found() && setError(false))
@@ -370,15 +422,29 @@ export function MapView({
     // Leave the camera at its last visible position while a phone search covers it.
     // On reveal only the final search needs a flight.
     if (hidden) {
+      // A flight cut short still has to arrive.
+      if (map.current.isMoving()) framed.current = []
       map.current.stop()
       return
     }
-    setMoved(false)
-    setPlace(null)
     // The list can take its place back in the same moment, which leaves less of the map.
     resize(map.current)
+    const asked = [focus, home, box?.join(), reload]
+    if (asked.every((part, i) => part === framed.current[i]) && framed.current.length) return
+    framed.current = asked
+    stirred.current++
+    // A list opened any other way starts without a camera.
+    if (shown.current !== listed) returning.current = true
+    shown.current = listed
+    const kept: Kept | undefined = returning.current && history.state?.camera
+    setMoved(!!kept)
+    setPlace(null)
     const first = initial.current
     initial.current = false
+    if (kept) {
+      map.current.jumpTo(kept)
+      return
+    }
     if (box) {
       if (box.join() !== searched.current)
         map.current.fitBounds([box[0], box[1], box[2], box[3]], { duration: 0 })
@@ -388,6 +454,44 @@ export function MapView({
       fit(map.current, focus, focus.length === walk?.list.length ? parked : undefined)
     } else if (!first) southwest(map.current)
   }, [hidden, focus, reload, home, box?.join()])
+  // The list can take a few steps to arrive. Until the next touch, its camera holds.
+  const release = useEffectEvent(() => {
+    if (!hidden) returning.current = false
+  })
+  useEffect(() => {
+    const act = () => release()
+    window.addEventListener('pointerdown', act, { capture: true })
+    window.addEventListener('keydown', act, { capture: true })
+    return () => {
+      window.removeEventListener('pointerdown', act, { capture: true })
+      window.removeEventListener('keydown', act, { capture: true })
+    }
+  }, [])
+  // Keep where the visitor took the map, as the list keeps its place.
+  useEffect(() => {
+    const m = map.current
+    if (!m || !taken.current || hidden || m.isMoving() || listOf(currentView()) !== listed) return
+    const { lng, lat } = m.getCenter()
+    const camera: Kept = { center: [+lng.toFixed(6), +lat.toFixed(6)], zoom: +m.getZoom().toFixed(3) }
+    if (JSON.stringify(camera) !== JSON.stringify(history.state?.camera))
+      remember('replace', location.href, { ...history.state, camera })
+  }, [moved, revision, hidden, listed])
+  // A sign's card is of no use under the buttons.
+  useEffect(() => {
+    const m = map.current
+    const frame = m?.getContainer()
+    const card = frame?.querySelector('.place-card > div')?.getBoundingClientRect()
+    if (!m || !frame || !place || !card) return
+    const area = frame.getBoundingClientRect()
+    const others = Array.from(frame.parentElement!.querySelectorAll(obstacles), (el) =>
+      el.getBoundingClientRect(),
+    )
+    const shift = clearOf(card, others, area)
+    // Beside an edge the card stands away from its sign, and stays there until the sign is further in.
+    const { x } = m.project(place.at)
+    const slack = x - Math.max(112, Math.min(area.width - 112, x))
+    if (shift) m.panBy([-shift[0] + (shift[0] && slack), -shift[1]], { duration: 250 })
+  }, [place])
   useEffect(() => {
     let current = true
     groundOf(tourArea ? [tourArea] : grounds).then((next) => current && setGround(next))
@@ -404,6 +508,10 @@ export function MapView({
   useEffect(() => setTour(undefined), [home, focus, !!tourActions, reload])
   const ready = loaded && !error
   useEffect(() => onMapReady(ready), [ready, onMapReady])
+  // Pins make room for a notice or the search button, once it is there. The end of a move does as well.
+  useEffect(() => {
+    if (!map.current?.isMoving()) tick((k) => k + 1)
+  }, [error, moved])
   function beginTour() {
     import('./Tour').then(setTour, () => say('Tour unavailable. Reload to try again.'))
   }
@@ -455,44 +563,50 @@ export function MapView({
       {tour && touring && m && (
         <tour.Tour map={m} {...touring} showTrails={setTourArea} exit={() => setTour(undefined)} />
       )}
-      <div className="markers" hidden={!!touring}>
-        {here && m && (
-          <span
-            className="here"
-            role="img"
-            aria-label="Your location"
-            style={{ transform: 'translate(' + m.project(here).x + 'px,' + m.project(here).y + 'px)' }}
-          />
+      {m &&
+        createPortal(
+          <div className="markers" hidden={!!touring} onDragStart={(e) => e.preventDefault()}>
+            {here && m && (
+              <span
+                className="here"
+                role="img"
+                aria-label="Your location"
+                style={{
+                  transform: 'translate(' + m.project(here).x + 'px,' + m.project(here).y + 'px)',
+                }}
+              />
+            )}
+            {way && (
+              <svg className="way" aria-hidden="true">
+                <path className="edge" d={driven} />
+                <path className="driven" d={driven} />
+                <path className="edge" d={way} />
+                <path d={way} />
+              </svg>
+            )}
+            {!hidden && !touring && m && (
+              <MapPins
+                map={m}
+                revision={revision}
+                {...{ small, items, stops, paired, hovered, setHover }}
+                select={activate}
+              />
+            )}
+            {place && m && (
+              <PlaceCard
+                key={place.at.join()}
+                place={place}
+                {...m.project(place.at)}
+                width={m.getContainer().clientWidth}
+                close={() => {
+                  setPlace(null)
+                  m.getCanvas().focus({ preventScroll: true })
+                }}
+              />
+            )}
+          </div>,
+          m.getCanvasContainer(),
         )}
-        {way && (
-          <svg className="way" aria-hidden="true">
-            <path className="edge" d={driven} />
-            <path className="driven" d={driven} />
-            <path className="edge" d={way} />
-            <path d={way} />
-          </svg>
-        )}
-        {!hidden && !touring && m && (
-          <MapPins
-            map={m}
-            revision={revision}
-            {...{ small, items, stops, paired, hovered, setHover }}
-            select={activate}
-          />
-        )}
-        {place && m && (
-          <PlaceCard
-            key={place.at.join()}
-            place={place}
-            {...m.project(place.at)}
-            width={m.getContainer().clientWidth}
-            close={() => {
-              setPlace(null)
-              m.getCanvas().focus({ preventScroll: true })
-            }}
-          />
-        )}
-      </div>
       {chooseRegion && (
         <div className="region" ref={regionMenu} onBlur={leftRegions}>
           <button
@@ -555,15 +669,24 @@ export function MapView({
           title="Show my location"
           aria-label="Show my location"
           disabled={locating || !m}
-          onClick={() =>
+          onClick={() => {
+            const asked = stirred.current
             findMe((point) => {
+              // It can take a while, and the visitor may have gone on to something else.
+              if (!m || stirred.current !== asked) return
+              const away = (c: Climb) => distance(point, c.point!)
+              const mapped = items.filter((c) => c.point)
               // Among the boulders, show which are close. Elsewhere, show the areas around.
-              const near = items.some((c) => c.precise && c.point && distance(point, c.point) < 3000)
-              const zoom = near ? Math.max(14, m?.getZoom() ?? 0) : 8.5
-              m?.easeTo({ center: point, zoom, duration: 650 })
+              const near = mapped.some((c) => c.precise && away(c) < 3000)
+              const zoom = near ? Math.max(14, m.getZoom()) : 8.5
+              const closest = mapped.length
+                ? mapped.reduce((best, c) => (away(c) < away(best) ? c : best))
+                : undefined
+              if (closest && !inReach(m, point, closest.point!, zoom)) fit(m, [closest], point)
+              else m.easeTo({ center: point, zoom, duration: 650 })
               setMoved(true)
             })
-          }
+          }}
         >
           <LocateFixed />
         </button>
@@ -574,6 +697,7 @@ export function MapView({
           onClick={() => {
             if (m) fit(m, items, parked)
             setMoved(false)
+            remember('replace', location.href, { ...history.state, camera: undefined })
           }}
         >
           <Focus />
@@ -619,6 +743,7 @@ export function MapView({
               if (!satellite && !online) return say('Satellite images need a connection.')
               m?.setStyle(mapStyle(!satellite, tilted, ground, !satellite || !online))
               setSatellite(!satellite)
+              setBlank(false)
             }}
           >
             {satellite ? <RotateCcw size={17} /> : <Layers size={17} />}
@@ -658,7 +783,11 @@ export function MapView({
       {items.length > 0 && !items.some((c) => c.point) && m && (
         <div className="no-pins">No mapped locations for these climbs</div>
       )}
-      {satellite && !online && <div className="no-pins">Satellite images need a connection</div>}
+      {satellite && (!online || blank) && (
+        <div className="no-pins" role="status">
+          {online ? 'Satellite images aren’t loading' : 'Satellite images need a connection'}
+        </div>
+      )}
     </section>
   )
 }

@@ -4,7 +4,7 @@ import type { Map as GLMap } from 'maplibre-gl'
 import { Photo } from './Photo'
 import { otherBeta, type Climb } from './catalog'
 import { arrange, clusters, nameParts, type Cluster } from './geo'
-import { edgeArrow } from './mapGeometry'
+import { edgeArrow, obstacles } from './mapGeometry'
 import { PinPreview } from './PinPreview'
 
 type Props = {
@@ -40,9 +40,7 @@ export const MapPins = memo(function MapPins(props: Props) {
     const measure = (label: string) => canvas.measureText(label).width
     const frame = map.getContainer()
     const origin = frame.getBoundingClientRect()
-    const buttons = frame.parentElement!.querySelectorAll(
-      '.map-layers, .map-tools, .region-btn, .expand, .search-view, .maplibregl-ctrl-attrib',
-    )
+    const buttons = frame.parentElement!.querySelectorAll(obstacles)
     const controls = Array.from(buttons, (button) => {
       const rect = button.getBoundingClientRect()
       return {
