@@ -91,15 +91,16 @@ export function useRows(
   const steady = useRef(false)
   const { kept, returnTo, release, scrolled } = useKeptPlace(list, view, nearest, full)
   // A new list starts at its top. Back, Forward and Reload return to where this one was, before it
-  // shows, once enough of its rows are drawn.
+  // shows, once the rows around it are drawn.
   useLayoutEffect(() => {
     wanted.current = ''
     setCursor(undefined)
     release()
     const place = kept()
     const index = place ? results.findIndex((c) => (stay ? c.area : c.id) === place.id) : -1
-    const rows = index < 0 || stay ? first : Math.max(first, index + 20)
-    if (from || limit !== rows) setDrawn({ listKey, from: 0, rows })
+    const start = index < 0 || stay ? 0 : Math.max(0, index - slice)
+    const rows = index < 0 || stay ? first : Math.max(first, index + slice)
+    if (from !== start || limit !== rows) setDrawn({ listKey, from: start, rows })
     list.current?.scrollTo(0, 0)
     if (place && index >= 0) {
       cover(place.full)

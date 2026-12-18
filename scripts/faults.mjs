@@ -958,6 +958,8 @@ try {
       await kept()
       await page.reload()
       await shows()
+      const drawn = await page.locator('.results article').count()
+      assert.ok(drawn <= 100, drawn + ' rows are drawn after Reload')
       // Rows above it are drawn on the way up, in their order, and nothing moves meanwhile.
       await page.goto(link.replace('#', '&again#'))
       await btn('Close video').click()
