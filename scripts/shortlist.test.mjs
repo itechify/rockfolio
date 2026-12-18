@@ -46,7 +46,6 @@ test('the verdict follows Best bets including wet sandstone exclusions and the w
   assert.deepEqual([...best.forecast], ['Red Rock'])
   assert.deepEqual([...best.recent], ['Joshua Tree'])
   assert.match(columns[0].access.need, /pass/)
-  assert.ok(columns[0].approach.lot.meters > 0)
 })
 
 test('grade buckets, classics and saves are drawn from the same matching climbs as the cards', () => {
@@ -90,7 +89,7 @@ test('unrated catalogs retain grade provenance and have no classics', () => {
   assert.ok(area.buckets.some((b) => b.sources.length))
 })
 
-test('typing a V grade gives the same plan, approach and share query as selecting it', () => {
+test('typing a V grade gives the same plan and share query as selecting it', () => {
   for (const [q, grade] of [
     [' V4 ', 'V4'],
     ['v3–6', 'V3-V6'],

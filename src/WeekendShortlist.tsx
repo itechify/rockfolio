@@ -8,7 +8,6 @@ import {
   ChevronRight,
   CloudSun,
   Droplets,
-  Footprints,
   Play,
   Reply,
   Info,
@@ -20,11 +19,9 @@ import {
 } from 'lucide-react'
 import { climbs, rated, regions } from './catalog'
 import { amount, rainAdvice, type useForecast } from './forecast'
-import { distanceLabel } from './geo'
-import { metric } from './here'
 import type { Marks } from './marks'
 import { months } from './season'
-import { climbLink, directions, follow, pageLink, share, sharesNatively } from './share'
+import { climbLink, follow, pageLink, share, sharesNatively } from './share'
 import { nextSaturday } from './replies'
 import { DepartureButton } from './DepartureButton'
 import { PartnerPlan } from './PartnerPlan'
@@ -162,7 +159,6 @@ export default function WeekendShortlist({
     ['forecast', CloudSun, 'Forecast'],
     ['recent', Droplets, 'Last 3 days'],
     ['season', CalendarDays, months[month]],
-    ['approach', Footprints, 'Approach'],
     ['climbs', ChartColumn, grades || 'All grades'],
     ['saved', Bookmark, 'Your saves'],
     ['classics', rated ? Star : Play, rated ? 'Top classics' : 'Featured'],
@@ -315,7 +311,6 @@ export default function WeekendShortlist({
             photo,
             seasonal,
             season,
-            approach,
             access,
             saved,
             items,
@@ -330,7 +325,6 @@ export default function WeekendShortlist({
             onClick: follow(() => guide(next)),
             'aria-label': 'Open ' + area + ' guide',
           }
-          const lot = approach?.lot
           const featured = rated ? classics : items
           const cells: Record<(typeof labels)[number][0], ReactNode> = {
             forecast: <Forecast column={column} pending={weather.pending} />,
@@ -361,19 +355,6 @@ export default function WeekendShortlist({
                 {seasonal == null ? 'Unknown' : seasonal ? 'In season' : 'Off season'}
                 {season && <small>{season}</small>}
               </>
-            ),
-            approach: lot ? (
-              <>
-                <a href={directions(lot.park ?? lot.at)} target="_blank" rel="noreferrer">
-                  {lot.name || 'Mapped parking'} <ArrowUpRight size={14} />
-                </a>
-                <small>
-                  {distanceLabel(lot.meters, metric)} {lot.park ? 'from the top ' : ''}to{' '}
-                  {approach.climb.name} in a straight line
-                </small>
-              </>
-            ) : (
-              'No mapped approach'
             ),
             climbs: <Histogram column={column} />,
             saved: saved + ' saved',

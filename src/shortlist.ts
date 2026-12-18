@@ -2,17 +2,9 @@ import { gradeBuckets } from './area.ts'
 import { bestBets, ruledOut, washedOut } from './bestBets.ts'
 import { sandstone, type Climb } from './catalog.ts'
 import { rainWindow, weekend, weekendChance, weekendTitle, type Weather } from './forecast.ts'
-import { parkingNear } from './geo.ts'
 import type { Marks } from './marks.ts'
 import { inSeason, land, seasonName, years } from './season.ts'
 import { comparisonFilters, filterClimbs, sorts, type View } from './view.ts'
-
-function firstApproach(items: Climb[]) {
-  for (const climb of items) {
-    const lot = parkingNear(climb)
-    if (lot) return { climb, lot }
-  }
-}
 
 export function compareAreas(
   names: string[],
@@ -30,8 +22,6 @@ export function compareAreas(
     const days = forecasts?.[area]
     const year = years[area]
     const classics = items.filter((c) => c.rating === 4)
-    // A real starting point for a specific climb, never a walk to an area centroid.
-    const approach = firstApproach(items)
     return {
       area,
       items,
@@ -45,7 +35,6 @@ export function compareAreas(
       seasonal: year && inSeason(area, month),
       season: year && seasonName(year),
       usual: year?.wet[month],
-      approach,
       access: land[area],
       buckets: gradeBuckets(items),
       saved: items.filter((c) => mine.has(c.id)).length,
@@ -68,7 +57,6 @@ export function compareAreas(
     forecast: leaders((c) => (c.chance === undefined ? undefined : -c.chance)),
     recent: leaders((c) => (c.fell == null ? undefined : -c.fell)),
     season: leaders((c) => (c.seasonal == null ? undefined : Number(c.seasonal))),
-    approach: leaders((c) => (c.approach?.lot ? -c.approach.lot.meters : undefined)),
     climbs: leaders((c) => c.items.length),
     saved: leaders((c) => c.saved),
     classics: leaders((c) => c.classics.length),
