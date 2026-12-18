@@ -454,6 +454,8 @@ export function MapView({
       fit(map.current, focus, focus.length === walk?.list.length ? parked : undefined)
     } else if (!first) southwest(map.current)
   }, [hidden, focus, reload, home, box?.join()])
+  // Taking a save off leaves the camera, but the sign may have belonged to that climb's way.
+  useEffect(() => setPlace(null), [items.length])
   // The list can take a few steps to arrive. Until the next touch, its camera holds.
   const release = useEffectEvent(() => {
     if (!hidden) returning.current = false
