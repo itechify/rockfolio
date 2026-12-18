@@ -55,6 +55,7 @@ export function Filters({
 }) {
   const { page, q, grade, rating, type, scope } = view
   const paired = page === 'Compare'
+  const ownSaves = page === 'Saved' && !view.list
   const showType = !paired || new Set(matches.map((c) => c.type)).size > 1
   const applied = [rating !== -1 && ratingName(rating), type].filter(Boolean).join(' · ')
   return (
@@ -92,8 +93,14 @@ export function Filters({
         )}
         <input
           type="search"
-          placeholder={scope && scope.kind !== 'climb' ? 'Search here' : 'Search ' + channel.name}
-          aria-label={'Search climbs or areas on ' + channel.name}
+          placeholder={
+            scope && scope.kind !== 'climb'
+              ? 'Search here'
+              : 'Search ' + (ownSaves ? 'saved climbs' : channel.name)
+          }
+          aria-label={
+            'Search ' + (ownSaves ? 'saved climbs' : 'climbs or areas') + ' on ' + channel.name
+          }
           value={q}
           ref={input}
           onChange={(e) => {

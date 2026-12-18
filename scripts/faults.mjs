@@ -280,6 +280,28 @@ try {
     await page.locator('.row').waitFor()
     assert.equal(await page.locator('.reminder').count(), 0)
   })
+  check('a Saved search mentions saves on other channels', {}, async ({ page }) => {
+    await page.goto(base)
+    await page.evaluate(
+      ([own, theirs]) => {
+        localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(own))
+        localStorage.setItem('rockfolio:@jaredsartini', JSON.stringify(theirs))
+      },
+      [[climbs[0].id], jared.slice(0, 4).map((c) => c.id)],
+    )
+    await page.goto(base + '?page=saved')
+    const search = page.getByPlaceholder('Search saved climbs')
+    await search.fill('private heel')
+    const there = page.locator('.empty .elsewhere')
+    await there.waitFor()
+    assert.equal(await there.innerText(), '4 saved climbs by Jared Sartini')
+    for (const href of await page.locator('a').evaluateAll((links) => links.map((a) => a.href)))
+      assert.doesNotMatch(href, /private|heel/)
+    await there.click()
+    await page.waitForURL('**/?channel=jaredsartini&page=saved')
+    await page.locator('.summary h1', { hasText: '4 saved climbs' }).waitFor()
+    assert.equal(await page.getByRole('searchbox').inputValue(), '')
+  })
   check('Undo stays within reach of the keyboard', {}, async ({ page, focused }) => {
     const ids = climbs.slice(0, 6).map((c) => c.id)
     await page.goto(base)
