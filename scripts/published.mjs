@@ -937,6 +937,8 @@ try {
   checks.add('trip', () => trip(base))
   checks.add('offlineVideo', () => offlineVideo(base))
   checks.add('slowSaved', () => slowSaved(base))
+  checks.add('slowVideo', () => slowVideo(base))
+  checks.add('lostVideo', () => lostVideo(base))
   checks.add('locateClimb', () => locateClimb(base))
   checks.add('installed shell', () => installedShell(base))
   checks.add('accessibility', () => accessibility(browser, base), { long: true })
@@ -1019,6 +1021,69 @@ async function locateClimb(base) {
   }
 }
 
+function videoCode() {
+  return /\/assets\/playback-[^/]*\.js/
+}
+async function phoneTab(run) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: 'block',
+  })
+  try {
+    await localOnly(context)
+    const tab = await context.newPage()
+    tab.setDefaultTimeout(8000)
+    await run(tab)
+  } finally {
+    await context.close()
+  }
+}
+/** A tap on a climb shows it was heard while the player's code is still on its way. */
+function slowVideo(base) {
+  return phoneTab(async (tab) => {
+    const held = Promise.withResolvers()
+    await tab.route(videoCode(), async (route) => {
+      await held.promise
+      await route.continue()
+    })
+    await tab.goto(base + '?channel=jaredsartini')
+    await tab.locator('.row').first().tap()
+    await tab.locator('.waiting span').waitFor()
+    assert.equal(await tab.locator('dialog.video').count(), 0)
+    held.resolve()
+    await tab.locator('dialog.video').waitFor()
+    await tab.locator('.waiting span').waitFor({ state: 'detached' })
+  })
+}
+/** When the player's code is lost, that shows however far the list is scrolled, and the next tap
+ * fetches it again. */
+function lostVideo(base) {
+  return phoneTab(async (tab) => {
+    const code = videoCode()
+    await tab.route(code, (route) => route.abort())
+    await tab.goto(base + '?channel=jaredsartini')
+    await tab.locator('.row').first().waitFor()
+    await tab.locator('.results').evaluate((el) => (el.scrollTop = 900))
+    const tap = () =>
+      tab.evaluate(() => {
+        const { top } = document.querySelector('.results').getBoundingClientRect()
+        const rows = [...document.querySelectorAll('.row')]
+        rows.find((el) => el.getBoundingClientRect().top > top).click()
+      })
+    await tap()
+    const lost = tab.getByRole('alert').filter({ hasText: 'Couldn’t load videos' })
+    await lost.waitFor()
+    const { y } = await lost.boundingBox()
+    assert.ok(y > 0 && y < 844, 'the message is out of sight at ' + y)
+    await tab.unroute(code)
+    await tap()
+    await tab.locator('dialog.video').waitFor()
+    await lost.waitFor({ state: 'hidden' })
+  })
+}
+
 /** The list covers a phone's map once Saved arrives, not while the page before it still shows. */
 async function slowSaved(base) {
   const context = await browser.newContext({
@@ -1049,6 +1114,7 @@ async function slowSaved(base) {
     })
     assert.match(await tab.locator('nav a[aria-current]').innerText(), /Explore/)
     assert.equal(await tab.locator('main.full-list').count(), 0)
+    await tab.locator('.waiting span').waitFor()
     held.resolve()
     await tab.locator('nav a[aria-current]', { hasText: 'Saved' }).waitFor()
     await tab.locator('main.full-list').waitFor()

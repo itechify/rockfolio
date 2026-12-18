@@ -7,7 +7,13 @@ import {
   useRef,
   useState,
 } from 'react'
-import { Map as GLMap, AttributionControl, LngLatBounds, type GeoJSONSource } from 'maplibre-gl'
+import {
+  Map as GLMap,
+  AttributionControl,
+  LngLatBounds,
+  type GeoJSONSource,
+  type VectorTileSource,
+} from 'maplibre-gl'
 import {
   Maximize,
   Minimize,
@@ -319,17 +325,18 @@ export function MapView({
         }
       }
     })
-    m.on('error', (e) => {
-      if (
-        'sourceId' in e &&
-        e.sourceId === 'earth' &&
-        !m.isSourceLoaded('earth') &&
-        !m.getSource('earth')?.loaded()
-      ) {
-        setError(true)
-        installOffline()
-      }
-    })
+    // Once it knows its tiles, a single one that fails is no reason to give up on the map. The library
+    // calls a source loaded even after it failed.
+    const found = () => !!m.getSource<VectorTileSource>('earth')?.tiles
+    const lose = () => {
+      if (found()) return
+      setError(true)
+      installOffline()
+    }
+    m.on('error', (e) => 'sourceId' in e && e.sourceId === 'earth' && lose())
+    // Some connections never answer. The map goes on once this one does.
+    const late = setTimeout(lose, 20000)
+    m.on('sourcedata', ({ sourceId }) => sourceId === 'earth' && found() && setError(false))
     const observer = new ResizeObserver(() => resize(m))
     observer.observe(container.current!)
     // A label font loading or 3D adding orbit controls changes the free space.
@@ -347,6 +354,7 @@ export function MapView({
     })
     draw()
     return () => {
+      clearTimeout(late)
       observer.disconnect()
       controls.disconnect()
       credits.disconnect()

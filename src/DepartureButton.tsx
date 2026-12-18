@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ChevronRight, ClipboardCheck } from 'lucide-react'
 import type { Climb } from './catalog'
 import { TripBadge } from './Offline'
+import { waitFor } from './Waiting'
 import type { Group, CircuitStop } from './circuit'
 import './departureButton.css'
 
@@ -19,7 +20,7 @@ export function DepartureButton({ preview, ...outing }: Outing & { preview?: boo
   const [failed, fail] = useState(false)
   async function load() {
     try {
-      const ui = await import('./DepartureDialog')
+      const ui = await waitFor(import('./DepartureDialog'))
       setSheet({ ui, plan: outing })
       fail(false)
     } catch {

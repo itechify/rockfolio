@@ -188,6 +188,9 @@ export function useRows(
     onScroll(e: UIEvent<HTMLDivElement>) {
       const el = e.currentTarget
       scrolled()
+      // In a short window the filters scroll away with the list. Elsewhere this does nothing.
+      const panel = el.parentElement!
+      if (el.scrollTop > panel.scrollTop) panel.scrollTop = el.scrollTop
       if (limit < results.length && el.scrollHeight - el.scrollTop - el.clientHeight < 1500)
         draw(limit + slice)
       if (!from) return

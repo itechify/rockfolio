@@ -4,6 +4,7 @@ import { address, currentView, identity, leave, listOf, remember, savedQuery } f
 import { blank, walking, type Page, type View } from './view'
 import { places, preparePage } from './features'
 import { turnPage } from './motion'
+import { waitFor } from './Waiting'
 
 /**
  * The view in the address bar, and the ways to change it. Filters rewrite the current history entry.
@@ -43,7 +44,7 @@ export function useNavigation() {
     // Keep the current page interactive while the new view downloads. A second
     // navigation or Back can supersede this one before the transition starts.
     if (pageReady || areaReady) {
-      void Promise.all([pageReady, areaReady]).then(() => {
+      void waitFor(Promise.all([pageReady, areaReady])).then(() => {
         if (coming.current === next) turn()
       })
     } else turn()

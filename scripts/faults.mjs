@@ -167,6 +167,96 @@ try {
     await page.locator('.row').first().click()
     await btn('Close video').click()
   })
+  for (const [how, late] of [
+    ['fails', false],
+    ['never answers', true],
+  ])
+    check('a ground map that ' + how + ' offers Retry', {}, async ({ page, btn }) => {
+      const ground = 'https://tiles.openfreemap.org/planet'
+      const answer = (route) =>
+        route.fulfill({
+          headers: { 'access-control-allow-origin': '*' },
+          json: { tiles: ['https://tiles.openfreemap.org/{z}/{x}/{y}.pbf'] },
+        })
+      const held = Promise.withResolvers()
+      await page.route(ground, async (route) => {
+        if (!late) return route.abort()
+        await held.promise
+        await answer(route)
+      })
+      // The wait for an answer is 20 seconds.
+      await page.addInitScript(() => {
+        const wait = window.setTimeout
+        window.setTimeout = (run, ms, ...rest) => wait(run, ms === 20000 ? 200 : ms, ...rest)
+      })
+      await page.goto(base)
+      const lost = page.getByText('Map unavailable')
+      await lost.waitFor()
+      if (late) held.resolve()
+      else {
+        await page.unroute(ground)
+        const found = page.waitForResponse(ground)
+        await btn('Retry').click()
+        await found
+      }
+      await lost.waitFor({ state: 'detached' })
+      await page.locator('.pin').first().waitFor()
+    })
+  check('each page names itself in the title', {}, async ({ page }) => {
+    await page.goto(base + '?area=Joshua+Tree')
+    await page.locator('.row').first().waitFor()
+    const titles = [await page.title()]
+    for (const name of ['Areas', 'Compare', 'Saved']) {
+      await page.locator('nav a', { hasText: name }).click()
+      await page.waitForFunction((name) => document.title.includes(name), name)
+      titles.push(await page.title())
+    }
+    assert.match(titles[0], /^Joshua Tree · /)
+    assert.equal(new Set(titles).size, 4, titles.join(' | '))
+  })
+  for (const [width, height] of [
+    [320, 256],
+    [427, 341],
+    [480, 270],
+    [640, 400],
+    [720, 450],
+  ])
+    check(
+      'a window of ' + width + 'x' + height + ' has room for climbs',
+      { viewport: { width, height }, reducedMotion: 'reduce' },
+      async ({ page }) => {
+        /** How much of it shows, and whether something lies over its middle. */
+        const shown = (selector) =>
+          page.evaluate((selector) => {
+            const el = document.querySelector(selector)
+            const box = el.getBoundingClientRect()
+            const header = document.querySelector('header').getBoundingClientRect().bottom
+            return Math.min(box.bottom, innerHeight) - Math.max(box.top, header)
+          }, selector)
+        await page.goto(base + '?area=Joshua+Tree')
+        await page.locator('.row').first().waitFor()
+        await page.evaluate(() => document.fonts.ready)
+        assert.ok((await shown('.search')) >= 44, 'search is cut off')
+        // The list itself scrolls, with the filters going first where they take up the window.
+        const down = async (name) => {
+          await page.locator('.results').evaluate((el) => (el.scrollTop = 400))
+          await settled(page)
+          const room = await shown('.results')
+          assert.ok(room >= (height < 300 ? 100 : 70), name + ' leaves ' + room + 'px for climbs')
+        }
+        await down('the half list')
+        await page.locator('.results').evaluate((el) => {
+          el.scrollTop = 0
+          el.parentElement.scrollTop = 0
+        })
+        await page.locator('.grip').click()
+        await page.locator('main.full-list').waitFor()
+        await settled(page)
+        assert.ok((await shown('.search')) >= 44, 'search is cut off in the whole list')
+        await down('the whole list')
+        assert.ok((await shown('.results')) >= height - 125, 'the whole list is short')
+      },
+    )
   check('Undo brings back only its own climb', {}, async ({ page, btn }) => {
     const [a, b] = climbs
     await page.goto(base)

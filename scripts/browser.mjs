@@ -1804,6 +1804,14 @@ try {
         parseFloat(getComputedStyle(el).fontSize),
       ])
       for (const [el, size] of sizes) el.style.setProperty('font-size', size * 2 + 'px', 'important')
+      // Chromium keeps the old answer of a container query in em when only the text size changes. A
+      // phone has its text size before the page is drawn.
+      const containers = sizes
+        .map(([el]) => el)
+        .filter((el) => getComputedStyle(el).containerType !== 'normal')
+      for (const el of containers) el.style.containerType = 'normal'
+      document.body.getBoundingClientRect()
+      for (const el of containers) el.style.containerType = ''
     })
   // 720x450 and 640x400 are desktop windows zoomed to 200%.
   for (const [width, height] of [
@@ -1928,6 +1936,20 @@ try {
           await page.locator('dialog iframe.loaded').waitFor()
           if (large) await doubleText(page)
           await reach(id, controls)
+          if (large) {
+            const study = page.locator('.study-toggle')
+            if ((await study.getAttribute('aria-expanded')) === 'false')
+              await study.evaluate((el) => el.click())
+            await page.locator('.study').waitFor()
+            assert.deepEqual(
+              await page
+                .locator('.study button')
+                .evaluateAll((all) =>
+                  all.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.innerText),
+                ),
+              [],
+            )
+          }
           await page.locator('.scout-toggle').click()
           await page.locator('.scout-photo').waitFor()
           await page.locator('.watch-scroll').evaluate((el) => (el.scrollTop = 0))
@@ -2034,6 +2056,16 @@ try {
             found.push('the page is wider than the screen')
           for (const el of root.querySelectorAll('.buttons .toggle > span'))
             if (el.scrollWidth > el.clientWidth) found.push('cut short: ' + el.innerText)
+          for (const el of root.querySelectorAll('.departure-footer button')) {
+            const text = [...el.childNodes].find((node) => node.data?.trim())
+            for (const { index, 0: word } of text?.data.matchAll(/\S+/g) ?? []) {
+              const range = new Range()
+              range.setStart(text, index)
+              range.setEnd(text, index + word.length)
+              if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1)
+                found.push('split: ' + word)
+            }
+          }
           const controls = [
             ...root.querySelectorAll('nav a, .profile .toggle, .filters .toggle, .sort .toggle'),
           ]

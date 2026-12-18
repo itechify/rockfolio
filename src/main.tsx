@@ -84,7 +84,8 @@ import { Header, mac } from './Header'
 import { Toast, type Message } from './Toast'
 import { turnPage } from './motion'
 import { chapterCues } from './crux'
-import { places, playback, savedTools } from './features'
+import { places, playback, savedTools, useRetries } from './features'
+import { Waiting } from './Waiting'
 import { useNavigation } from './useNavigation'
 import { useSheets } from './useSheets'
 import { useRows } from './useRows'
@@ -134,6 +135,7 @@ function App() {
   const paired = page === 'Compare'
   const isAreas = page === 'Areas'
   const inArea = scope?.kind === 'area' && !isAreas ? scope.label : ''
+  useRetries()
   const player = now || paired ? playback.read() : undefined
   const tools = page === 'Saved' ? savedTools.read() : undefined
   const guide = isAreas || inArea ? places.read() : undefined
@@ -345,9 +347,9 @@ function App() {
     pairing: partners.length > 0,
   })
   useEffect(() => {
-    const name = now ? heading(now) : scope?.label
-    document.title = [name, channel.name, 'Rockfolio'].filter(Boolean).join(' · ')
-  }, [now, scope])
+    const names = now ? [heading(now)] : [scope?.label, page !== 'Explore' && page]
+    document.title = [...names, channel.name, 'Rockfolio'].filter(Boolean).join(' · ')
+  }, [now, scope, page])
   useEffect(() => keepPhotos(saved), [saved])
   useEffect(() => void deadLink().then((news) => news && say(news)), [])
   useEffect(() => {
@@ -856,6 +858,15 @@ function App() {
                 Storage is unavailable. Saves last only while this tab is open.
               </div>
             )}
+            {/* In sight however far the list is scrolled. */}
+            <div role="alert">
+              {(player === null || tools === null || guide === null) && (
+                <button className="secondary unloaded" onClick={() => location.reload()}>
+                  Couldn’t load {player === null ? 'videos' : tools === null ? 'Saved' : 'areas'} ·
+                  Reload
+                </button>
+              )}
+            </div>
             <div
               ref={list}
               className="results"
@@ -864,12 +875,6 @@ function App() {
               }}
               onScroll={rows.onScroll}
             >
-              {(player === null || tools === null || guide === null) && (
-                <button className="secondary" onClick={() => location.reload()}>
-                  Couldn’t load {player === null ? 'videos' : tools === null ? 'Saved' : 'areas'} ·
-                  Reload
-                </button>
-              )}
               {player && paired && !filtered && !waiting && (
                 <player.MostFilmed results={results} play={play} />
               )}
@@ -1146,6 +1151,7 @@ function App() {
             />
           ))}
         <Toast {...{ toast, setToast, toResults }} />
+        <Waiting />
       </Shortlist>
     </VideoCruxes>
   )

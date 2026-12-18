@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { allBeta, otherBeta, type Climb } from './catalog'
 import { address, hidden, leave, linedUp, remember, savedQuery } from './address'
 import { playback } from './features'
+import { waitFor } from './Waiting'
 import { morph } from './motion'
 import { leaveVideo } from './useBack'
 import { loadMap } from './screens'
@@ -70,6 +71,8 @@ export function usePlayer({
       left.current = undefined
     }
   }, [comparing, now])
+  /** The last video asked for, as its player can still be on its way when another is. */
+  const asked = useRef<() => void>(undefined)
   function returnToPhoto(update: () => void) {
     morph(origin.current?.climb === now ? origin.current?.photo : null, false, update)
   }
@@ -99,19 +102,22 @@ export function usePlayer({
       setComparing(pair)
       watch(c)
     }
-    if (now || pair) return open()
-    const photo = document.querySelector<HTMLElement>(
-      from === 'pin'
-        ? `.pin[data-id="${c.id}"] > img`
-        : `article[data-id="${c.id}"] .thumbnail:not(.split) img`,
-    )
-    const source = { climb: c, photo }
-    origin.current = source
-    if (!loading || !photo) return morph(photo, true, open)
+    let show = open
+    if (!now && !pair) {
+      const photo = document.querySelector<HTMLElement>(
+        from === 'pin'
+          ? `.pin[data-id="${c.id}"] > img`
+          : `article[data-id="${c.id}"] .thumbnail:not(.split) img`,
+      )
+      origin.current = { climb: c, photo }
+      show = () => morph(photo, true, open)
+    }
+    asked.current = show
+    if (!loading) return show()
     // Wait before capturing the photo so the transition has a player to land on.
     const url = location.href
-    void loading.then(() => {
-      if (origin.current === source && location.href === url) morph(photo, true, open)
+    void waitFor(loading).then(() => {
+      if (asked.current === show && location.href === url) show()
     })
   }
   function adjacent(items: Climb[], n: number) {

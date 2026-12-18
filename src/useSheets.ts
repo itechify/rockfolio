@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { watching } from './useBack'
+import { waitFor } from './Waiting'
 
 /** Fetches a sheet's code on first use, and says so if it can't. */
 async function load<T>(get: () => Promise<T>, name: string, say: (text: string) => void) {
   try {
-    return await get()
+    return await waitFor(get())
   } catch {
     say(name + ' unavailable. Reload to try again.')
   }

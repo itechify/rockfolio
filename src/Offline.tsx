@@ -11,6 +11,7 @@ import {
   useTrips,
   type Trip,
 } from './offline'
+import { waitFor } from './Waiting'
 import './offline.css'
 
 export const sizeLabel = (bytes: number) =>
@@ -93,7 +94,7 @@ export function Prepare({
   const trips = useTrips()
   async function check() {
     try {
-      setOpen({ ui: await import('./TripDialog'), items })
+      setOpen({ ui: await waitFor(import('./TripDialog')), items })
     } catch {
       fail(true)
     }

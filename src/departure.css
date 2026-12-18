@@ -143,7 +143,10 @@ dialog.departure {
   .departure-label span {
     text-align: left;
   }
-  .departure-footer button {
+  .departure-footer {
+    flex-wrap: wrap;
+  }
+  .departure-footer :is(button, .secondary) {
     flex: auto;
   }
   .departure-footer svg {
