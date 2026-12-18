@@ -1174,11 +1174,11 @@ try {
     await page.keyboard.press('Escape')
     await page.locator('dialog.video').waitFor({ state: 'detached' })
   })
-  check('Scout only covers a climb on every channel', {}, async ({ page, btn }) => {
+  check('Hide beta covers a climb on every channel', {}, async ({ page, btn }) => {
     const other = base + '?channel=jaredsartini#climb/nNr9nGLYfiM'
     const still = page.locator('.scout-photo')
     await page.goto(base + '#climb/9TWqTNhgS6k')
-    await btn('Scout only').click()
+    await btn('Hide beta').click()
     await still.waitFor()
     await page.waitForFunction(() => /jaredsartini\/nNr9nGLYfiM/.test(localStorage['rockfolio:scout']))
     await page.goto(other)
@@ -1544,16 +1544,16 @@ try {
       await openGuide(page)
       assert.match(await page.getByText(/^Sunrise/).innerText(), rise)
     })
-  check('Scout only says what it does, and can be undone', {}, async ({ page, btn }) => {
+  check('Hide beta says what it does, and can be undone', {}, async ({ page, btn }) => {
     const paired = climbs.filter((c) => otherBeta(c))
     await page.goto(base + '?page=compare')
     const row = rowOf(page, paired[0])
     await row.waitFor()
     await page.locator('.profile .toggle').click()
-    await page.getByRole('button', { name: /^Scout only by default Hide videos until/ }).click()
-    await row.getByText('Scout only').waitFor()
+    await page.getByRole('button', { name: /^Hide beta by default Hide videos until/ }).click()
+    await row.getByText('Beta hidden').waitFor()
     await btn('Undo').click()
-    await row.getByText('Scout only').waitFor({ state: 'detached' })
+    await row.getByText('Beta hidden').waitFor({ state: 'detached' })
   })
   check('letters typed while the search loads go into it', {}, async ({ page }) => {
     const gate = Promise.withResolvers()

@@ -97,6 +97,101 @@ export function checkWatching(check, base, standIn) {
     assert.equal(await btn('Exit loop').count(), 1)
   })
 
+  check('Autoplay goes on from a video that YouTube won’t play', {}, async ({ page, btn }) => {
+    await page.route(/iframe_api/, standIn())
+    await page.goto(base + '#climb/' + climbs[0].id)
+    await btn('Autoplay').click()
+    await ready(page)
+    await page.evaluate(() => {
+      window.fake.state = -1
+      window.fake.broken({ target: window.fake, data: 150 })
+    })
+    await page.locator('.autoplay', { hasText: 'Next in' }).waitFor()
+    await page.waitForURL((url) => !url.href.endsWith(climbs[0].id))
+    // The next one plays in the same frame, and isn't taken for the one before it.
+    await page.waitForTimeout(500)
+    assert.equal(await page.locator('.autoplay').innerText(), 'Autoplay')
+  })
+
+  for (const [width, height] of [
+    [1920, 1080],
+    [1366, 768],
+    [1024, 768],
+  ])
+    check('Next stays under the pointer at ' + width + ' px', {}, async ({ page, btn }) => {
+      await page.setViewportSize({ width, height })
+      // Upright and wide videos, whose windows have different sizes, take turns here.
+      await page.goto(base + '?channel=jaredsartini&area=Bishop')
+      await page.locator('.row').first().click()
+      await page.locator('dialog.video .theater').waitFor()
+      // Opening moves the window up for a moment.
+      await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running'))
+      const box = await btn('Next climb').boundingBox()
+      const shapes = new Set()
+      for (let i = 0; i < 25; i++) {
+        const was = page.url()
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+        await page.waitForFunction((was) => location.href !== was, was)
+        shapes.add(await page.locator('dialog.video').getAttribute('class'))
+      }
+      assert.ok(shapes.size > 1, [...shapes].join())
+    })
+
+  check('a video that is slow to arrive offers YouTube', {}, async ({ page }) => {
+    const held = Promise.withResolvers()
+    await page.route(/youtube-nocookie/, async (route) => {
+      await held.promise
+      await route.fulfill({ contentType: 'text/html', body: '' })
+    })
+    // The wait before it says so is 8 seconds.
+    await page.addInitScript(() => {
+      const wait = window.setTimeout
+      window.setTimeout = (run, ms, ...rest) => wait(run, ms === 8000 ? 200 : ms, ...rest)
+    })
+    await page.goto(base + '#climb/' + climbs[0].id)
+    const late = page.getByRole('status').filter({ hasText: 'taking a while' })
+    await late.waitFor()
+    // The frame over it lets the press through.
+    await late.getByRole('link', { name: 'Watch on YouTube' }).click({ trial: true })
+    held.resolve()
+    await late.waitFor({ state: 'detached' })
+  })
+
+  check('a control says that it waits for the player', {}, async ({ page, btn }) => {
+    const held = Promise.withResolvers()
+    await page.route(/iframe_api/, async (route) => {
+      await held.promise
+      await standIn()(route)
+    })
+    await page.goto(base + '#climb/' + climbs[0].id)
+    await btn('Half speed').click()
+    const waiting = page.getByText('Connecting to the player')
+    await waiting.waitFor()
+    held.resolve()
+    await waiting.waitFor({ state: 'detached' })
+    await page.waitForFunction(() => window.fake?.rate === 0.5)
+  })
+
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 720 },
+  ])
+    check('who else filmed a climb is in view at ' + viewport.width, { viewport }, async ({ page }) => {
+      const c = portfolios.boulderinggems.find((c) => c.name === 'Crack O Pop')
+      await page.goto(base + '?channel=boulderinggems#climb/' + c.id)
+      const links = page.locator('.also .other-beta')
+      await links.first().waitFor()
+      assert.ok((await links.count()) >= 2)
+      const hidden = await links.evaluateAll(
+        (all) =>
+          all.filter((el) => {
+            const { x, y, width, height } = el.getBoundingClientRect()
+            return height < 44 || !el.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+          }).length,
+      )
+      assert.equal(hidden, 0)
+    })
+
   check('Autoplay waits for whoever pauses after the climb', {}, async ({ page, btn }) => {
     await page.route(/iframe_api/, standIn())
     await page.goto(base + '?channel=jaredsartini&sort=Newest#climb/' + inside.id)

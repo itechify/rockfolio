@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { ListVideo } from 'lucide-react'
 import type { Climb } from './catalog'
-import { connect } from './players'
+import { connect, unplayable } from './players'
 
 /** Long enough to save the climb first. */
 const pause = 4000
@@ -60,7 +60,8 @@ export function Autoplay({
       stopped = state === YT.PlayerState.ENDED
       // Inside a longer video, whoever pauses after the climb is still looking at something.
       const past = c.chapter && now >= c.start + c.length && state !== YT.PlayerState.PAUSED
-      const ended = looped || stopped || past
+      const refused = state !== YT.PlayerState.PLAYING && unplayable(frame.current!, c.videoId)
+      const ended = looped || stopped || past || refused
       if (
         !ended ||
         !go.current ||

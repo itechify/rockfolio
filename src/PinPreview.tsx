@@ -91,7 +91,7 @@ function Card({ pin, paired, width, height, select }: Props) {
               <b>
                 {hidden ? (
                   <>
-                    <EyeOff size={14} /> Scout only
+                    <EyeOff size={14} /> Beta hidden
                   </>
                 ) : (
                   <>

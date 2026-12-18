@@ -49,6 +49,27 @@ import { Grade, gradeText, OfflinePoster, Rating, SaveButton, type SaveProps } f
 /** Where a video was when its comparison opened, to go on from there. Known once a control was used. */
 let left: { id: string; at: number; slow: boolean } | undefined
 
+/** Says so when YouTube is slow. Until it answers, its frame lets taps through to this. */
+function Late({ href }: { href: string }) {
+  const [late, setLate] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(true), 8000)
+    return () => clearTimeout(timer)
+  }, [])
+  return (
+    <p className="late" role="status">
+      {late && (
+        <>
+          The video is taking a while.{' '}
+          <a href={href} target="_blank" rel="noreferrer">
+            Watch on YouTube
+          </a>
+        </>
+      )}
+    </p>
+  )
+}
+
 export function Watch({
   c,
   saved,
@@ -127,6 +148,8 @@ export function Watch({
   // gets a frame of its own.
   const opened = useRef({ c, key: 0, end })
   const framed = useRef(false)
+  /** The last frame whose player has loaded. */
+  const [arrived, arrive] = useState(-1)
   const shown = useRef(c)
   const carry = useRef(false)
   if (shown.current !== c || (hidden && opened.current.c !== c)) {
@@ -190,7 +213,7 @@ export function Watch({
   const theater = !swiping && (total > 1 || neighbors.length > 0)
   return (
     <dialog
-      aria-label={c.name + (hidden ? ' · Scout only' : ' beta video')}
+      aria-label={c.name + (hidden ? ' · Beta hidden' : ' beta video')}
       ref={ref}
       // Safari gives a pressed button no focus, so the window takes it and the keys go on working.
       tabIndex={-1}
@@ -259,6 +282,9 @@ export function Watch({
                 <p role="status">You’re offline. The video plays when you reconnect.</p>
               </div>
             )}
+            {playable && arrived !== opened.current.key && (
+              <Late key={'late-' + opened.current.key} href={youtube(c)} />
+            )}
             {playable && (
               <iframe
                 key={opened.current.key}
@@ -266,6 +292,7 @@ export function Watch({
                 title={c.title}
                 onLoad={(e) => {
                   e.currentTarget.classList.add('loaded')
+                  arrive(opened.current.key)
                   ready()
                 }}
                 src={
@@ -329,9 +356,25 @@ export function Watch({
               </button>
               <SaveButton c={c} saved={saved} toggle={toggle} large />
             </div>
+            {others.length > 0 && (
+              <div className="also" role="group" aria-label="Also filmed by">
+                <span aria-hidden="true">Also filmed by</span>
+                {others.map(({ channel: profile, climb }) => (
+                  <a
+                    key={profile.key}
+                    className="other-beta"
+                    href={filmedBy({ channel: profile, climb })}
+                  >
+                    <img src={profile.avatar} alt="" />
+                    {profile.name}
+                  </a>
+                ))}
+              </div>
+            )}
             {!hidden && (!c.timed || c.later) && (
               <p className="collection">
-                In {c.title} · start unknown. Playback starts at the beginning.
+                One of several climbs in this video. We don’t know when it starts, so the video plays
+                from the beginning.
               </p>
             )}
             <div className="beta-tools">
@@ -347,7 +390,7 @@ export function Watch({
               )}
               {sharedCover && !hidden && (
                 <p className="covered">
-                  Study tools are hidden while another climb in this video is Scout only.
+                  Study tools are hidden because the beta for another climb in this video is hidden.
                 </p>
               )}
               {!sharedCover && deleteFailed && (
@@ -449,15 +492,6 @@ export function Watch({
                 <ArrowUpRight size={15} />
               </a>
             )}
-            {others.map(({ channel: profile, climb }) => (
-              <a key={profile.key} className="other-beta" href={filmedBy({ channel: profile, climb })}>
-                <img src={profile.avatar} alt="" />
-                <span>
-                  Also filmed by <b>{profile.name}</b>
-                </span>
-                <ChevronRight size={15} />
-              </a>
-            ))}
           </div>
           {related && (
             <div className="related">

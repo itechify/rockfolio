@@ -151,7 +151,7 @@ export const Row = memo(function Row({
           {(hidden || !paired || !other) && (
             <span className="duration" aria-hidden="true">
               {hidden ? (
-                <>{scoutOnly} Scout only</>
+                <>{scoutOnly} Beta hidden</>
               ) : (
                 <>
                   {play}

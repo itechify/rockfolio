@@ -62,9 +62,9 @@ export async function checkScout(browser, base) {
       }, id)
       await page.reload()
       await press(page.locator('.profile .toggle'))
-      await press(page.getByRole('button', { name: /^Scout only by default/ }))
+      await press(page.getByRole('button', { name: /^Hide beta by default/ }))
       const row = page.locator('article[data-id="' + id + '"] .row')
-      await row.getByText('Scout only').waitFor()
+      await row.getByText('Beta hidden').waitFor()
       if (!phone) {
         await page.emulateMedia({ reducedMotion: 'no-preference' })
         await row.locator('.thumbnail').hover()
@@ -89,7 +89,7 @@ export async function checkScout(browser, base) {
       await page.locator('iframe').waitFor()
       await page.locator('.crux-chip', { hasText: 'Heel hook' }).first().waitFor()
       assert.equal(await page.locator('iframe').count(), 1)
-      await click('Scout only')
+      await click('Hide beta')
       await still.waitFor()
       assert.equal(await page.locator('iframe').count(), 0)
       playback.length = 0
@@ -108,7 +108,7 @@ export async function checkScout(browser, base) {
         localStorage.setItem(key, JSON.stringify([id]))
       })
       await page.goto(alex + '#climb/ArnCfXQyM5M')
-      await click('Scout only')
+      await click('Hide beta')
       await still.waitFor()
       playback.length = 0
       await page.evaluate(() => (window.framesCreated = 0))

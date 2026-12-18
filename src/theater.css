@@ -52,6 +52,13 @@
 .theater .next button {
   padding-block: 8px;
 }
+/* Each climb has a window of its own size. Held by its bottom right corner, Next stays under the
+   pointer through all of them, where the next press could otherwise land beside the window and close it. */
+@media (min-width: 651px) {
+  dialog.video:has(.theater) {
+    margin: auto max(3vw, calc((100vw - 1154px) / 2)) max(3dvh, calc((100dvh - 848px) / 2)) auto;
+  }
+}
 /* A tall video keeps its full height. Give recommendations their own column
    only when there is room and both sections have climbs to show. */
 .short .theater {

@@ -31,10 +31,10 @@ export function Reveal({ c, reveal, close }: { c: Climb; reveal: () => void; clo
     >
       <div>
         <strong>
-          <EyeOff size={17} /> Scout only
+          <EyeOff size={17} /> Beta hidden
         </strong>
         <h2 id="reveal-title">Reveal beta for {revealScope(c)}?</h2>
-        <p id="reveal-warning">This shows the moves and turns off Scout only.</p>
+        <p id="reveal-warning">This shows the video and its move cues.</p>
         <footer>
           <button className="secondary" onClick={close}>
             Cancel

@@ -922,7 +922,7 @@ async function coldSearch(browser, base) {
       if (alex) {
         await search.press('ArrowDown')
         await search.press('Enter')
-        await tab.locator('.details .collection', { hasText: 'start unknown' }).waitFor()
+        await tab.locator('.details .collection', { hasText: 'plays from the beginning' }).waitFor()
         await tab.locator('.chapters [aria-current]', { hasText: 'Selected' }).waitFor()
       }
     }
@@ -1074,7 +1074,8 @@ function fetchedAhead(base) {
     await asked
   })
 }
-/** A tap on a climb shows it was heard while the player's code is still on its way. */
+/** A tap on a climb shows it was heard while the player's code is still on its way. Another tap
+ * meanwhile takes its place, so that closing the video leads to the list and not to the first one. */
 function slowVideo(base) {
   return phoneTab(async (tab) => {
     const held = Promise.withResolvers()
@@ -1086,9 +1087,18 @@ function slowVideo(base) {
     await tab.locator('.row').first().tap()
     await tab.locator('.waiting span').waitFor()
     assert.equal(await tab.locator('dialog.video').count(), 0)
+    const before = await tab.evaluate(() => history.length)
+    await tab.locator('.row').first().tap()
+    const second = tab.locator('.row').nth(1)
+    const name = await second.locator('strong').innerText()
+    await second.tap()
     held.resolve()
-    await tab.locator('dialog.video').waitFor()
+    await tab.locator('dialog.video h1', { hasText: name }).waitFor()
     await tab.locator('.waiting span').waitFor({ state: 'detached' })
+    assert.equal(await tab.evaluate(() => history.length), before)
+    await tab.getByRole('button', { name: 'Close video' }).tap()
+    await tab.waitForURL((url) => !url.hash)
+    await tab.locator('dialog.video').waitFor({ state: 'detached' })
   })
 }
 /** When the player's code is lost, that shows however far the list is scrolled, and the next tap

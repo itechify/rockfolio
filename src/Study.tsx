@@ -58,6 +58,9 @@ export function Study({
   const [asked, ask] = useState(false)
   const tools = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
+  /** A button was pressed, and the player is slow to answer. */
+  const [late, setLate] = useState(false)
+  const connecting = useRef(0)
   // The answer can come after the visitor has moved on to the next video.
   const gone = useRef(false)
   /** The cue being timed. Leaving it, or starting another, calls off the answer still to come. */
@@ -73,6 +76,8 @@ export function Study({
 
   async function control(act: (player: YT.Player) => void) {
     setFailed(false)
+    const turn = ++connecting.current
+    const timer = setTimeout(() => setLate(true), 1000)
     try {
       const to = await connect(frame.current!)
       if (!gone.current) act(to)
@@ -80,6 +85,8 @@ export function Study({
       setFailed(true)
       setSlow(false)
     }
+    clearTimeout(timer)
+    if (connecting.current === turn) setLate(false)
   }
   function jump(to: YT.Player, seconds: number) {
     jumped.current = performance.now()
@@ -285,6 +292,7 @@ export function Study({
               </>
             )
           )}
+          {late && <p role="status">Connecting to the player…</p>}
           {failed && <p role="status">YouTube’s controls didn’t answer. Use those in the video.</p>}
           {draft && (
             <TimedCue

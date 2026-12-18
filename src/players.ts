@@ -35,6 +35,10 @@ const connections = new WeakMap<HTMLIFrameElement, Promise<YT.Player>>()
 const reached = new WeakMap<HTMLIFrameElement, YT.Player>()
 /** The player in a frame, if some control has reached it already. */
 export const connected = (frame: HTMLIFrameElement) => reached.get(frame)
+const refused = new WeakMap<HTMLIFrameElement, string>()
+/** YouTube wouldn't play this video in the frame, so it will not end either. */
+export const unplayable = (frame: HTMLIFrameElement, video: string) =>
+  !!refused.get(frame)?.includes(video)
 /** The player in a frame, shared by every control. One that doesn't answer can be asked again. */
 export function connect(frame: HTMLIFrameElement) {
   const known = connections.get(frame)
@@ -55,6 +59,7 @@ export function connect(frame: HTMLIFrameElement) {
               reached.set(frame, target)
               resolve(target)
             },
+            onError: ({ target }) => void refused.set(frame, target.getVideoUrl()),
           },
         })
       })

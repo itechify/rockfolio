@@ -78,6 +78,8 @@ export function usePlayer({
   }, [comparing, now])
   /** The last video asked for, as its player can still be on its way when another is. */
   const asked = useRef<() => void>(undefined)
+  /** Its address, while it is on its way. */
+  const waiting = useRef<string>(undefined)
   function returnToPhoto(update: () => void) {
     morph(origin.current?.climb === now ? origin.current?.photo : null, false, update)
   }
@@ -104,7 +106,10 @@ export function usePlayer({
         : (starts ?? [])
     const hash = crux ? cruxHash(c.id, crux) : [pair ? '#compare' : '#climb', c.id, ...tail].join('/')
     const over = pair && !comparing && now
-    if (replace) remember('replace', hash, { ...history.state, ...(!pair && { below: undefined }) })
+    // A second tap while the first still waits for the player's code takes its place in the history.
+    const again = waiting.current === location.href
+    if (replace || again)
+      remember('replace', hash, { ...history.state, ...(!pair && { below: undefined }) })
     else {
       const place = leave()
       remember('push', hash, {
@@ -133,10 +138,13 @@ export function usePlayer({
       show = () => morph(photo, true, open)
     }
     asked.current = show
+    waiting.current = undefined
     if (!loading) return show()
     // Wait before capturing the photo so the transition has a player to land on.
     const url = location.href
+    waiting.current = url
     void waitFor(loading).then(() => {
+      if (waiting.current === url) waiting.current = undefined
       if (asked.current === show && location.href === url) show()
     })
   }

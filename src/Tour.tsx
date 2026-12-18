@@ -276,7 +276,7 @@ export function Tour({
                 <div>
                   <img src={c.small} alt="" style={{ objectPosition: c.crop }} />
                   {scout.only(c) ? (
-                    <EyeOff size={22} aria-label="Scout only" />
+                    <EyeOff size={22} aria-label="Beta hidden" />
                   ) : (
                     <Play size={22} fill="currentColor" />
                   )}

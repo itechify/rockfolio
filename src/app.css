@@ -1783,19 +1783,27 @@ iframe {
   height: 34px;
   width: 34px;
 }
-.details .other-beta {
-  justify-content: flex-start;
-  gap: 9px;
-  text-align: left;
+/* With one other channel this is a single row. The names of several wrap. */
+.also {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   width: 100%;
-  background: var(--field);
-  border-radius: 10px;
-  padding: 11px;
-  font-weight: 500;
+  margin-bottom: 12px;
+  color: var(--muted);
   font-size: 13px;
 }
-.other-beta svg {
-  margin-left: auto;
+.details .also .other-beta {
+  gap: 6px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 11px 0 8px;
+  border-radius: 22px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
 }
 .more {
   width: 100%;
@@ -2200,7 +2208,8 @@ iframe {
   height: 100%;
   object-fit: cover;
 }
-.offline p {
+.offline p,
+.late:not(:empty) {
   position: absolute;
   inset: auto 14px 14px;
   padding: 10px 14px;
@@ -2210,6 +2219,10 @@ iframe {
   font-size: 14px;
   font-weight: 600;
   line-height: 1.4;
+}
+.late a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .weekend {
@@ -3044,10 +3057,14 @@ body:has(.page) {
   font-size: 12px;
   font-weight: 550;
 }
+.details .also img {
+  width: 26px;
+  height: 26px;
+}
 .details .collection {
   color: var(--muted);
   font-size: 14px;
-  margin-top: 8px;
+  margin-bottom: 12px;
 }
 @media (max-width: 780px), (pointer: coarse) {
   .details > a,

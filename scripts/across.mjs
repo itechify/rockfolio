@@ -345,7 +345,7 @@ export function checkAcross(checks, browser, base) {
     )
     await open('?channel=jaredsartini')
     await page.goto(base + '?channel=jaredsartini#climb/' + c.id)
-    await page.locator('.details .collection', { hasText: 'start unknown' }).waitFor()
+    await page.locator('.details .collection', { hasText: 'plays from the beginning' }).waitFor()
     // The first one begins with the video.
     await page.goto(base + '?channel=jaredsartini#climb/' + c.videoId)
     await page.locator('dialog h1', { hasText: 'Cole Arete' }).waitFor()

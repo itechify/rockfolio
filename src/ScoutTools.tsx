@@ -38,11 +38,7 @@ export function ScoutTools({
       show(await import('./Reveal'))
     } catch {
       // The confirmation chunk may not have reached the offline cache yet.
-      if (
-        button.current &&
-        window.confirm('Reveal beta for ' + revealScope(c) + '? This turns off Scout only.')
-      )
-        reveal()
+      if (button.current && window.confirm('Reveal beta for ' + revealScope(c) + '?')) reveal()
     }
   }
   return (
@@ -50,7 +46,7 @@ export function ScoutTools({
       {hidden && (
         <div className="scout-status" role="status">
           <strong>
-            <EyeOff size={17} /> Scout only
+            <EyeOff size={17} /> Beta hidden
           </strong>
           <p>Video and move cues are hidden.</p>
           {c.chapter && <p>This cover may show another climb.</p>}
@@ -71,7 +67,7 @@ export function ScoutTools({
             </>
           ) : (
             <>
-              <EyeOff size={17} /> Scout only
+              <EyeOff size={17} /> Hide beta
             </>
           )}
         </button>

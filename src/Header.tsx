@@ -185,7 +185,7 @@ export function Header({
           }}
         >
           <span>
-            Scout only by default
+            Hide beta by default
             <small>Hide videos until you reveal them</small>
           </span>{' '}
           {defaultOnly ? <Check size={16} /> : <EyeOff size={16} />}
