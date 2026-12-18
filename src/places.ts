@@ -1,4 +1,5 @@
 export { AreaGuide } from './AreaGuide'
 export { AreaList } from './AreaList'
 export { About } from './About'
+export { DryAlternative } from './DryAlternative'
 export { Week, Credit } from './Weather'

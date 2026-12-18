@@ -4,7 +4,6 @@ import type { Climb, Point } from './catalog'
 import { weekendTitle, type useForecast } from './forecast'
 import { bestBets, ruledOut, type AreaSummary } from './bestBets'
 import { areaLink, follow } from './share'
-import { DryAlternative } from './DryAlternative'
 import { AreaCard } from './AreaCard'
 import { ShortlistToggle } from './ShortlistTray'
 import './areas.css'
@@ -143,7 +142,6 @@ export function AreaList({
             kept={kept[group.area] === 1}
             open={openArea}
           />
-          <DryAlternative area={group.area} brief />
           <ShortlistToggle area={group.area} />
         </div>
       ))}

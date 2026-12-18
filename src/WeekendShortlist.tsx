@@ -26,7 +26,6 @@ import { nextSaturday } from './replies'
 import { DepartureButton } from './DepartureButton'
 import { PartnerPlan } from './PartnerPlan'
 import { ReplyForm, useReplies } from './Replies'
-import { DryAlternative } from './DryAlternative'
 import { mergeAreas, selectArea } from './areaSelection'
 import { compareAreas } from './shortlist'
 import { Shortlist } from './ShortlistTray'
@@ -347,7 +346,6 @@ export default function WeekendShortlist({
                     </small>
                   </>
                 )}
-                <DryAlternative area={area} />
               </>
             ),
             season: (
