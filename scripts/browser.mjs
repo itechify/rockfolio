@@ -619,7 +619,8 @@ try {
       )
       await page.getByRole('button', { name: 'Save all', exact: true }).click()
       await page.getByRole('button', { name: 'Share plan', exact: true }).click()
-      const url = await page.evaluate(() => window.copied)
+      const [plan, url] = (await page.evaluate(() => window.copied)).split('\n')
+      assert.match(plan, /^\w{3}, \w{3} \d+ · Joshua Tree group circuit$/)
       const params = new URL(url).searchParams
       assert.deepEqual([...params.keys()], ['channel', 'circuit', 'area'])
       assert.equal(params.get('channel'), 'jaredsartini')

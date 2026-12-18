@@ -64,8 +64,7 @@ export async function checkDeparture(browser, base, shots) {
       assert.match(text, /Palm Springs Aerial Tramway/)
       await press('I have it')
       assert.match(await summary.innerText(), /3 of 4 ready · Not saved offline/)
-      // The last day is never the one it opens on.
-      await page.getByLabel('Plan date').selectOption({ index: 7 })
+      await page.getByLabel('Plan date').selectOption({ index: 1 })
       assert.match(await summary.innerText(), /Permit not confirmed/)
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'detached' })
@@ -78,7 +77,8 @@ export async function checkDeparture(browser, base, shots) {
       await dialog.getByText('Not saved offline', { exact: true }).waitFor()
       assert.equal(await page.getByLabel('Plan date').inputValue(), '2026-12-18')
       assert.equal(await button('I have it').getAttribute('aria-pressed'), 'false')
-      await page.getByLabel('Plan date').selectOption({ index: 0 })
+      // The permit was confirmed for the Saturday that the checklist opened on.
+      await page.getByLabel('Plan date').selectOption('2026-12-19')
       assert.equal(await button('I have it').getAttribute('aria-pressed'), 'true')
       await page.getByLabel('Plan date').selectOption('2026-12-18')
       await press('Done')

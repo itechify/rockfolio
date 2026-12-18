@@ -43,7 +43,7 @@ async function partner(browser, base, width, band) {
     await click('Meet here · Stop 3')
     await stops.nth(2).locator('.meet-here', { hasText: 'Link copied' }).waitFor()
     const [text, url] = await page.evaluate(() => window.copied.split('\n'))
-    assert.equal(text, 'Meet at stop 3 · X4 Boulder')
+    assert.match(text, /^\w{3}, \w{3} \d+ · Meet at stop 3 · X4 Boulder$/)
     assert.deepEqual(Object.fromEntries(new URL(url).searchParams), {
       channel: 'jaredsartini',
       area: 'Horse Flats',
