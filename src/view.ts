@@ -3,7 +3,7 @@
 import { groupBy, mapRegion, searchText, slug, type Climb } from './catalog.ts'
 import { chapterCues, transferred, type Cruxes } from './crux.ts'
 import { europeanTest } from './grades.ts'
-import { isUnplaced, levelFor, placesAt, type Box } from './geo.ts'
+import { isAdrift, isUnplaced, levelFor, placesAt, type Box } from './geo.ts'
 import { noMarks, type Marks, type Notes } from './marks.ts'
 
 export const pages = ['Explore', 'Areas', 'Compare', 'Saved'] as const
@@ -305,9 +305,9 @@ export function scopeItems(scope: Scope, list: Climb[]): Climb[] {
   if (scope.kind === 'map') return list.filter((c) => c.point && inside(c.point, scope.box))
   if (scope.kind === 'spot') {
     // Climbs without a spot of their own sit at the center of the area, under a pin of their own.
-    const vague = isUnplaced(scope.label)
+    const adrift = isUnplaced(scope.label)
     return list.filter(
-      (c) => c.area === scope.area && c.point && c.precise === !vague && inside(c.point, scope.box),
+      (c) => c.area === scope.area && c.point && isAdrift(c) === adrift && inside(c.point, scope.box),
     )
   }
   // Some names cover more ground when zoomed out, so start at the level where the pin was drawn.

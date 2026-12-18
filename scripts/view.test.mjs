@@ -16,6 +16,7 @@ import {
   parkingNear,
   planWalk,
   unplaced,
+  isAdrift,
   walkingOrder,
   waysOf,
 } from '../src/geo.ts'
@@ -303,28 +304,69 @@ test('one area splits into its sectors, apart from climbs without an exact spot'
     const list = jared.filter((c) => c.area === area && c.point)
     const pins = clusters(list, 9.8)
     assert.ok(pins.length >= 4, area)
-    // Those known to be in a far part wait there, and the others in the middle of the area.
-    const vague = pins.filter((p) => p.vague)
-    const parts = Map.groupBy(
-      list.filter((c) => !c.precise),
-      (c) => c.around,
-    )
-    assert.equal(vague.length, parts.size, area)
-    for (const { label, items } of vague) {
-      const [{ around, name }] = items
-      assert.deepEqual(names(items), names(parts.get(around)))
-      const place = around ? around + ', approximate' : unplaced
-      assert.equal(label, items.length > 1 ? place : name)
-    }
+    const vague = pins.filter((p) => p.items.some(isAdrift))
+    assert.equal(vague.length, 1, area)
+    assert.equal(vague[0].label, unplaced)
+    assert.deepEqual(names(vague[0].items), names(list.filter(isAdrift)))
     // Choosing either kind of pin lists its own climbs only.
     for (const pin of pins.filter((p) => p.items.length > 1)) {
       const found = scopeItems(scopeOf(pin.label, pin.items, list, 9.8), jared)
       assert.ok(
-        found.every((c) => c.precise === !pin.vague),
+        found.every((c) => isAdrift(c) === (pin === vague[0])),
         pin.label,
       )
     }
     assert.equal(clusters(jared, 9.8).filter((p) => p.label === area).length, 1)
+  }
+})
+test('climbs known to be in a far part share its pin and are listed with it', () => {
+  const gems = portfolios.boulderinggems.filter((c) => c.area === 'Idyllwild')
+  const there = gems.filter((c) => c.around === 'Laws Caramba Trail')
+  assert.ok(there.length > 10)
+  for (const zoom of [10, 12, 14, 16]) {
+    const pins = clusters(gems, zoom)
+    const pin = pins.find((p) => p.items.includes(there[0]))
+    assert.ok(there.every((c) => pin.items.includes(c)))
+    assert.ok(distance(pin.point, there[0].point) < 2500, pin.label)
+    // A pin that says nothing of its climbs' true position has a dashed ring.
+    assert.equal(
+      pin.vague,
+      pin.items.every((c) => !c.precise),
+    )
+    for (const { label, items } of pins) {
+      const found = scopeItems(scopeOf(label, items, gems, zoom), gems)
+      assert.ok(
+        items.every((c) => found.includes(c)),
+        label,
+      )
+      assert.ok(
+        found.every((c) => isAdrift(c) === isAdrift(items[0])),
+        label,
+      )
+    }
+  }
+  // With no room for both, it joins its neighbor. The pin for the rest of the area never does.
+  const crowd = [
+    pins(there, 'Laws'),
+    pins(
+      gems.filter((c) => c.precise),
+      'Peak',
+    ),
+  ]
+  const tight = { width: 120, height: 120 }
+  const joined = arrange(
+    crowd,
+    () => ({ x: 60, y: 60 }),
+    11,
+    true,
+    () => 60,
+    [],
+    tight,
+  )
+  assert.equal(joined.length, 1)
+  assert.equal(joined[0].items.length, crowd[0].items.length + crowd[1].items.length)
+  function pins(items, label) {
+    return { label, items, point: [0, 0], vague: items.every((c) => !c.precise) }
   }
 })
 test('crowded pins move to the nearest free spot', () => {
@@ -426,7 +468,10 @@ test('pins join only where a tap can separate them, and never with climbs that h
   assert.equal(layOut(pins, { size }).length, 1)
   for (const options of [{ zoom: 18 }, { apart: true }])
     assert.equal(layOut(pins, { size, ...options }).length, 2)
-  const vague = layOut([pins[0], { ...pins[1], label: unplaced, vague: true }], { size })
+  const vague = layOut(
+    [pins[0], { ...pins[1], label: unplaced, vague: true, items: [jared.find(isAdrift)] }],
+    { size },
+  )
   assert.deepEqual(
     vague.map((p) => p.label),
     ['One', unplaced],
@@ -1085,7 +1130,7 @@ test('approximate pins of several areas say which is which', () => {
   assert.ok(pins.length > 1)
   assert.equal(new Set(pins.map((p) => p.label)).size, pins.length)
   for (const pin of pins) {
-    assert.equal(pin.label, (pin.items[0].around || pin.items[0].area) + ', approximate')
+    assert.equal(pin.label, pin.items[0].area + ', approximate')
     const scope = scopeOf(pin.label, pin.items, list, 11)
     assert.deepEqual(names(scopeItems(scope, jared)).sort(), names(pin.items).sort())
   }

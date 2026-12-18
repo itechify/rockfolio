@@ -24,18 +24,22 @@ for (const [area, places] of Object.entries(facts.starts as Record<string, Omit<
 
 /** Names the pin of climbs known to be somewhere in an area, beside others with an exact spot. */
 export const unplaced = 'Approximate'
-/** Follows the name of a far part, or of the area where pins of several show. */
+/** Follows the name of the area where pins of several show. */
 const unplacedIn = ', approximate'
 export const isUnplaced = (label: string) => label === unplaced || label.endsWith(unplacedIn)
+/** Could be anywhere in its area. One in a far part is at least known to be there. */
+export const isAdrift = (c: Climb) => !c.precise && !c.around
 export type Cluster = {
   label: string
   items: Climb[]
   point: Point
-  /** Somewhere around this point, not at it. */
+  /** All of them are somewhere around this point, not at it. */
   vague: boolean
   /** The pins that this one stands for, where the map has no room for each. */
   parts?: Cluster[]
 }
+/** A pin in the middle of an area for climbs that could be anywhere in it. */
+const isLoose = (pin: Cluster) => pin.vague && pin.items.some(isAdrift)
 /** West, south, east, north. */
 export type Box = [number, number, number, number]
 /** The most exact name that fits a pin: its climb, boulder, or the sector most of it sits in. */
@@ -43,10 +47,8 @@ function pinName(items: Climb[], whole: boolean) {
   const [{ name, crag, area }] = items
   if (items.length === 1) return name
   if (crag && items.every((c) => c.crag === crag)) return crag
-  const sectors = groupBy(
-    items.filter((c) => c.sector),
-    (c) => c.sector,
-  ).sort((a, b) => b[1].length - a[1].length)
+  const sectorOf = (c: Climb) => c.sector || c.around
+  const sectors = groupBy(items.filter(sectorOf), sectorOf).sort((a, b) => b[1].length - a[1].length)
   const known = sectors.reduce((sum, [, list]) => sum + list.length, 0)
   const [sector, most] = sectors[0] ?? ['', []]
   // A few climbs have no sector on record, but a pin needs enough that do.
@@ -107,12 +109,11 @@ export function clusters(climbs: Climb[], zoom: number) {
   // One area alone splits into its sectors as soon as it is opened, however far out that is.
   const fine = zoom >= 10.5 || perArea.length === 1
   const located = new Set(mapped.filter((c) => c.precise).map((c) => c.area))
-  const vague = (c: Climb) => !c.precise && (!!c.around || located.has(c.area))
+  const vague = (c: Climb) => isAdrift(c) && located.has(c.area)
   const groups = fine
     ? groupBy(mapped, (c) => {
-        // These all sit at the center of the area or of one part, which is no reason to count them
-        // with the climbs there.
-        if (vague(c)) return c.area + '-vague-' + c.around
+        // These all sit at the center of the area, which is no reason to count them with its climbs.
+        if (vague(c)) return c.area + '-vague'
         const grid = 360 / (512 * Math.pow(2, Math.floor(zoom)))
         const [x, y] = c.point!
         return c.area + '-' + Math.round(x / (grid * 84)) + '-' + Math.round(y / (grid * 66))
@@ -123,10 +124,9 @@ export function clusters(climbs: Climb[], zoom: number) {
     const [{ area }] = items
     const whole = items.length === sizes.get(area)
     const apart = items.length > 1 && vague(items[0])
-    const part = items[0].around || (perArea.length > 1 && area)
-    const nowhere = part ? part + unplacedIn : unplaced
+    const nowhere = perArea.length > 1 ? area + unplacedIn : unplaced
     const label = !fine ? key : apart ? nowhere : pinName(items, whole)
-    return { label, items, point: middle(items), vague: fine && !items[0].precise }
+    return { label, items, point: middle(items), vague: fine && !items.some((c) => c.precise) }
   })
 }
 
@@ -140,12 +140,12 @@ function join(a: Cluster, b: Cluster, list: Cluster[]): Cluster {
   const parts = [a, b].flatMap((p) => p.parts ?? [p]).sort((a, b) => b.items.length - a.items.length)
   const items = parts.flatMap((p) => p.items)
   const [{ area }] = items
-  const rest = list.filter((p) => !p.vague && !parts.includes(p))
+  const rest = list.filter((p) => !isLoose(p) && !parts.includes(p))
   const more = parts.reduce((sum, p) => sum + 1 + nameParts(p.label)[1], -1)
   const label = items.every((c) => c.area === area)
     ? pinName(items, !rest.some((p) => p.items.some((c) => c.area === area)))
     : nameParts(parts[0].label)[0] + ' +' + more
-  return { label, items, point: middle(items), vague: false, parts }
+  return { label, items, point: middle(items), vague: parts.every((p) => p.vague), parts }
 }
 
 /** Closer than this, a tap could not zoom in far enough to separate joined pins. */
@@ -182,7 +182,7 @@ export function arrange(
     const { x, y } = project(pin.point)
     return { ...pin, x, y, left: x, top: y }
   }
-  const joins = (pin: Placed) => !apart && zoom < closest && !pin.vague && onMap(pin)
+  const joins = (pin: Placed) => !apart && zoom < closest && !isLoose(pin) && onMap(pin)
 
   /** Places the pins in this order, and tells which found no spot. */
   function pack(order: Placed[]) {
