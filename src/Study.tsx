@@ -184,11 +184,6 @@ export function Study({
   return (
     <>
       <div className="study-tools">
-        {compare && (
-          <button className="tertiary compare-link" onClick={compare}>
-            <Columns2 size={17} /> Compare videos
-          </button>
-        )}
         <button
           className="tertiary study-toggle"
           aria-expanded={expanded}
@@ -198,9 +193,14 @@ export function Study({
             expand(!expanded)
           }}
         >
-          <Flag size={16} /> Study moves
+          Study moves
           {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
         </button>
+        {compare && (
+          <button className="secondary compare-link" onClick={compare}>
+            <Columns2 size={17} /> Compare videos
+          </button>
+        )}
       </div>
       <div className="study-body" hidden={!expanded}>
         <div className="study" role="group" aria-label="Study moves">
@@ -235,15 +235,6 @@ export function Study({
               </>
             )
           )}
-          <button
-            className="mark-crux"
-            data-cue-mode={!playable ? 'offline' : manual ? 'manual' : 'video'}
-            ref={mark}
-            aria-keyshortcuts="m"
-            onClick={(e) => add(e.detail === 0)}
-          >
-            <Flag size={16} /> {shared ? 'Save this crux' : manual ? 'Add timed cue' : 'Mark crux'}
-          </button>
           {failed && <p role="status">YouTube’s controls didn’t answer. Use those in the video.</p>}
           {draft && (
             <TimedCue
@@ -264,6 +255,16 @@ export function Study({
             play={play}
             active={range?.crux}
           />
+          {/* Last, so that it shares a row with the other occasional actions. */}
+          <button
+            className="mark-crux quiet"
+            data-cue-mode={!playable ? 'offline' : manual ? 'manual' : 'video'}
+            ref={mark}
+            aria-keyshortcuts="m"
+            onClick={(e) => add(e.detail === 0)}
+          >
+            <Flag size={16} /> {shared ? 'Save this crux' : manual ? 'Add timed cue' : 'Mark crux'}
+          </button>
         </div>
       </div>
     </>

@@ -36,16 +36,13 @@
   border-radius: 6px;
   background: var(--accent);
 }
-.study .mark-crux,
 .study .crux-stop {
   flex-basis: 100%;
 }
 .study .mark-crux {
-  background: var(--field);
+  background: none;
   border: 0;
-  min-height: 44px;
 }
-.study .mark-crux svg,
 .crux-chip button:first-child svg {
   color: var(--active);
 }
@@ -73,6 +70,7 @@
 }
 .crux button {
   border: 0;
+  background: none;
   min-height: 44px;
   min-width: 44px;
   flex: none;

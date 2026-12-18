@@ -1051,19 +1051,47 @@ iframe {
 .location svg:last-child {
   margin-left: auto;
 }
-.actions {
+/* One wrapping row holds what is used while watching and the occasional actions after it, so those
+   can share a line with each other whichever component they come from. */
+.beta-tools {
   display: flex;
-  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  margin: 0 0 14px;
+  width: 100%;
+  margin-bottom: 12px;
 }
-.actions button {
-  flex: 1;
-  padding: 10px;
+.beta-tools :is(.study-body:not([hidden]), .study, .actions) {
+  display: contents;
+}
+.beta-tools > p {
+  width: 100%;
+}
+.beta-tools :is(.quiet, .scout-toggle) {
+  flex: 1 1 auto;
+  min-height: 38px;
+}
+.beta-tools .quiet {
+  gap: 5px;
+  padding: 0 2px;
   border-radius: 9px;
-  font-size: 14px;
-  font-weight: 650;
-  background: #f1f2ee;
+  font: var(--action);
+  /* Three fit beside a video on desktop. */
+  font-size: 13px;
+  white-space: nowrap;
+}
+.beta-tools .quiet svg {
+  color: var(--muted);
+}
+@media (max-width: 359px) {
+  .beta-tools .quiet svg {
+    display: none;
+  }
+}
+@media (hover: hover) {
+  .beta-tools .quiet:hover {
+    background: var(--field);
+  }
 }
 .place-save .save {
   flex: none;
@@ -1430,8 +1458,9 @@ iframe {
   .details .location {
     padding: 10px 0;
   }
-  .actions {
-    margin: 0 0 8px;
+  .place-save,
+  .beta-tools {
+    margin-bottom: 8px;
   }
   .next {
     padding: 10px 20px 6px;
@@ -2268,20 +2297,15 @@ main:not(.full-list) + [role='status'] .toast {
   }
 }
 
-.study {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  width: 100%;
-  margin-bottom: 18px;
-}
 .study button {
-  flex: 1;
+  /* Two fill a line, however wide. */
+  flex: 1 0 45%;
   min-height: 38px;
   gap: 8px;
   padding: 0 10px;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: 9px;
+  background: var(--grade);
   font: var(--action);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

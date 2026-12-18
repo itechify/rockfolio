@@ -674,6 +674,36 @@ try {
     await page.locator('.row').first().waitFor({ state: 'attached' })
     await page.locator('dialog').waitFor()
   })
+  for (const size of [desktop, touchPhone])
+    check('a comparison without shared controls at ' + size.viewport.width, size, async ({ page, btn }) => {
+      const dialog = page.locator('dialog.comparison')
+      await page.route(/embed/, (route) => route.fulfill({ contentType: 'text/html', body: 'Player' }))
+      await page.goto(base + '#compare/' + climbs.find(otherBeta).id)
+      await btn('Try again').waitFor()
+      // Nothing that can't be used is left, and both videos stay.
+      assert.equal(await dialog.locator(':is(.transport, .alignment) :is(button, select):visible').count(), 0)
+      assert.equal(await dialog.locator('iframe:visible').count(), 2)
+      const { y, height } = await btn('Try again').boundingBox()
+      assert.ok(height >= 44 && y + height <= size.viewport.height, y + ' ' + height)
+      await page.route(/iframe_api/, (route) =>
+        route.fulfill({
+          contentType: 'text/javascript',
+          body: `window.YT = { PlayerState: {}, Player: class {
+            constructor(frame, { events }) {
+              if (!frame.isConnected) throw Error('A frame that is gone')
+              setTimeout(() => events.onReady({ target: this }))
+            }
+            mute() {} destroy() {}
+          } }; window.onYouTubeIframeAPIReady()`,
+        }),
+      )
+      await btn('Try again').focus()
+      await page.keyboard.press('Enter')
+      await dialog.locator('.start-pair:enabled').waitFor()
+      assert.equal(await btn('Try again').count(), 0)
+      // Focus stays in the dialog, so that its shortcuts work at once.
+      assert.ok(await dialog.evaluate((el) => el === document.activeElement))
+    })
   check('the app opens on the channel used last', {}, async ({ page }) => {
     await page.goto(base)
     // Only a successful catalog load records the visit. Navigation can finish before it arrives.
