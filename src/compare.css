@@ -615,7 +615,8 @@ article.over .split img {
     width: min(96vw, 500px);
     max-width: 96vw;
     max-height: 97dvh;
-    scroll-padding-bottom: 112px;
+    /* Safari would scroll for focus in the controls held at the bottom, which are always in view. */
+    scroll-padding-bottom: 0;
   }
   .comparison .screening {
     display: flex;
@@ -730,9 +731,10 @@ article.over .split img {
     height: auto;
     min-height: 44px;
   }
-  /* Always in view, so focus in it has no reason to scroll the videos away. */
-  .transport :is(button, select) {
-    scroll-margin-bottom: -112px;
+  /* Focus in the rest stops above those controls. */
+  .comparison :is(.viewing, .hint, .pair-nav) :is(a, button, input),
+  .retry {
+    scroll-margin-bottom: 112px;
   }
   .transport button {
     font-size: clamp(11px, 3vw, 13px);
@@ -863,7 +865,7 @@ article.over .split img {
     width: min(1110px, 97vw);
     max-width: min(97vw, 100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
     max-height: 97dvh;
-    scroll-padding-bottom: 64px;
+    scroll-padding-bottom: 0;
   }
   .comparison .screening {
     display: flex;
@@ -956,8 +958,9 @@ article.over .split img {
     font-size: 11px;
     white-space: nowrap;
   }
-  .transport :is(button, select) {
-    scroll-margin-bottom: -64px;
+  .comparison :is(.viewing, .hint, .pair-nav) :is(a, button, input),
+  .retry {
+    scroll-margin-bottom: 64px;
   }
   .transport .start-pair {
     flex-direction: row;

@@ -105,6 +105,54 @@ async function journey(browser, options) {
   }
 }
 
+/** The controls for both videos stay at the bottom, and the videos stay above them. */
+async function comparing(browser, viewport) {
+  const context = await browser.newContext({ viewport, hasTouch: true, reducedMotion: 'reduce' })
+  try {
+    await localOnly(context)
+    await context.route(/iframe_api/, (route) =>
+      route.fulfill({
+        contentType: 'text/javascript',
+        body: `window.YT = { PlayerState: { UNSTARTED: -1 }, Player: class {
+          constructor(frame, { events }) { setTimeout(() => events.onReady({ target: this }), 50) }
+          getDuration() { return 60 }
+          getCurrentTime() { return 0 }
+          getPlayerState() { return 2 }
+          setPlaybackRate() {}
+          pauseVideo() {}
+          seekTo() {}
+          mute() {}
+          destroy() {}
+        } }; window.onYouTubeIframeAPIReady()`,
+      }),
+    )
+    const page = await context.newPage()
+    page.setDefaultTimeout(15000)
+    await page.goto(base + '?channel=jaredsartini&page=compare')
+    await page.locator('article .row').first().click()
+    const dialog = page.locator('dialog.comparison')
+    await dialog.locator('.start-pair:enabled').waitFor()
+    const problems = await dialog.evaluate(async (box) => {
+      const found = []
+      const bar = box.querySelector('.transport')
+      const name = (el) => el.ariaLabel || el.innerText
+      for (const el of box.querySelectorAll('a, button, select')) {
+        if (!el.checkVisibility()) continue
+        box.scrollTop = 0
+        el.focus()
+        await new Promise((done) => setTimeout(done, 60))
+        if (bar.contains(el) && box.scrollTop) found.push(name(el) + ' scrolled the videos away')
+        const under = el.getBoundingClientRect().bottom - bar.getBoundingClientRect().top
+        if (!bar.contains(el) && under > 1) found.push(name(el) + ' is under the controls')
+      }
+      return found
+    })
+    assert.deepEqual(problems, [])
+  } finally {
+    await context.close()
+  }
+}
+
 try {
   for (const [name, engine] of Object.entries({ Safari: webkit, Firefox: firefox })) {
     const browser = await engine.launch()
@@ -113,6 +161,11 @@ try {
     const small = engine === webkit ? { ...phone, isMobile: true } : phone
     checks.add(name + ' on a phone', () => journey(browser, small))
     checks.add(name + ' on a desktop', () => journey(browser, desktop))
+    for (const [width, height] of [
+      [390, 664],
+      [844, 340],
+    ])
+      checks.add(`${name} compares at ${width} px`, () => comparing(browser, { width, height }))
   }
   await checks.run()
 } finally {
