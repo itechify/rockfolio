@@ -1,6 +1,15 @@
 import { VideoCruxes } from './marks'
 import { chapterCues, cruxCount } from './crux'
-import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import {
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type FocusEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import { __iconData as BookOpen } from 'lucide-react/icons/book-open'
 import { __iconData as Bookmark } from 'lucide-react/icons/bookmark'
@@ -135,6 +144,27 @@ export function Settled({
 function reveal(menu: HTMLElement | null) {
   if (menu?.closest('.results')) menu.scrollIntoView({ block: 'nearest' })
 }
+/**
+ * Closes a menu on a press outside it. Safari gives a pressed button no focus, so a menu can be open
+ * without holding it, and losing it can be a press on the menu's own button.
+ * @returns What tells when the keyboard moves on.
+ */
+export function useOutside(ref: RefObject<HTMLElement | null>, open: boolean, close: () => void) {
+  const leave = useEffectEvent(close)
+  useEffect(() => {
+    if (!open) return
+    const press = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) leave()
+    }
+    document.addEventListener('pointerdown', press, true)
+    return () => document.removeEventListener('pointerdown', press, true)
+  }, [open])
+  return (e: FocusEvent) => {
+    const to = e.relatedTarget
+    // What holds the menu takes the focus from a pressed button, and nothing has been left.
+    if (to && !e.currentTarget.contains(to) && !to.contains(e.currentTarget)) close()
+  }
+}
 export function Dropdown({
   label,
   name,
@@ -153,8 +183,11 @@ export function Dropdown({
 }) {
   const [open, set] = useState(false)
   const btn = useRef<HTMLButtonElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
+  const left = useOutside(ref, open, () => set(false))
   return (
     <div
+      ref={ref}
       className={'dropdown ' + kind}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && open) {
@@ -163,16 +196,18 @@ export function Dropdown({
           btn.current?.focus()
         }
       }}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) set(false)
-      }}
+      onBlur={left}
     >
       <button
         ref={btn}
         aria-label={name || undefined}
         className={'toggle ' + (active ? 'applied' : '')}
         aria-expanded={open}
-        onClick={() => set(!open)}
+        onClick={(e) => {
+          // Safari doesn't, and then Escape wouldn't reach the menu.
+          e.currentTarget.focus()
+          set(!open)
+        }}
       >
         {label}
         <ChevronDown size={15} />

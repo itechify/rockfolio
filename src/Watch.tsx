@@ -181,6 +181,8 @@ export function Watch({
     <dialog
       aria-label={c.name + (hidden ? ' · Scout only' : ' beta video')}
       ref={ref}
+      // Safari gives a pressed button no focus, so the window takes it and the keys go on working.
+      tabIndex={-1}
       className={c.short ? 'video short' : 'video landscape'}
       onCancel={(e) => {
         e.preventDefault()

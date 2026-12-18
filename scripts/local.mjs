@@ -6,6 +6,23 @@ const tile = await sharp({ create: { width: 256, height: 256, channels: 3, backg
   .png()
   .toBuffer()
 
+/** SAFARI_FOCUS=1 presses buttons and links as Safari does, which leaves them without focus unless
+ * they have a tabindex. Focus goes to what holds them, or nowhere. */
+export function safariFocus() {
+  addEventListener(
+    'mousedown',
+    (e) => {
+      const pressed = e.target.closest?.('button, a, summary')
+      if (!pressed || pressed.hasAttribute('tabindex')) return
+      e.preventDefault()
+      const holder = pressed.parentElement.closest('[tabindex]')
+      if (holder) holder.focus({ preventScroll: true })
+      else document.activeElement?.blur()
+    },
+    true,
+  )
+}
+
 export async function localOnly(context, { firstVisit = false, showUpdates = false } = {}) {
   if (!firstVisit)
     await context.addInitScript(
@@ -16,6 +33,7 @@ export async function localOnly(context, { firstVisit = false, showUpdates = fal
       },
       { key: seenKey, seen: showUpdates ? null : whatsNew.map((entry) => entry.id) },
     )
+  if (process.env.SAFARI_FOCUS) await context.addInitScript(safariFocus)
   await context.route(/^https:/, (route) => {
     const url = new URL(route.request().url())
     const headers = { 'access-control-allow-origin': '*' }

@@ -306,6 +306,8 @@ function Comparison({
       aria-label={c.name + ' beta comparison'}
       className="comparison"
       ref={ref}
+      // Safari gives a pressed button no focus, so the window takes it and the keys go on working.
+      tabIndex={-1}
       onCancel={(e) => {
         e.preventDefault()
         close()

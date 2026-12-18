@@ -7,7 +7,7 @@ import { createServer } from 'vite'
 import { allBeta, climbs as catalog, otherBeta, portfolios } from '../src/catalog.ts'
 import { parkingNear } from '../src/geo.ts'
 import { sorts } from '../src/view.ts'
-import { localOnly, openGuide } from './local.mjs'
+import { localOnly, openGuide, safariFocus } from './local.mjs'
 import { service, weather } from './weather.mjs'
 import { suite } from './pool.mjs'
 
@@ -483,7 +483,8 @@ try {
     await store(page, ids)
     await page.goto(base + '?page=saved')
     await page.locator('.row strong').nth(4).waitFor()
-    const names = await page.locator('.row strong').allInnerTexts()
+    // A row out of sight has no inner text until it is drawn.
+    const names = await page.locator('.row strong').allTextContents()
     const unsave = () => page.locator('dialog .place-save .save').click()
     await page.locator('.row').nth(2).click()
     await unsave()
@@ -842,6 +843,43 @@ try {
       }
     },
   )
+  check('menus and keys work where a pressed button gets no focus', {}, async ({ page, btn }) => {
+    await page.addInitScript(safariFocus)
+    await page.goto(base + '?channel=jaredsartini')
+    await page.locator('.row').first().waitFor()
+    for (const name of ['More filters', 'Regions', 'Map options']) {
+      const toggle = btn(name)
+      const open = (state) => page.locator(`button[aria-expanded="${state}"]`).and(toggle).waitFor()
+      await toggle.click()
+      await open(true)
+      await page.keyboard.press('Escape')
+      await open(false)
+      await toggle.click()
+      await open(true)
+      await toggle.click()
+      await open(false)
+      await toggle.click()
+      await open(true)
+      await page.locator('aside h1').click()
+      await open(false)
+    }
+    // A choice still counts, after opening with the keyboard as well.
+    await btn('More filters').focus()
+    await page.keyboard.press('Enter')
+    await btn('Boulder').click()
+    await page.waitForFunction(() => /type=Boulder/.test(location.search))
+    await btn('Regions').focus()
+    await page.keyboard.press('Enter')
+    await page.locator('.region .popover button').nth(1).click()
+    await page.locator('.region .popover').waitFor({ state: 'detached' })
+    await page.waitForFunction(() => document.querySelector('.region-btn').ariaLabel)
+
+    await page.locator('.row').first().click()
+    const name = await page.locator('dialog h1').innerText()
+    await page.locator('dialog .place-save .save').click()
+    await page.keyboard.press('ArrowRight')
+    await page.waitForFunction((name) => document.querySelector('dialog h1').innerText !== name, name)
+  })
   check('a silent player says so', {}, async ({ page, btn }) => {
     await page.goto(base + '#climb/' + climbs[0].id)
     await btn('Half speed').click()

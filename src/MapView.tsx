@@ -35,7 +35,7 @@ import { fadeHills, mapStyle, relief } from './style'
 import { catalogInfo, channel, type Climb, type Point } from './catalog'
 import { distance, waysOf, type Box, type Cluster, type Walk } from './geo'
 import type { TourActions } from './Tour'
-import { Dropdown } from './ui'
+import { Dropdown, useOutside } from './ui'
 import './map-menu.css'
 
 type Props = {
@@ -213,6 +213,8 @@ export function MapView({
   const [moved, setMoved] = useState(false)
   const region = selectedRegion ?? 'Regions'
   const [menu, setMenu] = useState(false)
+  const regionMenu = useRef<HTMLDivElement>(null)
+  const leftRegions = useOutside(regionMenu, menu, () => setMenu(false))
   /** The sign whose name is shown. */
   const [place, setPlace] = useState<Place | null>(null)
   const regionButton = useRef<HTMLButtonElement>(null)
@@ -483,18 +485,16 @@ export function MapView({
         )}
       </div>
       {chooseRegion && (
-        <div
-          className="region"
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false)
-          }}
-        >
+        <div className="region" ref={regionMenu} onBlur={leftRegions}>
           <button
             ref={regionButton}
             className="floating region-btn"
             aria-label={region === 'Regions' ? undefined : 'Region: ' + region}
             aria-expanded={menu}
-            onClick={() => setMenu(!menu)}
+            onClick={(e) => {
+              e.currentTarget.focus()
+              setMenu(!menu)
+            }}
           >
             <Globe2 size={17} />
             {region}
