@@ -21,8 +21,7 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
   font: 800 28px/1.17 var(--head);
   letter-spacing: -0.03em;
 }
-.short-top button,
-.short-name button {
+.short-top button {
   border-radius: 9px;
   min-height: 44px;
   font-size: 14px;
@@ -147,10 +146,6 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
 }
 .short-name {
   padding: 12px 16px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
   border-bottom: 1px solid var(--line);
 }
 .short-name h2 {
@@ -164,17 +159,6 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
   font-size: 13px;
   font-weight: 400;
   margin-top: 3px;
-}
-.short-name button {
-  padding: 0 10px;
-  font-size: 13px;
-  white-space: nowrap;
-  background: var(--field);
-  gap: 5px;
-}
-.short-name button[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--accent) 9%, white);
-  color: var(--active);
 }
 .short-cell {
   display: flex;
@@ -301,14 +285,6 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
 }
 .short-foot p {
   margin: 0;
-}
-@media (min-width: 781px) {
-  .short-grid:has(.short-column:nth-child(5)) .short-name {
-    flex-direction: column;
-    align-items: start;
-    justify-content: space-between;
-    gap: 8px;
-  }
 }
 @media (max-width: 1000px) {
   .short-grid:has(.short-column:nth-child(5)) {
@@ -533,7 +509,6 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
   .short-field {
     width: auto;
   }
-  .short-name,
   .short-day {
     flex-wrap: wrap;
   }

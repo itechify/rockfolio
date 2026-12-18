@@ -9,7 +9,6 @@ import {
   CloudSun,
   Droplets,
   Footprints,
-  Hand,
   Play,
   Reply,
   Info,
@@ -33,7 +32,7 @@ import { ReplyForm, useReplies } from './Replies'
 import { DryAlternative } from './DryAlternative'
 import { mergeAreas, selectArea } from './areaSelection'
 import { compareAreas } from './shortlist'
-import { Shortlist, useLocalAreas } from './ShortlistTray'
+import { Shortlist } from './ShortlistTray'
 import { Grade, GradeCredit, GradeSources } from './ui'
 import { gradeLabel, writeView, type View } from './view'
 import { address } from './address'
@@ -123,7 +122,6 @@ export default function WeekendShortlist({
   guide: (next: View) => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [votes, vote] = useLocalAreas('weekend-votes')
   const { incoming, local, save, clearReply } = useContext(Shortlist)
   const [choosing, choose] = useState(false)
   const [skipped, skip] = useState<string[]>([])
@@ -326,7 +324,6 @@ export default function WeekendShortlist({
             washedOut,
             fell,
           } = column
-          const chosen = votes.includes(area)
           const next: View = { ...filters, scope: { kind: 'area', label: area } }
           const link = {
             href: address(next),
@@ -432,23 +429,13 @@ export default function WeekendShortlist({
                 </button>
               </div>
               <div className="short-name">
-                <div>
-                  <h2>
-                    <a {...link}>
-                      {area}
-                      <ChevronRight size={16} />
-                    </a>
-                  </h2>
-                  <small>{regions[photo.region] || photo.region}</small>
-                </div>
-                <button
-                  aria-pressed={chosen}
-                  aria-label={'I’m in for ' + area}
-                  title="Vote on this device"
-                  onClick={() => vote((current) => selectArea(current, area, !chosen))}
-                >
-                  <Hand size={16} fill={chosen ? 'currentColor' : 'none'} /> I’m in
-                </button>
+                <h2>
+                  <a {...link}>
+                    {area}
+                    <ChevronRight size={16} />
+                  </a>
+                </h2>
+                <small>{regions[photo.region] || photo.region}</small>
               </div>
               {labels.map(([key, Icon, label]) => {
                 const lead =
@@ -486,7 +473,7 @@ export default function WeekendShortlist({
         ) : (
           <span>{!weather.pending && 'Using typical monthly weather'}</span>
         )}
-        <span role="status">{copied === url ? shortlistLabel : 'Votes stay on this device'}</span>
+        <span role="status">{copied === url && shortlistLabel}</span>
       </div>
     </dialog>
   )

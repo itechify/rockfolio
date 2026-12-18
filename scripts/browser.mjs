@@ -678,7 +678,7 @@ try {
   checks.add('checkCompromise', () => checkCompromise(browser, app.resolvedUrls.local[0]), {
     long: true,
   })
-  // Weekend comparisons travel as area names and filters. Marks and votes stay here.
+  // Weekend comparisons travel as area names and filters. Marks stay here.
   for (const width of [1366, 390])
     checks.add('weekend comparisons at ' + width, async () => {
       const settings = {
@@ -747,7 +747,6 @@ try {
         assert.deepEqual(await col.locator('.short-day strong').allTextContents(), ['55°', '55°'])
         assert.equal(await col.locator('.short-saved > div').innerText(), i === 0 ? '1 saved' : '0 saved')
       }
-      await columns.first().locator('.short-name button').click()
       await dialog.getByRole('button', { name: 'Share shortlist' }).click()
       const link = await page.evaluate(() => window.copied)
       assert.match(link, /channel=betabyj.*grade=V3-V6/)
@@ -761,7 +760,9 @@ try {
         await friend.locator('.short-saved > div').allTextContents(),
         names.map(() => '0 saved'),
       )
-      assert.equal(await friend.locator('.short-name [aria-pressed=true]').count(), 0)
+      // Nothing looks like a vote to the sender, who would never see one.
+      assert.equal(await friend.locator('.short-name button').count(), 0)
+      assert.equal(await friend.getByText(/I’m in|Votes/).count(), 0)
       if (width === 390) {
         // Give the grid enough vertical overflow to scroll the photo fully out of view.
         await friend.setViewportSize({ width, height: 700 })
@@ -778,10 +779,6 @@ try {
       }
       await friend.setViewportSize(settings.viewport)
       const button = (name) => friend.getByRole('button', { name })
-      const vote = button('I’m in for Joshua Tree')
-      await vote.click()
-      assert.equal(await vote.getAttribute('aria-pressed'), 'true')
-      await vote.locator('.lucide-hand').waitFor()
       await friend.getByRole('link', { name: 'Open Joshua Tree guide' }).click()
       await friend.getByRole('region', { name: 'Joshua Tree guide' }).waitFor()
       assert.equal(new URL(friend.url()).searchParams.get('grade'), 'V3-V6')
@@ -790,8 +787,7 @@ try {
       await friend.locator('dialog.departure').waitFor()
       await button('Close checklist').click()
       await button('Back to comparison').click()
-      await vote.waitFor()
-      assert.equal(await vote.getAttribute('aria-pressed'), 'true')
+      await friend.locator('.short-compare').waitFor()
       await button('Close shortlist').click()
       await friend.locator('.short-compare').waitFor({ state: 'detached' })
       assert.equal(await friend.locator('.shortlist-tray').count(), 0)

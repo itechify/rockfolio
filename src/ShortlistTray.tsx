@@ -31,8 +31,8 @@ const Comparison = lazy(() =>
   })),
 )
 
-export function useLocalAreas(kind: string) {
-  const key = 'rockfolio:' + channel.handle + ':' + kind
+const key = 'rockfolio:' + channel.handle + ':shortlist'
+function useLocalAreas() {
   const memory = useRef<string[] | null>(null)
   const known = useMemo(() => new Set(climbs.map((c) => c.area)), [])
   function read(): string[] {
@@ -52,7 +52,7 @@ export function useLocalAreas(kind: string) {
     }
     window.addEventListener('storage', refresh)
     return () => window.removeEventListener('storage', refresh)
-  }, [key])
+  }, [])
   function keep(change: (current: string[]) => string[]) {
     const current = read()
     const next = change(current)
@@ -76,7 +76,7 @@ export function useShortlist(
   setToast: Dispatch<SetStateAction<Message | null>>,
   weather: ReturnType<typeof useForecast>,
 ) {
-  const [local, keep] = useLocalAreas('shortlist')
+  const [local, keep] = useLocalAreas()
   const saved = useRef<{ message: Message; areas: string[] } | null>(null)
   useEffect(() => {
     const last = saved.current

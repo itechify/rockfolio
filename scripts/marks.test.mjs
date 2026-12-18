@@ -156,6 +156,7 @@ test('older versions’ sessions, sends and attempt notes are deleted, and saves
     'rockfolio:@BetaByJ:practice': '{}',
     'rockfolio:@jaredsartini:sessions': '{"active":null,"finished":[]}',
     'rockfolio:@jaredsartini:warmups': '3',
+    'rockfolio:@BetaByJ:weekend-votes': '["Bishop"]',
     'rockfolio:@jaredsartini:warmupPair': 'a.b',
     'rockfolio:quick-session': '["16:00","18:00"]',
     'rockfolio:quick-session:betabyj:Bishop': '{}',
