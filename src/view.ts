@@ -1,6 +1,6 @@
 // Public filters live in the address. A Saved search can match private notes, so it
 // stays in the browser history entry, out of requests and copied links.
-import { groupBy, mapRegion, normalize, slug, type Climb } from './catalog.ts'
+import { groupBy, mapRegion, searchText, slug, type Climb } from './catalog.ts'
 import { chapterCues, transferred, type Cruxes } from './crux.ts'
 import { europeanTest } from './grades.ts'
 import { isUnplaced, levelFor, placesAt, type Box } from './geo.ts'
@@ -113,7 +113,7 @@ export function extendGrade(current: string, next: string) {
 
 /** A search as typed, without what only separates its words, as in "Bishop, V 3". */
 export const tidy = (q: string) =>
-  normalize(q)
+  searchText(q)
     .replace(/[,;\s]+/g, ' ')
     .replace(/\bv (?=\d)/g, 'v')
     .trim()
@@ -184,7 +184,7 @@ export function searchableMarks(marks: Marks, hidden: Set<string>) {
 /** A long text from just before the first word that matches, since a row shows only two lines. */
 function from(text: string, matches: (word: string) => boolean) {
   const words = [...text.matchAll(/\S+/g)]
-  const first = words.findIndex(([word]) => matches(normalize(word)))
+  const first = words.findIndex(([word]) => matches(searchText(word)))
   if (first < 0 || words[first].index < 50) return text
   return '… ' + text.slice(words[first - 3]?.index ?? words[first].index)
 }
@@ -202,7 +202,7 @@ export function savedMatch(q: string, marks: Marks) {
     const matched = []
     for (const [label, text] of fields) {
       if (!text) continue
-      const field = { ...c, search: normalize(text) }
+      const field = { ...c, search: searchText(text) }
       const left = missing.filter((test) => !test(field))
       if (left.length === missing.length) continue
       const gone = missing.filter((test) => !left.includes(test))
@@ -252,7 +252,7 @@ function nameIndex(list: Climb[]) {
   let index = names.get(list)
   if (!index) {
     index = new Map(
-      list.flatMap((c) => [c.name, c.area]).map((name) => [solid(normalize(name)), tidy(name)]),
+      list.flatMap((c) => [c.name, c.area]).map((name) => [solid(searchText(name)), tidy(name)]),
     )
     names.set(list, index)
   }
@@ -299,7 +299,7 @@ const inside = ([x, y]: number[], [west, south, east, north]: Box) =>
 /** Every climb in a scope, whatever the other filters are. */
 export function scopeItems(scope: Scope, list: Climb[]): Climb[] {
   if (scope.kind === 'region')
-    return scope.label === 'World' ? list : list.filter((c) => mapRegion(c) === scope.label)
+    return scope.label === 'World' ? list : list.filter((c) => c.point && mapRegion(c) === scope.label)
   if (scope.kind === 'area') return list.filter((c) => c.area === scope.label)
   if (scope.kind === 'climb') return list.filter((c) => c.id === scope.id)
   if (scope.kind === 'map') return list.filter((c) => c.point && inside(c.point, scope.box))
@@ -346,7 +346,7 @@ export function filterClimbs(list: Climb[], view: View, marks: Marks = noMarks, 
   const matches = (c: Climb) => {
     if (personal) return personal(c) !== undefined
     const note = only && view.list && view.notes[c.id]
-    return test(note ? { ...c, search: c.search + ' ' + normalize(note) } : c)
+    return test(note ? { ...c, search: c.search + ' ' + searchText(note) } : c)
   }
   return (view.scope ? scopeItems(view.scope, list) : list).filter(
     (c) =>

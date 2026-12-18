@@ -1,4 +1,4 @@
-import { areas, difficulty, otherBeta, type Climb, type Point } from './catalog.ts'
+import { areas, difficulty, oneVideoEach, otherBeta, type Climb, type Point } from './catalog.ts'
 import { awayLabel, nearestOrder } from './geo.ts'
 import { noMarks, type Marks } from './marks.ts'
 import {
@@ -60,9 +60,11 @@ export function rescue(list: Climb[], view: View, marks: Marks = noMarks, metric
   const outside = scope ? matching({ scope: null }) : []
   const from = scope && origin(scope)
   const nearby = from
-    ? nearestOrder(
-        outside.filter((c) => c.point),
-        from,
+    ? oneVideoEach(
+        nearestOrder(
+          outside.filter((c) => c.point),
+          from,
+        ),
       )
         .slice(0, 2)
         .map((c) => ({ c, distance: awayLabel(from, c, metric) }))

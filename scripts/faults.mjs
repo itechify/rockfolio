@@ -1385,6 +1385,28 @@ try {
       .click()
     await page.getByText('Jared Sartini has no climbs in that area.').waitFor()
   })
+  check('a pin, map area or region goes along to another channel', {}, async ({ page }) => {
+    const to = async (from, name) => {
+      await page.goto(base + from)
+      await page.locator('.row').first().waitFor()
+      await page.locator('.profile .toggle').click()
+      await page.getByRole('link', { name }).first().click()
+      await page.waitForURL((url) => !url.search.includes('rockclimbingaddict11'))
+      await page.locator('.row').first().waitFor()
+      return Number(
+        (await page.locator('.summary h1').innerText()).match(/[\d,]+/)?.[0].replace(',', ''),
+      )
+    }
+    const bailey = '?channel=rockclimbingaddict11&'
+    const whole = portfolios.jaredsartini.length
+    for (const query of ['place=Eastern+Sierra&level=6', 'map=-115.6,35.9,-115.3,36.3']) {
+      const count = await to(bailey + query, /Jared Sartini/)
+      assert.ok(count > 0 && count < whole, query + ': ' + count)
+    }
+    // Where that channel has nothing, it says so.
+    await to(bailey + 'region=South+Africa', /Beta by J/)
+    await page.getByText('Beta by J has no climbs in that area.').waitFor()
+  })
   check('Show more climbs stays in sight by keyboard', {}, async ({ page }) => {
     await page.goto(base + '?channel=jaredsartini')
     const rows = page.locator('article[data-id]')

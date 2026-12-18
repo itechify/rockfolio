@@ -1074,3 +1074,34 @@ test('approximate pins of several areas say which is which', () => {
     assert.deepEqual(names(scopeItems(scope, jared)).sort(), names(pin.items).sort())
   }
 })
+
+test('everyday names find the whole of a place, whatever its sectors are called', () => {
+  const find = (key, q) =>
+    portfolios[key].filter(
+      (c) => c.group !== 'Idyllwild' && c.area !== 'Black Mountain' && searchTest(q)(c),
+    ).length
+  for (const key of Object.keys(portfolios)) {
+    assert.ok(find(key, 'buttermilks') >= find(key, 'buttermilk'), key)
+    assert.ok(find(key, 'happies') >= find(key, 'happy boulders'), key)
+    assert.ok(find(key, 'kraft boulders') >= find(key, 'kraft'), key)
+    const inRedRock = portfolios[key].filter((c) => c.area === 'Red Rock').length
+    assert.ok(find(key, 'red rock canyon') >= inRedRock, key)
+  }
+  assert.ok(find('betabyj', 'happies') > 0 && find('betabyj', 'buttermilks') > 0)
+})
+
+test('"&" and "and" find each other', () => {
+  for (const c of Object.values(portfolios).flat()) {
+    if (!/ (&|and) /i.test(c.name)) continue
+    const swapped = c.name.replace(/ (&|and) /gi, (_, word) => (word === '&' ? ' and ' : ' & '))
+    assert.ok(searchTest(swapped)(c), swapped)
+  }
+})
+
+test('a region holds only climbs that are known to be there', () => {
+  for (const list of Object.values(portfolios)) {
+    const southwest = scopeItems({ kind: 'region', label: 'Southwest' }, list)
+    assert.ok(southwest.length && southwest.every((c) => c.point))
+    assert.equal(scopeItems({ kind: 'region', label: 'World' }, list).length, list.length)
+  }
+})

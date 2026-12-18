@@ -476,3 +476,26 @@ test('the weather of an area is for a height where somebody climbs', () => {
     .map(([area]) => area)
   assert.deepEqual(wrong, [])
 })
+
+// A guide can put a boulder in the wrong canyon, and a title can name the wrong sector.
+test('a climb is near the others of its sector, and no area borrows a sector from another', () => {
+  const placed = Object.values(portfolios)
+    .flat()
+    .filter((c) => c.precise && c.point && c.sector)
+  const far = Object.values(Object.groupBy(placed, (c) => c.area + '|' + c.sector)).flatMap((list) => {
+    if (list.length < 3) return []
+    const middle = [0, 1].map((i) => list.map((c) => c.point[i]).sort((a, b) => a - b)[list.length >> 1])
+    return list.filter((c) => km(c.point, middle) > 8).map((c) => c.id + ' ' + c.name)
+  })
+  assert.deepEqual(far, [])
+  // These names are common. Any other that shows up twice deserves a look.
+  const common = ['The Beach', 'Trailside Boulders', 'Cathedral Boulders']
+  const homes = Map.groupBy(Object.values(portfolios).flat(), (c) => c.sector)
+  const shared = [...homes]
+    .filter(([sector, list]) => sector && new Set(list.map((c) => c.area)).size > 1)
+    .map(([sector]) => sector)
+  assert.deepEqual(
+    shared.filter((name) => !common.includes(name)),
+    [],
+  )
+})

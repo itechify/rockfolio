@@ -31,7 +31,7 @@ import {
   groupBy,
   sandstone,
   slug,
-  normalize,
+  searchText,
 } from './catalog'
 import { awayLabel, legLabel, nearestOrder, planWalk, waysOf, type Cluster } from './geo'
 import { circuit } from './circuit'
@@ -288,7 +288,7 @@ function App() {
     const by = sorts[sort] ?? sorts[blank.sort]
     const query = sort === blank.sort && tidy(typed)
     // Featured has no say over a climb asked for by name.
-    const named = query && new Map(listed.map((c) => [c, nameRank(normalize(c.name), query)]))
+    const named = query && new Map(listed.map((c) => [c, nameRank(searchText(c.name), query)]))
     return [...listed].sort(
       (a, b) => (named ? named.get(a)! - named.get(b)! : 0) || by(a, b) || a.rank - b.rank,
     )

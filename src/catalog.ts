@@ -290,10 +290,21 @@ export const nicknames: Record<string, string> = {
   'Echo Cliffs': 'circle x malibu',
   'Clear Creek Canyon': 'ccc golden',
   "Moe's Valley": 'moes st george',
-  'Red Rock': 'red rocks las vegas',
+  'Red Rock': 'red rocks las vegas canyon',
   Tramway: 'palm springs san jacinto',
   'Priest Draw': 'flagstaff',
 }
+/** What climbers call part of an area, which takes in sectors with names of their own. */
+const parts: [area: string, sector: RegExp, names: string][] = [
+  [
+    'Bishop',
+    /buttermilk|peabody|dale's west|cave area|checkerboard|pollen/i,
+    'buttermilk country buttermilks',
+  ],
+  ['Bishop', /happ|slow dance|tom peter|savannah|serengeti|west rim/i, 'happy boulders happies'],
+  ['Bishop', /^sad|kindergarten/i, 'sad boulders sads'],
+  ['Red Rock', /kraft/i, 'kraft boulders'],
+]
 export const regions: Record<string, string> = {
   CA: 'California',
   BC: 'British Columbia',
@@ -344,6 +355,8 @@ export const normalize = (value: string) =>
     .replace(/[\u0300-\u036f'’.]/g, '')
     .toLowerCase()
     .trim()
+/** What a search looks through, where "&" and "and" are the same. */
+export const searchText = (value: string) => normalize(value).replaceAll('&', 'and')
 export function parseTitle(title: string) {
   const match = title.match(/^(.+?)\s*\(((?:V|5\.|\d[a-c])[^)]+)\)(.*?)\s*(?: - |\|)\s*(.+)$/i)
   if (!match) return null
@@ -504,7 +517,7 @@ function makeClimb(
   // After the hand-picked ones, the best rated. Among the rest, those that can be looked up and found.
   const tier = 5 - (rating ? rating + 1 : grade && details.point ? 1 : 0)
   const country = region === 'BC' ? 'Canada' : regions[region] ? 'United States USA' : region
-  const search = normalize(
+  const search = searchText(
     [
       split ? parsed.name : video.title,
       crag,
@@ -515,6 +528,7 @@ function makeClimb(
       area,
       nicknames[area],
       sector,
+      ...parts.flatMap(([place, part, names]) => (place === area && part.test(sector) ? names : [])),
       region,
       regions[region],
       country,

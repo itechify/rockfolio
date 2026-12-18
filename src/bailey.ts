@@ -47,7 +47,7 @@ const rewritten: Record<string, string> = {
   'High Plains Drifter V7': 'Buttermilks - High Plains Drifter V7',
   'Black magic V3 highball': 'Happies - Black Magic V3',
   'Jedi mind tricks V4. Bishop CA': 'Buttermilks - Jedi Mind Tricks V4',
-  'Bishop, CA heavenly path boulder': 'Buttermilks - Heavenly Path',
+  'Bishop, CA heavenly path boulder': 'Happies - Heavenly Path',
   'Bishop, CA 5.9 free solo': 'Bishop - Unnamed Solo 5.9',
   'Bishop Bouldering, Ironman V4': 'Buttermilks - Iron Man Traverse V4',
   'Buttermilks Bouldering - Iron man traverse send train':

@@ -67,7 +67,8 @@ export async function deadLink() {
   const query = allParts()
   if (/[?&]list=/.test(query) ? !currentView().list : cutShort(query))
     return 'That link has no climbs from ' + channel.name + '. It may have been cut off.'
-  const lost = new URLSearchParams(location.search).get('area') && !currentView().scope
+  const asked = new URLSearchParams(location.search)
+  const lost = ['area', 'place', 'region'].some((key) => asked.get(key)) && !currentView().scope
   return lost ? channel.name + ' has no climbs in that area.' : ''
 }
 let leaving = ''

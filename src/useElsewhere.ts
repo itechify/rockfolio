@@ -10,11 +10,11 @@ import {
   channels,
   gradeFilters,
   nicknames,
-  normalize,
   portfolios,
   regions,
+  searchText,
 } from './catalog'
-import { blank, filterClimbs, isFiltered, searchTest, writeView, type View } from './view'
+import { blank, filterClimbs, isFiltered, scopeItems, searchTest, writeView, type View } from './view'
 import { useCatalogs } from './useCatalogs'
 import type { Elsewhere } from './Empty'
 
@@ -25,7 +25,9 @@ import type { Elsewhere } from './Empty'
 function outline({ climb }: Beta, type: string) {
   const { id, name, area, grade } = climb
   const { region, center, rock } = areas[area] ?? { region: '', center: null }
-  const search = normalize([name, grade, area, nicknames[area], region, regions[region], rock].join(' '))
+  const search = searchText(
+    [name, grade, area, nicknames[area], region, regions[region], rock].join(' '),
+  )
   return { id, area, grade, type, region, search, point: center, filters: gradeFilters(grade) } as Climb
 }
 
@@ -65,6 +67,12 @@ export function useElsewhere(
           : null,
     }
   }
+  // A place that this channel hasn't been to stays in the address, which says so on opening. A pin
+  // of a few climbs leads to its area, where the other channel's stand elsewhere.
+  const same: Partial<View> =
+    !scope || scope.kind === 'climb'
+      ? {}
+      : { scope: scope.kind === 'spot' ? { kind: 'area', label: scope.area } : scope }
   // Use the current input even if the deferred list is still catching up. Saved searches
   // may contain private notes and must never appear on another channel's links.
   const across = (
@@ -74,11 +82,7 @@ export function useElsewhere(
   ) =>
     '?channel=' +
     profile.key +
-    writeView(
-      // An area that this channel hasn't been to stays in the address, which says so on opening.
-      { ...abroad(profile), ...(scope?.kind === 'area' && { scope }), ...extra, q: query },
-      '',
-    ).replace('?', '&')
+    writeView({ ...abroad(profile), ...same, ...extra, q: query }, '').replace('?', '&')
   const checkOthers =
     page !== 'Saved' && !paired && (!results.length || (!isAreas && scope?.kind === 'area'))
   const totalsOnly =
@@ -90,13 +94,15 @@ export function useElsewhere(
         ? []
         : channels.flatMap((profile) => {
             const to = abroad(profile)
-            if (scope?.kind === 'map') to.scope = scope
             if (profile === channel || (results.length > 0 && !to.scope)) return []
             if (to.rating !== rating || (!totalsOnly && !status?.ready.includes(profile))) return []
+            const there = portfolios[profile.key]
+            if (scope?.kind === 'map' || (scope?.kind === 'place' && scopeItems(scope, there).length))
+              to.scope = scope
             let count = totalsOnly
               ? catalogInfo[profile.key].areas[scope.label]
               : filterClimbs(portfolios[profile.key], to).length
-            if (!count && to.scope?.kind === 'region') {
+            if (!count && (to.scope?.kind === 'region' || to.scope?.kind === 'place')) {
               to.scope = null
               count = filterClimbs(portfolios[profile.key], to).length
             }

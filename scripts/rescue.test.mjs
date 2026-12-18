@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { climbs, gradeFilters, otherBeta } from '../src/catalog.ts'
+import { climbs, gradeFilters, otherBeta, portfolios } from '../src/catalog.ts'
 import { noMarks } from '../src/marks.ts'
 import { neighbours, ranked, rescue } from '../src/rescue.ts'
 import { blank, filterClimbs } from '../src/view.ts'
 
+let count = 0
 const climb = (grade, patch = {}) => ({
+  id: 'climb-' + count++,
   name: 'Unnamed',
   grade,
   filters: gradeFilters(grade),
@@ -158,4 +160,12 @@ test('at most three kinds, preferring local grades and the best change for combi
   assert.deepEqual(ranked(help, { ...view, rating: -1 }, 3), ['grades', 'outside', 'channels'])
   assert.deepEqual(ranked(rescue([], view), view, 0), [])
   assert.deepEqual(ranked(rescue([], view), view, 1), ['channels'])
+})
+
+test('the nearest matches are two climbs, not two videos of one', () => {
+  const list = portfolios.rockclimbingaddict11
+  const view = { ...blank, q: 'dyno', scope: { kind: 'area', label: 'Bishop' } }
+  const { nearby } = rescue(list, view)
+  assert.equal(nearby.length, 2)
+  assert.notEqual(nearby[0].c.name, nearby[1].c.name)
 })

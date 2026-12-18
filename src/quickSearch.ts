@@ -8,6 +8,7 @@ import {
   normalize,
   portfolios,
   regions,
+  searchText,
   type Channel,
   type Climb,
 } from './catalog.ts'
@@ -22,7 +23,7 @@ function index(profiles: Channel[]) {
       portfolios[profile.key].map((climb) => ({
         climb,
         channel: profile,
-        name: normalize(climb.name),
+        name: searchText(climb.name),
       })),
     )
     .sort((a, b) => a.climb.rank - b.climb.rank)

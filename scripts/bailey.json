@@ -200,7 +200,7 @@
     "details": [
       {
         "guide": "https://openbeta.io/climb/a55d5c1e-b224-57b1-b391-bb7064d05319",
-        "sector": "Bridge Creek Free Camping",
+        "sector": "First Pullout Boulders",
         "crag": "Tiger Lily Boulder",
         "point": [
           -115.42582,
@@ -4046,11 +4046,7 @@
       {
         "guide": "https://openbeta.io/climb/01eaf5bb-bb18-59e3-ba39-b22f94de4cd3",
         "crag": "G Boulder (aka Cosmos Boulder)",
-        "sector": "Roadside Corral",
-        "point": [
-          -116.8479,
-          33.86366
-        ]
+        "sector": "Roadside Corral"
       }
     ]
   },
