@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import { allBeta, channel, duration, locationName, type Beta, type Climb } from './catalog'
 import { gradeText, OfflinePoster } from './ui'
+import { lineUp, linedUp } from './address'
 import { useOnline } from './here'
 import { controlled, forgetPlayers, loadPlayers } from './players'
 import { compareLink, follow, pairLink, share, sharesNatively, youtube } from './share'
@@ -120,6 +121,10 @@ export function Compare(props: Props & { others: Beta[] }) {
   const [chosen, setChosen] = useState(false)
   /** The start controls are only in the way once the videos line up. A link that brings starts shows them. */
   const [lining, setLining] = useState(() => differ(starts(c, other.climb), c, other.climb))
+  // The address brought these, from a link or a reload. A step to the next pair leaves it behind.
+  useEffect(() => {
+    if (lining) lineUp(c, other, starts(c, other.climb))
+  }, [])
   return (
     <Comparison
       key={other.channel.key}
@@ -127,8 +132,9 @@ export function Compare(props: Props & { others: Beta[] }) {
       {...{ other, chosen, lining, setLining }}
       choose={(next) => {
         const [, , first] = location.hash.split('/')
-        const marks = [first ?? c.start, next.climb.start, next.channel.key]
-        history.replaceState(history.state, '', ['#compare/' + c.id, ...marks].join('/'))
+        const marks = linedUp(c, next) ?? [first ?? c.start, next.climb.start]
+        const address = ['#compare', c.id, ...marks, next.channel.key].join('/')
+        history.replaceState(history.state, '', address)
         choose(next)
         setChosen(true)
       }}
@@ -278,6 +284,7 @@ function Comparison({
     const usual = other === others[0]
     const address = [c.id, ...(reset && usual ? [] : next), ...(usual ? [] : [other.channel.key])]
     history.replaceState(history.state, '', '#compare/' + address.join('/'))
+    lineUp(c, other, reset ? undefined : next)
     setMarks(next)
     setShared(false)
     setManual(false)

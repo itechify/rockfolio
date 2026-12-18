@@ -7,9 +7,11 @@ import {
   idsOf,
   loadAllIds,
   rememberChannel,
+  type Beta,
   type Climb,
 } from './catalog.ts'
 import { parseCrux } from './crux.ts'
+import type { Pair } from './sync.ts'
 import { fold, folded, readView, writeView, type View } from './view.ts'
 
 export function linked() {
@@ -72,6 +74,14 @@ export function rightChannel() {
   return false
 }
 export const pairLink = () => location.hash === '#compare' || location.hash.startsWith('#compare/')
+/** The starts lined up for each pair, until the tab closes. A new look at a pair gets them back. */
+const lined = new Map<string, Pair>()
+const pairOf = (c: Climb, other: Beta) => c.id + '/' + other.climb.id
+export const linedUp = (c: Climb, other: Beta) => lined.get(pairOf(c, other))
+export function lineUp(c: Climb, other: Beta, starts?: Pair) {
+  if (starts) lined.set(pairOf(c, other), starts)
+  else lined.delete(pairOf(c, other))
+}
 /**
  * A long list and private notes follow the #, where the address of an open video goes as well.
  * The browser's history holds them in the meantime.

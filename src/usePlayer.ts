@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
-import { otherBeta, type Climb } from './catalog'
-import { address, hidden, leave, remember, savedQuery } from './address'
+import { allBeta, otherBeta, type Climb } from './catalog'
+import { address, hidden, leave, linedUp, remember, savedQuery } from './address'
 import { playback } from './features'
 import { morph } from './motion'
 import { leaveVideo } from './useBack'
@@ -77,7 +77,9 @@ export function usePlayer({
   function play(c: Climb, replace = false, pair = paired, from: 'row' | 'pin' | 'search' = 'row') {
     const loading = playback.wait()
     if (!replace) arrived.current = 0
-    const hash = (pair ? '#compare/' : '#climb/') + c.id
+    const [other] = allBeta(c)
+    const starts = pair && other && linedUp(c, other)
+    const hash = [pair ? '#compare' : '#climb', c.id, ...(starts || [])].join('/')
     const over = pair && !comparing && now
     if (replace) remember('replace', hash, { ...history.state, ...(!pair && { below: undefined }) })
     else {
