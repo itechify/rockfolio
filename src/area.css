@@ -177,3 +177,8 @@
     gap: 4px;
   }
 }
+@container app (max-width: 19em) {
+  .area-guide .season-strip {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}

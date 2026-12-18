@@ -76,7 +76,7 @@
   width: auto;
   min-width: 26px;
   padding: 0 7px;
-  height: 25px;
+  min-height: 25px;
   white-space: nowrap;
 }
 .shortcut-footer {

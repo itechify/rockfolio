@@ -58,13 +58,15 @@
     display: flex;
   }
 }
-@media (max-width: 1380px) {
+/* In em, so that large text drops the same extras as a narrower window. The px here are 1380, 1320,
+   1200 and 1120. */
+@container app (max-width: 86.25em) {
   header nav {
     margin-left: 12px;
     gap: 20px;
   }
 }
-@media (max-width: 1320px) {
+@container app (max-width: 82.5em) {
   .random span {
     display: none;
   }
@@ -72,7 +74,7 @@
     padding: 0;
   }
 }
-@media (max-width: 1200px) {
+@container app (max-width: 75em) {
   header nav {
     margin-left: 0;
     gap: 12px;
@@ -84,7 +86,7 @@
     padding-inline: 12px;
   }
 }
-@media (max-width: 1120px) {
+@container app (max-width: 70em) {
   .quick-jump span {
     display: none;
   }
@@ -117,6 +119,53 @@
 }
 @media (max-width: 650px) {
   .header-tools .random {
+    display: none;
+  }
+}
+@container app (max-width: 48em) {
+  .profile strong {
+    display: none;
+  }
+}
+@container app (min-width: 651px) and (max-width: 40em) {
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  nav a {
+    flex-direction: column;
+    gap: 3px;
+  }
+}
+/* Large text on a phone: the tabs take a row of their own, with their labels whole. */
+@container app (max-width: 19em) {
+  header,
+  main {
+    --header: calc(70px + 1em);
+  }
+  #root > header {
+    flex-wrap: wrap;
+    align-content: space-between;
+    row-gap: 0;
+  }
+  header nav {
+    order: 1;
+    flex: 1 0 100%;
+    height: auto;
+    justify-content: space-between;
+  }
+  nav a {
+    padding: 0 0 4px;
+    letter-spacing: -0.04em;
+  }
+  .header-tools {
+    margin-left: auto;
+  }
+  /* It stands in for the switch between channels, which leaves the list its room. */
+  #root#root .header-tools .quick-jump {
+    visibility: visible;
+  }
+  .full-list .search-scope {
     display: none;
   }
 }

@@ -29,6 +29,12 @@
 body {
   overflow: hidden;
 }
+/* Sizes are in px, so a media query can't tell when someone's text is larger. An em in a query on
+   this container can, since it is the size their text has. At the usual size 19em is 304px, narrower
+   than any phone, and 48em is the phone layout's 768px. */
+#root {
+  container: app / inline-size;
+}
 button,
 a,
 input {
@@ -280,6 +286,7 @@ aside {
   outline: none;
   border: none;
   caret-color: var(--accent);
+  text-overflow: ellipsis;
 }
 .search input::-webkit-search-cancel-button {
   display: none;
@@ -298,7 +305,7 @@ kbd {
     sans-serif;
   color: var(--muted);
   min-width: 24px;
-  height: 24px;
+  min-height: 24px;
   padding-inline: 6px;
 }
 .buttons {
@@ -1520,6 +1527,10 @@ iframe {
   aside {
     height: 63%;
   }
+  /* Ends above the sheet, so that its last region can be scrolled to. */
+  main:not(.wide) .region .popover {
+    max-height: 18dvh;
+  }
   .map-tools {
     display: none;
   }
@@ -1660,6 +1671,10 @@ iframe {
   color: var(--muted);
   margin-top: 4px;
   font-weight: 500;
+}
+.channels a > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .channels img,
 .other-beta img {
@@ -3026,4 +3041,106 @@ body:has(.page) {
   font-weight: 750;
   font-size: 13px;
   white-space: nowrap;
+}
+
+/* Large text on a wide screen: the index gets the room that its filters and names need. */
+@container app (min-width: 781px) and (max-width: 48em) {
+  main,
+  main ~ * {
+    --panel: min(44vw, 600px);
+  }
+  .grade-filter .popover {
+    width: min(560px, 100vw - 48px);
+  }
+  .profile .popover {
+    width: 380px;
+  }
+  .more-filters .popover {
+    width: min(480px, 100vw - 48px);
+  }
+}
+/* Large text on a phone: what stood side by side goes on rows of its own. */
+@container app (max-width: 19em) {
+  .buttons {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .buttons .dropdown {
+    min-width: auto;
+  }
+  .buttons .toggle {
+    gap: 4px;
+    padding: 0 4px;
+  }
+  .search > svg:first-child,
+  .buttons .toggle svg:first-child,
+  .sort .toggle svg:first-child {
+    display: none;
+  }
+  .summary {
+    flex-wrap: wrap;
+  }
+  .summary h1 {
+    font-size: 16px;
+  }
+  /* At the right even on a row of its own, where its menu opens to the left. */
+  .sort {
+    margin-left: auto;
+  }
+  .sort .toggle {
+    gap: 4px;
+  }
+  .more-filters .popover {
+    flex-direction: column;
+  }
+  .more-filters [role='group'] + [role='group'] {
+    border-left: 0;
+    padding-left: 0;
+    margin-left: 0;
+  }
+  main:not(.full-list, :has(.tour)) aside {
+    min-height: 60%;
+  }
+  .channels a {
+    gap: 8px;
+    padding-inline: 8px;
+  }
+  .channels b {
+    letter-spacing: -0.04em;
+  }
+  .row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  :is(.week, .about) ol {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    row-gap: 8px;
+  }
+  @media (max-height: 630px) {
+    main:not(.full-list, :has(.tour)) aside {
+      min-height: 74%;
+    }
+  }
+}
+/* Both, where the parts of a menu or a list would run into each other. */
+@container app (max-width: 19em) or ((min-width: 781px) and (max-width: 48em)) {
+  .grade-filter .popover .grade-head {
+    flex-wrap: wrap;
+  }
+  .grade-filter .popover .bars {
+    --bar: 42px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+  }
+  .saved-actions {
+    position: relative;
+  }
+  .moves {
+    position: static;
+  }
+  .moves .popover {
+    width: min(100%, 420px);
+  }
 }

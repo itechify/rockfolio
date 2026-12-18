@@ -1,4 +1,5 @@
 dialog.departure {
+  container-type: inline-size;
   width: 490px;
   padding: 20px 24px 0;
   font-size: 15px;
@@ -121,5 +122,28 @@ dialog.departure {
   }
   .departure-footer .secondary {
     flex: 1.6;
+  }
+}
+/* Opens outside #root, so it measures its own text. */
+@container (max-width: 17em) {
+  .departure-place,
+  .departure-label {
+    flex-wrap: wrap;
+  }
+  .departure-label span {
+    text-align: left;
+  }
+  .departure-footer button {
+    flex: auto;
+  }
+  .departure-footer svg {
+    display: none;
+  }
+}
+@media (max-height: 600px) {
+  @container (max-width: 17em) {
+    .departure-footer {
+      position: static;
+    }
   }
 }

@@ -56,3 +56,8 @@
     color: var(--active);
   }
 }
+@container app (max-width: 19em) {
+  .shared-day > div {
+    flex-wrap: wrap;
+  }
+}

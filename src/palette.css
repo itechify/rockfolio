@@ -250,3 +250,15 @@ dialog.palette {
 .jump-text .jump-collection {
   white-space: normal;
 }
+@container app (max-width: 19em) {
+  .jump-text strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .jump-grade {
+    max-width: none;
+  }
+  .palette [role='option'] {
+    flex-wrap: wrap;
+  }
+}

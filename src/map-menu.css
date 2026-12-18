@@ -20,3 +20,7 @@
 .tour-button svg {
   color: var(--accent);
 }
+/* On a short map the open menu reaches up to the region button. */
+.map-layers:has(.popover) {
+  z-index: 5;
+}

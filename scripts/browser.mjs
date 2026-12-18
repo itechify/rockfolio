@@ -1830,6 +1830,90 @@ try {
         await page.close()
       },
     )
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [1366, 900],
+  ])
+    checks.add('large text fits the main screens at ' + width + 'x' + height, async () => {
+      const phone = width < 500
+      const page = await browser.newPage({
+        viewport: { width, height },
+        hasTouch: phone,
+        isMobile: phone,
+        reducedMotion: 'reduce',
+      })
+      await localOnly(page.context())
+      await page.addInitScript(
+        (ids) => {
+          localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(ids))
+          localStorage.setItem('rockfolio:@BetaByJ:shortlist', '["Joshua Tree","Red Rock","Bishop"]')
+        },
+        climbs.slice(0, 3).map((c) => c.id),
+      )
+      const press = (selector) =>
+        page
+          .locator(selector)
+          .first()
+          .evaluate((el) => el.click())
+      const all = async () => {
+        if (phone) await press('.grip')
+      }
+      for (const [name, query, open, shown] of [
+        ['Explore', '', null, '.row'],
+        ['The whole list', '&area=Joshua+Tree&grade=V3-V6', all, '.row'],
+        ['More filters', '', () => press('.more-filters .toggle'), '.more-filters .popover'],
+        ['Sort', '', () => press('.sort .toggle'), '.sort .popover'],
+        ['Channels', '', () => press('.profile .toggle'), '.profile .popover'],
+        ['Areas', '&page=areas', all, '.area'],
+        ['Saved', '&page=saved', all, '.saved-actions'],
+        ['A shared list', '&list=' + climbs[5].id + '.' + climbs[6].id, all, '.list-tools'],
+        ['Every channel', '', () => press('.quick-jump'), '.palette [role=option]'],
+        ['Before you leave', '&area=Joshua+Tree', () => openGuide(page), '.departure-button'],
+      ]) {
+        await page.goto(app.resolvedUrls.local[0] + '?channel=betabyj' + query)
+        await page.locator('.row, .area').first().waitFor({ state: 'attached' })
+        await open?.()
+        await page.locator(shown).first().waitFor({ state: 'attached' })
+        if (name === 'Before you leave') {
+          await press(shown)
+          await page.locator('.departure-label').first().waitFor()
+        }
+        await page.evaluate(() => document.fonts.ready)
+        await doubleText(page)
+        const wrong = await page.evaluate((width) => {
+          const root = document.querySelector('dialog') ?? document.body
+          const label = (el) => el.className || el.innerText
+          const outside = (el) => {
+            const { left, right } = el.getBoundingClientRect()
+            return left < -1 || right > width + 1
+          }
+          // A strip that scrolls sideways goes past the edge on purpose, and the map has its own checks.
+          const parts = [...root.querySelectorAll('*')].filter(
+            (el) => el.checkVisibility() && !el.closest('.map, .film-picks, .sr, .skip, svg'),
+          )
+          const found = parts.filter(outside).map((el) => 'outside: ' + label(el))
+          if (document.documentElement.scrollWidth > width)
+            found.push('the page is wider than the screen')
+          for (const el of root.querySelectorAll('.buttons .toggle > span'))
+            if (el.scrollWidth > el.clientWidth) found.push('cut short: ' + el.innerText)
+          const controls = [
+            ...root.querySelectorAll('nav a, .profile .toggle, .filters .toggle, .sort .toggle'),
+          ]
+          const boxes = controls.map((el) => [el, el.getBoundingClientRect()])
+          for (const [i, [el, a]] of boxes.entries())
+            for (const [other, b] of boxes.slice(i + 1))
+              if (
+                Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+                Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+              )
+                found.push(label(el) + ' overlaps ' + label(other))
+          return found.slice(0, 8)
+        }, width)
+        assert.deepEqual(wrong, [], name)
+      }
+      await page.close()
+    })
   // The hint is for someone who has not found another way on.
   checks.add('the swipe hint goes once another video is open', async () => {
     const context = await browser.newContext({

@@ -224,3 +224,11 @@ a.dry-alternative {
 .short-cell .dry-alternative {
   margin-top: 8px;
 }
+@container app (max-width: 19em) or ((min-width: 781px) and (max-width: 48em)) {
+  .best-bets {
+    grid-template-columns: 1fr;
+  }
+  .best-bets summary {
+    justify-self: start;
+  }
+}
