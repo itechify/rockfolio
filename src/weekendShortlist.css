@@ -286,6 +286,14 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
 .short-foot p {
   margin: 0;
 }
+@media (pointer: coarse) {
+  .short-name a,
+  .short-access a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
 @media (max-width: 1000px) {
   .short-grid:has(.short-column:nth-child(5)) {
     grid-template-columns: 130px;

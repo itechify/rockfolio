@@ -109,6 +109,9 @@ dialog.welcome {
   letter-spacing: -0.025em;
   margin-bottom: 2px;
 }
+.welcome-count {
+  white-space: nowrap;
+}
 .welcome-profile svg {
   margin-left: auto;
   color: var(--active);
@@ -132,7 +135,16 @@ dialog.welcome {
 .welcome-tips .welcome-phone {
   display: none;
 }
-@media (max-width: 650px), (max-width: 950px) and (max-height: 500px) and (pointer: coarse) {
+/* Three of them leave too little room for a channel's name. */
+@media (max-width: 820px) {
+  .welcome-grid a:nth-child(n) {
+    grid-column: span 3;
+  }
+  .welcome-grid a:last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 650px), (pointer: coarse) {
   .welcome-tips .welcome-desktop {
     display: none;
   }

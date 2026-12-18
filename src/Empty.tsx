@@ -45,6 +45,7 @@ export function SavedThere() {
           profile={profile}
           href={'?channel=' + profile.key + '&page=saved'}
           text={number(count) + ' saved ' + (count === 1 ? 'climb' : 'climbs')}
+          preposition="on"
         />
       )
     })

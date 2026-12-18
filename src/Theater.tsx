@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react'
 import type { Climb } from './catalog'
 import { distanceLabel, type nearby } from './geo'
-import { metric } from './here'
+import { metric, number } from './here'
 import { upNext } from './queue'
 import { climbLink, follow } from './share'
 import { Grade, GradeCredit, SpokenGrade } from './ui'
@@ -64,7 +64,7 @@ function Filmstrip({
       <div className="strip-heading">
         <h2>Up next</h2>
         <span>
-          {position} of {total}
+          {number(position)} of {number(total)}
         </span>
         {(back || forward) && (
           <>

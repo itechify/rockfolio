@@ -196,6 +196,20 @@ dialog.palette {
 .jump-help span {
   margin-left: auto;
 }
+/* No keyboard, or one that the page can't know of. */
+@media (pointer: coarse) {
+  .jump-field button {
+    width: 44px;
+    height: 44px;
+  }
+  .jump-field button svg {
+    display: block;
+  }
+  .jump-field kbd,
+  .jump-help {
+    display: none;
+  }
+}
 @media (max-width: 650px) {
   dialog.palette {
     --top: 0px;

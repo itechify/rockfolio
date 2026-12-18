@@ -3029,6 +3029,32 @@ body:has(.page) {
   .details a:not(.author) {
     margin-block: 2px;
   }
+  .empty > button,
+  .empty .moves .toggle {
+    min-height: 44px;
+    margin-top: 0;
+  }
+}
+/* Phones have sizes of their own. A tablet shows the desktop layout to a finger. */
+@media (pointer: coarse) and (min-width: 651px) {
+  .next button,
+  .next .autoplay,
+  .study button,
+  .study-tools button,
+  .strip-heading button,
+  .beta-tools :is(.quiet, .scout-toggle) {
+    min-height: 44px;
+  }
+  .strip-heading button {
+    min-width: 44px;
+  }
+  .next .autoplay {
+    margin-top: 0;
+  }
+  .close {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 @media (min-width: 781px) and (max-width: 880px) {

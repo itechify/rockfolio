@@ -227,6 +227,28 @@ export function checkMapUse(check, base) {
     assert.ok(pins.some(inside), 'and a climb')
   })
 
+  check(
+    'every stop of a group circuit is on a small map',
+    { ...phone, viewport: { width: 360, height: 740 } },
+    async ({ page }) => {
+      for (const circuit of ['V1~V3,V4~V6', 'V0~V2,V3~V4,V5~V6,V7~V9']) {
+        await page.goto(base + '?channel=jaredsartini&area=Joshua+Tree&circuit=' + circuit)
+        await page.locator('.pin-label').nth(3).waitFor()
+        await pinsAt(page)
+        const out = await page.evaluate(() => {
+          const { left, right, bottom } = document.querySelector('.map').getBoundingClientRect()
+          return Array.from(document.querySelectorAll('.pin-label'), (el) => [
+            el,
+            el.getBoundingClientRect(),
+          ])
+            .filter(([, r]) => r.left < left || r.right > right || r.bottom > bottom - 16)
+            .map(([el]) => el.textContent)
+        })
+        assert.deepEqual(out, [], circuit)
+      }
+    },
+  )
+
   check('Best bets wait for the forecast before they offer a link', still, async ({ page }) => {
     const held = Promise.withResolvers()
     await page.unroute(service)

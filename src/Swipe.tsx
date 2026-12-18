@@ -1,3 +1,4 @@
+import { number } from './here'
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { ArrowUp, ArrowDown, ArrowUpDown, X } from 'lucide-react'
 import type { Climb } from './catalog'
@@ -184,7 +185,7 @@ export function SwipeBar({
   return (
     <div className="swipe-bar">
       <span>
-        {position} of {total}
+        {number(position)} of {number(total)}
       </span>
       {hint && total > 1 ? (
         <button onClick={dismiss} aria-label="Dismiss swipe hint “Swipe here”">

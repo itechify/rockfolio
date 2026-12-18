@@ -1,3 +1,4 @@
+import { number as count } from './here'
 import { memo, useLayoutEffect, useMemo, useRef } from 'react'
 import { ArrowRight } from 'lucide-react'
 import type { Map as GLMap } from 'maplibre-gl'
@@ -206,7 +207,7 @@ function Pin({
               </>
             ) : (
               <>
-                {group.items.length}
+                {count(group.items.length)}
                 <span className="sr">
                   {(paired ? ' pair' : ' climb') + (group.items.length === 1 ? '' : 's')}
                 </span>

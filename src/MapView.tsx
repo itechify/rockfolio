@@ -476,6 +476,28 @@ export function MapView({
     if (JSON.stringify(camera) !== JSON.stringify(history.state?.camera))
       remember('replace', location.href, { ...history.state, camera })
   }, [moved, revision, hidden, listed])
+  // Numbered stops close together are moved apart, which can take one over the edge of a small map.
+  const widened = useRef({ focus, steps: 0 })
+  useEffect(() => {
+    const m = map.current
+    if (!m || !stops || hidden || taken.current || m.isMoving()) return
+    if (widened.current.focus !== focus) widened.current = { focus, steps: 0 }
+    const frame = m.getContainer().getBoundingClientRect()
+    // The list's rounded top covers the last of a phone's map.
+    const bottom = frame.bottom - (frame.width < 650 ? 16 : 0)
+    const labels = m.getCanvasContainer().querySelectorAll('.pin-label')
+    const over = Math.max(
+      0,
+      ...Array.from(labels, (el) => {
+        const r = el.getBoundingClientRect()
+        return Math.max(frame.left - r.left, r.right - frame.right, r.bottom - bottom)
+      }),
+    )
+    // One step can push them further before the next brings them in, but controls can hold one there at any zoom.
+    if (over < 1 || widened.current.steps >= 3) return
+    widened.current.steps++
+    m.easeTo({ zoom: m.getZoom() - 0.4, duration: 250 })
+  }, [revision, stops, focus, hidden])
   // A sign's card is of no use under the buttons.
   useEffect(() => {
     const m = map.current

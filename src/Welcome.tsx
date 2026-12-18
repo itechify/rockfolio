@@ -103,7 +103,8 @@ export function Welcome({
                 <img src={profile.avatar} alt="" />
                 <span>
                   <strong>{profile.name}</strong>
-                  {number(climbs)} climbs · {number(areas)} areas
+                  <span className="welcome-count">{number(climbs)} climbs ·</span>{' '}
+                  <span className="welcome-count">{number(areas)} areas</span>
                 </span>
                 <ChevronRight size={18} />
               </span>

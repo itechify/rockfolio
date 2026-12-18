@@ -121,6 +121,7 @@ try {
     args: ['--enable-unsafe-swiftshader'],
   })
   const desktop = { viewport: { width: 1366, height: 900 } }
+  const tablet = { viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true }
   const touchPhone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }
   const transfer =
     base +
@@ -1409,6 +1410,25 @@ try {
     // Where that channel has nothing, it says so.
     await to(bailey + 'region=South+Africa', /Beta by J/)
     await page.getByText('Beta by J has no climbs in that area.').waitFor()
+  })
+  check('a tablet has room for fingers and no hints for a keyboard', tablet, async ({ page, btn }) => {
+    const small = (selector) =>
+      page.locator(selector).evaluateAll((all) =>
+        all
+          .map((el) => [el.getAttribute('aria-label') ?? el.textContent, el.getBoundingClientRect()])
+          .filter(([, r]) => r.height && (r.height < 43.5 || r.width < 43.5))
+          .map(([name, r]) => name + ' ' + r.width + 'x' + r.height),
+      )
+    await page.goto(base + '#climb/' + climbs[0].id)
+    await page.locator('dialog.video .study button').first().waitFor()
+    assert.deepEqual(await small('dialog.video button'), [])
+    await page.goto(base + '?page=saved')
+    await btn('Explore climbs').waitFor()
+    assert.deepEqual(await small('.empty button'), [])
+    await page.keyboard.press('Control+k')
+    await page.locator('dialog.palette').waitFor()
+    assert.ok(!(await page.locator('.jump-help').isVisible()))
+    assert.deepEqual(await small('.jump-field button'), [])
   })
   check('Show more climbs stays in sight by keyboard', {}, async ({ page }) => {
     await page.goto(base + '?channel=jaredsartini')

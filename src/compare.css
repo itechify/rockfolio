@@ -503,6 +503,11 @@ article.over .split img {
 .pair-keys kbd:not(:first-child) {
   margin-left: 10px;
 }
+@media (pointer: coarse) {
+  .pair-keys {
+    display: none;
+  }
+}
 @media (max-width: 1030px) {
   .transport {
     display: grid;
@@ -675,12 +680,15 @@ article.over .split img {
   .apart .viewing {
     min-height: 0;
   }
+  .apart:has(.partners) {
+    --channels: 52px;
+  }
   .apart .viewing .angle :is(iframe, .pair-poster) {
     flex: none;
-    height: clamp(200px, calc((97dvh - 414px) / 2), 355px);
+    height: clamp(160px, calc((97dvh - 440px - var(--channels, 0px)) / 2), 355px);
   }
   .apart .viewing .angles:not(.horizontal) :is(iframe, .pair-poster) {
-    height: clamp(200px, calc((97dvh - 330px) / 2), 355px);
+    height: clamp(160px, calc((97dvh - 356px - var(--channels, 0px)) / 2), 355px);
   }
   .alignment {
     margin-top: 4px;
@@ -748,11 +756,6 @@ article.over .split img {
     display: none;
   }
 
-  @media (pointer: coarse) {
-    .pair-keys {
-      display: none;
-    }
-  }
   .hint {
     font-size: 12px;
     margin: 9px 0 10px;
