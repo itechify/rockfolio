@@ -55,7 +55,7 @@ import {
 import { metric, number, useHere, useOnline } from './here'
 import { useWelcome } from './useWelcome'
 import { useNews } from './news'
-import { forgetRetired, useMarks, writeNote, VideoCruxes } from './marks'
+import { forgetRetired, useMarks, VideoCruxes } from './marks'
 import { keepFirstView, keepPhotos, useKept, watchPhotos } from './offline'
 import { Prepare, Storage } from './Offline'
 import { Sidebar } from './Sidebar'
@@ -153,6 +153,8 @@ function App() {
   const [toast, setToast] = useState<Message | null>(null)
   const say = (text: string) => setToast({ text })
   const [cut] = useState(incomplete)
+  /** For screen readers: what a key did to a button that doesn't have the focus. */
+  const [spoken, speak] = useState('')
   const welcome = useWelcome(say)
   const [mapReady, setMapReady] = useState(false)
   const sheets = useSheets(say)
@@ -420,7 +422,10 @@ function App() {
       return
     }
     if (!cursor || cursorIndex < 0) return
-    if (action === 'save') toggle(cursor)
+    if (action === 'save') {
+      toggle(cursor)
+      speak((saved.includes(cursor.id) ? 'Removed ' : 'Saved ') + cursor.name)
+    }
     if (action === 'open') play(cursor)
     if (action === 'compare' && otherBeta(cursor)) play(cursor, false, true)
   })
@@ -434,7 +439,7 @@ function App() {
       window.removeEventListener('hashchange', change)
     }
   }, [])
-  const { toggle } = useMarking({ marks, keep, view, now, toast, setToast, toResults })
+  const { toggle, write } = useMarking({ marks, keep, view, now, toast, setToast, toResults })
   function select(group: Pick<Cluster, 'label' | 'items'>, zoom: number) {
     setHover('')
     if (view.circuit?.length) {
@@ -1147,7 +1152,7 @@ function App() {
               cruxes={marks.cruxes?.[now.videoId] ?? []}
               keep={keep}
               note={marks.notes[now.id] ?? ''}
-              write={(text) => keep((marks) => writeNote(marks, now.id, text))}
+              write={(text) => write(now, text)}
               locate={() => locate(now)}
               here={here}
               filmedBy={filmedBy}
@@ -1162,6 +1167,9 @@ function App() {
           ))}
         <Toast {...{ toast, setToast, toResults }} />
         <Waiting />
+        <div className="sr" role="status">
+          {spoken}
+        </div>
       </Shortlist>
     </VideoCruxes>
   )

@@ -349,6 +349,38 @@ try {
     await page.locator('summary', { hasText: 'Export' }).click()
     await btn('GPX · 1 of 2').waitFor()
   })
+  check('a note begun by accident takes its save back', {}, async ({ page }) => {
+    const { id } = climbs[0]
+    const note = page.getByRole('textbox', { name: 'Your note' })
+    const marked = page.locator('.place-save .save.marked')
+    const unmarked = page.locator('.place-save .save:not(.marked)')
+    await page.goto(base + '#climb/' + id)
+    await note.fill('x')
+    await marked.waitFor()
+    await note.fill('')
+    await unmarked.waitFor()
+    assert.deepEqual(await stored(page), [])
+    // One saved by hand stays, also when that was after the note.
+    await note.fill('Left hand first')
+    await marked.click()
+    await unmarked.click()
+    await marked.waitFor()
+    await note.fill('')
+    await settled(page)
+    assert.deepEqual(await stored(page), [id])
+  })
+  check('saving with the key is said aloud', {}, async ({ page }) => {
+    await page.goto(base)
+    await page.locator('.row').first().focus()
+    const { name } = climbs[0]
+    const said = (text) =>
+      page.locator('.sr[role=status]').filter({ hasText: text }).waitFor({ state: 'attached' })
+    await page.keyboard.press('s')
+    await said('Saved ' + name)
+    await page.keyboard.press('s')
+    await said('Removed ' + name)
+    assert.deepEqual(await stored(page), [])
+  })
   check('a deleted crux comes back with Undo', {}, async ({ page, btn }) => {
     await page.route(/youtube/, standIn())
     await page.goto(base + '#climb/' + climbs[0].id)

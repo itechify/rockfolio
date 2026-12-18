@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { Climb } from './catalog'
-import { restoreSaved, toggleSaved, type Marks, type useMarks } from './marks'
+import { restoreSaved, toggleSaved, writeNote, type Marks, type useMarks } from './marks'
 import type { Message } from './Toast'
 import type { View } from './view'
 
@@ -60,7 +60,10 @@ export function useMarking({
   const before = useRef<string[]>(undefined)
   const taken = useRef(new Set<Climb>())
   const last = useRef<Climb>(undefined)
+  /** The climb that a note saved. Clearing the note at once takes the save back, unless more was added. */
+  const saver = useRef('')
   useEffect(() => {
+    saver.current = ''
     if (now) {
       before.current ??= marks.saved
       last.current = now
@@ -75,7 +78,16 @@ export function useMarking({
     const keyboard = !document.documentElement.hasAttribute('data-pointer')
     removed(gone, keyboard && gone.includes(last.current!), saved)
   }, [now])
+  function write(c: Climb, text: string) {
+    keep((marks) => {
+      const next = writeNote(marks, c.id, text)
+      if (next.saved !== marks.saved) saver.current = c.id
+      const alone = !text && saver.current === c.id && !next.cruxes?.[c.videoId]
+      return alone && next.saved.includes(c.id) ? toggleSaved(next, c.id) : next
+    })
+  }
   function toggle(c: Climb) {
+    saver.current = ''
     // Taken off and saved again while its video plays, a climb keeps its place among the saves.
     const back = before.current?.includes(c.id)
     keep((marks) =>
@@ -89,5 +101,5 @@ export function useMarking({
     removed([c], !!document.activeElement?.matches(':focus-visible'), marks.saved)
     toResults()
   }
-  return { toggle }
+  return { toggle, write }
 }
