@@ -302,6 +302,49 @@ try {
     await page.locator('.summary h1', { hasText: '4 saved climbs' }).waitFor()
     assert.equal(await page.getByRole('searchbox').inputValue(), '')
   })
+  check('only saves in one area are sent as a day plan', {}, async ({ page, btn }) => {
+    const from = (area, n) => catalog.filter((c) => c.area === area).slice(0, n)
+    const picks = [...from('Bishop', 2), ...from('Joshua Tree', 2), ...from('Red Rock', 2)]
+    await page.addInitScript(() => {
+      navigator.share = undefined
+      navigator.clipboard.writeText = async (text) => void (window.copied = text)
+    })
+    await page.goto(base)
+    await store(
+      page,
+      picks.map((c) => c.id),
+    )
+    const send = async () => {
+      await page.getByRole('button', { name: /^Share \d climbs/ }).click()
+      await page.waitForFunction(() => window.copied)
+      const { search, hash } = new URL(await page.evaluate(() => window.copied))
+      return base + search + hash
+    }
+    await page.goto(base + '?page=saved')
+    await page.locator('.sort .toggle').click()
+    await btn('By area').click()
+    await page.locator('.sort .toggle', { hasText: 'By area' }).waitFor()
+    // The address keeps the older name, which links and bookmarks have.
+    assert.match(page.url(), /sort=Walking\+order/)
+    const far = await send()
+    await page.goto(base + '?page=saved&sort=Walking+order&area=Bishop')
+    await page.locator('.sort .toggle', { hasText: 'Walking order' }).waitFor()
+    const near = await send()
+    await page.goto(far)
+    await page.locator('.summary h1', { hasText: '6 shared climbs' }).waitFor()
+    assert.equal(await page.locator('.shared-day').count(), 0)
+    const headings = await page.locator('.stretch').allInnerTexts()
+    assert.deepEqual(headings.map((text) => text.split('\n')[0].trim()).toSorted(), [
+      'Bishop',
+      'Joshua Tree',
+      'Red Rock',
+    ])
+    await page.goto(near)
+    await page.locator('h1', { hasText: 'Day plan · 2 climbs' }).waitFor()
+    // Links sent before still open as the plans they were.
+    await page.goto(base + '?page=saved&sort=Walking+order&list=' + picks.map((c) => c.id).join('.'))
+    await page.locator('h1', { hasText: 'Day plan · 6 climbs' }).waitFor()
+  })
   check('Undo stays within reach of the keyboard', {}, async ({ page, focused }) => {
     const ids = climbs.slice(0, 6).map((c) => c.id)
     await page.goto(base)

@@ -435,13 +435,13 @@ function App() {
   }
   async function shareList() {
     const ids = results.map((c) => c.id)
+    // One area is a day out. Saves from several are a list, even in an order that could be driven.
+    const plan = listOrder === walking && results.every((c) => c.area === results[0].area)
     const link = pageLink(
-      fold(
-        writeView(
-          { ...blank, page: 'Saved', list: ids, sort: listOrder, plan: listOrder === walking },
-          '',
-        ),
-      ).replace('?', '&'),
+      fold(writeView({ ...blank, page: 'Saved', list: ids, sort: listOrder, plan }, '')).replace(
+        '?',
+        '&',
+      ),
     )
     if (!(await share(link, ids.length + ' climbs on Rockfolio'))) prompt('Copy this link', link)
     else if (!sharesNatively())
@@ -472,6 +472,8 @@ function App() {
     now,
   )
   const listOrder = sort in sorts && (sort !== walking || onFoot) ? sort : blank.sort
+  /** Across several areas, what shows first is that each area's climbs come together. */
+  const walkName = page === 'Saved' && !dayPlan && !oneArea ? 'By area' : walking
   const order = nearest
     ? 'Nearest'
     : mostCruxes
@@ -480,7 +482,9 @@ function App() {
         ? driest || seasonal || busiest
           ? sort
           : 'Most climbs'
-        : listOrder
+        : listOrder === walking
+          ? walkName
+          : listOrder
   const week = forecasts?.[inArea]
   /** The day ahead in the open area: what is saved there, from one boulder to the next. */
   const plan: View = {
@@ -743,10 +747,12 @@ function App() {
                             'In season',
                             ...(forecasts ? ['Driest weekend'] : []),
                           ]
-                        : Object.keys(sorts).filter(
-                            (name) =>
-                              (name !== walking || walkable) && (name !== 'Highest rated' || rated),
-                          )),
+                        : Object.keys(sorts)
+                            .filter(
+                              (name) =>
+                                (name !== walking || walkable) && (name !== 'Highest rated' || rated),
+                            )
+                            .map((name) => (name === walking ? walkName : name))),
                       ...(tracked ? ['Most cruxes'] : []),
                       'Nearest',
                     ]}
@@ -756,7 +762,9 @@ function App() {
                       if (next === 'Nearest')
                         return findMe(() => turn === chosen.current && setByDistance(true))
                       setByDistance(false)
-                      update({ sort: next === 'Most climbs' ? blank.sort : next })
+                      update({
+                        sort: next === 'Most climbs' ? blank.sort : next === walkName ? walking : next,
+                      })
                     }}
                   />
                   {planned > 0 && (
