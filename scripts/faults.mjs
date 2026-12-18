@@ -1087,6 +1087,48 @@ try {
     await page.waitForFunction((id) => location.hash === '#compare/' + id + '/5/8', uneven.id)
     assert.equal(await page.locator('.alignment').count(), 2)
   })
+  for (const [width, height] of [
+    [390, 844],
+    [320, 640],
+    [720, 450],
+  ])
+    check(
+      'a comparison says how to line up at ' + width + 'x' + height,
+      { viewport: { width, height }, hasTouch: width < 400, isMobile: width < 400 },
+      async ({ page, btn }) => {
+        await page.route(/iframe_api/, standIn())
+        // Two partners, then one, then a name that takes two lines.
+        for (const id of [uneven.id, '8mhLiVyk0Xs', 'alvPbtkEo2M']) {
+          // Only a new document has frames of its own.
+          await page.goto(base + '#compare/' + id)
+          await page.reload()
+          await connected(page)
+          await page.evaluate(() => document.fonts.ready)
+          const covered = () =>
+            page.evaluate(() => {
+              const box = (el) => el.getBoundingClientRect()
+              const bar = box(document.querySelector('.transport'))
+              const hint = document.querySelector('.hint')
+              const told = innerWidth < 500 && /Scrub/.test(hint.innerText) ? [hint] : []
+              const over = [...document.querySelectorAll('.dismiss, .angle iframe'), ...told]
+                .filter((el) => box(el).top < 0 || box(el).bottom > bar.top + 0.5)
+                .map((el) => (el.className || el.title) + ' ' + box(el).bottom + ' > ' + bar.top)
+              return bar.bottom > innerHeight ? [...over, 'controls'] : over
+            })
+          assert.deepEqual(await covered(), [], id)
+          const heights = await page
+            .locator('.angle iframe')
+            .evaluateAll((all) => all.map((el) => el.offsetHeight))
+          assert.ok(
+            heights.every((h) => h >= 120),
+            id + ' ' + heights,
+          )
+          await btn('Set starts').click()
+          await page.locator('.hint', { hasText: 'Reset' }).waitFor()
+          assert.deepEqual(await covered(), [], id + ' with starts')
+        }
+      },
+    )
   check('a comparison that fails lets the list load', {}, async ({ page }) => {
     await page.goto(base + '#compare/' + climbs.find(otherBeta).id)
     await page.locator('.row').first().waitFor({ state: 'attached' })

@@ -201,6 +201,7 @@ function Comparison({
     repeat,
     repeating,
   } = useTransport(marks, lengths, enabled)
+  const lined = marked || differ(marks, c, other.climb)
   const slow = () => rate(speed === 0.5 ? 1 : 0.5)
   useLayoutEffect(() => {
     const el = ref.current!
@@ -341,7 +342,10 @@ function Comparison({
     >
       <div
         className={
-          'screening' + (apart ? ' apart' : enabled ? '' : ' waiting') + (lining ? ' lining' : '')
+          'screening' +
+          (apart ? ' apart' : enabled ? '' : ' waiting') +
+          (lining ? ' lining' : '') +
+          (lined || apart ? '' : ' hinting')
         }
       >
         {/* On phones and in short windows this fills what the controls below it leave. */}
@@ -546,7 +550,7 @@ function Comparison({
             'These two can’t be controlled together right now. Play each one here, or open it on YouTube above.'
           ) : !enabled ? (
             'Connecting both players…'
-          ) : marked || differ(marks, c, other.climb) ? (
+          ) : lined ? (
             <>
               Replay and shared links use {lining ? 'these' : 'your'} starts.{' '}
               {!lining && (
