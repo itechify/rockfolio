@@ -114,6 +114,8 @@ export function extendGrade(current: string, next: string) {
 /** A search as typed, without what only separates its words, as in "Bishop, V 3" or "Iron Man (V4)". */
 export const tidy = (q: string) =>
   searchText(q)
+    // A slash joins the names of two climbs, or two grades.
+    .replace(/(?<=\p{L}{2}|\s)\/(?=\p{L}{2}|\s)/gu, ' ')
     .replace(/[,;()[\]\s]+/g, ' ')
     .replace(/\bv (?=\d)/g, 'v')
     .trim()
@@ -276,19 +278,24 @@ export function suggest(q: string, list: Climb[]) {
   const whole = named.get(solid(typed))
   if (whole && whole !== typed && list.some(searchTest(whole))) return whole
   // For each word, itself and what it could stand for, by the number of edits.
-  const options = wordsOf(typed).map((word) => {
+  const parts = wordsOf(typed)
+  // A short word is near too many others to go by, unless a longer one comes with it.
+  const least = parts.some((word) => word.length > 3 && !vGrade(word)) ? 3 : 4
+  const options = parts.map((word) => {
     const test = wordTest(word)
     const found = [{ text: word, edits: 0, uses: 0, test }]
     // Ratings have a filter of their own, and no search finds them.
-    if (word.length < 4 || /^stars?$/.test(word) || vGrade(word)) return found
+    if (word.length < least || /^stars?$/.test(word) || vGrade(word)) return found
     const apart = named.get(word)
     if (apart && apart !== word)
       found.push({ text: apart, edits: 0.5, uses: 0, test: searchTest(apart) })
     const limit = word.length < 8 ? 1 : 2
     for (const [text, uses] of words) {
       const edits = distance(word, text, limit)
-      if (edits && edits <= limit)
-        found.push({ text, edits, uses, test: (c) => c.search.includes(text) })
+      if (!edits || edits > limit) continue
+      // As a word of its own, since "old" is no better than "cold" for "cld".
+      const whole = new RegExp(`(?<![\\p{L}\\d])${text}(?![\\p{L}\\d])`, 'u')
+      found.push({ text, edits, uses, test: (c) => c.search.includes(text) && whole.test(c.search) })
     }
     return found.sort((a, b) => a.edits - b.edits || b.uses - a.uses)
   })

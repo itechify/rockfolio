@@ -168,6 +168,7 @@ test('a search finds a climb in the words that people use for it', () => {
   named('iron man (v4)', 'Iron Man')
   named('The Visor', 'Visor')
   named('flyboy sit start', 'Flyboy')
+  named('perception deceptio/capstone', 'Perception Deception')
   named('false blockhead sds', 'False Blockhead')
   for (const [one, other] of [
     ['the buttermilks', 'buttermilks'],
@@ -211,11 +212,16 @@ test('a suggested spelling holds for the search as a whole', () => {
     ['yaba daba dont', 'yabba dabba dont'],
     ['soulslinger', 'soul slinger'],
     ['midnight lightening', 'midnight lightning'],
+    ['stone of cld fire', 'stone of cold fire'],
+    ['perception decepton/capstone', 'perception deception capstone'],
   ]) {
     const fixed = suggest(typed, all)
     assert.ok(fixed.includes(name), typed + ' → ' + fixed)
     assert.ok(all.some(searchTest(fixed)), fixed)
   }
+  // A short word alone could be anything.
+  assert.equal(suggest('xzq', all), '')
+  assert.equal(suggest('xzq v4', all), '')
   // Nothing to fix is no reason to suggest the same again.
   assert.equal(suggest('the mandala', all), '')
 })
