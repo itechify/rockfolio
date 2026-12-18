@@ -154,6 +154,8 @@ function App() {
   const dayPlan = view.plan ? shared : null
   const [finding, setFinding] = useState(false)
   const showTools = !dayPlan || finding
+  /** There is nothing to search, filter or sort. */
+  const noneSaved = page === 'Saved' && !shared && !saved.length
   const input = useRef<HTMLInputElement>(null)
   const searchPending = useRef(false)
   useLayoutEffect(() => {
@@ -360,6 +362,7 @@ function App() {
     if (action === 'jump') return void togglePalette()
     if (action === 'help') return void shortcuts()
     if (action === 'search') {
+      if (noneSaved) return void togglePalette()
       // Filters remount when the planner closes. Focus before the next keystroke.
       searchPending.current = wide || !!view.circuit || !showTools
       if (dayPlan) setFinding(true)
@@ -683,7 +686,7 @@ function App() {
                 }}
               />
             )}
-            {showTools && (
+            {showTools && !noneSaved && (
               <Filters
                 searchAll={() => togglePalette(true)}
                 {...{ view, update, reset, toResults, input, anyGrade }}
@@ -714,54 +717,56 @@ function App() {
                   Show climbs
                 </button>
               )}
-              <Dropdown
-                kind="sort"
-                name={'Sort: ' + (locating ? 'Locating…' : order)}
-                label={
-                  <>
-                    <ArrowDownWideNarrow size={17} />
-                    {locating ? 'Locating…' : order}
-                  </>
-                }
-              >
-                <Options
-                  values={[
-                    ...(isAreas
-                      ? [
-                          'Most climbs',
-                          ...(savedSet.size ? ['Most saved'] : []),
-                          'In season',
-                          ...(forecasts ? ['Driest weekend'] : []),
-                        ]
-                      : Object.keys(sorts).filter(
-                          (name) =>
-                            (name !== walking || walkable) && (name !== 'Highest rated' || rated),
-                        )),
-                    ...(tracked ? ['Most cruxes'] : []),
-                    'Nearest',
-                  ]}
-                  selected={order}
-                  choose={(next) => {
-                    const turn = ++chosen.current
-                    if (next === 'Nearest')
-                      return findMe(() => turn === chosen.current && setByDistance(true))
-                    setByDistance(false)
-                    update({ sort: next === 'Most climbs' ? blank.sort : next })
-                  }}
-                />
-                {planned > 0 && (
-                  <a
-                    href={address(plan)}
-                    onClick={follow(() => {
+              {!noneSaved && (
+                <Dropdown
+                  kind="sort"
+                  name={'Sort: ' + (locating ? 'Locating…' : order)}
+                  label={
+                    <>
+                      <ArrowDownWideNarrow size={17} />
+                      {locating ? 'Locating…' : order}
+                    </>
+                  }
+                >
+                  <Options
+                    values={[
+                      ...(isAreas
+                        ? [
+                            'Most climbs',
+                            ...(savedSet.size ? ['Most saved'] : []),
+                            'In season',
+                            ...(forecasts ? ['Driest weekend'] : []),
+                          ]
+                        : Object.keys(sorts).filter(
+                            (name) =>
+                              (name !== walking || walkable) && (name !== 'Highest rated' || rated),
+                          )),
+                      ...(tracked ? ['Most cruxes'] : []),
+                      'Nearest',
+                    ]}
+                    selected={order}
+                    choose={(next) => {
+                      const turn = ++chosen.current
+                      if (next === 'Nearest')
+                        return findMe(() => turn === chosen.current && setByDistance(true))
                       setByDistance(false)
-                      navigate('Saved', plan)
-                      toResults()
-                    })}
-                  >
-                    Saved · Walking order ({planned})
-                  </a>
-                )}
-              </Dropdown>
+                      update({ sort: next === 'Most climbs' ? blank.sort : next })
+                    }}
+                  />
+                  {planned > 0 && (
+                    <a
+                      href={address(plan)}
+                      onClick={follow(() => {
+                        setByDistance(false)
+                        navigate('Saved', plan)
+                        toResults()
+                      })}
+                    >
+                      Saved · Walking order ({planned})
+                    </a>
+                  )}
+                </Dropdown>
+              )}
             </div>
             <button
               className="skip"

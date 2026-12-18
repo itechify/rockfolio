@@ -194,6 +194,11 @@ try {
     await page.getByRole('button', { name: 'Clear search' }).click()
     await page.locator('.row').first().waitFor()
     assert.equal(await search.inputValue(), '')
+    // Saved has a search only once something is saved.
+    await page.evaluate(
+      (id) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify([id])),
+      portfolios.betabyj[0].id,
+    )
     await page.goto(base + '&page=saved')
     await search.fill('private note')
     await switchToJared()
@@ -1202,8 +1207,7 @@ try {
       const c = climbs[0]
       const url = base + '?channel=betabyj#climb/' + c.id
       await page.goto(url)
-      await btn('Study moves').waitFor()
-      assert.equal(await btn('Mark crux').count(), 0)
+      await btn('Mark crux').waitFor()
       for (const selector of [
         '.place-save .location',
         '.place-save .save',
@@ -1219,10 +1223,8 @@ try {
           selector,
         )
       }
-      if (phone) {
-        await press(btn('Study moves'))
-        await press(btn('Mark crux'))
-      } else await page.keyboard.press('m')
+      if (phone) await press(btn('Mark crux'))
+      else await page.keyboard.press('m')
       const cue = page.getByLabel('Crux cue')
       if (!phone) {
         await page.keyboard.type('keep hips in')

@@ -13,6 +13,8 @@ const span = 5
 const settle = 700
 /** Further off than this, the visitor has moved on to another part of the video. */
 const strayed = 1.5
+/** Open until the visitor folds it, and then folded for the videos after this one. */
+let folded = false
 
 export function Study({
   c,
@@ -35,7 +37,7 @@ export function Study({
   mark: RefObject<HTMLButtonElement | null>
   setLooping: (on: boolean) => void
 }) {
-  const [expanded, expand] = useState(() => !!(cruxes.length || linkedCrux(c)))
+  const [expanded, expand] = useState(() => !folded || !!(cruxes.length || linkedCrux(c)))
   const exit = useRef<HTMLButtonElement>(null)
   const jumped = useRef(0)
   const [range, setRange] = useState<(Range & { crux?: string }) | null>(null)
@@ -192,6 +194,7 @@ export function Study({
           aria-expanded={expanded}
           onClick={() => {
             if (expanded && range) stop()
+            folded = expanded
             expand(!expanded)
           }}
         >

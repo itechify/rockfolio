@@ -147,7 +147,6 @@ async function privateMoves(page, base, capture) {
   await row(right).waitFor()
   await context.setOffline(true)
   await row(right).tap()
-  await button('Study moves').tap()
   await button('Add timed cue').tap()
   await page.getByLabel('Crux cue').fill(cue)
   await page.getByLabel('Start', { exact: true }).fill('68')

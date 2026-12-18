@@ -1046,6 +1046,18 @@ iframe {
   background: #ffeadf;
   color: #ba3611;
 }
+/* The narrow column beside the video has no room for both. */
+@media (min-width: 651px) {
+  .place-save {
+    flex-wrap: wrap;
+    gap: 0;
+    padding-bottom: 12px;
+  }
+  .place-save > .location,
+  .place-save > .save {
+    flex: 1 0 100%;
+  }
+}
 .details a:not(.author) {
   margin: 8px 0;
   font-size: 14px;
