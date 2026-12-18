@@ -44,14 +44,14 @@ export const walking = 'Walking order'
 const last = (n: number | null) => n ?? -Infinity
 export const sorts: Record<string, (a: Climb, b: Climb) => number> = {
   Featured: (a, b) => a.rank - b.rank,
+  // Depends on the whole list, so `walkingOrder` does the work where this makes sense.
+  [walking]: (a, b) => a.rank - b.rank,
   Newest: (a, b) => a.position - b.position,
   'Highest rated': (a, b) => (b.rating ?? -1) - (a.rating ?? -1),
   Hardest: (a, b) => (a.difficulty === b.difficulty ? 0 : last(b.difficulty) - last(a.difficulty)),
   Easiest: (a, b) =>
     a.difficulty === b.difficulty ? 0 : (a.difficulty ?? Infinity) - (b.difficulty ?? Infinity),
   'Name (A–Z)': (a, b) => a.name.localeCompare(b.name),
-  // Depends on the whole list, so `walkingOrder` does the work where this makes sense.
-  [walking]: (a, b) => a.rank - b.rank,
 }
 /** Orders by the visitor's own marks, the date or the weather, and the page that each belongs to. */
 const ownOrders: Record<string, Page> = {

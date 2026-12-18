@@ -455,8 +455,6 @@ try {
         await launch.evaluate((b) => b.parentElement.scrollWidth === b.parentElement.clientWidth),
       )
       await launch.click()
-      await page.getByLabel('Climber 1 name').fill('Maya')
-      await page.getByLabel('Climber 2 name').fill('Lou')
       for (const [i, low, high] of [
         [1, 'V1', 'V3'],
         [2, 'V4', 'V6'],
@@ -481,7 +479,7 @@ try {
       for (const [i, title] of titles.entries()) {
         const stop = stops.nth(i)
         assert.equal(await stop.locator('.stop-number').innerText(), String(i + 1))
-        assert.deepEqual(await stop.locator('h3').allTextContents(), ['Maya V1–V3', 'Lou V4–V6'])
+        assert.deepEqual(await stop.locator('h3').allTextContents(), ['Climber 1 V1–V3', 'Climber 2 V4–V6'])
         assert.equal(await stop.locator('.stop-choices:has(.stop-option)').count(), 2)
         await stop.getByText('Everyone climbs').waitFor()
         await page.getByRole('button', { name: title + ' Stop ' + (i + 1) }).waitFor()
@@ -494,7 +492,7 @@ try {
         await stops.nth(1).getAttribute('id'),
       )
       await page.getByRole('button', { name: 'Save all', exact: true }).click()
-      await page.getByRole('button', { name: 'Share plan' }).click()
+      await page.getByRole('button', { name: 'Share plan', exact: true }).click()
       const url = await page.evaluate(() => window.copied)
       const params = new URL(url).searchParams
       assert.deepEqual([...params.keys()], ['channel', 'circuit', 'area'])

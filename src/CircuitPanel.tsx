@@ -9,7 +9,7 @@ import { distanceLabel, legLabel } from './geo'
 import { Drive, Home } from './WalkNote'
 import { toggleSaved, type useMarks } from './marks'
 import { DepartureButton } from './DepartureButton'
-import { dateLabel, useOutingDate } from './outingDate'
+import { useOutingDate } from './outingDate'
 import { groupLink, shareGroup } from './groupLink'
 import { sharesNatively } from './share'
 import './circuit.css'
@@ -30,19 +30,13 @@ type Props = Pick<ReturnType<typeof useMarks>, 'marks' | 'keep'> & {
 const scaleOf = ([low]: Band) =>
   grades.filter(low.startsWith('V') ? isBoulderGrade : (g) => g.startsWith('5.'))
 const label = ([a, b]: Band) => (a === b ? a : a + '–' + b)
-const fallback = (i: number) => 'Climber ' + (i + 1)
+const name = (i: number) => 'Climber ' + (i + 1)
 function defaults(local: string[], i: number): Band {
   const index = Math.floor(local.length * (i % 2 ? 0.6 : 0.3))
   return [local[Math.max(0, index - 1)], local[Math.min(local.length - 1, index + 1)]]
 }
 
-function Setup({
-  items,
-  bands,
-  names,
-  rename,
-  build,
-}: Pick<Props, 'items' | 'bands' | 'build'> & { names: string[]; rename: (values: string[]) => void }) {
+function Setup({ items, bands, build }: Pick<Props, 'items' | 'bands' | 'build'>) {
   const local = scales(items)
   const [count, setCount] = useState(bands.length || 2)
   const [draft, setDraft] = useState(() =>
@@ -71,7 +65,7 @@ function Setup({
         ))}
       </div>
       <div className="party-labels">
-        <span>Name (optional)</span>
+        <span />
         <span>Min</span>
         <span>Max</span>
       </div>
@@ -83,17 +77,11 @@ function Setup({
         return (
           <div key={i} className="party-member">
             <div className="party-fields">
-              <input
-                aria-label={fallback(i) + ' name'}
-                placeholder={fallback(i)}
-                maxLength={28}
-                value={names[i] ?? ''}
-                onChange={(e) => rename(names.map((old, j) => (j === i ? e.target.value : old)))}
-              />
+              <span>{name(i)}</span>
               {band.map((value, end) => (
                 <select
                   key={end}
-                  aria-label={fallback(i) + (end ? ' maximum' : ' minimum')}
+                  aria-label={name(i) + (end ? ' maximum' : ' minimum')}
                   value={value}
                   onChange={(e) => {
                     const next = e.target.value
@@ -138,7 +126,6 @@ function Setup({
       >
         Build circuit <ArrowRight size={18} />
       </button>
-      <small>Shared links include the area and grades. Names stay here.</small>
     </form>
   )
 }
@@ -166,9 +153,7 @@ export default function CircuitPanel({
     band >= 0 && plan ? plan.climbs.filter((c) => matchesBand(c, bands[band], grades)) : undefined
   const meeting = meet && plan?.stops[meet - 1]
   const [copied, setCopied] = useState<number>()
-  const [names, rename] = useState(['', '', '', ''])
   const [editing, edit] = useState(false)
-  const name = (i: number) => names[i].trim() || fallback(i)
   const setup = editing || !plan
   const top = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -220,7 +205,7 @@ export default function CircuitPanel({
         </h1>
         {setup ? (
           <Setup
-            {...{ items, bands, names, rename }}
+            {...{ items, bands }}
             build={(next) => {
               choose(undefined)
               build(next)
@@ -342,7 +327,9 @@ export default function CircuitPanel({
                           <button
                             className="meet-here"
                             aria-label={
-                              (copied === index + 1 ? 'Link copied' : 'Meet here') + ' · Stop ' + (index + 1)
+                              (copied === index + 1 ? 'Link copied' : 'Meet here') +
+                              ' · Stop ' +
+                              (index + 1)
                             }
                             onClick={() => meetAt(index + 1, title)}
                             onBlur={() => setCopied(undefined)}
@@ -405,9 +392,7 @@ export default function CircuitPanel({
         <div className="circuit-actions">
           <button onClick={send}>
             <Share2 size={16} />
-            <span>
-              Share plan<small style={{ display: 'block' }}>{dateLabel(date)}</small>
-            </span>
+            Share plan
           </button>
           {personal?.length !== 0 && (
             <button disabled={!pending.length} onClick={save}>

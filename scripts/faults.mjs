@@ -388,6 +388,9 @@ try {
     // The address keeps the older name, which links and bookmarks have.
     assert.match(page.url(), /sort=Walking\+order/)
     const far = await send()
+    // Saves in one area are one walk, whether or not that area is open.
+    await page.goto(base + '?page=saved&sort=Walking+order&q=Bishop')
+    await page.locator('.sort .toggle', { hasText: 'Walking order' }).waitFor()
     await page.goto(base + '?page=saved&sort=Walking+order&area=Bishop')
     await page.locator('.sort .toggle', { hasText: 'Walking order' }).waitFor()
     const near = await send()

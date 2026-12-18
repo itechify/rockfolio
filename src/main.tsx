@@ -220,8 +220,9 @@ function App() {
   const mostCruxes = tracked && sort === 'Most cruxes'
   const walkable = page === 'Saved' || (!!scope && !isAreas)
   const onFoot = walkable && sort === walking
+  const together = listed.every((c) => c.area === listed[0].area)
   // Within one area its name says nothing new, so rows name the boulder.
-  const oneArea = !!scope && listed.every((c) => c.area === listed[0].area)
+  const oneArea = !!scope && together
   const spotOf = (c: Climb) => {
     const spot = c.crag || c.sector
     if (oneArea) return spot || (c.precise ? '' : 'Approximate location')
@@ -473,7 +474,7 @@ function App() {
   )
   const listOrder = sort in sorts && (sort !== walking || onFoot) ? sort : blank.sort
   /** Across several areas, what shows first is that each area's climbs come together. */
-  const walkName = page === 'Saved' && !dayPlan && !oneArea ? 'By area' : walking
+  const walkName = page === 'Saved' && !dayPlan && !together ? 'By area' : walking
   const order = nearest
     ? 'Nearest'
     : mostCruxes

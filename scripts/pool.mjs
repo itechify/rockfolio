@@ -18,6 +18,7 @@ const seconds = (ms) => (ms / 1000).toFixed(1) + 's'
 export function suite(title) {
   const queue = []
   const times = []
+  const unknown = new Set(only)
   const started = performance.now()
   async function time(name, run) {
     const start = performance.now()
@@ -35,6 +36,7 @@ export function suite(title) {
     /** Queue a check that is safe to run beside others. Long ones start first, so
      * that they do not end up running alone at the end. */
     add(name, run, { long = false } = {}) {
+      unknown.delete(name)
       if (!chosen(name)) return
       for (let i = 0; i < repeat; i++) {
         const at = long && jobs > 1 ? queue.findIndex((c) => !c.long) : -1
@@ -43,10 +45,12 @@ export function suite(title) {
     },
     /** Run a check by itself, for example one that budgets milliseconds. */
     async alone(name, run) {
+      unknown.delete(name)
       if (chosen(name)) for (let i = 0; i < repeat; i++) await time(name, run)
     },
     /** Run everything queued. The first failure stops new checks from starting. */
     async run() {
+      if (unknown.size) throw Error('No such check: ' + [...unknown].join(', '))
       const pending = queue.splice(0)
       let failure
       const worker = async () => {

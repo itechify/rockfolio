@@ -75,15 +75,19 @@
 .party-labels,
 .party-fields {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(2, 26%);
+  grid-template-columns: 5.5em repeat(2, minmax(0, 1fr));
+  align-items: center;
   gap: 8px;
+  font-size: 15px;
+  font-weight: 650;
 }
 .party-labels {
   margin: 20px 0 8px;
-  font-size: 13px;
-  font-weight: 750;
 }
-.party-fields :is(input, select) {
+.party-labels span {
+  font-size: 13px;
+}
+.party-fields select {
   min-width: 0;
   border: 1px solid var(--line);
   background: var(--field);
@@ -93,10 +97,6 @@
   height: 46px;
   font: inherit;
   font-size: 16px;
-}
-.party-fields select {
-  font-weight: 650;
-  padding: 0 2px;
 }
 .party-help {
   font-size: 13px;
