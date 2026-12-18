@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { climbs, difficulty, mapRegion, portfolios } from '../src/catalog.ts'
-import { channelFor, untracked } from '../src/channels.ts'
+import { channelFor, channels, untracked } from '../src/channels.ts'
 import { added } from '../src/news.ts'
 import {
   arrange,
@@ -318,6 +318,26 @@ test('one area splits into its sectors, apart from climbs without an exact spot'
     }
     assert.equal(clusters(jared, 9.8).filter((p) => p.label === area).length, 1)
   }
+})
+test('a pin beside others of its area does not just repeat the name of the area', () => {
+  for (const { key } of channels)
+    for (const [area, list] of Map.groupBy(
+      portfolios[key].filter((c) => c.point),
+      (c) => c.area,
+    ))
+      for (const zoom of [10, 12, 13, 14]) {
+        const pins = clusters(list, zoom).filter((p) => p.items.length > 1)
+        if (pins.length < 2) continue
+        for (const { label, items } of pins)
+          if (label === area)
+            // Unless hardly any of its climbs have a boulder or sector on record.
+            assert.ok(
+              items.filter((c) => c.sector || c.crag).length * 3 < items.length,
+              key + ' ' + area,
+            )
+      }
+  const gems = portfolios.boulderinggems.filter((c) => c.area === 'Idyllwild')
+  assert.ok(clusters(gems, 13).some((p) => p.label === 'Willow Creek Trail'))
 })
 test('climbs known to be in a far part share its pin and are listed with it', () => {
   const gems = portfolios.boulderinggems.filter((c) => c.area === 'Idyllwild')

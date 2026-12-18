@@ -47,12 +47,16 @@ function pinName(items: Climb[], whole: boolean) {
   const [{ name, crag, area }] = items
   if (items.length === 1) return name
   if (crag && items.every((c) => c.crag === crag)) return crag
-  const sectorOf = (c: Climb) => c.sector || c.around
-  const sectors = groupBy(items.filter(sectorOf), sectorOf).sort((a, b) => b[1].length - a[1].length)
-  const known = sectors.reduce((sum, [, list]) => sum + list.length, 0)
-  const [sector, most] = sectors[0] ?? ['', []]
+  const places = (of: (c: Climb) => string) =>
+    groupBy(items.filter(of), of).sort((a, b) => b[1].length - a[1].length)
+  const count = (groups: [string, Climb[]][]) => groups.reduce((sum, [, list]) => sum + list.length, 0)
   // A few climbs have no sector on record, but a pin needs enough that do.
-  if (known * 3 < items.length) return area
+  const enough = (groups: [string, Climb[]][]) => count(groups) * 3 >= items.length
+  let sectors = places((c) => c.sector || c.around)
+  if (!enough(sectors) && !whole) sectors = places((c) => c.sector || c.around || c.crag)
+  if (!enough(sectors)) return area
+  const known = count(sectors)
+  const [sector, most] = sectors[0] ?? ['', []]
   if (most.length * 3 >= known * 2) return sector
   // Several sectors share the pin. Beside others of the same area, its name would say nothing.
   return whole ? area : sector + ' +' + (sectors.length - 1)
