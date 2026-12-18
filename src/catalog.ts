@@ -1,4 +1,4 @@
-import { directory, load, type Directory, type Partner } from './uploads.ts'
+import { directory, load, loadIds, type Directory, type Partner } from './uploads.ts'
 import { parseAlexTitle } from './alex.ts'
 import { parseGemsTitle } from './gems.ts'
 import { american } from './grades.ts'
@@ -691,8 +691,43 @@ function read(profile: Channel) {
   return pending.get(key)!
 }
 export const loadAll = () => Promise.allSettled(channels.map(read))
-if (directory) await read(channel)
-else await Promise.all(channels.map(read))
+let listed: Record<string, string[]> = {}
+const ids = new Map<string, Set<string>>()
+/** The climbs of a channel, or nothing until its catalog or the list of all IDs has loaded. */
+export function idsOf({ key }: Channel) {
+  const known = portfolios[key]?.map((c) => c.id) ?? listed[key]
+  if (!ids.has(key) && known) ids.set(key, new Set(known))
+  return ids.get(key)
+}
+let listing: Promise<void> | undefined
+/** Never fails. Until a later call gets through, the other channels' climbs stay unknown. */
+export function loadAllIds() {
+  listing ??= loadIds()
+    .then((all) => {
+      listed = all
+      publish()
+    })
+    .catch(() => {
+      listing = undefined
+    })
+  return listing
+}
+/** Whether this device has marks, which can be on or lead to any channel. */
+function hasMarks() {
+  try {
+    return Object.keys(localStorage).some((key) =>
+      /^rockfolio:(scout|@[^:]+(:notes|:cruxes)?)$/.test(key),
+    )
+  } catch {
+    return false
+  }
+}
+if (directory) {
+  await Promise.all([read(channel), hasMarks() && loadAllIds()])
+  // A link can name a climb that only another channel has.
+  const id = location.href.replace(/%7E/gi, '~').match(/(?:climb|compare)\/([\w~-]+)/)?.[1]
+  if (id && !idsOf(channel)!.has(id)) await loadAllIds()
+} else await Promise.all(channels.map(read))
 export const catalogInfo: Directory =
   directory ??
   Object.fromEntries(
@@ -704,7 +739,7 @@ export const catalogInfo: Directory =
       return [
         key,
         {
-          ids: items.map((c) => c.id),
+          count: items.length,
           siblings,
           areas: Object.fromEntries(
             groupBy(items, (c) => c.area).map(([area, list]) => [area, list.length]),

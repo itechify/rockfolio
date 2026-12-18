@@ -25,7 +25,7 @@ export type Partners = Record<string, { key: string; climb: Partner }[]>
 export type Directory = Record<
   string,
   {
-    ids: string[]
+    count: number
     siblings: string[][]
     areas: Record<string, number>
     mapped: number
@@ -40,4 +40,8 @@ export type Directory = Record<
 export const directory: Directory | undefined = undefined
 export async function load(key: string): Promise<{ videos: Video[]; partners?: Partners }> {
   return { videos: uploads[key as keyof typeof uploads] }
+}
+/** Every climb's ID by channel. They hardly compress, and a first visit can do without them. */
+export async function loadIds(): Promise<Record<string, string[]>> {
+  return {}
 }

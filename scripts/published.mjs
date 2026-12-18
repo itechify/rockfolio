@@ -81,7 +81,7 @@ async function startupBudget(base) {
     const total = files.reduce((sum, file) => sum + bytes(file), 0)
     console.log('Cold phone', { main, total, rowsMs: Math.round(ms) })
     assert.ok(main <= 80000, 'Atlas JS exceeds 80 kB gzip: ' + main)
-    assert.ok(total <= 220000, 'Initial JS and CSS exceed 220 kB gzip: ' + files.join(', '))
+    assert.ok(total <= 200000, 'Initial JS and CSS exceed 200 kB gzip: ' + files.join(', '))
     // Leave room for CPU contention on shared runners.
     assert.ok(ms < 4500, 'First row took ' + Math.round(ms) + ' ms')
   } finally {
@@ -473,7 +473,10 @@ async function trip(base) {
       navigator.storage.estimate = async () => ({ usage: 500, quota: 510 })
     })
     await prepare()
-    await tab.locator('dialog.trip').getByText(/Data Saver is on/).waitFor()
+    await tab
+      .locator('dialog.trip')
+      .getByText(/Data Saver is on/)
+      .waitFor()
     await download()
     await tab.getByText(/Not enough space/).waitFor()
     assert.equal(await stored(), 0)

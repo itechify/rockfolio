@@ -330,6 +330,26 @@ try {
     await btn('Previous').click()
     assert.equal(await page.locator('dialog h1').innerText(), names[1])
   })
+  check('saves on other channels outlast a lost list of climbs', {}, async ({ page }) => {
+    const list = /virtual:catalog\/ids\.js/
+    const theirs = page.getByRole('link', { name: '1 saved climb by Beta by J' })
+    await page.goto(base)
+    await page.locator('.row').first().waitFor()
+    await store(page, [climbs[0].id, 'not-yet-kno'])
+    await page.route(list, (route) => route.abort())
+    await page.goto(base + '?channel=jaredsartini&page=saved')
+    await page.locator('.empty').waitFor()
+    assert.equal(await theirs.count(), 0)
+    assert.deepEqual(await stored(page), [climbs[0].id, 'not-yet-kno'])
+    await page.unroute(list)
+    await page.reload()
+    await theirs.waitFor()
+    // Without any saves, only a link to another channel's climb waits for the list.
+    await page.evaluate(() => localStorage.clear())
+    await page.goto(base + '?channel=betabyj#climb/' + jared[0].id)
+    await page.locator('dialog.video').waitFor()
+    assert.match(page.url(), /channel=jaredsartini/)
+  })
   check('saves from a newer version survive', {}, async ({ page, btn }) => {
     await page.goto(base)
     await store(page, ['not-yet-kno'])

@@ -1,7 +1,7 @@
 // A visitor's saved climbs, their notes and timed cues, kept on this device for each channel.
 import { joinCruxes, readCruxes, cruxCount, type Crux, type Cruxes } from './crux.ts'
 import { createContext, useEffect, useRef, useState } from 'react'
-import { channel, climbs, catalogInfo, groupBy, type Climb, type Channel } from './catalog.ts'
+import { channel, climbs, groupBy, idsOf, type Climb, type Channel } from './catalog.ts'
 
 export type Notes = Record<string, string>
 export type Marks = {
@@ -194,7 +194,11 @@ export function forgetRetired(storage: () => Pick<Storage, 'length' | 'key' | 'r
 function shelf(of: Channel) {
   const key = 'rockfolio:' + of.handle
   const keys = { saved: key, notes: key + ':notes', cruxes: key + ':cruxes' }
-  const known = new Set(catalogInfo[of.key].ids)
+  const known = { has: (id: string) => !!idsOf(of)?.has(id) }
+  /** Before its climbs are known, what is stored would pass for a newer version's and be overwritten. */
+  function ready() {
+    if (!idsOf(of)) throw new Error('Climbs from ' + of.name + ' are not loaded')
+  }
   const lengths = new Map(of === channel ? climbs.map((c) => [c.videoId, c.seconds]) : [])
   function read(key: string): string[] {
     const ids = stored(key)
@@ -221,6 +225,7 @@ function shelf(of: Channel) {
     /** Pairing across channels changes only the cues and, for a new cue, its bookmark. */
     writeAngle(before: Marks, next: Marks) {
       if (before === next) return
+      ready()
       writeCues(next)
       if (next.saved !== before.saved) {
         try {
@@ -237,6 +242,7 @@ function shelf(of: Channel) {
       cruxes: readCruxes(stored(keys.cruxes), (id) => lengths.get(id) ?? (known.has(id) ? Infinity : 0)),
     }),
     write(marks: Marks) {
+      ready()
       writeIds(keys.saved, marks.saved)
       writeTexts(keys.notes, marks.notes)
       writeCues(marks)

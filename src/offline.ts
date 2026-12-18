@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { covers } from './trip.ts'
 import { storedWeekends } from './forecast.ts'
-import { areas, channel, climbs, slug } from './catalog.ts'
+import { areas, channel, climbs, loadAllIds, slug } from './catalog.ts'
 
 const most = 100
 let timer = 0
@@ -42,6 +42,7 @@ let installing = false
 export function installOffline() {
   if (installing) return
   installing = true
+  void loadAllIds()
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
   const register = () =>
     navigator.serviceWorker.register('./sw.js').catch(() => {

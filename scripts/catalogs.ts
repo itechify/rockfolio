@@ -25,6 +25,7 @@ function partnersOf(home: Channel) {
 export function catalogs(): Plugin {
   const source = fileURLToPath(new URL('../src/uploads.ts', import.meta.url))
   const prefix = 'virtual:catalog/'
+  const modules = [...channels.map(({ key }) => key), 'ids']
   let building = false
   return {
     name: 'rockfolio-catalogs',
@@ -40,7 +41,7 @@ export function catalogs(): Plugin {
         // A failed module URL can stay failed for the life of a tab. A new fragment
         // gives retries a fresh module identity but still hits the offline shell.
         if (building) {
-          const urls = channels.map(({ key }) => {
+          const urls = modules.map((key) => {
             const ref = this.emitFile({
               type: 'chunk',
               id: prefix + key + '.js',
@@ -56,16 +57,22 @@ export function catalogs(): Plugin {
             const attempt = attempts[key] || 0
             attempts[key] = attempt + 1
             return import(/* @vite-ignore */ urls[key] + (attempt ? '#' + attempt : ''))
-          }`
+          }
+          export const loadIds = () => load('ids').then(({ ids }) => ids)`
         }
-        const imports = channels.map(
-          ({ key }) => JSON.stringify(key) + ': () => import("virtual:catalog/' + key + '.js")',
+        const imports = modules.map(
+          (key) => JSON.stringify(key) + ': () => import("virtual:catalog/' + key + '.js")',
         )
         return `export const directory = ${JSON.stringify(catalogInfo)}
         const catalogs = {${imports.join(',')}}
-        export const load = key => catalogs[key]()`
+        export const load = key => catalogs[key]()
+        export const loadIds = () => load('ids').then(({ ids }) => ids)`
       }
       if (!id.startsWith('\0' + prefix)) return
+      if (id === '\0' + prefix + 'ids.js') {
+        const ids = channels.map(({ key }) => [key, portfolios[key].map((c) => c.id)])
+        return `export const ids = ${JSON.stringify(Object.fromEntries(ids))}`
+      }
       const profile = channels.find(({ key }) => id === '\0' + prefix + key + '.js')!
       const videos = uploads[profile.key as keyof typeof uploads]
       return `export const videos = ${JSON.stringify(videos)}

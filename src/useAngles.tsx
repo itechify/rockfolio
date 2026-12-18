@@ -1,6 +1,6 @@
 import { useState, type RefObject } from 'react'
 import { Columns2 } from 'lucide-react'
-import { channel, channels, climbs, catalogInfo, type Climb } from './catalog'
+import { channel, channels, climbs, idsOf, type Climb } from './catalog'
 import { overlaps, type Crux } from './crux'
 import { shelfOf, writeCrux, type useMarks } from './marks'
 import { detachPeer } from './angles'
@@ -30,9 +30,7 @@ export function useAngles(
     return (
       link.owner === c.id &&
       !scout.still.has(link.climb.split('~')[0]) &&
-      channels.some(
-        (p) => p !== channel && p.key === link.channel && catalogInfo[p.key].ids.includes(link.climb),
-      )
+      channels.some((p) => p !== channel && p.key === link.channel && idsOf(p)?.has(link.climb))
     )
   }
   async function show(id: string) {
@@ -72,9 +70,7 @@ export function useAngles(
         const link = current?.angle
         const owner =
           link && climbs.find((other) => other.id === link.owner && other.videoId === c.videoId)
-        const peer =
-          link &&
-          channels.find((p) => p.key === link.channel && catalogInfo[p.key].ids.includes(link.climb))
+        const peer = link && channels.find((p) => p.key === link.channel && idsOf(p)?.has(link.climb))
         if (current && owner && peer) {
           const shelf = shelfOf(peer)
           const other = shelf.read()

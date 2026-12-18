@@ -1,13 +1,5 @@
 // How the app and the address bar keep in step.
-import {
-  channel,
-  channels,
-  climbs,
-  isUnnamed,
-  catalogInfo,
-  rememberChannel,
-  type Climb,
-} from './catalog.ts'
+import { channel, channels, climbs, isUnnamed, idsOf, rememberChannel, type Climb } from './catalog.ts'
 import { parseCrux } from './crux.ts'
 import { fold, folded, readView, writeView, type View } from './view.ts'
 
@@ -58,7 +50,7 @@ let leaving = ''
 export function rightChannel() {
   const [, id] = location.hash.split('/')
   if (!id || climbs.some((c) => c.id === id)) return true
-  const owner = channels.find((profile) => catalogInfo[profile.key].ids.includes(id))
+  const owner = channels.find((profile) => idsOf(profile)?.has(id))
   if (!owner) return true
   // One new address is announced twice, and asking again would start the page over.
   if (leaving !== id) location.replace('?channel=' + owner.key + location.hash)

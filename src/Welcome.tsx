@@ -8,10 +8,10 @@ import './welcome.css'
 
 /** From the directory built with the site, so the other channels needn't load first. */
 function preview(profile: Channel) {
-  const { ids, areas, top, featured } = catalogInfo[profile.key]
+  const { count: climbs, areas, top, featured } = catalogInfo[profile.key]
   // As many as the channel's Areas page lists, with or without a place on the map.
   const count = Object.keys(areas).length
-  return { profile, climbs: ids.length, areas: count, highlights: top.join(' · '), photos: featured }
+  return { profile, climbs, areas: count, highlights: top.join(' · '), photos: featured }
 }
 const cards = channels.map(preview)
 const total = cards.reduce((sum, card) => sum + card.climbs, 0)
@@ -66,7 +66,7 @@ export function Welcome({ close, across }: { close: () => void; across: (profile
         <button className="welcome-start primary" onClick={close}>
           <span>Just explore</span>
           <small>
-            Start with {channel.name} · {number(catalogInfo[channel.key].ids.length)} climbs
+            Start with {channel.name} · {number(catalogInfo[channel.key].count)} climbs
           </small>
           <ArrowRight size={18} />
         </button>

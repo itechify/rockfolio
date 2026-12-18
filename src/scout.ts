@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { allBeta, anglesOf, catalogInfo, channel, channels, type Climb } from './catalog.ts'
+import { allBeta, anglesOf, channel, channels, idsOf, subscribeCatalogs, type Climb } from './catalog.ts'
 
 type Choice = Pick<Climb, 'id'>
 type Preferences = { defaultOnly: boolean; choices: Record<string, boolean> }
@@ -37,8 +37,7 @@ export function scoutSettings(prefs: Preferences) {
   const still = new Set<string>()
   if (prefs.defaultOnly || Object.keys(prefs.choices).length) {
     for (const profile of channels)
-      for (const id of catalogInfo[profile.key].ids)
-        if (only({ id }, profile)) still.add(id.split('~')[0])
+      for (const id of idsOf(profile) ?? []) if (only({ id }, profile)) still.add(id.split('~')[0])
   }
   return {
     ...prefs,
@@ -62,6 +61,10 @@ function update(prefs: Preferences) {
   current = scoutSettings(prefs)
   listeners.forEach((notify) => notify())
 }
+// A first visit can turn Scout on before the other channels' climbs are known.
+subscribeCatalogs(() => {
+  if (current.defaultOnly || Object.keys(current.choices).length) update(current)
+})
 function save(prefs: Preferences) {
   try {
     localStorage.setItem(key, JSON.stringify(prefs))
