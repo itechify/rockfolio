@@ -43,7 +43,7 @@ function origin(scope: Scope): Point | null {
 const changes = [
   { label: 'Any rating', patch: { rating: -1 } },
   { label: 'Any type', patch: { type: '' } },
-  { label: 'Any grade', patch: { grade: '', bucket: false } },
+  { label: 'Any grade', patch: { grade: '' } },
 ] as const
 
 /** Called only for an empty list. Every proposal keeps saved lists, notes and comparison eligibility. */

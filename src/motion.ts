@@ -1,7 +1,7 @@
 import { flushSync } from 'react-dom'
 import type { View } from './view'
 
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // A second navigation can arrive before the browser has captured the first frame.
 // Apply the first one at once, so nothing the visitor did is lost, and skip its animation.
@@ -13,7 +13,7 @@ function transition(
   to: () => HTMLElement | null,
 ) {
   cancel?.()
-  if (!from || !document.startViewTransition || reduced()) return update()
+  if (!from || !document.startViewTransition || reducedMotion()) return update()
 
   let active = true
   let target: HTMLElement | null = null

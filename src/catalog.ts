@@ -4,7 +4,7 @@ import { parseGemsTitle } from './gems.ts'
 import { american } from './grades.ts'
 import { parseJaredTitle } from './jared.ts'
 import { channel, channels, type Channel } from './channels.ts'
-export { channel, channels, type Channel, isUnnamed, channelFor, rememberChannel } from './channels.ts'
+export { channel, channels, type Channel, isUnnamed, rememberChannel } from './channels.ts'
 
 export type Point = [number, number]
 type Area = { region: string; center: Point | null; group?: string; rock?: string }
@@ -571,7 +571,7 @@ function clipOf(video: Video, { start }: Detail): [number, number] | undefined {
   return [start, Math.min(video.seconds, ...later)]
 }
 /** For channels that name several climbs in one title or list those in a longer video. */
-export function catalogOf(uploads: Video[], parse: (title: string) => Parsed[]) {
+function catalogOf(uploads: Video[], parse: (title: string) => Parsed[]) {
   const list = uploads.flatMap((video, index) => {
     const parts = parse(video.title)
     if (!parts.length) throw new Error('Review video title: ' + video.title)

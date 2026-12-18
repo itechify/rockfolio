@@ -2,11 +2,11 @@ import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { ArrowUp, ArrowDown, ArrowUpDown, X } from 'lucide-react'
 import type { Climb } from './catalog'
 import { direction, release } from './gesture'
+import { reducedMotion } from './motion'
 import './swipe.css'
 
 const phoneLayout =
   '(max-width: 650px), (max-width: 950px) and (max-height: 500px) and (pointer: coarse)'
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** The video the hint was first shown on. Opening any other one shows that the visitor gets around. */
 let hintedOn = ''
@@ -92,7 +92,7 @@ export function useSwipe(
       if (action === 'close') close()
       else step(action)
     }
-    if (reduced()) {
+    if (reducedMotion()) {
       el.style.transform = ''
       return done()
     }
@@ -157,7 +157,7 @@ export function useSwipe(
           d.vertical = true
           e.currentTarget.setPointerCapture(e.pointerId)
         }
-        if (!reduced())
+        if (!reducedMotion())
           e.currentTarget.style.transform = 'translateY(' + (total === 1 && dy < 0 ? dy / 5 : dy) + 'px)'
       },
       onPointerUp(e: PointerEvent<HTMLDivElement>) {

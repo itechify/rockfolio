@@ -1,7 +1,7 @@
 export type Range = { start: number; end: number }
 /** A private reference, never a copy of the other channel's cue or times.
  * Include both climb IDs because chapters share one set of video cues. */
-export type Angle = { owner: string; channel: string; climb: string; move: string }
+type Angle = { owner: string; channel: string; climb: string; move: string }
 export type Crux = Range & { id: string; cue: string; angle?: Angle }
 /** Absolute video times, shared by all chapters of the same upload. */
 export type Cruxes = Record<string, Crux[]>
