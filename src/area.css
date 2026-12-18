@@ -182,3 +182,29 @@
     grid-template-columns: repeat(6, 1fr);
   }
 }
+/* On a phone the search field already names the place. A notice takes the heading's line beside the
+   guide, which leaves the climbs more room, until the guide opens. */
+@container app (min-width: 19.01em) and (max-width: 780px) {
+  .area-guide:has(> .guide-notice):not(:has([aria-expanded='true']), .saved-actions > *) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 12px;
+    .guide-heading {
+      grid-area: 1 / 2;
+    }
+    .guide-info {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    > :not(.guide-heading) {
+      grid-column: 1 / -1;
+    }
+    > .guide-notice {
+      grid-column: 1;
+    }
+  }
+}
