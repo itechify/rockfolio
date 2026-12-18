@@ -1429,6 +1429,16 @@ iframe {
   .popover {
     max-height: 27dvh;
   }
+  /* Above the sheet. A menu that doesn't fit is cut through a row, which shows that it scrolls. */
+  main:not(.wide) .region .popover {
+    max-height: 160px;
+    @media (min-height: 730px) {
+      max-height: 204px;
+    }
+    @media (min-height: 820px) {
+      max-height: 288px;
+    }
+  }
   .full-list .popover {
     max-height: 52dvh;
   }

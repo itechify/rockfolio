@@ -141,6 +141,14 @@ test('search reads grades as grades and suggests a spelling', () => {
   assert.ok(searchTest('v1')(entry('V1', 'slab v1 bishop')))
   assert.ok(!searchTest('v1')(entry('V10', 'roof v10 bishop')))
   assert.ok(searchTest('v3-5 bishop')(entry('V4', 'face v4 bishop')))
+  // Ranges the way people type them, and the words around a place.
+  for (const q of ['v3 - v5', 'v3 to v5', 'V3 – 5', 'v3 to 5 bishop', 'v4 near bishop']) {
+    assert.ok(searchTest(q)(entry('V4', 'face v4 bishop')), q)
+    assert.ok(!searchTest(q)(entry('V6', 'face v6 bishop')), q)
+  }
+  for (const q of ['vb', 'vb-1', 'VB to v1']) assert.ok(searchTest(q)(entry('V-Easy', 'slab')), q)
+  assert.ok(!searchTest('vb')(entry('V1', 'slab v1')))
+  assert.ok(!searchTest('near')(entry('V4', 'face v4 bishop')))
   assert.equal(suggest('huntsmen grafiti', climbs), 'huntsman graffiti')
   assert.equal(suggest('bihsop', climbs), 'bishop')
   assert.equal(suggest('xqzjwv', climbs), '')
@@ -208,6 +216,11 @@ test('an address with unknown values falls back to the whole catalog', () => {
   assert.deepEqual(readView(query, '', climbs), blank)
   // Two channels give no stars, so there is nothing for a rating to choose.
   assert.equal(readView('?rating=3', '', climbs).rating, 3)
+  // A route grade stays after a switch to a channel without routes, which says that nothing matches.
+  for (const grade of ['5.10a', '5.9', '5.10b/c', 'V17'])
+    assert.equal(readView('?grade=' + grade, '', climbs).grade, grade)
+  for (const grade of ['5.', '5.10z', 'nonsense'])
+    assert.equal(readView('?grade=' + grade, '', climbs).grade, '')
   assert.equal(readView('?rating=3', '', portfolios.boulderinggems).rating, -1)
 })
 test('a pin scopes to its whole place even when chosen through a filter', () => {

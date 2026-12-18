@@ -56,6 +56,17 @@ export function nameChannel() {
   }
   rememberChannel()
 }
+/** What to say about an address whose climb or area isn't here, which would otherwise just list them all. */
+export async function deadLink() {
+  const [mode, id] = location.hash.split('/')
+  if (/^#(climb|compare)$/.test(mode) && id) {
+    await loadAllIds()
+    const gone = channels.every((profile) => idsOf(profile)?.has(id) === false)
+    return gone ? 'That climb isn’t here any more.' : ''
+  }
+  const lost = new URLSearchParams(location.search).get('area') && !currentView().scope
+  return lost ? channel.name + ' has no climbs in that area.' : ''
+}
 let leaving = ''
 /** A link can name a climb without its channel. Open the channel that filmed it. */
 export function rightChannel() {

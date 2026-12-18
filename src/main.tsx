@@ -67,7 +67,16 @@ import { dateLabel, Dropdown, Options, Settled } from './ui'
 import { shortcut } from './keys'
 import { Row, type RowActions } from './Row'
 import { Drive, Home, WalkNote } from './WalkNote'
-import { address, currentView, identity, linked, nameChannel, pairLink, rightChannel } from './address'
+import {
+  address,
+  currentView,
+  deadLink,
+  identity,
+  linked,
+  nameChannel,
+  pairLink,
+  rightChannel,
+} from './address'
 import { Empty, MoreHere, SavedHere } from './Empty'
 import { rescue } from './rescue'
 import { Filters, grades } from './Filters'
@@ -187,9 +196,14 @@ function App() {
     })
     toResults()
   }
-  function navigate(to: Page, patch: Partial<View> = {}, mode: 'push' | 'replace' = 'push') {
+  function navigate(
+    to: Page,
+    patch: Partial<View> = {},
+    mode: 'push' | 'replace' = 'push',
+    around: Climb | null = null,
+  ) {
     const next = { ...blank, sort: orderOf(to), page: to, ...patch }
-    show(next, mode, true)
+    show(next, mode, true, around)
     expand(false)
     if (to === page) listOnly(opensFull(next))
     setHover('')
@@ -335,6 +349,7 @@ function App() {
     document.title = [name, channel.name, 'Rockfolio'].filter(Boolean).join(' · ')
   }, [now, scope])
   useEffect(() => keepPhotos(saved), [saved])
+  useEffect(() => void deadLink().then((news) => news && say(news)), [])
   useEffect(() => {
     if (!now) start()
     const timer = setTimeout(start, 15000)
@@ -450,14 +465,16 @@ function App() {
     // that is the rest of the list.
     stepped.current = c
     const own = page === 'Saved' && results.includes(c)
-    if (own && scope?.label === c.area) close()
-    else {
+    const around = c.precise ? c : null
+    if (own && scope?.label === c.area) {
+      close()
+      centerOn(around)
+    } else {
       watch(undefined)
-      navigate(own ? page : 'Explore', { ...(own && view), scope: area })
+      navigate(own ? page : 'Explore', { ...(own && view), scope: area }, 'push', around)
     }
     expand(false)
     listOnly(false)
-    if (c.precise) centerOn(c)
     setHover(c.id)
   }
   async function shareList() {
@@ -576,7 +593,8 @@ function App() {
   )
   function random() {
     const others = results.filter((c) => c !== now)
-    play(others[Math.floor(Math.random() * others.length)] ?? results[0])
+    // Nobody has seen its row, so closing the video goes there.
+    play(others[Math.floor(Math.random() * others.length)] ?? results[0], false, undefined, 'search')
   }
   const count = isAreas ? byArea.length : results.length
   const empty = suggestions && (

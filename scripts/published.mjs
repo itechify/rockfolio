@@ -11,6 +11,7 @@ import { chromium } from 'playwright'
 import sharp from 'sharp'
 import { build, preview } from 'vite'
 import { allBeta, channels, climbs, otherBeta, portfolios } from '../src/catalog.ts'
+import { sorts } from '../src/view.ts'
 import { planTrip } from '../src/trip.ts'
 import { offlinePhotos, photoIndex } from './atlasPhotos.mjs'
 import { accessibility } from './a11y.mjs'
@@ -936,6 +937,7 @@ try {
   checks.add('trip', () => trip(base))
   checks.add('offlineVideo', () => offlineVideo(base))
   checks.add('slowSaved', () => slowSaved(base))
+  checks.add('locateClimb', () => locateClimb(base))
   checks.add('installed shell', () => installedShell(base))
   checks.add('accessibility', () => accessibility(browser, base), { long: true })
   checks.add('photoIndex', () => photoIndex(browser, base))
@@ -957,6 +959,64 @@ try {
   await browser?.close()
   await server?.close()
   rmSync(outDir, { recursive: true, force: true })
+}
+
+/** The place named in a video opens its area with that climb in view, though the area's code and list
+ * arrive after the video has closed. */
+async function locateClimb(base) {
+  const featured = portfolios.jaredsartini.toSorted(sorts.Featured)
+  // Far enough down both lists that neither shows it at the top.
+  const deep = (list) =>
+    list.find(
+      (c, i) => i > 6 && i < 28 && c.precise && featured.filter((o) => o.area === c.area).indexOf(c) > 5,
+    )
+  const v4 = featured.filter((c) => c.filters.includes('V4'))
+  for (const options of [
+    { viewport: { width: 1440, height: 900 } },
+    { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  ]) {
+    const context = await browser.newContext({
+      ...options,
+      serviceWorkers: 'block',
+      reducedMotion: 'reduce',
+    })
+    try {
+      await localOnly(context)
+      const tab = await context.newPage()
+      tab.setDefaultTimeout(8000)
+      const shows = (id) => {
+        const row = document.activeElement?.closest('article')
+        const list = document.querySelector('.results').getBoundingClientRect()
+        const box = row?.getBoundingClientRect()
+        return row?.dataset.id === id && box.top >= list.top - 1 && box.top < innerHeight - 40
+      }
+      const follow = async (c) => {
+        await tab.locator(`article[data-id="${c.id}"] .row`).click()
+        await tab.locator('dialog.video .location').click()
+        await tab.locator('dialog.video').waitFor({ state: 'detached' })
+        await tab.waitForFunction((area) => document.title.startsWith(area), c.area)
+        await tab.waitForFunction(shows, c.id)
+        // And stays there once everything has arrived.
+        await tab.evaluate(async () => {
+          for (let i = 0; i < 30; i++) await new Promise(requestAnimationFrame)
+        })
+        assert.ok(await tab.evaluate(shows, c.id), c.name + ' left the view')
+      }
+      await tab.goto(base + '?channel=jaredsartini')
+      await follow(deep(featured))
+      await tab.goto(base + '?channel=jaredsartini')
+      await tab.getByRole('searchbox').fill('v4')
+      await tab.locator(`article[data-id="${v4[0].id}"]`).waitFor()
+      await follow(deep(v4))
+      // The code for areas is here by now.
+      await tab.locator('nav a', { hasText: 'Explore' }).click()
+      await tab.getByRole('searchbox').fill('v4')
+      await tab.locator(`article[data-id="${v4[0].id}"]`).waitFor()
+      await follow(deep(v4))
+    } finally {
+      await context.close()
+    }
+  }
 }
 
 /** The list covers a phone's map once Saved arrives, not while the page before it still shows. */
@@ -1084,6 +1144,7 @@ async function installedShell(base) {
     assert.ok(existsSync(join(outDir, href.slice(base.length), 'index.html')), href)
   assert.equal(areaLinks.filter((h) => h.includes('?')).length, 2)
   assert.deepEqual(missing, [])
+  assert.match(readFileSync(join(outDir, '404.html'), 'utf8'), /href="https:\/\/[^"]+\/rockfolio\/"/)
   const sitemap = readFileSync(join(outDir, 'sitemap.xml'), 'utf8')
   for (const [, path] of sitemap.matchAll(/<loc>https:\/\/[^/]+\/rockfolio\/([^<]*)<\/loc>/g))
     assert.ok(existsSync(join(outDir, path, 'index.html')), path)

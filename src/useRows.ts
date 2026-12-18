@@ -89,6 +89,25 @@ export function useRows(
   const wanted = useRef('')
   /** Leaves the scroll alone on reaching the wanted row. */
   const steady = useRef(false)
+  /** The climb that a video was closed on, until the visitor does something else. */
+  const target = useRef<Climb | null>(null)
+  useEffect(() => {
+    const forget = () => void (target.current = null)
+    const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'popstate']
+    for (const type of inputs) window.addEventListener(type, forget, { capture: true, passive: true })
+    return () => {
+      for (const type of inputs) window.removeEventListener(type, forget, { capture: true })
+    }
+  }, [])
+  /** Its row, in the list that shows now or in one that arrives after the video has closed. */
+  function goToTarget() {
+    const index = target.current ? results.indexOf(target.current) : -1
+    if (index < 0 || stay) return
+    drawAround(index)
+    release()
+    wanted.current = results[index].id
+    steady.current = false
+  }
   const { kept, returnTo, release, scrolled } = useKeptPlace(list, view, nearest, full)
   // A new list starts at its top. Back, Forward and Reload return to where this one was, before it
   // shows, once the rows around it are drawn.
@@ -105,20 +124,15 @@ export function useRows(
     if (place && index >= 0) {
       cover(place.full)
       returnTo(place)
-    }
+    } else goToTarget()
   }, [listKey])
   // After stepping through videos, a link or a search, go to the last climb instead of where the list
   // was left.
   useEffect(() => {
     if (now || !stepped.current) return
-    const index = results.indexOf(stepped.current)
-    const { id } = stepped.current
+    target.current = stepped.current
     stepped.current = null
-    if (index < 0 || stay) return
-    drawAround(index)
-    release()
-    wanted.current = id
-    steady.current = false
+    goToTarget()
   }, [now])
   useEffect(() => {
     if (!wanted.current) return

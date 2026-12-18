@@ -74,6 +74,7 @@ export const blank: View = {
 
 export const boulderGrade = (g: string) =>
   g === 'V-Easy' ? -1 : /^V\d+$/.test(g) ? Number(g.slice(1)) : null
+const routeGrade = /^5\.\d+(?:[a-d](?:\/[b-d])?)?$/
 export const isBoulderGrade = (g: string) => boulderGrade(g) !== null
 /** Both ends of "V3-V5". A single grade is a range of one. */
 export function gradeRange(grade: string): [number, number] | null {
@@ -110,7 +111,19 @@ export function extendGrade(current: string, next: string) {
   return ends.join('-')
 }
 
+/** A search in words, where "v3 to v5" is one of them and "near" is none. */
+function wordsOf(q: string) {
+  const words = normalize(q)
+    .replace(/\b(v\d+|vb)\s*(?:-|–|\bto\b)\s*(v?\d+)\b/g, '$1-$2')
+    .split(/\s+/)
+    .filter(Boolean)
+  const found = words.filter((word) => word !== 'near')
+  return found.length ? found : words
+}
 function vGrade(word: string) {
+  if (word === 'vb') return 'V-Easy'
+  const easy = word.match(/^vb-v?(\d+)$/)
+  if (easy) return 'V-Easy-V' + easy[1]
   const grade = word.match(/^v(\d+)(?:[-–]v?(\d+))?$/)
   return grade ? 'V' + grade[1] + (grade[2] ? '-V' + grade[2] : '') : ''
 }
@@ -118,7 +131,7 @@ function vGrade(word: string) {
 /** A grade-only search travels with a comparison. Preserve both tests when a
  * split grade can satisfy a search and a different Grade filter. */
 export function comparisonFilters({ q, grade, type, rating }: View) {
-  const word = normalize(q)
+  const word = wordsOf(q).join(' ')
   const v = vGrade(word)
   const query = v || (europeanTest(word) || /^5\.\d+[a-d]?[+-]?$/i.test(q.trim()) ? q.trim() : '')
   return {
@@ -134,7 +147,7 @@ function wordTest(word: string): (c: Climb) => boolean {
   return europeanTest(word) ?? ((c) => c.search.includes(word))
 }
 export function searchTest(q: string) {
-  const tests = normalize(q).split(/\s+/).filter(Boolean).map(wordTest)
+  const tests = wordsOf(q).map(wordTest)
   return (c: Climb) => tests.every((test) => test(c))
 }
 
@@ -152,7 +165,7 @@ export function searchableMarks(marks: Marks, hidden: Set<string>) {
 /** Return the private field that explains a match, or an empty string for a catalog match.
  * As in Explore, a grade word always tests the climb's grade. */
 export function savedMatch(q: string, marks: Marks) {
-  const tests = normalize(q).split(/\s+/).filter(Boolean).map(wordTest)
+  const tests = wordsOf(q).map(wordTest)
   return (c: Climb) => {
     let missing = tests.filter((test) => !test(c))
     if (!missing.length) return ''
@@ -463,7 +476,11 @@ export function readView(query: string, hash: string, list: Climb[], savedQuery 
     ...(shortlist.length >= 2 && { shortlist }),
     ...(shortlist.length >= 2 && get('reply') && { reply: get('reply') }),
     q: get('q') || (page === 'Saved' || shared.length ? savedQuery : ''),
-    grade: gradeRange(grade) || list.some((c) => c.filters.includes(grade)) ? grade : '',
+    // Another channel's grade is worth saying nothing matches. A misspelled one is not.
+    grade:
+      gradeRange(grade) || routeGrade.test(grade) || list.some((c) => c.filters.includes(grade))
+        ? grade
+        : '',
     // A filter without a control would be hard to undo.
     rating: list.some((c) => c.rating !== null) ? stars : -1,
     type,

@@ -239,10 +239,7 @@ const digest = (file: URL) => {
   return hash
 }
 const storedSmallPhoto = (file: URL) =>
-  store(
-    'small-' + key(encoder, smallPhoto.toString(), digest(file)) + '.webp',
-    () => smallPhoto(file),
-  )
+  store('small-' + key(encoder, smallPhoto.toString(), digest(file)) + '.webp', () => smallPhoto(file))
 const storedPairPhoto = (left: Climb, right: Climb) =>
   store(
     'pair-' +
@@ -407,20 +404,45 @@ export function publish(): Plugin {
         // Neither kind of photograph depends on another, so they share one bounded set of workers.
         await pool(
           [
-            ...[...photos].map((id) => async () =>
-              emit(
-                'small/' + id + '.webp',
-                await storedSmallPhoto(new URL('public/thumbs/' + id + '.webp', root)),
-              ),
+            ...[...photos].map(
+              (id) => async () =>
+                emit(
+                  'small/' + id + '.webp',
+                  await storedSmallPhoto(new URL('public/thumbs/' + id + '.webp', root)),
+                ),
             ),
-            ...pairs.map(([path, left, right]) => async () =>
-              emit(path, await storedPairPhoto(left, right)),
+            ...pairs.map(
+              ([path, left, right]) =>
+                async () =>
+                  emit(path, await storedPairPhoto(left, right)),
             ),
           ],
           (job) => job(),
         )
         // The published build runs on a fresh machine, so it keeps only what the site uses.
         if (process.env.PRUNE_PHOTO_CACHE) store.prune()
+        // GitHub Pages shows this for any address it has no file for, at any depth.
+        emit(
+          '404.html',
+          `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Page not found · Rockfolio</title>
+    <style>
+      body { margin: 20vh auto; padding: 0 24px; max-width: 420px; font: 17px/1.5 system-ui, sans-serif; color: #21231f }
+      a { color: #be3b14; font-weight: 650 }
+    </style>
+  </head>
+  <body>
+    <h1>That page isn’t here</h1>
+    <p>The link may be old or mistyped.</p>
+    <p><a href="${site}">Open Rockfolio</a></p>
+  </body>
+</html>
+`,
+        )
         emit(
           'sitemap.xml',
           '<?xml version="1.0" encoding="UTF-8"?>\n' +

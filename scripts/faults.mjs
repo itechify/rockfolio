@@ -768,6 +768,80 @@ try {
     await page.locator('.row').waitFor()
     assert.ok((await tools.count()) >= 2)
   })
+  for (const size of [desktop, touchPhone])
+    check(
+      'closing a random climb goes to its row at ' + size.viewport.width,
+      size,
+      async ({ page, btn }) => {
+        await page.goto(base)
+        await page.locator('.row').first().waitFor()
+        if (size === desktop) await page.locator('.random').click()
+        else {
+          await page.getByRole('searchbox').tap()
+          await btn('All channels').tap()
+          await page.locator('.palette input').fill('random')
+          await page.getByRole('option', { name: /Random climb/ }).tap()
+        }
+        await page.locator('dialog.video').waitFor()
+        const id = decodeURIComponent(new URL(page.url()).hash.split('/')[1])
+        await btn('Close video').click()
+        await page.waitForFunction((id) => {
+          const row = document.activeElement?.closest('article')
+          const box = row?.getBoundingClientRect()
+          const list = document.querySelector('.results').getBoundingClientRect()
+          return row?.dataset.id === id && box.top >= list.top - 1 && box.top < innerHeight
+        }, id)
+      },
+    )
+  check('a link to something that is gone says so', {}, async ({ page }) => {
+    const toast = page.locator('.toast')
+    for (const [address, news] of [
+      ['#climb/nope1234567', /climb isn’t here/],
+      ['#compare/nope1234567', /climb isn’t here/],
+      ['?area=Atlantis', /no climbs in that area/],
+    ]) {
+      await page.goto(base + address)
+      // A change after the # alone doesn't load the page again.
+      await page.reload()
+      await toast.filter({ hasText: news }).waitFor()
+    }
+    for (const address of ['?area=Tramway', '#climb/' + climbs[0].id]) {
+      await page.goto(base + address)
+      // A change after the # alone doesn't load the page again.
+      await page.reload()
+      await page.locator('.row').first().waitFor({ state: 'attached' })
+      await settled(page)
+      assert.equal(await toast.count(), 0)
+    }
+  })
+  check('a route grade stays on a channel without routes', {}, async ({ page }) => {
+    await page.goto(base + '?channel=betabyj&grade=5.10a')
+    await page.locator('aside h1', { hasText: /^0 climbs|^No / }).waitFor()
+    await page.getByRole('button', { name: /^Grade: 5\.10a/ }).waitFor()
+    await page.getByRole('button', { name: /^Any grade/ }).click()
+    await page.locator('.row').first().waitFor()
+  })
+  check(
+    'the Regions menu ends above the list and shows that it goes on',
+    touchPhone,
+    async ({ page }) => {
+      for (const height of [915, 844, 820, 740, 730, 664]) {
+        await page.setViewportSize({ width: 390, height })
+        await page.goto(base + '?channel=jaredsartini')
+        await page.locator('.row').first().waitFor()
+        await page.locator('.region-btn').tap()
+        const { over, cut } = await page.locator('.region .popover').evaluate((menu) => {
+          const end = menu.getBoundingClientRect().bottom
+          const rows = [...menu.querySelectorAll('button')].map((row) => row.getBoundingClientRect())
+          return {
+            over: end - document.querySelector('aside').getBoundingClientRect().top,
+            cut: rows.at(-1).bottom <= end || rows.some((r) => r.top < end - 12 && r.bottom > end + 12),
+          }
+        })
+        assert.ok(over <= 0 && cut, height + ': ' + over + ', ' + cut)
+      }
+    },
+  )
   check('a silent player says so', {}, async ({ page, btn }) => {
     await page.goto(base + '#climb/' + climbs[0].id)
     await btn('Half speed').click()

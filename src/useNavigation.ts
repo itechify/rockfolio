@@ -22,7 +22,13 @@ export function useNavigation() {
   /** A view on its way in. Changes made before the page turns build on it, not on the old one. */
   const coming = useRef<View | null>(null)
   const recenter = () => setHome((x) => x + 1)
-  function show(next: View, mode: 'push' | 'replace' = 'replace', resetMap = false) {
+  /** @param around The climb to frame in the new view, once it shows. */
+  function show(
+    next: View,
+    mode: 'push' | 'replace' = 'replace',
+    resetMap = false,
+    around: Climb | null = null,
+  ) {
     const from = coming.current ?? view
     const pageReady = preparePage(next.page)
     const areaReady = next.scope?.kind === 'area' && places.wait()
@@ -31,7 +37,7 @@ export function useNavigation() {
       turnPage(from, next, () => {
         if (coming.current === next) coming.current = null
         setView(next)
-        centerOn(null)
+        centerOn(around)
         if (resetMap) recenter()
       })
     // Keep the current page interactive while the new view downloads. A second
