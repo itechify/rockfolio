@@ -346,6 +346,24 @@ article.over .split img {
 .horizontal :is(iframe, .pair-poster) {
   height: clamp(210px, min(26vw, 94dvh - 368px - var(--starts, 0px)), 306px);
 }
+/* A wide video beside an upright one gets more of the width. */
+@media (min-width: 1000px) and (min-height: 601px) {
+  .mixed {
+    grid-template-columns: 3fr 2fr;
+  }
+  .mixed:has(> .tall:first-child) {
+    grid-template-columns: 2fr 3fr;
+  }
+}
+/* The start controls need half of a narrower window. */
+@media (min-width: 651px) and (max-width: 999px) and (min-height: 601px) {
+  .screening:not(.lining) .mixed {
+    grid-template-columns: 3fr 2fr;
+  }
+  .screening:not(.lining) .mixed:has(> .tall:first-child) {
+    grid-template-columns: 2fr 3fr;
+  }
+}
 .pair-poster {
   position: relative;
   width: 100%;
@@ -678,6 +696,21 @@ article.over .split img {
     min-height: 120px;
     height: auto;
   }
+  /* A wide video takes the height of its picture, and an upright one the rest. */
+  @media (min-height: 700px) {
+    .screening:not(.apart) .mixed {
+      display: flex;
+      flex-direction: column;
+      .tall {
+        flex: 1;
+      }
+      .angle:not(.tall) :is(iframe, .pair-poster) {
+        flex: none;
+        min-height: 0;
+        aspect-ratio: 16/9;
+      }
+    }
+  }
   .apart .viewing {
     min-height: 0;
   }
@@ -974,6 +1007,55 @@ article.over .split img {
   }
   .rate svg {
     display: none;
+  }
+}
+/* The name, the channels and the buttons share one row where it is wide enough. */
+@media (max-height: 600px) and (min-width: 780px) {
+  .viewing:has(.partners) {
+    display: grid;
+    grid-template: auto auto 1fr / auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 8px;
+    padding-top: 4px;
+  }
+  .viewing:has(.partners) {
+    .comparison-title {
+      display: contents;
+    }
+    .comparison-title > div {
+      grid-area: 1 / 1;
+      max-width: 30vw;
+    }
+    .copy-pair {
+      grid-area: 1 / 3;
+    }
+    .dismiss {
+      grid-area: 1 / 4;
+    }
+    .comparison-title :is(h1, p) {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .partners {
+      grid-area: 1 / 2;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin: 0;
+      padding: 2px;
+    }
+    .partners button {
+      flex-shrink: 0;
+    }
+    > input {
+      grid-area: 2 / 1 / auto / -1;
+    }
+    .angles {
+      grid-area: 3 / 1 / auto / -1;
+      align-self: stretch;
+    }
   }
 }
 .search-view {

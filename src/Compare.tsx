@@ -26,7 +26,7 @@ import { useOnline } from './here'
 import { controlled, forgetPlayers, loadPlayers } from './players'
 import { compareLink, follow, pairLink, share, sharesNatively, youtube } from './share'
 import { startAt, type Pair } from './sync'
-import { useTransport } from './useTransport'
+import { pace, useTransport } from './useTransport'
 
 export function MostFilmed({ results, play }: { results: Climb[]; play: (c: Climb) => void }) {
   const strip = useRef<HTMLDivElement>(null)
@@ -121,6 +121,8 @@ export function Compare(props: Props & { others: Beta[] }) {
   const [chosen, setChosen] = useState(false)
   /** The start controls are only in the way once the videos line up. A link that brings starts shows them. */
   const [lining, setLining] = useState(() => differ(starts(c, other.climb), c, other.climb))
+  /** One opened from the list starts at normal speed. */
+  const [speed, setSpeed] = useState(() => (props.arrived || history.state?.below ? pace.last : 1))
   // The address brought these, from a link or a reload. A step to the next pair leaves it behind.
   useEffect(() => {
     if (lining) lineUp(c, other, starts(c, other.climb))
@@ -130,10 +132,13 @@ export function Compare(props: Props & { others: Beta[] }) {
     <Comparison
       key={other.channel.key}
       {...props}
-      {...{ other, chosen, lining, setLining }}
+      {...{ other, chosen, lining, setLining, speed, setSpeed }}
       choose={(next) => {
         const [, , first] = location.hash.split('/')
-        const marks = linedUp(c, next) ?? [first ?? c.start, next.climb.start]
+        const known = linedUp(c, next)
+        const marks = known ?? [first ?? c.start, next.climb.start]
+        // The first video starts at a move, and the new one still has to be put there.
+        if (!known && Number(marks[0]) !== c.start) setLining(true)
         const address = ['#compare', c.id, ...marks, next.channel.key].join('/')
         history.replaceState(history.state, '', address)
         choosePartner(c, next)
@@ -157,6 +162,8 @@ function Comparison({
   choose,
   lining,
   setLining,
+  speed,
+  setSpeed,
 }: Props & {
   /** Every channel with this climb, and the one to compare with. */
   others: Beta[]
@@ -167,11 +174,12 @@ function Comparison({
   /** The controls for each start are out. */
   lining: boolean
   setLining: (on: boolean) => void
+  speed: number
+  setSpeed: (speed: number) => void
 }) {
   const pair = [{ channel, climb: c }, other]
   const ref = useRef<HTMLDialogElement>(null)
   const pressed = useRef<EventTarget | null>(null)
-  const startsButton = useRef<HTMLButtonElement>(null)
   const [ready, setReady] = useState(0)
   const [error, setError] = useState(false)
   const [marks, setMarks] = useState(() => starts(c, other.climb))
@@ -198,11 +206,10 @@ function Comparison({
     toggle,
     replay,
     move,
-    speed,
     rate,
     repeat,
     repeating,
-  } = useTransport(marks, lengths, enabled)
+  } = useTransport(marks, lengths, enabled, speed, setSpeed)
   const lined = marked || differ(marks, c, other.climb)
   const slow = () => rate(speed === 0.5 ? 1 : 0.5)
   useLayoutEffect(() => {
@@ -247,6 +254,8 @@ function Comparison({
                 onReady: ({ target }) => {
                   if (disposed) return
                   target.mute()
+                  // Play sets it as well, but each video also has a play button of its own.
+                  if (speed !== 1) target.setPlaybackRate(speed)
                   if (++connected === 2) {
                     clearTimeout(timer)
                     if (!broken) setError(false)
@@ -401,9 +410,11 @@ function Comparison({
               ))}
             </div>
           )}
-          <div className={'angles ' + (pair.every((p) => !p.climb.short) ? 'horizontal' : '')}>
+          <div
+            className={'angles ' + ['horizontal', 'mixed', ''][pair.filter((p) => p.climb.short).length]}
+          >
             {pair.map(({ channel: profile, climb }, i) => (
-              <div className="angle" key={profile.key}>
+              <div className={climb.short ? 'angle tall' : 'angle'} key={profile.key}>
                 <div className="credit">
                   <a href={youtube(climb)} target="_blank" rel="noreferrer">
                     <img src={profile.avatar} alt="" />
@@ -517,19 +528,22 @@ function Comparison({
             <Repeat size={17} /> Repeat last 5 s
           </button>
           <button
-            ref={startsButton}
             disabled={!enabled}
             onClick={() => {
-              if (!lining) mark(positions().map((at, i) => startAt(at, lengths[i])) as Pair)
+              // Starts that are set already are there to look at and change, not to lose.
+              if (!lining && !lined) mark(positions().map((at, i) => startAt(at, lengths[i])) as Pair)
               setLining(!lining)
             }}
             title={
               lining
                 ? 'Put the start controls away and keep the starts'
-                : 'Use the current position of each video as its start'
+                : lined
+                  ? 'Bring back the start controls'
+                  : 'Use the current position of each video as its start'
             }
           >
-            {lining ? <Check size={16} /> : <Flag size={16} />} {lining ? 'Hide starts' : 'Set starts'}
+            {lining ? <Check size={16} /> : <Flag size={16} />}
+            {lining ? 'Hide starts' : lined ? 'Edit starts' : 'Set starts'}
           </button>
           <label className="rate">
             <select
@@ -557,19 +571,6 @@ function Comparison({
           ) : lined ? (
             <>
               Replay and shared links use {lining ? 'these' : 'your'} starts.{' '}
-              {!lining && (
-                <>
-                  <button
-                    onClick={() => {
-                      setLining(true)
-                      // This button goes away, and that one puts the controls back.
-                      startsButton.current?.focus()
-                    }}
-                  >
-                    Adjust
-                  </button>{' '}
-                </>
-              )}
               <button onClick={() => mark([c.start, other.climb.start], { reset: true })}>Reset</button>
             </>
           ) : (

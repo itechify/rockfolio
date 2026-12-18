@@ -1758,7 +1758,7 @@ try {
       // Putting them away, or getting them back to adjust, leaves the starts alone.
       await btn('Hide starts').click()
       assert.equal(await dialog.locator('.alignment').count(), 0)
-      await btn('Adjust').click()
+      await btn('Edit starts').click()
       assert.deepEqual(await dialog.locator('.alignment small').allTextContents(), ['0:00.1', '0:02'])
       assert.ok(await btn('Hide starts').evaluate((el) => el === document.activeElement))
       assert.match(page.url(), /\/0\.1\/2$/)

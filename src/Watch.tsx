@@ -41,6 +41,7 @@ import { climbLink, directions, follow, share, sharesNatively, youtube } from '.
 import { CruxTimeline, type CruxProps } from './Cruxes'
 import type { Range } from './crux'
 import { useAngles } from './useAngles'
+import { pace } from './useTransport'
 import { Study } from './Study'
 import { SwipeBar, SwipePhoto, useSwipe } from './Swipe'
 import { Theater } from './Theater'
@@ -165,6 +166,7 @@ export function Watch({
   }, [])
   const resume = opened.current.key === 0 ? resumed : undefined
   function compare(slow: boolean) {
+    pace.last = slow ? 0.5 : 1
     const at = frame.current && connected(frame.current)?.getCurrentTime()
     if (at && at < c.seconds - 1) left = { id: c.id, at: Math.floor(at), slow }
     comparePair()

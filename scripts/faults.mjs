@@ -2217,6 +2217,164 @@ try {
     const replayed = await times(page)
     near(replayed[0], 5, 0.5, 'Replay keeps the start')
   })
+  /** Climbs that several other channels filmed. */
+  const crowd = catalog.filter((c) => allBeta(c).length > 1)
+  check('the speed goes along to a comparison and through its partners', {}, async ({ page, btn }) => {
+    const slow = async (what) => {
+      await connected(page)
+      assert.equal(await btn('Half speed').getAttribute('aria-pressed'), 'true', what)
+      assert.deepEqual(await values(page, 'rate'), [0.5, 0.5], what)
+    }
+    await page.route(/iframe_api/, standIn())
+    await page.goto(base + '?page=compare')
+    await page.goto(base + '#climb/' + crowd[0].id)
+    await btn('Half speed').click()
+    await page.waitForFunction(() => window.fake?.rate === 0.5)
+    await page.locator('.compare-link').click()
+    await slow('from the video')
+    await page.locator('.partners button[aria-pressed=false]').first().click()
+    await slow('with another partner')
+    const was = page.url()
+    await btn('Next pair').click()
+    await page.waitForFunction((was) => location.href !== was, was)
+    await slow('with the next pair')
+    // Opened from a list, a comparison starts at normal speed.
+    await page.goto(base + '#compare')
+    await page.reload()
+    await page.locator('.row').first().click()
+    await connected(page)
+    assert.equal(await btn('Half speed').getAttribute('aria-pressed'), 'false')
+  })
+  check('starts that are set come back as they were', {}, async ({ page, btn }) => {
+    await comparing(page, '#compare/' + uneven.id)
+    await btn('Play both').click()
+    await btn('Pause both').click()
+    await scrub(page, [5, 8])
+    await btn('Set starts').click()
+    await btn('Hide starts').click()
+    await scrub(page, [7, 10])
+    await btn('Edit starts').click()
+    assert.deepEqual(await page.locator('.alignment small').allTextContents(), ['0:05', '0:08'])
+    assert.match(page.url(), /\/5\/8$/)
+    await btn('Reset').click()
+    await btn('Hide starts').click()
+    await btn('Set starts').waitFor()
+  })
+  check('a new partner still to be lined up shows its start', {}, async ({ page, btn }) => {
+    await comparing(page, '#compare/' + crowd[0].id)
+    await btn('Play both').click()
+    await btn('Pause both').click()
+    await scrub(page, [5, 8])
+    await btn('Set starts').click()
+    await btn('Hide starts').click()
+    await page.locator('.partners button[aria-pressed=false]').first().click()
+    await connected(page)
+    assert.equal(await page.locator('.alignment').count(), 2)
+    assert.equal(await page.locator('.alignment small').first().textContent(), '0:05')
+  })
+  for (const [width, height] of [
+    [1366, 768],
+    [820, 1180],
+    [390, 844],
+    [360, 640],
+  ])
+    check(
+      'a wide video beside an upright one fits at ' + width,
+      { viewport: { width, height }, hasTouch: width < 1000, isMobile: width < 1000 },
+      async ({ page, btn }) => {
+        const mixed = (wideFirst) =>
+          climbs.find(
+            (c) => otherBeta(c) && !c.short === wideFirst && !otherBeta(c).climb.short !== wideFirst,
+          )
+        for (const wideFirst of [true, false]) {
+          const c = mixed(wideFirst)
+          await comparing(page, '?q=' + c.id + '#compare/' + c.id)
+          await page.evaluate(() => document.fonts.ready)
+          const measure = () =>
+            page.evaluate(() => {
+              const box = (el) => el.getBoundingClientRect()
+              const bar = box(document.querySelector('.transport'))
+              return {
+                frames: [...document.querySelectorAll('.angle iframe')].map((el) => {
+                  const { width, height, bottom } = box(el)
+                  return { width, height, over: bottom > bar.top + 0.5 }
+                }),
+                cut: [...document.querySelectorAll('.alignment')].some((el) =>
+                  [...el.children].some((child) => box(child).right > box(el).right + 1),
+                ),
+              }
+            })
+          const { frames } = await measure()
+          const [wide, tall] = wideFirst ? frames : frames.toReversed()
+          assert.ok(!wide.over && !tall.over, JSON.stringify(frames))
+          assert.ok(tall.height >= 119, JSON.stringify(frames))
+          if (width > 650) assert.ok(wide.width > tall.width * 1.3, JSON.stringify(frames))
+          else if (height >= 700) {
+            assert.ok(Math.abs(wide.height - (wide.width * 9) / 16) < 2, JSON.stringify(frames))
+            assert.ok(tall.height > wide.height * 1.2, JSON.stringify(frames))
+          }
+          await btn('Set starts').click()
+          await page.locator('.alignment').nth(1).waitFor()
+          const out = await measure()
+          assert.ok(!out.cut && out.frames.every((f) => !f.over && f.height >= 119), JSON.stringify(out))
+        }
+      },
+    )
+  check(
+    'a phone held sideways gives the videos the room of the channels',
+    { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true },
+    async ({ page, btn }) => {
+      const long = crowd.toSorted((a, b) => b.name.length - a.name.length)[0]
+      for (const c of [crowd[0], long]) {
+        await comparing(page, '?q=' + c.id + '#compare/' + c.id)
+        const heights = await page
+          .locator('.angle iframe')
+          .evaluateAll((all) => all.map((el) => el.offsetHeight))
+        assert.ok(Math.min(...heights) > 205, c.name + ' ' + heights)
+        for (const control of await page
+          .locator('.copy-pair, .dismiss, .partners button:first-child')
+          .all())
+          await control.click({ trial: true })
+      }
+    },
+  )
+  check('matching a move keeps the videos of a slow player', {}, async ({ page, btn }) => {
+    const held = Promise.withResolvers()
+    await page.route(/youtube-nocookie/, (route) =>
+      route.fulfill({ contentType: 'text/html', body: '' }),
+    )
+    await page.route(/iframe_api/, async (route) => {
+      await held.promise
+      await standIn()(route)
+    })
+    // The wait for an answer is 10 seconds.
+    await page.addInitScript(() => {
+      const wait = window.setTimeout
+      window.setTimeout = (run, ms, ...rest) => wait(run, ms === 10000 ? 300 : ms, ...rest)
+    })
+    const c = climbs.find(otherBeta)
+    await page.goto(base)
+    await page.evaluate(
+      ([id, video, start]) => {
+        localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify([id]))
+        const cue = { id: 'heel', start: start + 4, end: start + 8, cue: 'Heel' }
+        localStorage.setItem('rockfolio:@BetaByJ:cruxes', JSON.stringify({ [video]: [cue] }))
+      },
+      [c.id, c.videoId, c.start],
+    )
+    await page.goto(base + '?q=#climb/' + c.id)
+    await page.locator('.crux-chip button').first().click()
+    await page.getByRole('button', { name: /^Edit crux/ }).click()
+    await btn('Pair this move').click()
+    const pair = page.locator('.move-pair')
+    await pair.getByText('can’t be controlled together').waitFor()
+    assert.equal(await pair.locator('iframe.loaded').count(), 2)
+    assert.equal(await pair.locator('.pair-poster').count(), 0)
+    // It recovers by itself once the player answers.
+    held.resolve()
+    await btn('Use last 4 s').waitFor()
+    assert.equal(await btn('Try again').count(), 0)
+  })
   check('lined-up starts stay with their pair', {}, async ({ page, btn }) => {
     const dialog = page.locator('dialog.comparison')
     const tail = () => new URL(page.url()).hash.split('/').slice(2).join('/')

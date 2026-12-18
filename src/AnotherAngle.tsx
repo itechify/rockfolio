@@ -177,7 +177,8 @@ function usePlayback(ref: RefObject<HTMLDivElement | null>, first: Crux, second?
   const [ready, setReady] = useState(false)
   const players = useRef<YT.Player[]>([])
   const clock = useRef<number>(undefined)
-  const available = online && !failed
+  /** Each new try gets frames of its own, since the last ones may still be held by a player. */
+  const [attempt, setAttempt] = useState(0)
   function replay() {
     clearInterval(clock.current)
     const sequential = matchMedia('(max-width: 650px)').matches
@@ -208,8 +209,9 @@ function usePlayback(ref: RefObject<HTMLDivElement | null>, first: Crux, second?
   }
   useEffect(() => {
     if (!online) setFailed(false)
-    if (!available) return
+    if (!online) return
     let gone = false
+    let broken = false
     const fail = () => {
       if (!gone) setFailed(true)
     }
@@ -226,12 +228,16 @@ function usePlayback(ref: RefObject<HTMLDivElement | null>, first: Crux, second?
           (el) =>
             new YT.Player(el, {
               events: {
-                onError: fail,
+                onError: () => {
+                  broken = true
+                  fail()
+                },
                 onReady: ({ target }) => {
                   if (gone) return
                   target.mute()
                   if (++count === 2) {
                     clearTimeout(timer)
+                    if (!broken) setFailed(false)
                     setReady(true)
                   }
                 },
@@ -248,7 +254,7 @@ function usePlayback(ref: RefObject<HTMLDivElement | null>, first: Crux, second?
       players.current.forEach((p) => p.destroy())
       players.current = []
     }
-  }, [available, online])
+  }, [online, attempt])
   useEffect(() => {
     if (!ready) return
     if (second) replay()
@@ -258,7 +264,12 @@ function usePlayback(ref: RefObject<HTMLDivElement | null>, first: Crux, second?
       p.pauseVideo()
     }
   }, [ready])
-  return { online, available, ready, replay, players, retry: () => setFailed(false) }
+  function retry() {
+    setFailed(false)
+    setAttempt((n) => n + 1)
+  }
+  // With an error, only each video's own controls are sure to work.
+  return { online, failed, ready: ready && !failed, replay, players, attempt, retry }
 }
 
 function Screening({
@@ -275,7 +286,11 @@ function Screening({
   save: (item: Crux) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const { online, available, ready, replay, players, retry } = usePlayback(ref, original.move, match)
+  const { online, failed, ready, replay, players, attempt, retry } = usePlayback(
+    ref,
+    original.move,
+    match,
+  )
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [cue, setCue] = useState('')
@@ -321,14 +336,15 @@ function Screening({
               )}
             </div>
             <div className="angle-film">
-              {!ready && (
+              {!ready && !failed && (
                 <div className="pair-poster">
                   <OfflinePoster climb={c} alt={c.name} />
                 </div>
               )}
-              {available && (
+              {online && (
                 <iframe
-                  className={ready ? 'loaded' : ''}
+                  key={attempt}
+                  className={ready || failed ? 'loaded' : ''}
                   title={author.name + ' · ' + c.name}
                   src={
                     'https://www.youtube-nocookie.com/embed/' +
@@ -369,10 +385,10 @@ function Screening({
           </section>
         ))}
       </div>
-      {online && !available ? (
+      {online && failed ? (
         <>
           <p className="angle-status" role="status">
-            These two can’t be played together right now.
+            These two can’t be controlled together right now. Play each one here.
           </p>
           <button
             className="secondary replay-angles"
@@ -385,7 +401,7 @@ function Screening({
             <RotateCcw size={16} /> Try again
           </button>
         </>
-      ) : !available ? (
+      ) : !online ? (
         <p className="angle-status" role="status">
           <WifiOff size={16} /> Video unavailable offline
         </p>

@@ -1,12 +1,19 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { repeatMove, shiftPair, type Pair } from './sync'
 
-export function useTransport(starts: Pair, lengths: Pair, enabled: boolean) {
+/** The speed goes along from a video to its comparison, and from one comparison to the next. */
+export const pace = { last: 1 }
+export function useTransport(
+  starts: Pair,
+  lengths: Pair,
+  enabled: boolean,
+  speed: number,
+  setSpeed: (speed: number) => void,
+) {
   const players = useRef<YT.Player[]>([])
   const alignTimer = useRef<number | undefined>(undefined)
   const [playing, setPlaying] = useState([false, false])
   const running = playing.some(Boolean)
-  const [speed, setSpeed] = useState(1)
   const [loop, setLoop] = useState<ReturnType<typeof repeatMove> | null>(null)
   // The iframe reports seeks asynchronously. Keep rapid steps cumulative.
   const pending = useRef<{ at: Pair; until: number } | null>(null)
@@ -64,6 +71,7 @@ export function useTransport(starts: Pair, lengths: Pair, enabled: boolean) {
   }
   function rate(value: number) {
     setSpeed(value)
+    pace.last = value
     players.current.forEach((p) => p.setPlaybackRate(value))
   }
   function play(target?: Pair) {
@@ -201,7 +209,6 @@ export function useTransport(starts: Pair, lengths: Pair, enabled: boolean) {
     replay,
     move,
     rate,
-    speed,
     repeat,
     repeating: !!loop,
   }

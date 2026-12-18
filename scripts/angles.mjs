@@ -75,6 +75,10 @@ export async function checkAngles(browser, base, { published = false, capture = 
       else assert.equal(await dialog.getByRole('button', { name: /Jared/i }).count(), 0)
       await dialog.getByText('from OpenBeta').waitFor()
       if (published) assert.ok(catalogs.length > 0)
+      // Videos that can't be controlled still play by themselves.
+      await dialog.getByText('can’t be controlled together right now').waitFor()
+      assert.equal(await dialog.locator('iframe.loaded').count(), 2)
+      assert.equal(await dialog.locator('.pair-poster').count(), 0)
       const without = async (why) => {
         await dialog.getByText(why).waitFor()
         assert.equal(await dialog.locator('iframe').count(), 0)
@@ -86,7 +90,6 @@ export async function checkAngles(browser, base, { published = false, capture = 
         )
         assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth))
       }
-      await without('can’t be played together right now')
       await dialog.getByLabel('Start', { exact: true }).fill('20')
       await dialog.getByLabel('End', { exact: true }).fill('120')
       const same = button('This is the same move')
