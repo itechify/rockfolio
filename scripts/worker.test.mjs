@@ -84,7 +84,10 @@ function worker({ version = 'v2', shell = ['./', './assets/app-2.js'], network =
       Response,
       URL,
       AbortController,
-      AbortSignal,
+      // As on an iPhone 8, whose last Safari has no AbortSignal.any.
+      AbortSignal: {},
+      DOMException,
+      clearTimeout,
       // Keep the worker's three- and four-second waits short.
       setTimeout: (fn, ms) => setTimeout(fn, ms / 100),
     },

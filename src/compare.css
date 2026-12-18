@@ -861,7 +861,7 @@ article.over .split img {
 @media (max-height: 600px) and (min-width: 560px) {
   .comparison {
     width: min(1110px, 97vw);
-    max-width: 97vw;
+    max-width: min(97vw, 100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
     max-height: 97dvh;
     scroll-padding-bottom: 64px;
   }

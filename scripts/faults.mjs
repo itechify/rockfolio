@@ -13,6 +13,7 @@ import { suite } from './pool.mjs'
 import { checkMapUse } from './mapUse.mjs'
 import { checkKeeping } from './keeping.mjs'
 import { checkWatching } from './watching.mjs'
+import { checkIphone } from './iphone.mjs'
 import { checkWeekend } from './weekend.mjs'
 
 // In the order shown, since only the first rows are drawn at once.
@@ -1416,9 +1417,9 @@ try {
     const small = (selector) =>
       page.locator(selector).evaluateAll((all) =>
         all
-          .map((el) => [el.getAttribute('aria-label') ?? el.textContent, el.getBoundingClientRect()])
-          .filter(([, r]) => r.height && (r.height < 43.5 || r.width < 43.5))
-          .map(([name, r]) => name + ' ' + r.width + 'x' + r.height),
+          // Their size on the page. A window that is still growing open makes them look smaller.
+          .filter((el) => el.offsetHeight && (el.offsetHeight < 44 || el.offsetWidth < 44))
+          .map((el) => `${el.ariaLabel ?? el.textContent} ${el.offsetWidth}x${el.offsetHeight}`),
       )
     await page.goto(base + '#climb/' + climbs[0].id)
     await page.locator('dialog.video .study button').first().waitFor()
@@ -1616,6 +1617,7 @@ try {
   checkKeeping(check, base, standIn)
   checkWatching(check, base, standIn)
   checkWeekend(check, base)
+  checkIphone(check, base)
   checkMapUse(check, base)
   check('a study control answers before the player does', {}, async ({ page, btn }) => {
     const held = Promise.withResolvers()

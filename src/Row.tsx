@@ -118,7 +118,8 @@ export const Row = memo(function Row({
       onFocus={(e) => {
         void playback.preload()
         actions.current.focus(c)
-        if (e.target.matches(':focus-visible')) actions.current.hover(c.id)
+        if (e.target.matches(':focus-visible') && !document.documentElement.hasAttribute('data-pointer'))
+          actions.current.hover(c.id)
       }}
       onBlur={() => actions.current.hover('')}
       // Scrolling with the keys can move a new row under a stationary pointer.

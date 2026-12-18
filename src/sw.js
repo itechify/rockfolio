@@ -154,6 +154,19 @@ async function backfill(href, trip, signal) {
   return key
 }
 
+/** Runs until it is done, `signal` stops it, or it takes too long. AbortSignal.any needs iOS 17.4. */
+async function within(ms, signal, work) {
+  const control = new AbortController()
+  const stop = () => control.abort(signal.reason)
+  const timer = setTimeout(() => control.abort(new DOMException('Too slow', 'TimeoutError')), ms)
+  signal.addEventListener('abort', stop)
+  try {
+    return await work(control.signal)
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener('abort', stop)
+  }
+}
 /** A trip uses the same backfill, but stores one durable copy across all itineraries.
  * Acknowledge cancellation only once the last cache write has settled. */
 async function download(urls, port) {
@@ -167,11 +180,7 @@ async function download(urls, port) {
       try {
         for (const href of pending) {
           if (control.signal.aborted) return
-          const key = await backfill(
-            href,
-            trip,
-            AbortSignal.any([control.signal, AbortSignal.timeout(30000)]),
-          )
+          const key = await within(30000, control.signal, (signal) => backfill(href, trip, signal))
           if (key) port.postMessage({ key })
         }
       } catch (e) {

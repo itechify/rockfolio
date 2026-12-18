@@ -26,8 +26,15 @@
   scrollbar-width: thin;
   scrollbar-color: #cfd0c9 transparent;
 }
+/* Safari would enlarge some of the text on a phone held sideways. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+/* The notch of a phone held sideways covers one of the sides, depending on the way it is turned. */
 body {
   overflow: hidden;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
 /* Sizes are in px, so a media query can't tell when someone's text is larger. An em in a query on
    this container can, since it is the size their text has. At the usual size 19em is 304px, narrower
@@ -72,6 +79,12 @@ input:focus-visible {
 /* Safari would draw the ring on a dialog opened by touch. */
 [data-pointer] :is(button, a):focus-visible {
   outline: none;
+}
+/* Safari zooms in on a field with smaller text than this, and stays there. */
+@media (pointer: coarse) {
+  :is(#root, dialog) :is(input, select, textarea) {
+    font-size: max(16px, 1em);
+  }
 }
 @media (hover: hover) {
   button:not(:disabled):hover,
@@ -934,7 +947,7 @@ dialog {
   color: inherit;
   overflow: auto;
   max-height: 94dvh;
-  max-width: 94vw;
+  max-width: min(94vw, 100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
   /* Keep a note being written above the bar along the bottom. */
   scroll-padding-bottom: 76px;
 }
@@ -1740,11 +1753,16 @@ iframe {
 @media (max-height: 480px) and (min-width: 560px) {
   .profile .popover {
     width: 540px;
-    columns: 2;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
     column-gap: 6px;
   }
   .profile .popover > * {
-    break-inside: avoid;
+    grid-column: 2;
+  }
+  .profile .popover > .channels {
+    grid-area: 1 / 1 / span 20;
   }
   .channels {
     border: 0;
@@ -2520,6 +2538,16 @@ main:not(.full-list) + [role='status'] .toast {
     right: 120px;
   }
 }
+/* So would one beside the list on a phone held sideways. */
+@media (min-width: 781px) and (max-height: 400px) {
+  .map-tools {
+    display: grid;
+    grid-template-columns: 42px 42px;
+  }
+  .zoom {
+    grid-area: 1 / 2 / 3;
+  }
+}
 
 .study button {
   /* Two fill a line, however wide. */
@@ -3066,7 +3094,7 @@ body:has(.page) {
     gap: 8px;
   }
 }
-.results article:has(.row:focus-visible) {
+:root:not([data-pointer]) .results article:has(.row:focus-visible) {
   border-radius: 12px;
   background: color-mix(in srgb, var(--accent) 6%, white);
   outline: 2px solid var(--accent);

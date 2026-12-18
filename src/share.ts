@@ -123,5 +123,6 @@ export function download(content: BlobPart[], filename: string, type: string) {
   link.href = URL.createObjectURL(new Blob(content, { type }))
   link.download = filename
   link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  // An iPhone asks first, and reads the file once the visitor has answered.
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000)
 }

@@ -271,9 +271,14 @@ function load(force = false, signal?: AbortSignal): Promise<Reading> {
     past_days: String(past),
     forecast_days: '8',
   })
-  const timeout = AbortSignal.timeout(10000)
+  // AbortSignal.any would do this, but needs iOS 17.4.
+  const control = new AbortController()
+  const stop = () => control.abort(signal?.reason)
+  const timer = setTimeout(() => control.abort(new DOMException('Too slow', 'TimeoutError')), 10000)
+  if (signal?.aborted) stop()
+  signal?.addEventListener('abort', stop)
   return fetch('https://api.open-meteo.com/v1/forecast?' + query, {
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    signal: control.signal,
   })
     .then((response) => {
       if (!response.ok) throw new Error('Forecast unavailable')
@@ -297,6 +302,10 @@ function load(force = false, signal?: AbortSignal): Promise<Reading> {
         for (const update of listeners) update(reading)
       }
       return reading
+    })
+    .finally(() => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', stop)
     })
 }
 /** Nothing is requested until `needed`. Without a signal it falls back on the last forecast. */

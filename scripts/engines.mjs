@@ -66,6 +66,14 @@ async function journey(browser, options) {
     await page.locator('dialog.video').waitFor()
     await btn('Close video').click()
     await gone('dialog.video')
+    // Safari takes the focus that returns to the row for the keyboard's.
+    const row = page.locator('article:has(.row)').nth(1)
+    if (options.hasTouch) await row.locator('.row').tap()
+    else await row.locator('.row').click()
+    await page.locator('dialog.video').waitFor()
+    await btn('Close video').click()
+    await gone('dialog.video')
+    assert.equal(await row.evaluate((el) => getComputedStyle(el).outlineStyle), 'none')
 
     await turn('Saved', '1 saved climb')
     await turn('Areas', /\d+ areas/)
