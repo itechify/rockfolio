@@ -4,6 +4,7 @@ import type { Map as GLMap } from 'maplibre-gl'
 import { ArrowUpRight, ChevronLeft, ChevronRight, EyeOff, Pause, Play, X } from 'lucide-react'
 import { areaInfo, climbs, regions, type Climb } from './catalog'
 import { areaLink, climbLink, follow } from './share'
+import { reducedMotion } from './motion'
 import { relief } from './style'
 import { featuredPhotos } from './area'
 import { tourStops } from './tour'
@@ -175,7 +176,7 @@ export function Tour({
     finished.current = false
     const resuming = visited.current === index
     visited.current = index
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = reducedMotion()
     const bearing = resuming ? map.getBearing() : index % 2 ? 18 : -22
     const bottom = Math.min(card.current!.offsetHeight + 30, map.getContainer().clientHeight * 0.65)
     const camera = {

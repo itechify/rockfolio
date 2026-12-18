@@ -13,6 +13,7 @@ import { catalogInfo, channel, climbs, type Climb } from './catalog'
 import type { Page, View } from './view'
 import type { Feature, whatsNew } from './whatsNew'
 import { Coach } from './Coach'
+import { reducedMotion } from './motion'
 import './whatsNew.css'
 
 const features = {
@@ -184,7 +185,7 @@ export function WhatsNew({ entries, close, demo, show, navigate, play, shortcuts
     card?.scrollIntoView({
       block: 'nearest',
       inline: 'start',
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      behavior: reducedMotion() ? 'instant' : 'smooth',
     })
   }
 
