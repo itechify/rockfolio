@@ -7,7 +7,7 @@ import { parseBaileyTitle } from '../src/bailey.ts'
 import { areas, channels, parseTitle } from '../src/catalog.ts'
 import { parseGemsTitle } from '../src/gems.ts'
 import { parseJaredTitle } from '../src/jared.ts'
-import { guideLink, quoted, readFeed, timedLines } from './feed.mjs'
+import { guideLink, quoted, readFeed, sameTitle, timedLines } from './feed.mjs'
 
 const key = (process.argv[2] ?? 'betabyj').replace(/^@/, '').toLowerCase()
 const channel = channels.find((c) => c.key === key)
@@ -242,7 +242,7 @@ for (const v of gone)
 const titles = new Map(rows.map((entry) => [entry.id, entry.title]))
 for (const v of videos) {
   const title = titles.get(v.id)
-  if (title && title !== v.title)
+  if (title && !sameTitle(title, v.title))
     problems.push(
       quoted(v.title) + ' ' + link(v.id) + ' is now called ' + quoted(title) + '. Update its `title`.',
     )

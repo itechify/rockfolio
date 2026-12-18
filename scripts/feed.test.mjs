@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { guideLink, quoted, readFeed, timedLines } from './feed.mjs'
+import { guideLink, quoted, readFeed, sameTitle, timedLines } from './feed.mjs'
 
 const entry = (id, published, description) => `<entry>
   <yt:videoId>${id}</yt:videoId>
@@ -31,4 +31,9 @@ test('descriptions offer guide links and the times of climbs', () => {
 })
 test('titles stay inert in a pull request', () => {
   assert.equal(quoted('Thanks `@someone`\n# big'), '`Thanks  @someone # big`')
+})
+
+test('a title counts as changed for its words, not its spaces', () => {
+  assert.ok(sameTitle('Hidden  - Mt. Woodson\u00a0Bouldering ', 'Hidden - Mt. Woodson Bouldering'))
+  assert.ok(!sameTitle('Hidden - Mt. Woodson Bouldering', 'Hidden Sit - Mt. Woodson Bouldering'))
 })

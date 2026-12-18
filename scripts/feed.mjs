@@ -29,5 +29,10 @@ export const timedLines = (description) =>
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => /(?:^|\s)\d{0,2}:\d\d(?!\d)/.test(line))
+/** Whether a title still reads the same. Listings don't always keep the spaces of the original. */
+export const sameTitle = (a, b) => {
+  const [one, other] = [a, b].map((title) => title.replace(/\s+/g, ' ').trim())
+  return one === other
+}
 /** Titles come from other people. A code span keeps them from linking or notifying anyone. */
 export const quoted = (text) => '`' + text.replace(/[`\r\n]+/g, ' ').trim() + '`'
