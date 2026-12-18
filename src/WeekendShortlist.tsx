@@ -76,10 +76,11 @@ function Histogram({ column: { items, buckets } }: { column: Column }) {
   )
 }
 
-function Forecast({ column: { pair, usual }, pending }: { column: Column; pending: boolean }) {
+function Forecast({ column: { pair, usual, dates }, pending }: { column: Column; pending: boolean }) {
   if (!pair.length) return <>{pending ? 'Checking forecast…' : 'Forecast unavailable'}</>
   return (
     <>
+      {dates && <small>{dates}</small>}
       {pair.map((day, i) => (
         <div className="short-day" key={day.date}>
           <time dateTime={day.date}>{i ? 'Sun' : 'Sat'}</time>

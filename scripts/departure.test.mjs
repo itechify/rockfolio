@@ -12,6 +12,7 @@ import {
   weatherCheck,
 } from '../src/departure.ts'
 import { progressOf, selectionOf } from '../src/offline.ts'
+import { lots } from '../src/geo.ts'
 import { land } from '../src/season.ts'
 
 const tramway = climbs.filter((c) => c.area === 'Tramway')
@@ -128,9 +129,15 @@ test('use the selected day, retain old forecasts and flag missing data and wet s
 })
 
 test('access hours stay advisory, while a date and access point match makes the document required', () => {
-  const redRock = (date, point) => accessCheck('Red Rock', false, date, point)
+  const redRock = (date, ...parking) => accessCheck('Red Rock', false, date, parking)
   // With the day or the parking unknown, the reservation may still apply.
-  for (const item of [redRock('2026-12-18', 'Scenic Drive'), redRock('2026-12-18'), redRock()]) {
+  for (const item of [
+    redRock('2026-12-18', 'Lost Creek Trailhead'),
+    redRock('2026-12-18', 'Red Spring', 'Lost Creek Trailhead'),
+    redRock('2026-12-18', 'Red Spring', ''),
+    redRock('2026-12-18'),
+    redRock(),
+  ]) {
     assert.equal(item.action, 'I checked')
     assert.equal(item.issue, 'Check access')
     const { text } = checklist('Outing', [item])
@@ -138,13 +145,17 @@ test('access hours stay advisory, while a date and access point match makes the 
     assert.ok(text.includes(item.detail))
     assert.doesNotMatch(text, /not confirmed/)
   }
-  assert.equal(redRock('2026-06-18', 'Scenic Drive').note, 'Good to know')
+  assert.equal(redRock('2026-06-18', 'Lost Creek Trailhead').note, 'Good to know')
+  assert.equal(redRock('2026-12-18', 'Red Spring', 'Kraft Mountain Parking Area').note, 'Good to know')
+  // A name that OpenStreetMap has changed would ask about the reservation everywhere.
+  const known = lots['Red Rock'].map((lot) => lot.name)
+  for (const name of land['Red Rock'].requirement.elsewhere) assert.ok(known.includes(name), name)
   assert.equal(accessCheck('Smith Rock', false).issue, 'Permit not confirmed')
 })
 
 test('a note that asks nothing of a day visitor is shown and copied, but not counted', () => {
   for (const area of ['Bishop', 'Cottonwood Lakes', 'Nowhere']) {
-    const item = accessCheck(area, false, '2026-12-18', 'Anywhere')
+    const item = accessCheck(area, false, '2026-12-18', ['Anywhere'])
     assert.equal(item.issue, null)
     const { summary, text } = checklist(area, [item, groupCheck('Stop 1', 'copied')])
     assert.equal(summary, '1 of 1 ready')
@@ -162,7 +173,7 @@ test('every closure, permit, pass and reservation is still asked about', () => {
       if (!overnight.includes(area))
         assert.doesNotMatch(need, /permit|\bpass\b|reserv|clos(e|ed|es|ure)\b.*(rain|winter|for)/i, area)
     } else if (need) assert.ok(accessCheck(area, false).issue, area)
-    if (restricted) assert.ok(accessCheck(area, false, '2026-07-01', 'Elsewhere').issue, area)
+    if (restricted) assert.ok(accessCheck(area, false, '2026-07-01', ['Elsewhere']).issue, area)
   }
 })
 

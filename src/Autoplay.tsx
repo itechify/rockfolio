@@ -20,7 +20,8 @@ export function Autoplay({
   looping: boolean
   on: boolean
   set: (on: boolean) => void
-  next: () => void
+  /** Nothing to go on to leaves the video at its end. */
+  next?: () => void
 }) {
   const [left, setLeft] = useState(0)
   const [failed, setFailed] = useState(false)
@@ -55,10 +56,14 @@ export function Autoplay({
       // YouTube starts some short videos over instead of ending them. After an end, the visitor did.
       if (!stopped && now < 2 && at > Math.max(2, player.getDuration() - 1)) looped = true
       at = now
-      stopped = player.getPlayerState() === YT.PlayerState.ENDED
-      const ended = looped || stopped || (c.chapter && now >= c.start + c.length)
+      const state = player.getPlayerState()
+      stopped = state === YT.PlayerState.ENDED
+      // Inside a longer video, whoever pauses after the climb is still looking at something.
+      const past = c.chapter && now >= c.start + c.length && state !== YT.PlayerState.PAUSED
+      const ended = looped || stopped || past
       if (
         !ended ||
+        !go.current ||
         dialog.querySelector('dialog[open]') ||
         document.activeElement?.matches('input, textarea')
       ) {

@@ -258,7 +258,7 @@ function usePlayback(ref: RefObject<HTMLDivElement | null>, first: Crux, second?
       p.pauseVideo()
     }
   }, [ready])
-  return { available, ready, replay, players }
+  return { online, available, ready, replay, players, retry: () => setFailed(false) }
 }
 
 function Screening({
@@ -275,7 +275,7 @@ function Screening({
   save: (item: Crux) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const { available, ready, replay, players } = usePlayback(ref, original.move, match)
+  const { online, available, ready, replay, players, retry } = usePlayback(ref, original.move, match)
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [cue, setCue] = useState('')
@@ -296,7 +296,11 @@ function Screening({
   const pair = [original, { climb, channel: profile, move: match }]
   return (
     <>
-      <div className={'angles ' + (pair.every((p) => !p.climb.short) ? 'horizontal' : '')} ref={ref}>
+      <div
+        className={'angles ' + (pair.every((p) => !p.climb.short) ? 'horizontal' : '')}
+        ref={ref}
+        tabIndex={-1}
+      >
         {pair.map(({ channel: author, climb: c, move }) => (
           <section
             className={!match && move && !ready ? 'angle reference' : 'angle'}
@@ -365,7 +369,23 @@ function Screening({
           </section>
         ))}
       </div>
-      {!available ? (
+      {online && !available ? (
+        <>
+          <p className="angle-status" role="status">
+            These two can’t be played together right now.
+          </p>
+          <button
+            className="secondary replay-angles"
+            onClick={() => {
+              retry()
+              // The button goes away with the message.
+              ref.current!.focus()
+            }}
+          >
+            <RotateCcw size={16} /> Try again
+          </button>
+        </>
+      ) : !available ? (
         <p className="angle-status" role="status">
           <WifiOff size={16} /> Video unavailable offline
         </p>

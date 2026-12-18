@@ -20,6 +20,8 @@ export function useTransport(starts: Pair, lengths: Pair, enabled: boolean) {
 
   /** Held at its end, where the player can say that it paused at its beginning. */
   const held = useRef([false, false])
+  /** Which had already stopped at their end, so that only the visitor can have started them over. */
+  const rested = useRef([false, false])
 
   const ended = (i: number) => {
     const state = players.current[i].getPlayerState()
@@ -115,10 +117,15 @@ export function useTransport(starts: Pair, lengths: Pair, enabled: boolean) {
     const before = seen.current
     const at = players.current.map((p) => p.getCurrentTime()) as Pair
     seen.current = at
+    const stopped = rested.current
+    rested.current = [ended(0), ended(1)]
+    players.current.forEach((p, i) => {
+      if (stopped[i] && p.getPlayerState() === YT.PlayerState.PLAYING) held.current[i] = false
+    })
     // Anywhere else, its own controls have moved it.
     at.forEach((t, i) => t >= 1 && !ending(i, t) && (held.current[i] = false))
     if (!before || performance.now() - restarted.current < 1500) return
-    const i = at.findIndex((t, i) => t < 1 && ending(i, before[i]))
+    const i = at.findIndex((t, i) => t < 1 && ending(i, before[i]) && !stopped[i])
     if (i < 0) return
     ends.current[i] = before[i]
     finish(i, before)

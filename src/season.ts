@@ -20,7 +20,8 @@ type Access = {
     months?: number[]
     from?: string
     until?: string
-    point?: string
+    /** Named parking that it doesn't concern. Anywhere else it might. */
+    elsewhere?: string[]
   }
 }
 export const land: Record<string, Access> = facts.access as Record<string, Access>

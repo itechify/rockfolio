@@ -138,7 +138,9 @@ export function usePlayer({
   }
   function adjacent(items: Climb[], n: number) {
     const index = items.indexOf(now!)
-    const at = index < 0 ? place.current - (n > 0 ? 1 : 0) : index
+    // Its place was one in the whole list, which can hold climbs that `items` lacks.
+    const before = () => results.slice(0, place.current).filter((c) => items.includes(c)).length
+    const at = index < 0 ? before() - (n > 0 ? 1 : 0) : index
     return items[(at + n + items.length) % items.length]
   }
   function step(items: Climb[], n: number, pair: boolean) {
@@ -146,6 +148,12 @@ export function usePlayer({
     if (!next) return
     stepped.current = next
     play(next, true, pair)
+  }
+  /** Nobody knows when each climb comes in some long videos, so those play whole, and once is enough. */
+  function onward(open: Climb) {
+    const same = (c: Climb) => !open.timed && !c.timed && c.videoId === open.videoId
+    const n = queue.findIndex((_, i) => !same(adjacent(queue, i + 1))) + 1
+    return n ? () => step(queue, n, false) : undefined
   }
   function close() {
     if (comparing && below()) return history.back()
@@ -176,6 +184,7 @@ export function usePlayer({
       previous: adjacent(queue, -1),
       next: adjacent(queue, 1),
       step: (n: number) => step(queue, n, false),
+      onward: onward(open),
     }),
     /** The comparisons that stepping goes through. */
     pairs: {

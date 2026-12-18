@@ -82,7 +82,7 @@ export function Departure({
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const area = list[0].area
-  const { reading, forecasts, fell, partial, pending } = useForecast(true)
+  const { reading, forecasts, fell, timing, partial, pending } = useForecast(true)
   const { check, online, start, control, waiting, message, saver, leave } = useTrip(list, reading?.time)
   const trails = useTrails([area])
   const stop = stops?.[meet - 1]
@@ -100,7 +100,7 @@ export function Departure({
   )
   const [now, tick] = useState(Date.now)
   const [, redraw] = useState(0)
-  const checkAccess = (confirmed: boolean) => accessCheck(area, confirmed, date, parking.point)
+  const checkAccess = (confirmed: boolean) => accessCheck(area, confirmed, date, parking.places)
   const key = 'rockfolio:access:' + area + ':' + date + ':' + checkAccess(false).action
   const confirmed = acknowledged(key)
   const access = checkAccess(confirmed)
@@ -113,6 +113,7 @@ export function Departure({
     reading ? Math.max(0, now - reading.time) : undefined,
     partial?.has(area),
     online,
+    timing?.[area]?.last,
   )
   const url = group && stop ? groupLink(area, group, meet) : ''
   const meeting = 'Meet at stop ' + meet + ' · ' + stop?.name

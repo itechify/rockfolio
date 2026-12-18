@@ -9,6 +9,8 @@ export const cueLimit = 80
 
 /** @param from Where the climb starts in a longer video, so that the crux leaves out the one before. */
 export function capture(at: number, seconds: number, from = 0): Range {
+  // Paused right at its start, the crux is the first move and not the end of the climb before.
+  if (Math.abs(at - from) < 0.5) at = from + 0.5
   const end = Math.min(seconds, Math.max(0.5, Math.round(at * 2) / 2))
   return { start: Math.max(end - from >= 0.5 ? from : 0, end - 4), end }
 }

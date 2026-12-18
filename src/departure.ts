@@ -18,11 +18,12 @@ export type Item = {
 }
 
 /**
- * Ask only about a pass, permit, reservation or closure that applies to this day and parking. With
+ * Ask only about a pass, permit, reservation or closure that applies to this day and parking (all of
+ * it, on a day with drives in between). With
  * either unknown, it might. A requirement for some hours doesn't say that you need the document, since
  * a plan has no arrival time.
  */
-export function accessCheck(area: string, confirmed: boolean, date = '', point = '') {
+export function accessCheck(area: string, confirmed: boolean, date = '', parking: string[] = []) {
   const access = land[area]
   const need = access?.need
   const rule = access?.requirement
@@ -30,9 +31,8 @@ export function accessCheck(area: string, confirmed: boolean, date = '', point =
   const possible =
     rule &&
     (!rule.months || !month || rule.months.includes(month)) &&
-    (!rule.point || !point || point === rule.point)
-  const applies =
-    possible && (!rule.months || !!month) && !rule.from && !rule.until && (!rule.point || !!point)
+    !(parking.length && parking.every((name) => rule.elsewhere?.includes(name)))
+  const applies = possible && (!rule.months || !!month) && !rule.from && !rule.until && !rule.elsewhere
   const ask = !!need && (access.restricted || (rule ? possible : !access.advice))
   return {
     title: 'Access',
@@ -76,7 +76,11 @@ export function downloadCheck(check?: Check, busy = '') {
 }
 
 /** Use circuit anchors in the same order as the planner, including meet-only stops. */
-export function parkingCheck(items: Climb[], find: Finder, meeting?: Climb): Item & { point?: string } {
+export function parkingCheck(
+  items: Climb[],
+  find: Finder,
+  meeting?: Climb,
+): Item & { places?: string[] } {
   const title = 'Parking & start'
   const walk = planWalk(meeting ? [meeting] : items, null)
   const first = walk.list[0]
@@ -91,13 +95,13 @@ export function parkingCheck(items: Climb[], find: Finder, meeting?: Climb): Ite
   }
   const point = lot.park ?? lot.at
   const way = find(lot.at, first.point, first.area)
-  const drives = [...walk.legs.values()].some((leg) => leg.drive)
+  const drives = [...walk.legs.values()].flatMap(({ drive }) => (drive ? [drive.lot?.name ?? ''] : []))
   return {
     title,
-    point: lot.name,
+    places: [lot.name, ...drives],
     link: directions(point),
     detail:
-      (drives ? 'First stop · ' : '') +
+      (drives.length ? 'First stop · ' : '') +
       (lot.name || 'Mapped parking') +
       '\n' +
       point[1] +
@@ -120,10 +124,11 @@ export function weatherCheck(
   age?: number,
   partial?: boolean,
   online = true,
+  last?: string,
 ): Item {
   const title = 'Weather'
   const day = days.find((d) => d.date === date)
-  const { recent, forecast, incomplete } = rainWindow(days, fell, day)
+  const { recent, forecast, incomplete } = rainWindow(days, fell, day, last)
   const wet = sandstone(area) && (recent || (day && (forecast || precipitation(day))))
   const minutes = Math.floor((age ?? 0) / 60000)
   const when =

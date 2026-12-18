@@ -49,7 +49,12 @@ export function alternatives(
     const days = forecasts[area] ?? []
     const pair = weekend(days)
     const chance = weekendChance(days)
-    const { recent, forecast, incomplete } = rainWindow(days, fell[area])
+    const { recent, forecast, incomplete } = rainWindow(
+      days,
+      fell[area],
+      undefined,
+      timing?.[area]?.last,
+    )
     const wet = recent || (sandstone(area) && !!forecast) || pair.some(precipitation)
     const access = land[area]
     const dry =

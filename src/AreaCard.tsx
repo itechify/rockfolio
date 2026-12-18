@@ -5,9 +5,9 @@ import { __iconData as CalendarDays } from 'lucide-react/icons/calendar-days'
 import { __iconData as ChevronRight } from 'lucide-react/icons/chevron-right'
 import { __iconData as Droplets } from 'lucide-react/icons/droplets'
 import { gradeBuckets } from './area'
-import type { AreaSummary } from './bestBets'
-import { areaInfo, regions, sandstone, type Climb, type Point } from './catalog'
-import { rainWindow, rainAdvice, type RainTiming } from './forecast'
+import { damp, type AreaSummary } from './bestBets'
+import { areaInfo, regions, type Climb, type Point } from './catalog'
+import { rainAdvice, type RainTiming } from './forecast'
 import { distance, distanceLabel } from './geo'
 import { metric } from './here'
 import { Grade, GradeSources } from './ui'
@@ -89,6 +89,7 @@ export const AreaCard = memo(function AreaCard({
   items,
   days,
   fell,
+  last,
   timing,
   saved,
   kept,
@@ -108,7 +109,7 @@ export const AreaCard = memo(function AreaCard({
   const { range, classics } = areaInfo(items)
   const year = years[area]
   const seasonal = inSeason(area, month)
-  const damp = sandstone(area) && rainWindow(days, fell).wet
+  const wetRock = damp({ area, days, fell, last })
   return (
     <a
       className="area"
@@ -155,7 +156,7 @@ export const AreaCard = memo(function AreaCard({
         )}
         {days && <Weekend days={days} />}
         {days && fell == null && <span>No recent rain data</span>}
-        {damp && days && timing && (
+        {wetRock && days && timing && (
           <span className="damp">
             {wet} {rainAdvice(days, fell, timing, true)}
           </span>

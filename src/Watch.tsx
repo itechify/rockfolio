@@ -60,6 +60,7 @@ export function Watch({
   write,
   close,
   step,
+  onward,
   results,
   total,
   position,
@@ -82,6 +83,8 @@ export function Watch({
     write: (text: string) => void
     close: () => void
     step: (by: number) => void
+    /** To the next video that Autoplay has not just played. */
+    onward?: () => void
     results: Climb[]
     total: number
     position: number
@@ -519,10 +522,13 @@ export function Watch({
               on={auto}
               looping={looping}
               set={setAuto}
-              next={() => {
-                carry.current = true
-                step(1)
-              }}
+              next={
+                onward &&
+                (() => {
+                  carry.current = true
+                  onward()
+                })
+              }
             />
           )}
           <button disabled={total < 2} onClick={() => step(1)} aria-label="Next climb">

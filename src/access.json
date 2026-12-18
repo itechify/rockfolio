@@ -6,7 +6,7 @@
   "Tahquitz": {
     "manager": "John Wayne National Forest, formerly San Bernardino",
     "page": "https://www.fs.usda.gov/r05/johnwayne/recreation/humber-park-trailhead-parking",
-    "requirement": { "document": "Pass", "point": "Humber Park" },
+    "requirement": { "document": "Pass" },
     "need": "Parking at Humber Park needs an Adventure Pass or a national parks pass."
   },
   "Cedar Creek Falls": {
@@ -159,7 +159,7 @@
   "Humber Park": {
     "manager": "John Wayne National Forest, formerly San Bernardino",
     "page": "https://www.fs.usda.gov/r05/johnwayne/recreation/humber-park-trailhead-parking",
-    "requirement": { "document": "Pass", "point": "Humber Park" },
+    "requirement": { "document": "Pass" },
     "need": "Parking at Humber Park needs an Adventure Pass or a national parks pass."
   },
   "Culp Valley": {
@@ -184,7 +184,12 @@
       "months": [10, 11, 12, 1, 2, 3, 4, 5],
       "from": "08:00",
       "until": "17:00",
-      "point": "Scenic Drive"
+      "elsewhere": [
+        "Kraft Mountain Parking Area",
+        "Red Spring",
+        "Black Velvet Canyon Trailhead",
+        "Cottonwood Valley/Dead Horse Trailhead Parking Lot"
+      ]
     },
     "need": "From October to May the Scenic Drive needs a timed reservation, 8 a.m. to 5 p.m."
   },

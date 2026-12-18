@@ -86,6 +86,13 @@ export function Study({
     to.seekTo(seconds, true)
     to.playVideo()
   }
+  /** Before it plays, the player says it is at 0 even where it will start further on. */
+  function timeOf(player: YT.Player) {
+    const at = player.getCurrentTime()
+    const state = player.getPlayerState()
+    const waiting = state === YT.PlayerState.UNSTARTED || state === YT.PlayerState.CUED
+    return waiting ? Math.max(at, c.start) : at
+  }
   function replay(move: Range, id = 'shared') {
     control((p) => {
       p.setPlaybackRate(0.5)
@@ -133,7 +140,9 @@ export function Study({
     if (range) return stop()
     ask(true)
     await control((p) => {
-      const start = Math.max(c.start, p.getCurrentTime() - span)
+      const now = timeOf(p)
+      // Whoever went back to an earlier part of a longer video wants to see that part again.
+      const start = Math.max(now < c.start - 0.5 ? 0 : c.start, now - span)
       setRange({ start, end: start + span })
       setLooping(true)
       jump(p, start)
@@ -150,12 +159,16 @@ export function Study({
   useEffect(() => {
     if (!range) return
     const { start, end } = range
+    let last = 0
     const timer = setInterval(async () => {
       const p = await connect(frame.current!)
       if (performance.now() - jumped.current < settle) return
       const now = p.getCurrentTime()
       const state = p.getPlayerState()
-      if (state === YT.PlayerState.ENDED) jump(p, start)
+      // YouTube can start a Short over without saying that it ended.
+      const over = now < 1 && last > Math.max(1, p.getDuration() - 1) && last <= end + strayed
+      last = now
+      if (state === YT.PlayerState.ENDED || over) jump(p, start)
       else if (now < start - strayed || now > end + strayed)
         exit.current === document.activeElement ? leaveLoop() : stop()
       else if (now >= end && state === YT.PlayerState.PLAYING) jump(p, start)
@@ -195,7 +208,7 @@ export function Study({
     try {
       const player = await connect(frame.current!)
       if (left()) return
-      const at = player.getCurrentTime()
+      const at = timeOf(player)
       const length = Math.floor((player.getDuration?.() || c.seconds) * 2) / 2
       if (Number.isFinite(at) && at >= 0 && length > 0)
         move = capture(at, Math.min(length, c.seconds), c.start)

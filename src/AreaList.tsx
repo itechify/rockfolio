@@ -137,6 +137,7 @@ export function AreaList({
     items,
     days: forecasts?.[area],
     fell: fell[area],
+    last: timing?.[area]?.last,
     saved: savedIn(items),
   }))
   return (

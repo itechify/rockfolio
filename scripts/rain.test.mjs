@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { damp } from '../src/bestBets.ts'
 import { fromToday, rainAdvice, rainWindow, weekend } from '../src/forecast.ts'
 
 const day = (n, values) => ({ date: '2026-12-' + n, code: 0, fell: 0, rain: 0, ...values })
@@ -56,4 +57,21 @@ test('use local dates for recent rain, Friday forecast and the next check, even 
   assert.equal(cached.timing.Nevada.last, undefined)
   assert.equal(cached.fell.Nevada, undefined)
   assert.equal(cached.timing.Nevada.check, 'Check again when online')
+})
+
+test('rain more than three days before the weekend leaves the rock dry by then', () => {
+  const days = week(21)
+  assert.equal(rainWindow(days, 0.3, undefined, '2026-12-18').wet, false)
+  assert.equal(rainWindow(days, 0.3, days[0], '2026-12-18').wet, true)
+  assert.equal(rainWindow(days, 0.3, days[1], '2026-12-18').wet, false)
+  // Unless nobody knows the day it fell on.
+  assert.equal(rainWindow(days, 0.3).wet, true)
+  assert.equal(damp({ area: 'Red Rock', days, fell: 0.3, last: '2026-12-18' }), false)
+  assert.equal(damp({ area: 'Red Rock', days, fell: 0.3, last: '2026-12-23' }), true)
+})
+
+test('rain on the weekend itself is enough to keep sandstone out of the best bets', () => {
+  const days = [day(17), day(18), day(19, { rain: 45, fell: 0.2 }), day(20)]
+  assert.equal(damp({ area: 'Red Rock', days, fell: 0 }), true)
+  assert.equal(damp({ area: 'Joshua Tree', days, fell: 0 }), false)
 })

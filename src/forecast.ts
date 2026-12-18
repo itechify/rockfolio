@@ -156,9 +156,13 @@ function checkAgain(arrival: Day | undefined, local: number, age: number) {
 
 export const precipitation = (day: Day) => (day.rain ?? 0) >= 20 || day.code >= 51 || (day.fell ?? 0) > 0
 
-/** Daily data can't resolve the hour rain stops. Include all three calendar days before arrival. */
-export function rainWindow(days: Day[] = [], fell?: number, arrival = weekend(days)[0]) {
-  const recent = soaked(fell)
+/**
+ * Daily data can't resolve the hour rain stops. Include all three calendar days before arrival.
+ * @param last When it last rained. Without it, the rain of the last three days counts for any arrival.
+ */
+export function rainWindow(days: Day[] = [], fell?: number, arrival = weekend(days)[0], last?: string) {
+  const dried = arrival && last && dateOf(arrival.date) - dateOf(last) > past * dayMs
+  const recent = soaked(fell) && !dried
   const start = arrival && dateOf(arrival.date) - past * dayMs
   const before = arrival ? days.filter((d) => d.date < arrival.date && dateOf(d.date) >= start) : []
   const forecast = before.filter(precipitation).at(-1)
@@ -298,11 +302,14 @@ function load(force = false, signal?: AbortSignal): Promise<Reading> {
 export function useForecast(needed: boolean) {
   const [reading, setReading] = useState<Reading | null>(null)
   const [failed, setFailed] = useState(false)
+  const [now, setNow] = useState(Date.now)
   useEffect(() => {
     if (!needed) return
     let current = true
     const refresh = () => {
       if (document.hidden) return
+      // Midnight can have passed, with the forecast still good.
+      setNow(Date.now())
       if (!navigator.onLine) {
         setReading((current) => last() ?? current)
         setFailed(true)
@@ -325,21 +332,24 @@ export function useForecast(needed: boolean) {
         })
     }
     const receive = (value: Reading) => {
+      setNow(Date.now())
       setReading(value)
       setFailed(false)
     }
     listeners.add(receive)
     refresh()
     document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('online', refresh)
     return () => {
       current = false
       listeners.delete(receive)
       // The next place to need it loads again, which is not a failure yet.
       setFailed(false)
       document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('online', refresh)
     }
   }, [needed])
-  const split = useMemo(() => reading && fromToday(reading.places, Date.now(), reading.time), [reading])
+  const split = useMemo(() => reading && fromToday(reading.places, now, reading.time), [reading, now])
   return {
     reading,
     forecasts: split?.forecasts ?? null,

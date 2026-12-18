@@ -193,3 +193,16 @@ test('without a pick, the verdict blames the rain or the sandstone and not missi
   assert.equal(unknown.columns[0].warning, false)
   assert.match(unknown.verdict, /sandstone may be wet/)
 })
+
+test('an area where it is Sunday already shows its dates and is not ranked with the others', () => {
+  const next = pair(0).map((d, i) => ({ ...d, date: '2026-12-2' + (6 + i) }))
+  const forecasts = { Bishop: next, 'Joshua Tree': pair(30), 'Red Rock': pair(40) }
+  const { columns, best, title, winner } = compare(blank, noMarks, { forecasts, fell: {} })
+  assert.equal(title, 'this weekend, Dec 19–20')
+  assert.deepEqual(
+    columns.map((c) => c.dates),
+    ['', 'Dec 26–27', ''],
+  )
+  assert.deepEqual([...best.forecast], ['Joshua Tree'])
+  assert.equal(winner, 'Joshua Tree')
+})

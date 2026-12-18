@@ -12,6 +12,7 @@ import { service, weather } from './weather.mjs'
 import { suite } from './pool.mjs'
 import { checkMapUse } from './mapUse.mjs'
 import { checkKeeping } from './keeping.mjs'
+import { checkWatching } from './watching.mjs'
 
 // In the order shown, since only the first rows are drawn at once.
 const climbs = catalog.toSorted(sorts.Featured)
@@ -73,6 +74,7 @@ const standIn =
     constructor(frame, { events }) {
       window.fake = this
       this.changed = events.onStateChange
+      this.broken = events.onError
       if (this.changed) {
         feeds.push(this)
         this.at = Number(new URL(frame.src).searchParams.get('start'))
@@ -1566,6 +1568,7 @@ try {
     },
   )
   checkKeeping(check, base, standIn)
+  checkWatching(check, base, standIn)
   checkMapUse(check, base)
   check('a study control answers before the player does', {}, async ({ page, btn }) => {
     const held = Promise.withResolvers()
@@ -1795,6 +1798,33 @@ try {
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
     await again
   })
+  check(
+    'a forecast arrives with the signal, and its days turn over at midnight',
+    {},
+    async ({ page }) => {
+      await page.route(service, weather({ from: Date.parse('2026-12-18') }))
+      await page.clock.install({ time: new Date('2026-12-18T23:30:00Z') })
+      await page.goto(base)
+      await page.locator('.row').first().waitFor()
+      await page.context().setOffline(true)
+      await page.locator('nav a').filter({ hasText: 'Areas' }).click()
+      await page.getByText('Based on a typical December').waitFor()
+      await page.context().setOffline(false)
+      await page.locator('.weekend').first().waitFor()
+      await page.locator('.area', { hasText: 'Bishop' }).first().click()
+      await openGuide(page)
+      const first = () => page.locator('.area-guide').innerText()
+      await page.getByText('Today', { exact: true }).waitFor()
+      assert.match(await first(), /Today[\s\S]*\bSat\b[\s\S]*\bSun\b/)
+      await page.clock.setSystemTime(new Date('2026-12-19T00:20:00Z'))
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await page.waitForFunction(() =>
+        /Today\s+(?:\S+\s+){0,12}?Sun\b/.test(
+          document.querySelector('.area-guide').innerText.split('Sat')[0],
+        ),
+      )
+    },
+  )
   check('a failed forecast says so, and only once it has failed', {}, async ({ page }) => {
     const asked = Promise.withResolvers()
     let reply = Promise.withResolvers()
@@ -2068,6 +2098,21 @@ try {
     near(again[0], 1, 0.5, 'this channel’s start')
     near(again[1], 3, 0.5, 'the other channel’s start')
   })
+  for (const loops of [undefined, 'ENDED', 'PAUSED'])
+    check('its own replay plays the shorter video again, ' + loops, {}, async ({ page, btn }) => {
+      const { PLAYING, ENDED } = play
+      const over = loops ? play[loops] : ENDED
+      await comparing(page, '#compare/' + uneven.id + '/1/3')
+      if (loops) await page.evaluate((held) => feeds.forEach((p) => (p.loops = { held })), over)
+      await btn('Play both').click()
+      await scrub(page, [30.6, 32.6])
+      await until(page, [over, PLAYING])
+      await page.waitForTimeout(500)
+      await page.evaluate(() => feeds[0].change(1, 0))
+      await page.waitForTimeout(1500)
+      assert.deepEqual(await values(page, 'state'), [PLAYING, PLAYING])
+      near((await times(page))[0], 1.5, 0.5, 'it plays on from its beginning')
+    })
   for (const held of ['ENDED', 'PAUSED'])
     check('a Short that YouTube starts over stays at its end, ' + held, {}, async ({ page, btn }) => {
       const { PLAYING } = play
