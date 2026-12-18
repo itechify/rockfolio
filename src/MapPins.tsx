@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react'
 import type { Map as GLMap } from 'maplibre-gl'
 import { Photo } from './Photo'
 import { otherBeta, type Climb } from './catalog'
-import { arrange, clusters, type Cluster } from './geo'
+import { arrange, clusters, nameParts, type Cluster } from './geo'
 import { edgeArrow } from './mapGeometry'
 import { PinPreview } from './PinPreview'
 
@@ -41,7 +41,7 @@ export const MapPins = memo(function MapPins(props: Props) {
     const frame = map.getContainer()
     const origin = frame.getBoundingClientRect()
     const buttons = frame.parentElement!.querySelectorAll(
-      '.map-layers, .map-tools, .region-btn, .expand, .search-view, .maplibregl-compact-show',
+      '.map-layers, .map-tools, .region-btn, .expand, .search-view, .maplibregl-ctrl-attrib',
     )
     const controls = Array.from(buttons, (button) => {
       const rect = button.getBoundingClientRect()
@@ -54,12 +54,13 @@ export const MapPins = memo(function MapPins(props: Props) {
     })
     // The list's rounded top covers the last of a phone's map.
     const size = { width, height: small ? height - 20 : height }
-    const pins = arrange(nearby, (p) => map.project(p), zoom, small, measure, controls, size)
+    const pins = arrange(nearby, (p) => map.project(p), zoom, small, measure, controls, size, !!stops)
     return { groups, pins, zoom }
   }, [map, items, stops, small, revision, width, height])
   const target = hovered.replace(/^(?:pin|area)-/, '')
-  const current = target ? groups.find((g) => g.items.some((c) => c.id === target)) : undefined
-  const active = current && pins.find((p) => p.items === current.items)
+  const holds = (group: Cluster) => group.items.some((c) => c.id === target)
+  const current = target ? groups.find(holds) : undefined
+  const active = current && pins.find(holds)
   const point = current && map.project(current.point)
   const arrow =
     point &&
@@ -136,6 +137,8 @@ function Pin({
   }, [map, point, x, y, left, top])
   const active = target ? group.items.find((c) => c.id === target) : undefined
   const item = active ?? group.items[0]
+  const named = !number && target === hovered && active
+  const [label, more] = named || number ? [active?.name ?? group.label, 0] : nameParts(group.label)
   const second = paired ? otherBeta(item)?.climb : null
   const preview = !number && active && hovered.startsWith('pin-')
   const leave = useRef<number>(undefined)
@@ -194,7 +197,8 @@ function Pin({
             <Photo src={item.small} style={{ objectPosition: item.crop }} />
           )}
           <span className="pin-label">
-            {!number && target === hovered ? (active?.name ?? group.label) : group.label}
+            {more ? <span>{label}</span> : label}
+            {more > 0 && ' +' + more}
           </span>{' '}
           <span className="count">
             {number ? (

@@ -30,6 +30,8 @@ export type Cluster = {
   point: Point
   /** Somewhere around this point, not at it. */
   vague: boolean
+  /** The pins that this one stands for, where the map has no room for each. */
+  parts?: Cluster[]
 }
 /** West, south, east, north. */
 export type Box = [number, number, number, number]
@@ -49,6 +51,14 @@ function pinName(items: Climb[], whole: boolean) {
   if (most.length * 3 >= known * 2) return sector
   // Several sectors share the pin. Beside others of the same area, its name would say nothing.
   return whole ? area : sector + ' +' + (sectors.length - 1)
+}
+function middle(items: Climb[]) {
+  const point: Point = [0, 0]
+  for (const c of items) {
+    point[0] += c.point![0] / items.length
+    point[1] += c.point![1] / items.length
+  }
+  return point
 }
 export function clusters(climbs: Climb[], zoom: number) {
   const mapped = climbs.filter((c) => c.point)
@@ -91,18 +101,38 @@ export function clusters(climbs: Climb[], zoom: number) {
   })
   const sizes = new Map(perArea.map(([area, items]) => [area, items.length]))
   return groups.map(([key, items]): Cluster => {
-    const point: Point = [0, 0]
-    for (const c of items) {
-      point[0] += c.point![0] / items.length
-      point[1] += c.point![1] / items.length
-    }
     const whole = items.length === sizes.get(items[0].area)
     const apart = items.length > 1 && vague(items[0])
     const label = !fine ? key : apart ? unplaced : pinName(items, whole)
-    return { label, items, point, vague: fine && !items[0].precise }
+    return { label, items, point: middle(items), vague: fine && !items[0].precise }
   })
 }
 
+/** Splits “The Beach +5” into its name and the number of other places. */
+export function nameParts(label: string): [string, number] {
+  const [, name, more] = label.match(/^(.+) \+(\d+)$/) ?? ['', label, 0]
+  return [name, Number(more)]
+}
+/** One pin for both, named after the larger and how many more it covers: “Southern Utah +2”. */
+function join(a: Cluster, b: Cluster, list: Cluster[]): Cluster {
+  const parts = [a, b].flatMap((p) => p.parts ?? [p]).sort((a, b) => b.items.length - a.items.length)
+  const items = parts.flatMap((p) => p.items)
+  const [{ area }] = items
+  const rest = list.filter((p) => !p.vague && !parts.includes(p))
+  const more = parts.reduce((sum, p) => sum + 1 + nameParts(p.label)[1], -1)
+  const label = items.every((c) => c.area === area)
+    ? pinName(items, !rest.some((p) => p.items.some((c) => c.area === area)))
+    : nameParts(parts[0].label)[0] + ' +' + more
+  return { label, items, point: middle(items), vague: false, parts }
+}
+
+/** Closer than this, a tap could not zoom in far enough to separate joined pins. */
+const closest = 17
+type Placed = Cluster & { x: number; y: number; left: number; top: number }
+/**
+ * Finds a spot for each pin, close to its place and clear of the others, the controls and the edge
+ * of the map. Where there is none, the pin joins its nearest neighbor. The pins in `apart` never do.
+ */
 export function arrange(
   list: Cluster[],
   project: (p: Point) => { x: number; y: number },
@@ -111,76 +141,100 @@ export function arrange(
   measure: (name: string) => number,
   controls: Obstacle[] = [],
   frame = { width: Infinity, height: Infinity },
-) {
-  const placed = controls.slice()
-  const gap = small ? 69 : 102
-  const nudges: Record<string, Point> = {
-    'Inland Empire': [-0.65, -0.16],
-    Idyllwild: [-0.6, -0.15],
-    'Joshua Tree': [0.4, -0.23],
-    'Anza-Borrego': [0.48, 0.19],
-    'San Diego': [-0.35, 0.22],
-    Index: [0.2, -0.24],
-    'North Bend': [-0.2, 0.23],
-  }
-  const wideRegion: Record<string, Point> = {
-    'Southern Utah': [0.12, -0.27],
-    'Priest Draw': [-0.76, 0.68],
-    Flagstaff: [-0.76, 0.68],
-    'Eastern Sierra': [0.34, 0.5],
-    'NorCal & Sierra': [0.45, 0.14],
-    'Red Rock': [0.1, 0.21],
-  }
-  const mobileWest =
-    list.length > 1 && zoom < 5.5 && small && list.some((m) => m.label === 'NorCal & Sierra')
+  apart = false,
+): Placed[] {
+  /** A pin further than this from its place would seem to be somewhere else. */
+  const reach = small ? 85 : 120
+  const bounded = Number.isFinite(frame.width + frame.height)
+  const onMap = ({ x, y }: Placed) => !bounded || (x > 0 && x < frame.width && y > 0 && y < frame.height)
   // The largest go first, so that they are the ones to keep their true position. An approximate one
-  // has none to keep.
-  return [...list]
-    .sort((a, b) => Number(a.vague) - Number(b.vague) || b.items.length - a.items.length)
-    .map((marker) => {
-      const { x, y } = project(marker.point)
-      const [dx, dy] = mobileWest
-        ? (wideRegion[marker.label] ?? [0, 0])
-        : zoom >= 5.5 && zoom < 7.5 && list.length > 1
-          ? (nudges[marker.label] ?? [0, 0])
-          : [0, 0]
-      let left = x + dx * gap,
-        top = y + dy * gap
-      // Displace nearby markers in screen space, keeping their geographic anchor. The closest free
-      // position always lines up with the edge of a marker that is already there.
-      const { half, above, below } = pinSize(measure(marker.label), small)
+  // has none to keep. Pins for places past the edge take what is left.
+  const sorted = (pins: Placed[]) =>
+    pins.sort(
+      (a, b) =>
+        Number(onMap(b)) - Number(onMap(a)) ||
+        Number(a.vague) - Number(b.vague) ||
+        b.items.length - a.items.length,
+    )
+  const start = (pin: Cluster): Placed => {
+    const { x, y } = project(pin.point)
+    return { ...pin, x, y, left: x, top: y }
+  }
+  const joins = (pin: Placed) => !apart && zoom < closest && !pin.vague && onMap(pin)
+
+  /** Places the pins in this order, and tells which found no spot. */
+  function pack(order: Placed[]) {
+    const taken = controls.slice()
+    const spots = new Map<Placed, Placed>()
+    const stuck: Placed[] = []
+    const several = order.filter(joins).length > 1
+    for (const pin of order) {
+      const { x, y } = pin
+      const { half, above, below } = pinSize(measure(pin.label), small)
       const overlaps = (a: number, b: number) =>
-        placed.some(
+        taken.some(
           (p) => a + half > p.left && a - half < p.right && b + below > p.top && b - above < p.bottom,
         )
-      if (overlaps(left, top)) {
-        const [fromX, fromY] = [left, top]
-        // Past the edge of the map, part of the pin is hidden. Moving a little further is better than
-        // that, but not a long way from its place. A place out there keeps its pin there.
-        const [right, bottom] = [frame.width - half, frame.height - below]
-        const onMap = x > 0 && x < frame.width && y > 0 && y < frame.height
-        const hidden = (a: number, b: number) =>
-          onMap ? Math.max(0, half - a, a - right) + Math.max(0, above - b, b - bottom) : 0
-        const edges = onMap && Number.isFinite(right + bottom)
-        let best = Infinity
-        const rows = [fromY, ...placed.flatMap((p) => [p.top - below, p.bottom + above])]
-        const columns = [fromX, ...placed.flatMap((p) => [p.left - half, p.right + half])]
-        if (edges) {
+      const [right, bottom] = [frame.width - half, frame.height - below]
+      const hidden = (a: number, b: number) =>
+        bounded ? Math.max(0, half - a, a - right) + Math.max(0, above - b, b - bottom) : 0
+      const limit = several && joins(pin) ? reach : Infinity
+      let best = Infinity
+      let [left, top] = [x, y]
+      if (!onMap(pin)) {
+        // Panning there brings the pin back.
+        if (overlaps(x, y)) continue
+      } else if (overlaps(x, y) || hidden(x, y)) {
+        // The closest free position always lines up with the edge of the map or of something on it.
+        const rows = [y, ...taken.flatMap((p) => [p.top - below, p.bottom + above])]
+        const columns = [x, ...taken.flatMap((p) => [p.left - half, p.right + half])]
+        if (bounded) {
           rows.push(above, bottom)
           columns.push(half, right)
         }
-        for (const a of columns)
-          for (const b of rows) {
-            const far = Math.hypot(a - fromX, b - fromY) + 2 * hidden(a, b)
-            if (far >= best || overlaps(a, b)) continue
+        const near = rows.filter((b) => Math.abs(b - y) <= limit)
+        for (const a of columns) {
+          if (Math.abs(a - x) > limit) continue
+          for (const b of near) {
+            // A pin that can't join another may have to hide in part, but not to save a few pixels.
+            const cut = hidden(a, b)
+            const far = Math.hypot(a - x, b - y) + (cut && limit < Infinity ? Infinity : 2 * cut)
+            if (far >= best || far > limit || overlaps(a, b)) continue
             best = far
             left = a
             top = b
           }
+        }
+        if (best === Infinity && limit < Infinity) {
+          stuck.push(pin)
+          continue
+        }
       }
-      placed.push({ left: left - half, right: left + half, top: top - above, bottom: top + below })
-      return { ...marker, x, y, left, top }
-    })
+      taken.push({ left: left - half, right: left + half, top: top - above, bottom: top + below })
+      spots.set(pin, { ...pin, left, top })
+    }
+    return { spots, stuck }
+  }
+
+  let pins = sorted(list.map(start))
+  for (;;) {
+    const { spots, stuck } = pack(pins)
+    let found = spots
+    // Often a larger neighbor only has to make way a little. That is no help to many at once.
+    let [order, left] = [pins, stuck]
+    for (let tries = 0; left.length && left.length < 4 && tries < 4; tries++) {
+      const first = left
+      order = [...first, ...order.filter((p) => !first.includes(p))]
+      ;({ spots: found, stuck: left } = pack(order))
+    }
+    if (!left.length) return pins.flatMap((p) => found.get(p) ?? [])
+    const alone = stuck.at(-1)!
+    const gap = (p: Placed) => Math.hypot(p.x - alone.x, p.y - alone.y)
+    const other = pins
+      .filter((p) => p !== alone && joins(p))
+      .reduce((best, p) => (gap(p) < gap(best) ? p : best))
+    pins = sorted([...pins.filter((p) => p !== alone && p !== other), start(join(alone, other, list))])
+  }
 }
 
 /** Great-circle distance in meters. */

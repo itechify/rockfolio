@@ -92,7 +92,8 @@ function resize(map: GLMap) {
   )
     map.resize()
 }
-function fit(map: GLMap, items: Climb[], from?: Point) {
+/** Shows all of these places, unless that is further out than `least`. */
+function fit(map: GLMap, items: { point: Point | null; precise?: boolean }[], from?: Point, least = 0) {
   const bounds = new LngLatBounds()
   if (from) bounds.extend(from)
   for (const item of items) if (item.point) bounds.extend(item.point)
@@ -113,6 +114,7 @@ function fit(map: GLMap, items: Climb[], from?: Point) {
     maxZoom: items.some((i) => i.precise) ? 16 : 12,
   })
   if (camera?.zoom === undefined) return
+  camera.zoom = Math.max(camera.zoom, least)
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) map.jumpTo(camera)
   else {
     const levels = Math.abs(camera.zoom - map.getZoom())
@@ -179,7 +181,12 @@ export function MapView({
   useLayoutEffect(() => {
     selection.current = select
   }, [select])
-  const activate = useCallback((group: Cluster, zoom: number) => selection.current(group, zoom), [])
+  const activate = useCallback((group: Cluster, zoom: number) => {
+    // Joined pins stand for places with nothing in common but their spot, so the list stays as it is.
+    if (!group.parts) return selection.current(group, zoom)
+    fit(map.current!, group.parts, undefined, map.current!.getZoom() + 1)
+    setMoved(true)
+  }, [])
   const [phone, setPhone] = useState(() => matchMedia('(max-width: 780px)').matches)
   useEffect(() => {
     const media = matchMedia('(max-width: 780px)')
@@ -325,9 +332,10 @@ export function MapView({
     for (const button of frame.querySelectorAll('.map-layers, .region-btn, .map-tools'))
       controls.observe(button)
     // Opening the credits moves the layers button on a phone. The map opens them itself as it loads.
+    // After a tap they only take their full width with the second attribute.
     const credits = new MutationObserver(draw)
     const credit = m.getContainer().querySelector('details')
-    if (credit) credits.observe(credit, { attributeFilter: ['class'] })
+    if (credit) credits.observe(credit, { attributeFilter: ['class', 'open'] })
     document.fonts.ready.then(() => {
       if (map.current === m) draw()
     })

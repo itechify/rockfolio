@@ -136,6 +136,82 @@ try {
       }
       await page.close()
     })
+  checks.add('crowded pins join on a small phone and separate closer up', async () => {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 568 },
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: 'reduce',
+    })
+    await localOnly(page.context())
+    await page.goto(app.resolvedUrls.local[0] + '?channel=boulderinggems')
+    const joined = page.locator('.pin:not([tabindex="-1"])').filter({ hasText: / \+\d/ })
+    await joined.first().waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    /** Pins that the map's edge, its list or its buttons cover. */
+    const covered = () =>
+      page.evaluate(() => {
+        const box = (el) => el.getBoundingClientRect()
+        const map = box(document.querySelector('.canvas'))
+        const buttons = [
+          ...document.querySelectorAll('.region-btn,.expand,.search-view,.maplibregl-ctrl-attrib'),
+        ].map(box)
+        return Array.from(document.querySelectorAll('.pin:not([tabindex="-1"])'))
+          .filter((pin) =>
+            [pin, pin.querySelector('.pin-label')]
+              .map(box)
+              .some(
+                (a) =>
+                  a.left < map.left ||
+                  a.right > map.right ||
+                  a.top < map.top ||
+                  a.bottom > map.bottom - 20 ||
+                  buttons.some(
+                    (b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top,
+                  ),
+              ),
+          )
+          .map((pin) => pin.innerText)
+      })
+    const clear = async () => {
+      for (let left = 40; (await covered()).length && left; left--) await page.waitForTimeout(50)
+      assert.deepEqual(await covered(), [])
+    }
+    await page.locator('.maplibregl-ctrl-attrib:not(.maplibregl-compact-show)').waitFor()
+    await clear()
+    // The open credits take the row below the pins.
+    const credits = page.locator('.maplibregl-ctrl-attrib-button')
+    await credits.tap()
+    await page.locator('.maplibregl-compact-show[open]').waitFor()
+    await clear()
+    await credits.tap()
+    await page.locator('.maplibregl-ctrl-attrib:not(.maplibregl-compact-show)').waitFor()
+    await clear()
+    const total = await page.locator('.summary h1').innerText()
+    const id = await joined.last().getAttribute('data-id')
+    const pin = page.locator(`.pin[data-id="${id}"]`)
+    const label = () => pin.locator('.pin-label').innerText()
+    const before = await label()
+    await pin.tap()
+    await page.waitForFunction(
+      ([id, before]) => document.querySelector(`.pin[data-id="${id}"] .pin-label`)?.innerText !== before,
+      [id, before],
+    )
+    // Zooming leaves the list alone. From the keyboard, the same pin keeps the focus.
+    assert.equal(await page.locator('.summary h1').innerText(), total)
+    for (let presses = 0; / \+\d/.test(await label()); presses++) {
+      assert.ok(presses < 4, (await label()) + ' does not separate')
+      const last = await label()
+      await pin.focus()
+      await page.keyboard.press('Enter')
+      await page.waitForFunction(
+        ([id, last]) => document.querySelector(`.pin[data-id="${id}"] .pin-label`)?.innerText !== last,
+        [id, last],
+      )
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.id), id)
+    }
+    await page.close()
+  })
   checks.add('filters follow channel and place', async () => {
     const page = await browser.newPage({
       viewport: { width: 1024, height: 768 },
@@ -738,7 +814,10 @@ try {
         assert.equal(await col.locator('.short-climbs strong').innerText(), count)
         assert.ok((await col.locator('.short-season').innerText()).includes(season))
         assert.deepEqual(await col.locator('.short-day strong').allTextContents(), ['55°', '55°'])
-        assert.equal(await col.locator('.short-saved > div').innerText(), i === 0 ? '1 saved' : '0 saved')
+        assert.equal(
+          await col.locator('.short-saved > div').innerText(),
+          i === 0 ? '1 saved' : '0 saved',
+        )
       }
       await columns.first().locator('.short-name button').click()
       await dialog.getByRole('button', { name: 'Share shortlist' }).click()
@@ -1369,11 +1448,7 @@ try {
       const url = base + '?channel=betabyj#climb/' + c.id
       await page.goto(url)
       await btn('Mark crux').waitFor()
-      for (const selector of [
-        '.place-save .location',
-        '.place-save .save',
-        '.study-toggle',
-      ]) {
+      for (const selector of ['.place-save .location', '.place-save .save', '.study-toggle']) {
         assert.ok(
           await page.locator(selector).evaluate((el) => {
             const rect = el.getBoundingClientRect()
@@ -2612,7 +2687,10 @@ try {
         if (width < 500) await targets(['.list-tools button'])
         // Areas count what is saved there.
         const plan = climbs.filter((c) => c.area === 'Bear Ridge')[0]
-        await page.evaluate((id) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify([id])), plan.id)
+        await page.evaluate(
+          (id) => localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify([id])),
+          plan.id,
+        )
         await page.goto(app.resolvedUrls.local[0] + '?page=areas')
         await loc('.sort .toggle').click()
         await btn('Most saved').click()

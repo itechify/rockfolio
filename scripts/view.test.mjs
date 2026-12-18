@@ -35,6 +35,7 @@ import {
   walking,
   writeView,
 } from '../src/view.ts'
+import { pinSize } from '../src/mapGeometry.ts'
 import { gains, joinMarks, joinNotes, noMarks, takeBack } from '../src/marks.ts'
 import { toggleSaved, writeNote } from '../src/marks.ts'
 import { european } from '../src/grades.ts'
@@ -319,9 +320,160 @@ test('a crowded pin stays on the map while there is room', () => {
   const size = { width: 400, height: 400 }
   const { left, top } = place(size)
   assert.ok(left >= 39 && left <= 361 && top >= 27 && top <= 352, left + ', ' + top)
-  // With no room left on the map, it still gets a spot.
-  const past = place({ width: 80, height: 60 })
-  assert.ok(Number.isFinite(past.left) && Number.isFinite(past.top))
+  // With no room left on the map, the other pin takes it in.
+  assert.equal(place({ width: 205, height: 80 }), undefined)
+})
+/** Lays out pins at [x, y] on a phone's map, 400 by 400 unless it says otherwise. */
+const layOut = (pins, { zoom = 5, controls = [], size = { width: 400, height: 400 }, apart } = {}) =>
+  arrange(
+    pins,
+    ([x, y]) => ({ x, y }),
+    zoom,
+    true,
+    () => 60,
+    controls,
+    size,
+    apart,
+  )
+const pinAt = (label, count, x, y, rest) => ({
+  label,
+  items: Array.from({ length: count }, (_, i) => ({
+    ...climbs[0],
+    id: label + i,
+    area: label,
+    point: [x, y],
+  })),
+  point: [x, y],
+  vague: false,
+  ...rest,
+})
+test('a pin without room near its place joins its nearest neighbor', () => {
+  // Room for one row of pins only.
+  const size = { width: 200, height: 80 }
+  const pins = [
+    pinAt('West', 9, 50, 40),
+    pinAt('East', 5, 130, 40),
+    pinAt('Far East +2', 2, 150, 40),
+    pinAt('Next', 1, 155, 40),
+  ]
+  const [west, east, ...none] = layOut(pins, { size })
+  assert.deepEqual(none, [])
+  assert.equal(west.label, 'West')
+  // Two pins and the two that one of them covers already.
+  assert.equal(east.label, 'East +4')
+  assert.equal(east.items.length, 8)
+  assert.deepEqual(
+    east.parts.map((p) => p.label),
+    ['East', 'Far East +2', 'Next'],
+  )
+  assert.ok(Math.abs(east.x - (130 * 5 + 150 * 2 + 155) / 8) < 1e-9)
+  // The same places further apart have room for all.
+  const closer = pins.map((p) => pinAt(p.label, p.items.length, p.point[0] * 4, 40))
+  assert.equal(layOut(closer, { size: { width: 800, height: 400 } }).length, 4)
+})
+test('pins join only where a tap can separate them, and never with climbs that have no exact spot', () => {
+  const size = { width: 100, height: 80 }
+  const pins = [pinAt('One', 3, 40, 40), pinAt('Two', 2, 60, 40)]
+  assert.equal(layOut(pins, { size }).length, 1)
+  for (const options of [{ zoom: 18 }, { apart: true }])
+    assert.equal(layOut(pins, { size, ...options }).length, 2)
+  const vague = layOut([pins[0], { ...pins[1], label: unplaced, vague: true }], { size })
+  assert.deepEqual(
+    vague.map((p) => p.label),
+    ['One', unplaced],
+  )
+})
+test('a larger pin makes a little way for one that would have to go far', () => {
+  // The largest is in the way below, the next above and buttons on either side.
+  const controls = [
+    { left: 0, right: 130, top: 60, bottom: 400 },
+    { left: 250, right: 400, top: 60, bottom: 400 },
+  ]
+  const pins = [pinAt('Large', 9, 170, 228), pinAt('Middle', 5, 205, 90), pinAt('Small', 2, 205, 160)]
+  const placed = layOut(pins, { controls })
+  assert.equal(placed.length, 3)
+  for (const p of placed) assert.ok(Math.hypot(p.left - p.x, p.top - p.y) < 45, p.label)
+})
+test('a pin for a place past the edge takes only room that is left', () => {
+  const pins = [pinAt('Here', 1, 370, 200), pinAt('Past', 9, 410, 200), pinAt('Below', 4, 200, 410)]
+  const placed = layOut(pins)
+  assert.deepEqual(
+    placed.map((p) => [p.label, p.top]),
+    [
+      ['Here', 200],
+      ['Below', 410],
+    ],
+  )
+})
+test('every channel starts with calm pins on a phone that cover all the climbs on its map', () => {
+  // The visible map and its buttons at each size, with the credits closed and open.
+  const button = (left, top, right, bottom) => ({
+    left: left - 4,
+    top: top - 4,
+    right: right + 4,
+    bottom: bottom + 4,
+  })
+  for (const [width, height, short] of [
+    [320, 184, true],
+    [360, 286],
+    [390, 364],
+    [412, 398],
+  ])
+    for (const credits of [false, true])
+      for (const [channel, list] of Object.entries(portfolios)) {
+        const beta = channel === 'betabyj'
+        const controls = [button(12, 12, 133, 56), button(width - 56, 12, width - 12, 56)]
+        if (!short)
+          controls.push(
+            button(width - 108, height - 160, width - 12, height - 64),
+            button(12, height - 106 * (credits ? 1 : 0.56), 114, height - 12),
+          )
+        controls.push(button(width - (credits ? 155 : 46), height - 24, width - 10, height))
+        const scale = Math.max(
+          4,
+          Math.log2(Math.min((height + 20) / 14.6, width / (beta ? 12.5 : 15.2))),
+        )
+        const world = 512 * 2 ** scale
+        const flat = ([lng, lat]) => [
+          (lng / 360) * world,
+          (-Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / 2 / Math.PI) * world,
+        ]
+        const center = flat(beta ? [-116.08, 35.1] : [-115.8, 35.95])
+        const project = (point) => {
+          const [x, y] = flat(point)
+          return { x: x - center[0] + width / 2, y: y - center[1] + (height + 20) / 2 }
+        }
+        const visible = ({ point }) => {
+          const { x, y } = project(point)
+          return x > 0 && x < width && y > 0 && y < height
+        }
+        const measure = (label) => label.length * 6.6
+        const groups = clusters(list, scale)
+        const size = { width, height }
+        const pins = arrange(groups, project, scale, true, measure, controls, size).filter(visible)
+        const where = [channel, width, credits].join(' ')
+        const ids = (some) => some.flatMap((p) => p.items.map((c) => c.id)).sort()
+        assert.deepEqual(ids(pins), ids(groups.filter(visible)), where)
+        const boxes = pins.map((pin) => {
+          const { half, above, below } = pinSize(measure(pin.label), true)
+          const { left, top } = pin
+          return { left: left - half, right: left + half, top: top - above, bottom: top + below, pin }
+        })
+        for (const [i, a] of boxes.entries()) {
+          const { label, x, y, left, top } = a.pin
+          assert.ok(Math.hypot(left - x, top - y) <= 85, where + ' ' + label + ' is far from its place')
+          const shown = a.left >= 0 && a.right <= width && a.top >= 0 && a.bottom <= height
+          assert.ok(shown, where + ' ' + label + ' is cut off')
+          for (const b of [...boxes.slice(i + 1), ...controls])
+            assert.ok(
+              a.left >= b.right - 1e-6 ||
+                a.right <= b.left + 1e-6 ||
+                a.top >= b.bottom - 1e-6 ||
+                a.bottom <= b.top + 1e-6,
+              where + ' ' + label + ' is covered',
+            )
+        }
+      }
 })
 test('distances and nearby climbs use verified points only', () => {
   const bishop = [-118.39, 37.36]
