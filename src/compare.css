@@ -14,22 +14,18 @@
 }
 .study-tools {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
   width: 100%;
-  margin-bottom: 12px;
 }
-.study-tools button {
-  flex: 1 0 auto;
-  padding-inline: 4px;
+/* Reads as the heading of what it folds. */
+.study-toggle {
   gap: 4px;
-  border: 1px solid var(--line);
+  padding-inline: 0;
 }
-.study-tools svg:first-child {
+.study-tools .compare-link svg {
   color: var(--active);
-}
-.study-body {
-  width: 100%;
 }
 .duo {
   display: flex;
@@ -435,6 +431,26 @@ article.over .split img {
   text-decoration: underline;
   color: white;
 }
+/* Until both players answer, hold the place of their controls without showing any that do nothing. */
+.waiting :is(.alignment, .pair-keys, .transport > :not(.start-pair)) {
+  visibility: hidden;
+}
+/* Without them, the videos take the room. */
+.apart .alignment {
+  display: none;
+}
+.apart .angles:not(.horizontal) :is(iframe, .pair-poster) {
+  height: clamp(230px, calc(94dvh - 290px), 650px);
+}
+.retry {
+  display: flex;
+  margin: 0 auto 16px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 9px;
+  background: var(--control);
+  font: var(--action);
+}
 .pair-nav {
   border-top: 1px solid var(--muted);
   justify-content: space-between;
@@ -645,6 +661,9 @@ article.over .split img {
   .angle :is(iframe, .pair-poster),
   .horizontal :is(iframe, .pair-poster) {
     height: clamp(200px, calc((97dvh - 414px) / 2), 355px);
+  }
+  .apart .angles:not(.horizontal) :is(iframe, .pair-poster) {
+    height: clamp(200px, calc((97dvh - 330px) / 2), 355px);
   }
   .alignment {
     margin-top: 4px;

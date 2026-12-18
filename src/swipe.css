@@ -76,9 +76,6 @@
   .video .watch-scroll .details {
     padding: 4px 20px 6px;
   }
-  .video .study {
-    margin-bottom: 12px;
-  }
   .video .next {
     position: static;
     grid-area: 4 / 1;

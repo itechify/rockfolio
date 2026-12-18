@@ -291,29 +291,31 @@ export function Watch({
                 In {c.title} · start unknown. Playback starts at the beginning.
               </p>
             )}
-            {!sharedCover && (
-              <Study
-                key={'study-' + c.id}
-                angle={angle}
-                compare={others.length && c.timed ? comparePair : undefined}
-                {...{ c, frame, playable, mark, cruxes, writeCrux, setLooping, watch }}
-              />
-            )}
-            {!sharedCover && deleteFailed && (
-              <p role="alert">Couldn’t delete this cue. Check storage and try again.</p>
-            )}
-            <ScoutTools key={c.id} {...{ c, hidden, solo }}>
-              <button className="copy" onClick={copy}>
-                {shared ? (
-                  <Check size={17} />
-                ) : sharesNatively() ? (
-                  <Share2 size={17} />
-                ) : (
-                  <Link2 size={17} />
-                )}
-                {shared ? 'Link copied' : sharesNatively() ? 'Share' : 'Copy link'}
-              </button>
-            </ScoutTools>
+            <div className="beta-tools">
+              {!sharedCover && (
+                <Study
+                  key={'study-' + c.id}
+                  angle={angle}
+                  compare={others.length && c.timed ? comparePair : undefined}
+                  {...{ c, frame, playable, mark, cruxes, writeCrux, setLooping, watch }}
+                />
+              )}
+              {!sharedCover && deleteFailed && (
+                <p role="alert">Couldn’t delete this cue. Check storage and try again.</p>
+              )}
+              <ScoutTools key={c.id} {...{ c, hidden, solo }}>
+                <button className="copy quiet" onClick={copy}>
+                  {shared ? (
+                    <Check size={17} />
+                  ) : sharesNatively() ? (
+                    <Share2 size={17} />
+                  ) : (
+                    <Link2 size={17} />
+                  )}
+                  {shared ? 'Copied' : sharesNatively() ? 'Share' : 'Copy link'}
+                </button>
+              </ScoutTools>
+            </div>
             {manual && (
               <input aria-label="Climb link" readOnly value={link} onFocus={(e) => e.target.select()} />
             )}

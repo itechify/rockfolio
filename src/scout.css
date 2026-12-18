@@ -27,13 +27,14 @@
   font-size: 14px;
   margin-top: 8px;
 }
-.scout-toggle svg,
+.scout-toggle.secondary svg,
 .scout-status svg {
   color: var(--active);
 }
 .scout-status {
+  width: 100%;
   font-size: 14px;
-  margin: 2px 0 16px;
+  margin: 2px 0 8px;
 }
 .scout-status strong {
   display: flex;

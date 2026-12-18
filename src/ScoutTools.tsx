@@ -5,7 +5,7 @@ import { revealScope, scoutClimb } from './scout'
 import './scout.css'
 
 /** Sits with sharing below the study tools, so that it never outranks the beta itself. While the
- * beta is hidden, nothing comes between the climb and Reveal beta. */
+ * beta is hidden, nothing comes between the climb and Reveal beta, which then stands out. */
 export function ScoutTools({
   c,
   hidden,
@@ -54,7 +54,7 @@ export function ScoutTools({
         {children}
         <button
           ref={button}
-          className="scout-toggle"
+          className={'scout-toggle ' + (hidden ? 'secondary' : 'quiet')}
           aria-haspopup={hidden ? 'dialog' : undefined}
           title={hidden ? 'Reveal beta' : 'Hide video, previews and move cues for ' + revealScope(c)}
           onClick={choose}

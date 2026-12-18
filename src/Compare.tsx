@@ -160,6 +160,8 @@ function Comparison({
   const initial = useRef(marks).current
   const [shared, setShared] = useState(false)
   const [manual, setManual] = useState(false)
+  /** Each new try gets frames of its own, since the last ones may still be held by a player. */
+  const [attempt, setAttempt] = useState(0)
   const [marked, setMarked] = useState(false)
   const lengths: Pair = [c.seconds, other.climb.seconds]
   const enabled = ready === 2 && !error
@@ -167,6 +169,8 @@ function Comparison({
   // Keep connected players through a drop. Discard a partial connection and
   // start both frames together when the signal returns.
   const playable = online || enabled
+  /** Only the videos' own controls work, so the shared ones would be a wall of gray. */
+  const apart = !playable || error
   const {
     players,
     stateChanged,
@@ -251,7 +255,14 @@ function Comparison({
       players.current = []
       if (!navigator.onLine) forgetPlayers()
     }
-  }, [playable])
+  }, [playable, attempt])
+  function retry() {
+    setReady(0)
+    setError(false)
+    setAttempt((n) => n + 1)
+    // The button goes away with the message.
+    ref.current!.focus()
+  }
   function mark(next: Pair, { side, reset = false }: { side?: number; reset?: boolean } = {}) {
     align(next, side)
     const usual = other === others[0]
@@ -311,7 +322,7 @@ function Comparison({
         e.preventDefault()
       }}
     >
-      <div className="screening">
+      <div className={'screening' + (apart ? ' apart' : enabled ? '' : ' waiting')}>
         <div className="comparison-title">
           <div>
             <h1>{c.name}</h1>
@@ -379,6 +390,7 @@ function Comparison({
                   </div>
                 ) : (
                   <iframe
+                    key={attempt}
                     title={profile.name + ' · ' + climb.name}
                     src={
                       'https://www.youtube-nocookie.com/embed/' +
@@ -427,7 +439,7 @@ function Comparison({
             </div>
           ))}
         </div>
-        <div className="transport" hidden={!playable} role="group" aria-label="Control both videos">
+        <div className="transport" hidden={apart} role="group" aria-label="Control both videos">
           <button disabled={!enabled} onClick={() => move(-2)} aria-label="Back 2 s">
             −2 s
           </button>
@@ -495,7 +507,7 @@ function Comparison({
           {!playable ? (
             'You’re offline. Both videos will load when you reconnect.'
           ) : error ? (
-            'Shared controls unavailable. Try each video separately or open it on YouTube.'
+            'These two can’t be controlled together right now. Play each one here, or open it on YouTube above.'
           ) : !enabled ? (
             'Connecting both players…'
           ) : marked || marks.some((at, i) => at !== pair[i].climb.start) ? (
@@ -507,7 +519,12 @@ function Comparison({
             'Scrub each video to the same move, then choose Set starts.'
           )}
         </p>
-        <p className="pair-keys" hidden={!playable}>
+        {playable && error && (
+          <button className="retry" onClick={retry}>
+            <RotateCcw size={16} /> Try again
+          </button>
+        )}
+        <p className="pair-keys" hidden={apart}>
           <kbd>Space</kbd> Play / pause <kbd>← →</kbd> Seek 2 s <kbd>, .</kbd> Step 0.1 s <kbd>S</kbd>{' '}
           Half speed <kbd>Shift + ← →</kbd> Change pair
         </p>

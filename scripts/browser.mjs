@@ -1423,10 +1423,14 @@ try {
       await page.waitForFunction(() => window.feeds?.length === 2)
       assert.equal(await dialog.locator('.partners button').count(), 3)
       assert.ok(await btn('Play both').isDisabled())
+      // It holds the place of the controls that would do nothing yet.
+      assert.equal(await dialog.locator(':is(.transport, .alignment) button:visible').count(), 1)
       await press('ArrowRight')
       assert.deepEqual(await values('seeks'), [[], []])
       await page.evaluate(() => feeds[1].ready())
       await dialog.locator('.start-pair:enabled').waitFor()
+      assert.equal(await dialog.locator('.transport button:visible').count(), 9)
+      assert.equal(await dialog.locator('.alignment button:visible').count(), 6)
       assert.deepEqual(await values('muted'), [true, true])
       const hash = page.url()
       if (width < 500) {
@@ -1901,7 +1905,8 @@ try {
         await loc('dialog iframe').nth(1).waitFor()
         assert.match(page.url(), /#compare\//)
         if (width < 500)
-          await targets(['.copy-pair', '.dismiss', '.start-pair', '.rate select', '.pair-nav button'])
+          // YouTube's script is blocked here. The check with two clocks measures the shared controls.
+          await targets(['.copy-pair', '.dismiss', '.retry', '.pair-nav button'])
         assert.match(await loc('.credit').nth(1).innerText(), /from Mountain Project/)
         const firstPair = page.url()
         await btn('Next pair').click()
@@ -1917,7 +1922,7 @@ try {
         await loc('dialog').waitFor({ state: 'detached' })
         await page.goto(firstPair + '/2.5/4')
         await loc('dialog iframe').nth(1).waitFor()
-        assert.equal(await loc('.credit small').first().innerText(), '0:02.5')
+        assert.equal(await loc('.credit small').first().textContent(), '0:02.5')
         assert.match(await loc('dialog iframe').nth(1).getAttribute('src'), /start=4/)
         await btn('Close comparison').click()
         await tab('Explore').click()

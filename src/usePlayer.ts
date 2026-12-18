@@ -1,8 +1,9 @@
-import { useMemo, useRef, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { otherBeta, type Climb } from './catalog'
 import { address, hidden, remember, savedQuery } from './address'
 import { playback } from './features'
 import { morph } from './motion'
+import { loadMap } from './screens'
 import type { View } from './view'
 
 /**
@@ -30,6 +31,15 @@ export function usePlayer({
   /** Other channels filmed the open climb, so stepping goes from one comparison to the next. */
   pairing: boolean
 }) {
+  // The first tap would otherwise wait for this app's own player code. It comes after the map's, which
+  // a slow first visit needs sooner. Nothing here asks YouTube for anything, and a failed download is
+  // left for the tap to repeat.
+  useEffect(() => {
+    if (now) return
+    const early = () => void import('./playback').catch(() => {})
+    const idle = globalThis.requestIdleCallback ?? ((go: () => void) => setTimeout(go, 2000))
+    void loadMap().then(() => idle(early))
+  }, [])
   const paired = view.page === 'Compare'
   // Marking the open climb can take it off the list. Stepping goes on from where it was.
   const place = useRef(0)
@@ -65,7 +75,9 @@ export function usePlayer({
     }
     if (now || pair) return open()
     const photo = document.querySelector<HTMLElement>(
-      fromPin ? `.pin[data-id="${c.id}"] > img` : `article[data-id="${c.id}"] .thumbnail:not(.split) img`,
+      fromPin
+        ? `.pin[data-id="${c.id}"] > img`
+        : `article[data-id="${c.id}"] .thumbnail:not(.split) img`,
     )
     const source = { climb: c, photo }
     origin.current = source
