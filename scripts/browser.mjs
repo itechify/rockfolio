@@ -583,14 +583,20 @@ try {
       const dry = card.locator('.dry-alternative')
       await dry.waitFor()
       assert.match(await card.innerText(), /Last rain or snow Tuesday/)
-      assert.match(await dry.innerText(), /Joshua Tree.*Dry forecast Dec 19–20/)
-      assert.match(await dry.innerText(), /V3–V6/)
+      // Two short lines here. The rain advice waits in the guide and the shortlist.
+      assert.match(
+        await dry.innerText(),
+        /^Joshua Tree · Dry forecast Dec 19–20\s+153 mi away · \d+ climbs$/,
+      )
+      assert.ok((await dry.boundingBox()).height <= 46)
       await dry.click()
       await page.getByRole('region', { name: 'Joshua Tree guide' }).waitFor()
       assert.equal(new URL(page.url()).searchParams.get('grade'), 'V3-V6')
       await page.goto(base.replace('page=areas', 'area=Red+Rock'))
       await openGuide(page)
-      await page.locator('.area-guide .dry-alternative').waitFor()
+      const advice = page.locator('.area-guide .dry-alternative')
+      await advice.waitFor()
+      assert.match(await advice.innerText(), /V3–V6 · 153 mi in a straight line · .*Check again/)
       await page.goto(base + '&shortlist=red-rock.joshua-tree')
       const dialog = page.locator('.short-compare')
       await dialog.locator('.dry-alternative').waitFor()
@@ -1654,6 +1660,55 @@ try {
       )
       await page.close()
     })
+  // Every grade shows at once on a phone, for the channels with the most of them and the menu's own close.
+  for (const [width, height] of [
+    [390, 844],
+    [360, 740],
+  ])
+    checks.add('every grade fits a phone at ' + width + 'x' + height, async () => {
+      const page = await browser.newPage({
+        viewport: { width, height },
+        hasTouch: true,
+        isMobile: true,
+        reducedMotion: 'reduce',
+      })
+      await localOnly(page.context())
+      const toggle = page.locator('.grade-filter .toggle')
+      const menu = page.locator('.grade-filter .popover')
+      for (const full of [false, true])
+        for (const query of [
+          '?channel=jaredsartini',
+          '?channel=jaredsartini&area=Joshua+Tree&grade=V4',
+          '?channel=jaredsartini&page=areas',
+          '?channel=boulderinggems',
+          '?channel=boulderinggems#compare',
+        ]) {
+          // Only the fragment differs between two of them, which would not load the page again.
+          await page.goto('about:blank')
+          await page.goto(app.resolvedUrls.local[0] + query)
+          await page.locator('.row, .area').first().waitFor()
+          await page.evaluate(() => document.fonts.ready)
+          if (full) await page.locator('.grip').tap()
+          await toggle.tap()
+          await menu.waitFor()
+          const hidden = await menu.evaluate((el) =>
+            [...el.querySelectorAll('button, .grade-hint')]
+              .filter((item) => {
+                const { x, y, width, height, bottom } = item.getBoundingClientRect()
+                const over = document.elementFromPoint(x + width / 2, y + height / 2)
+                const small = item.matches('button') && (width < 44 || height < 44)
+                return small || bottom > innerHeight || !item.contains(over)
+              })
+              .map((item) => item.textContent),
+          )
+          assert.deepEqual(hidden, [], query)
+          assert.ok(await menu.evaluate((el) => el.scrollHeight <= el.clientHeight), query)
+          await page.getByRole('button', { name: 'Close grades' }).tap()
+          await menu.waitFor({ state: 'detached' })
+          assert.ok(await toggle.evaluate((el) => el === document.activeElement))
+        }
+      await page.close()
+    })
   // An empty place can lead to a pin, a neighbouring grade or a single filter change.
   for (const [width, height] of [
     [1366, 900],
@@ -2037,6 +2092,7 @@ try {
         await loc('.compare-link').click()
         await loc('dialog iframe').nth(1).waitFor()
         await btn('Close comparison').click()
+        await btn('Close video').click()
         await loc('dialog').waitFor({ state: 'detached' })
         await page.goto(firstPair + '/2.5/4')
         await loc('dialog iframe').nth(1).waitFor()
@@ -2054,9 +2110,11 @@ try {
         const bets = page.getByRole('region', { name: /^Best bets (this|next) weekend/ })
         const why = bets.getByText('Why these?')
         await why.click()
-        await bets.getByText(/40 points for being in season/).waitFor()
+        const reason = bets.getByText(/the best mix of good season, dry weather/)
+        await reason.waitFor()
+        assert.doesNotMatch(await bets.innerText(), /points/)
         await why.press('Enter')
-        assert.ok(await bets.getByText(/40 points for being in season/).isHidden())
+        assert.ok(await reason.isHidden())
         const top = bets.getByRole('link').first()
         const pick = await top.locator('strong').innerText()
         await top.click()

@@ -755,6 +755,203 @@ try {
     assert.ok(y > 0 && y < 768, 'The row is at ' + y)
     assert.ok((await focused()).includes('climb/' + climbs.at(-1).id))
   })
+  for (const [name, size, full] of [
+    ['a desktop', { viewport: { width: 1440, height: 900 } }],
+    ['the half-open sheet', { ...phone, isMobile: true }],
+    ['the full list', { ...phone, isMobile: true }, true],
+  ])
+    check('Back and Reload keep the place in ' + name, size, async ({ page, btn }) => {
+      const results = page.locator('.results')
+      const nav = (label) => page.locator('nav a', { hasText: label }).click()
+      const top = () => results.evaluate((el) => el.scrollTop)
+      /** The climb or area at the top edge, and its distance from that edge. */
+      const place = () =>
+        results.evaluate((el) => {
+          const { top } = el.getBoundingClientRect()
+          const item = [...el.querySelectorAll('article[data-id], [data-area]')].find(
+            (item) => item.getBoundingClientRect().bottom > top,
+          )
+          return [item.dataset.id ?? item.dataset.area, item.getBoundingClientRect().top - top]
+        })
+      const expand = async () => {
+        if (full && !(await page.locator('main.full-list').count())) await page.locator('.grip').click()
+      }
+      const scroll = async (to) => {
+        await expand()
+        // More rows are drawn on the way down, and rows coming into sight take their real height.
+        await page.waitForFunction((to) => {
+          const el = document.querySelector('.results')
+          if (el.scrollTop < to - 1) el.scrollTo(0, to)
+          return el.scrollTop >= to - 1 && document.querySelectorAll('.row, .area').length
+        }, to)
+        return rested()
+      }
+      /** The place once the history has it. */
+      const rested = async () => {
+        const at = await still()
+        await page.waitForFunction(
+          ([id, offset]) =>
+            history.state?.place?.id === id && Math.abs(history.state.place.offset - offset) <= 1,
+          at,
+        )
+        return at
+      }
+      /** The place once it stays the same for a number of frames. */
+      const still = async () => {
+        let last,
+          same = 0
+        while (same < 5) {
+          const next = await place()
+          same = JSON.stringify(next) === JSON.stringify(last) ? same + 1 : 0
+          last = next
+          await page.evaluate(() => new Promise(requestAnimationFrame))
+        }
+        return last
+      }
+      const back = async ([id, offset], what) => {
+        await page
+          .waitForFunction(
+            ([id, offset]) => {
+              const list = document.querySelector('.results')
+              const item = list?.querySelector(`article[data-id="${id}"], [data-area="${id}"]`)
+              if (!item) return false
+              const at = item.getBoundingClientRect().top - list.getBoundingClientRect().top
+              return Math.abs(at - offset) <= 2
+            },
+            [id, offset],
+          )
+          .catch(() => {})
+        const now = await still()
+        assert.equal(now[0], id, what)
+        assert.ok(Math.abs(now[1] - offset) <= 2, what + ': ' + now[1] + ' for ' + offset)
+      }
+      await page.goto(base + '?channel=jaredsartini')
+      await page.locator('.row').nth(29).waitFor({ state: 'attached' })
+      for (const to of ['Areas', 'Saved']) {
+        const before = await scroll(4000)
+        await nav(to)
+        await page
+          .locator(to === 'Areas' ? '.area' : '.empty')
+          .first()
+          .waitFor()
+        assert.equal(await top(), 0, to + ' opens at its top')
+        await page.goBack()
+        await back(before, 'Back from ' + to)
+      }
+      let before = await scroll(5000)
+      // Nothing is written while the list moves, however long that takes.
+      await page.evaluate(() => {
+        window.writes = 0
+        const replace = history.replaceState.bind(history)
+        history.replaceState = (...args) => (window.writes++, replace(...args))
+      })
+      for (let i = 0; i < 30; i++)
+        await results.evaluate((el) => {
+          el.scrollBy(0, 4)
+          return new Promise(requestAnimationFrame)
+        })
+      assert.ok((await page.evaluate(() => window.writes)) <= 2)
+      before = await rested()
+      await page.reload()
+      await back(before, 'Reload')
+      // With a video open, the list behind it comes back as well.
+      await page.locator(`article[data-id="${before[0]}"] + article .row`).evaluate((row) => row.click())
+      await page.locator('dialog.video').waitFor()
+      await page.reload()
+      await btn('Close video').click()
+      await page.locator('dialog').waitFor({ state: 'detached' })
+      await back(before, 'Reload under a video')
+      // A new order, a filter or a search starts at the top, also after one has been kept.
+      await page.locator('.sort .toggle').click()
+      await btn('Newest').click()
+      await page.waitForFunction(() => document.querySelector('.results').scrollTop === 0)
+      await scroll(2000)
+      await page.getByRole('searchbox').fill('V4')
+      await page.waitForFunction(() => document.querySelector('.results').scrollTop === 0)
+      await page.goto(base + '?channel=jaredsartini&page=areas')
+      await page.locator('.area .weekend').first().waitFor()
+      before = await scroll(3000)
+      await page.locator(`[data-area="${before[0]}"] + [data-area] .area`).evaluate((a) => a.click())
+      await page.locator('.row').first().waitFor()
+      assert.equal(await top(), 0, 'An area opens at its top')
+      await page.goBack()
+      await back(before, 'Back from an area')
+      // The forecast arrives later and makes the cards above taller.
+      await page.reload()
+      await page.locator('.area .weekend').first().waitFor({ state: 'attached' })
+      await back(before, 'Reload of Areas')
+    })
+  for (const size of [desktop, phone])
+    check(
+      'a comparison returns to the video it came from at ' + size.viewport.width,
+      size,
+      async ({ page, btn, focused }) => {
+        const pair = climbs.filter((c) => otherBeta(c) && c.timed)
+        const [c] = pair
+        const video = page.locator('dialog.video')
+        const comparison = page.locator('dialog.comparison')
+        const compare = async () => {
+          await page.locator('.compare-link').click()
+          await comparison.waitFor()
+        }
+        const returned = async () => {
+          await video.waitFor()
+          assert.match(page.url(), new RegExp('#climb/' + c.id + '$'))
+          assert.equal(await page.getByLabel('Your note').inputValue(), 'Left heel')
+        }
+        await page.goto(base)
+        await rowOf(page, c).locator('.row').click()
+        await page.getByLabel('Your note').fill('Left heel')
+        await compare()
+        await btn('Close comparison').click()
+        await returned()
+        assert.match(await focused(), /compare-link/)
+        await page.goForward()
+        await comparison.waitFor()
+        await page.goBack()
+        await returned()
+        // Another pair on the way changes neither what is below nor the way back to it.
+        await compare()
+        await page.keyboard.press('Shift+ArrowRight')
+        await page.waitForFunction((id) => !location.hash.includes(id), c.id)
+        await page.keyboard.press('Escape')
+        await returned()
+        // The video's own page is not listed twice.
+        await compare()
+        await btn('Climb details').click()
+        await returned()
+        await page.keyboard.press('Escape')
+        await page.locator('dialog').waitFor({ state: 'detached' })
+        // The address follows once the browser has gone back.
+        const listed = () => page.waitForFunction(() => !location.hash)
+        await listed()
+        assert.ok((await focused()).includes('climb/' + c.id))
+        // From the list, both ways lead back to the list.
+        for (const leave of [() => btn('Close comparison').click(), () => page.goBack()]) {
+          await rowOf(page, c).locator('.compare-row').click()
+          await comparison.waitFor()
+          await leave()
+          await page.locator('dialog').waitFor({ state: 'detached' })
+          await listed()
+        }
+        // A link to a comparison has no video below it.
+        await page.goto(base + '#compare/' + c.id)
+        await page.reload()
+        await comparison.waitFor()
+        await btn('Close comparison').click()
+        await page.locator('dialog').waitFor({ state: 'detached' })
+        // A linked video does, and closes into the list afterwards.
+        await page.goto(base + '#climb/' + c.id)
+        await page.reload()
+        await compare()
+        await page.reload()
+        await comparison.waitFor()
+        await btn('Close comparison').click()
+        await returned()
+        await btn('Close video').click()
+        await page.locator('dialog').waitFor({ state: 'detached' })
+      },
+    )
   const trees = climbs.filter((c) => c.area === 'Joshua Tree' && parkingNear(c))
   const day = '?page=saved&sort=Walking+order&area=Joshua+Tree'
   check('each page keeps its own order in the address', {}, async ({ page, btn }) => {

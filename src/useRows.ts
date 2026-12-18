@@ -1,6 +1,8 @@
-import { useDeferredValue, useEffect, useRef, useState, type UIEvent } from 'react'
+import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type UIEvent } from 'react'
 import type { Climb } from './catalog'
 import { rowIndex } from './keys'
+import { useKeptPlace } from './useKeptPlace'
+import type { View } from './view'
 
 /** Rows drawn at first. A phone shows three, and every one drawn delays the answer to a tap. */
 const first = 30
@@ -19,6 +21,8 @@ const slice = 20
  * @param waiting Draws nothing while a linked video loads.
  * @param now The open video. Closing it returns to the last climb stepped to.
  * @param stay Keeps the list where it was after a video, as the area list has no rows to return to.
+ * @param view What the list shows, so that its place is only kept with its own address.
+ * @param nearest The list goes by distance, which the address leaves out.
  */
 export function useRows(
   listKey: string,
@@ -26,6 +30,8 @@ export function useRows(
   waiting: boolean,
   now: Climb | undefined,
   stay: boolean,
+  view: View,
+  nearest: boolean,
 ) {
   const list = useRef<HTMLDivElement>(null)
   /** The climb to come back to once the video closes. */
@@ -42,11 +48,19 @@ export function useRows(
   const wanted = useRef('')
   /** Leaves the scroll alone on reaching the wanted row. */
   const steady = useRef(false)
-  useEffect(() => {
+  const { kept, returnTo, release, scrolled } = useKeptPlace(list, view, nearest)
+  // A new list starts at its top. Back, Forward and Reload return to where this one was, before it
+  // shows, once enough of its rows are drawn.
+  useLayoutEffect(() => {
     wanted.current = ''
     setCursor(undefined)
-    if (drawn.rows !== first) setDrawn({ listKey, rows: first })
+    release()
+    const place = kept()
+    const index = place ? results.findIndex((c) => (stay ? c.area : c.id) === place.id) : -1
+    const rows = index < 0 || stay ? first : Math.max(first, index + 20)
+    if (limit !== rows) setDrawn({ listKey, rows })
     list.current?.scrollTo(0, 0)
+    if (place && index >= 0) returnTo(place)
   }, [listKey])
   // After stepping through videos, return to the last one instead of where the list was left.
   useEffect(() => {
@@ -56,6 +70,7 @@ export function useRows(
     stepped.current = null
     if (index < 0 || stay) return
     draw(index + 20)
+    release()
     wanted.current = id
     steady.current = false
   }, [now])
@@ -87,6 +102,7 @@ export function useRows(
     move(action: 'next' | 'previous', fromRow: boolean, hidden: boolean) {
       const next = rowIndex(fromRow ? cursorIndex : -1, results.length, action)
       const id = results[next].id
+      release()
       if (hidden || next >= limit) {
         wanted.current = id
         steady.current = false
@@ -100,11 +116,13 @@ export function useRows(
     /** Draws the next batch, and puts focus on its first row, in place of the button. */
     showMore() {
       draw(limit + batch)
+      release()
       wanted.current = results[limit].id
       steady.current = true
     },
     onScroll(e: UIEvent<HTMLDivElement>) {
       const el = e.currentTarget
+      scrolled()
       if (limit < results.length && el.scrollHeight - el.scrollTop - el.clientHeight < 1500)
         draw(limit + slice)
     },

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { otherBeta, type Climb } from './catalog'
-import { address, hidden, remember, savedQuery } from './address'
+import { address, hidden, leave, remember, savedQuery } from './address'
 import { playback } from './features'
 import { morph } from './motion'
 import { loadMap } from './screens'
@@ -9,11 +9,13 @@ import type { View } from './view'
 /**
  * Opening, stepping through and closing videos. Opening one from the page adds a history entry, so
  * Back closes it, and stepping to the next replaces that entry. A video opened from a photo grows
- * out of it and shrinks back into it on closing.
+ * out of it and shrinks back into it on closing. A comparison opened from a video adds an entry of its
+ * own, so closing it or going Back returns to that video.
  */
 export function usePlayer({
   now,
   watch,
+  comparing,
   setComparing,
   view,
   results,
@@ -23,6 +25,7 @@ export function usePlayer({
   /** The open video. */
   now: Climb | undefined
   watch: (c: Climb | undefined) => void
+  comparing: boolean
   setComparing: (pair: boolean) => void
   view: View
   results: Climb[]
@@ -54,6 +57,18 @@ export function usePlayer({
   const arrived = useRef(0)
   /** How many entries back the list is. Zero when a link opened the first climb. */
   const depth = () => Number(history.state?.video ?? 0)
+  /** The video that a comparison was opened from, which is the entry before it. */
+  const below = (): string | undefined => history.state?.below
+  // Back on that video, focus returns to the button that opened the comparison.
+  const left = useRef<string>(undefined)
+  useEffect(() => {
+    if (comparing) left.current = below()
+    else {
+      if (now && left.current === now.id)
+        document.querySelector<HTMLElement>('dialog[open] .compare-link')?.focus()
+      left.current = undefined
+    }
+  }, [comparing, now])
   function returnToPhoto(update: () => void) {
     morph(origin.current?.climb === now ? origin.current?.photo : null, false, update)
   }
@@ -61,14 +76,20 @@ export function usePlayer({
     const loading = playback.wait()
     if (!replace) arrived.current = 0
     const hash = (pair ? '#compare/' : '#climb/') + c.id
-    if (replace) remember('replace', hash, history.state)
-    else
+    const over = pair && !comparing && now
+    if (replace) remember('replace', hash, { ...history.state, ...(!pair && { below: undefined }) })
+    else {
+      const place = leave()
       remember('push', hash, {
         video: now ? depth() && depth() + 1 : 1,
         hidden: hidden(),
         savedQuery: savedQuery(view),
-        standalone: !results.includes(c),
+        standalone: over ? history.state?.standalone : !results.includes(c),
+        // The address of a comparison opens the list of them, which starts at its top.
+        ...((!pair || view.page !== 'Explore') && { place }),
+        ...(over && { below: now.id }),
       })
+    }
     const open = () => {
       setComparing(pair)
       watch(c)
@@ -100,6 +121,7 @@ export function usePlayer({
     play(next, true, pair)
   }
   function close() {
+    if (comparing && below()) return history.back()
     returnToPhoto(() => {
       if (depth()) history.go(-depth())
       else remember('replace', address(view), { savedQuery: savedQuery(view) })
@@ -109,6 +131,11 @@ export function usePlayer({
   return {
     play,
     close,
+    /** Leaves a comparison for the video alone, without listing that video in the history twice. */
+    solo() {
+      if (comparing && below() === now!.id) history.back()
+      else play(now!, true, false)
+    },
     /** Shrinks the open video back into the photo it came from, if any, around this update. */
     returnToPhoto,
     /** The videos that stepping goes through from the open one, for the player. */

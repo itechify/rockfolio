@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Climb } from './catalog'
-import { address, currentView, identity, remember, savedQuery } from './address'
+import { address, currentView, identity, leave, listOf, remember, savedQuery } from './address'
 import { blank, walking, type Page, type View } from './view'
 import { places, preparePage } from './features'
 import { turnPage } from './motion'
@@ -42,6 +42,9 @@ export function useNavigation() {
       })
     } else turn()
     const url = address(next)
+    // Another list, or the same one filtered or sorted anew, starts at its top.
+    const same = listOf(next) === listOf(from)
+    const place = same || mode === 'push' ? leave() : undefined
     if (
       mode === 'replace' ||
       url !== location.pathname + location.search + location.hash ||
@@ -49,6 +52,7 @@ export function useNavigation() {
     )
       remember(mode, url, {
         savedQuery: savedQuery(next),
+        ...(same && { place }),
         fromTray: !!next.shortlist && (mode === 'push' || history.state?.fromTray),
         fromComparison:
           next.scope?.kind === 'area' &&

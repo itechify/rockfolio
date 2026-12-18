@@ -1,11 +1,32 @@
-import { useMemo } from 'react'
-import { BarChart3 } from 'lucide-react'
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { BarChart3, X } from 'lucide-react'
 import { groupBy, type Climb } from './catalog'
 import { extendGrade, gradeLabel, isBoulderGrade, matchesGrade } from './view'
 import { european } from './grades'
 import { bothGrades, number } from './here'
 import { Dropdown, GradeSources, gradeText } from './ui'
 
+/** On a phone the menu is as tall as its grades, so near the bottom of the screen it moves up over its button. */
+function Head({ children }: { children: ReactNode }) {
+  const head = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const menu = head.current!.closest<HTMLElement>('.popover')!
+    const fit = () => {
+      menu.style.marginTop = ''
+      if (!matchMedia('(max-width: 780px)').matches) return
+      const below = menu.getBoundingClientRect().bottom + 8 - innerHeight
+      if (below > 0) menu.style.marginTop = -below + 'px'
+    }
+    fit()
+    addEventListener('resize', fit)
+    return () => removeEventListener('resize', fit)
+  })
+  return (
+    <div className="grade-head" ref={head}>
+      {children}
+    </div>
+  )
+}
 const plural = (n: number) => number(n) + (n === 1 ? ' climb' : ' climbs')
 /** `items` are the climbs that pass every other filter, so each bar shows what it would list. */
 export function GradeFilter({
@@ -51,7 +72,7 @@ export function GradeFilter({
         </>
       }
     >
-      <div className="grade-head">
+      <Head>
         <strong>
           {gradeText(gradeLabel(grade)) || 'Any grade'}
         </strong>
@@ -67,7 +88,19 @@ export function GradeFilter({
             Any grade
           </button>
         )}
-      </div>
+        {/* The menu can cover the button that closes it. */}
+        <button
+          className="grade-close"
+          aria-label="Close grades"
+          onClick={(e) => {
+            const toggle = e.currentTarget.closest('.dropdown')!.querySelector('button')!
+            toggle.focus()
+            toggle.click()
+          }}
+        >
+          <X size={18} />
+        </button>
+      </Head>
       <GradeSources items={items} />
       {plotted && (
         <div className="bars" role="group" aria-label="Boulder grades">
@@ -80,7 +113,7 @@ export function GradeFilter({
               title={plural(count(g))}
               onClick={() => choose(extendGrade(grade, g))}
             >
-              <i style={{ height: Math.round((count(g) / tallest) * 70) }} />
+              <i style={{ height: `calc(${(count(g) / tallest).toFixed(3)} * var(--bar))` }} />
               <span>{g === 'V-Easy' ? 'Easy' : g}</span>
               {bothGrades && <small>{european(g).split('/')[0]}</small>}
             </button>

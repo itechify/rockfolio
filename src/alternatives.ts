@@ -26,6 +26,12 @@ function similar(a: Map<string, number>, b: Map<string, number>) {
   return shared >= 0.4
 }
 
+/**
+ * A day's drive, in a straight line. Roads run about 30% longer, so 350 miles is some 455 to drive:
+ * seven and a half hours at 60 mph.
+ */
+const dayDrive = 350 * 1609.344
+
 export function alternatives(
   catalog: Climb[],
   view: View,
@@ -76,6 +82,7 @@ export function alternatives(
           (!pair.length || pair[0].date === c.pair[0].date) && (grade || similar(source.chart, c.chart)),
       )
       .map((c) => ({ ...c, meters: distance(center, c.center!) }))
+      .filter((c) => c.meters <= dayDrive)
       .sort((a, b) => Number(b.preferred) - Number(a.preferred) || a.meters - b.meters)[0]
     if (best)
       picks.set(source.area, {

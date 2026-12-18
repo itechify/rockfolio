@@ -37,13 +37,8 @@ function BestBets({
           Why these? <ChevronDown size={15} />
         </summary>
         <p>
-          We rank areas that match your filters. They get 40 points for being in season and up to 40 for
-          dry weather. We use the higher chance of rain or snow over the weekend. Without both days, we
-          use this month’s typical share of wet days.
-        </p>
-        <p>
-          Each climb adds 0.2 points (up to 10). Each saved climb adds 2 more (up to 10). We skip sandstone
-          after recent rain or when rain is forecast in the three days before Saturday.
+          These have the best mix of good season, dry weather, climbs to watch and climbs you saved,
+          leaving out sandstone that may be wet.
         </p>
       </details>
       {since > 0 && (
@@ -134,7 +129,7 @@ export function AreaList({
     <>
       <BestBets {...{ groups, month, pending, since, hover, open }} />
       {groups.map((group) => (
-        <div className="area-choice" key={group.area}>
+        <div className="area-choice" key={group.area} data-area={group.area}>
           <AreaCard
             {...group}
             timing={timing?.[group.area]}
@@ -142,7 +137,7 @@ export function AreaList({
             kept={kept[group.area] === 1}
             open={openArea}
           />
-          <DryAlternative area={group.area} />
+          <DryAlternative area={group.area} brief />
           <ShortlistToggle area={group.area} />
         </div>
       ))}

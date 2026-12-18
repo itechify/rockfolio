@@ -85,6 +85,19 @@ export const address = (view: View) =>
   (view.page === 'Compare' ? '#compare' : '')
 export const savedQuery = (view: View) => (view.page === 'Saved' ? view.q : '')
 export const identity = (view: View) => view.page + writeView(view, '') + '#' + savedQuery(view)
+/** The same for two views of one list. Comparing areas on top of it changes nothing below. */
+export const listOf = (view: View) => identity({ ...view, shortlist: undefined })
+
+let notePlace = () => {}
+/** Sets what writes down the place in the list, which only the list itself knows. */
+export const onLeave = (note: () => void) => {
+  notePlace = note
+}
+/** Keeps the place in the list with this entry before another one follows. Returns it for a view of the same list. */
+export function leave(): unknown {
+  notePlace()
+  return history.state?.place
+}
 
 /** Safari limits how often the address can change. What it points to still opens. */
 export function remember(mode: 'push' | 'replace', url: string, extra: object | null = null) {

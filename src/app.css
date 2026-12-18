@@ -1537,10 +1537,46 @@ iframe {
   .grade-filter .popover .grade-head button {
     margin-block: 0;
   }
+  /* Every grade fits below the header at once, down to 360 x 740. */
   .grade-filter .bars {
+    --bar: 42px;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
-    row-gap: 8px;
+    gap: 4px 0;
+    margin-block: 4px 8px;
+  }
+  .grade-filter .popover .bars button {
+    height: auto;
+    min-height: 72px;
+  }
+  .grade-filter .popover {
+    padding: 8px 14px 14px;
+  }
+  .grade-filter .popover .grade-head {
+    align-items: center;
+  }
+  .grade-filter .popover .grade-head .grade-close {
+    display: inline-flex;
+    justify-content: center;
+    margin: 0 -12px 0 auto;
+    padding: 0;
+    color: var(--muted);
+  }
+  .grade-filter .popover .grade-head button + .grade-close {
+    margin-left: -4px;
+  }
+  .grade-filter .grade-sources {
+    margin-top: 0;
+  }
+  .grade-filter .chips {
+    gap: 4px;
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .grade-filter .popover .chips button {
+    padding-inline: 8px;
+    gap: 5px;
+    justify-content: center;
   }
   .summary .popover {
     max-height: clamp(88px, calc(53dvh - 226px), 25dvh);
@@ -1676,7 +1712,11 @@ iframe {
   font-weight: 650;
   font-size: 13px;
 }
+.popover .grade-head .grade-close {
+  display: none;
+}
 .bars {
+  --bar: 70px;
   display: flex;
   margin: 12px 0 8px;
 }

@@ -24,6 +24,19 @@ test('grade charts must overlap, then shortlisted areas come before nearer ones'
   assert.equal(pick([far], { ...blank, q: 'V3-V5' }).items.length, 1)
   assert.equal(pick([far], blank, [...area(source, 'V4'), ...area(far, 'V3', 'V8')]), undefined)
 })
+test('only places within a day’s drive are suggested, shortlisted or not', () => {
+  const wet = (from, to, list = []) =>
+    alternatives([...area(from, 'V3'), ...area(to, 'V3')], blank, list, {
+      forecasts: { [from]: dry, [to]: dry },
+      fell: { [from]: 1, [to]: 0 },
+    }).get(from)
+  // San Diego to St. George takes most of a day.
+  assert.equal(Math.round(wet('Mt. Woodson', nearby).meters / 1609.344), 338)
+  for (const from of ['Squamish', 'Index', 'Albarracín']) {
+    assert.equal(wet(from, nearby), undefined)
+    assert.equal(wet(from, nearby, [nearby]), undefined)
+  }
+})
 test('wet weekend forecasts trigger suggestions but incomplete or conflicting evidence cannot qualify', () => {
   const pick = (days, recent, other = far) =>
     alternatives([...area(source, 'V3'), ...area(other, 'V3')], blank, [], {

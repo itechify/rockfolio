@@ -844,13 +844,17 @@ article.over .split img {
   .credit a {
     flex-shrink: 0;
   }
-  .grade-filter .popover {
-    max-height: min(32dvh, 235px);
-  }
   .filters:has(.duo) .buttons .popover {
     max-height: min(26dvh, 210px);
   }
   .full-list .filters .buttons .popover {
     max-height: 46dvh;
+  }
+  /* Room for every grade, over the filters and the map if need be. */
+  .filters .buttons .grade-filter .popover {
+    max-height: calc(100dvh - var(--header) - 16px);
+  }
+  aside:has(.grade-filter .popover) {
+    z-index: 5;
   }
 }
