@@ -312,6 +312,7 @@ test('cross-channel pairs are in one area, near each other and graded alike', ()
         km(a.point, b.point) < 0.5,
         where + ' are ' + km(a.point, b.point).toFixed(2) + ' km apart',
       )
+    if (a.guide && a.guide === b.guide) assert.equal(a.type, b.type, where + ' share a guide page')
     if (a.difficulty !== null && b.difficulty !== null)
       assert.ok(
         Math.abs(a.difficulty - b.difficulty) <= 2.5,

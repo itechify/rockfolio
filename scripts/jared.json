@@ -2833,7 +2833,8 @@
         ],
         "guide": "https://openbeta.io/climb/54e88ad1-84f6-5394-b42e-8343d94a3794",
         "crag": "Hear My Train A Comin' Boulder",
-        "grade": "5.11d"
+        "grade": "5.11d",
+        "type": "Route"
       }
     ]
   },
@@ -3693,7 +3694,8 @@
         "crag": "Masters of the Universe",
         "grade": "5.11a",
         "aka": "Moroccan Menace",
-        "sector": "Masters of the Universe"
+        "sector": "Masters of the Universe",
+        "type": "Route"
       }
     ]
   },
@@ -5564,7 +5566,8 @@
         "point": [
           -116.6473,
           33.76251
-        ]
+        ],
+        "type": "Route"
       }
     ]
   },
@@ -5891,7 +5894,8 @@
         "point": [
           -116.65791,
           33.76145
-        ]
+        ],
+        "type": "Route"
       }
     ]
   },
