@@ -65,7 +65,7 @@ const AreaGrades = memo(function AreaGrades({ items, range }: { items: Climb[]; 
       <Grade
         grade={range || (bars.length === 1 ? bars[0].grade : bars[0].grade + '–' + bars.at(-1)!.grade)}
       />
-      {/* The range says enough in a list of links. The guide counts each grade. */}
+      {/* The range says enough in a list of links. The Grade filter counts each grade. */}
       <span className="area-bars" aria-hidden="true">
         {bars.map((b) => (
           <i key={b.grade} style={{ height: Math.max(3, Math.round((18 * b.count) / peak)) }} />

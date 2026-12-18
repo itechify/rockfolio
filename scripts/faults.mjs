@@ -7,7 +7,7 @@ import { createServer } from 'vite'
 import { climbs as catalog, otherBeta, portfolios } from '../src/catalog.ts'
 import { parkingNear } from '../src/geo.ts'
 import { sorts } from '../src/view.ts'
-import { localOnly } from './local.mjs'
+import { localOnly, openGuide } from './local.mjs'
 import { service, weather } from './weather.mjs'
 import { suite } from './pool.mjs'
 
@@ -549,12 +549,13 @@ try {
     assert.ok(!damp.some((text) => /^(Joshua Tree|Bishop)/.test(text)))
     const fell = page.locator('.fell')
     await page.goto(base + '?area=Red+Rock')
-    await page.locator('.guide-toggle .damp').waitFor()
-    await page.locator('.guide-plan > summary').click()
+    await page.locator('.guide-notice', { hasText: 'Recent rain on sandstone' }).waitFor()
+    await openGuide(page)
     assert.match(await fell.innerText(), /^0\.6 in of rain or snow in the last 3 days\. Wet sandstone/)
     await page.goto(base + '?area=Joshua+Tree')
-    await page.locator('.guide-plan > summary').click()
+    await openGuide(page)
     assert.match(await fell.innerText(), /in the last 3 days\.$/)
+    assert.equal(await page.locator('.guide-notice', { hasText: 'rain' }).count(), 0)
   })
   check('search stays in the area and can leave it', {}, async ({ page, btn, focused }) => {
     await page.goto(base + '?channel=jaredsartini&area=Tramway')
@@ -573,7 +574,7 @@ try {
   })
   check('filters follow the climber', {}, async ({ page, btn }) => {
     await page.goto(base + '?area=Tramway&grade=V3-V5')
-    await page.locator('.guide-plan > summary').click()
+    await openGuide(page)
     const more = page.locator('.elsewhere').filter({ hasText: 'Jared Sartini' })
     const filmed = (c) => c.area === 'Tramway' && c.filters.some((g) => /^V[345]$/.test(g))
     assert.match(await more.innerText(), new RegExp('^' + jared.filter(filmed).length + ' more climbs'))
@@ -698,7 +699,7 @@ try {
   })
   check('the visitor can change units', { locale: 'en-GB' }, async ({ page, btn }) => {
     await page.goto(base + '?area=Bishop')
-    const height = page.locator('.guide-rock span:last-child')
+    const height = page.locator('.guide-info small')
     assert.match(await height.innerText(), /ft$/)
     const swap = async (name) => {
       await page.locator('.profile .toggle').click()
@@ -776,6 +777,7 @@ try {
       ends.map((c) => c.id),
     )
     await page.goto(base + day)
+    await openGuide(page)
     const drive = page.locator('.drive')
     assert.match(await drive.innerText(), /^Drive to .+\n[\d.]+ mi in a straight line$/)
     assert.match(await drive.locator('a').getAttribute('href'), /google\.com\/maps\/dir/)
@@ -802,7 +804,7 @@ try {
     await page.goto(base)
     await store(page, [trees[0].id])
     await page.goto(base + day)
-    await page.locator('.walk-note').first().waitFor()
+    await page.locator('.row').first().waitFor()
     // The plan's line begins at a parking sign.
     const at = async () => {
       const line = await page.locator('.way path').last().getAttribute('d')
@@ -883,23 +885,17 @@ try {
   check(
     'the short desktop guide leads straight to climbs and recovery',
     { viewport: { width: 1024, height: 768 } },
-    async ({ page, btn }) => {
+    async ({ page }) => {
       await page.goto(base + '?channel=boulderinggems&area=Joshua+Tree')
-      await btn('YDS grades').click()
-      await page.locator('.route-plot button').first().click()
-      await btn('Show climbs').click()
-      assert.ok(
-        await page
-          .locator('.row')
-          .first()
-          .evaluate(
-            (el) => el === document.activeElement && el.getBoundingClientRect().bottom <= innerHeight,
-          ),
-      )
+      const first = page.locator('.row').first()
+      await first.waitFor()
+      assert.ok(await first.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight))
       await page.goto(base + '?channel=boulderinggems&area=Joshua+Tree&type=Route&grade=V7')
       const recovery = page.locator('.empty')
       await recovery.waitFor()
-      assert.ok((await recovery.boundingBox()).y < (await page.locator('.guide-chart').boundingBox()).y)
+      await openGuide(page)
+      const actions = page.locator('.guide-actions')
+      assert.ok((await recovery.boundingBox()).y < (await actions.boundingBox()).y)
     },
   )
   check('nearby skips every queued video', {}, async ({ page }) => {

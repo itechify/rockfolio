@@ -13,7 +13,7 @@ export function About({ area, guide }: { area: string; guide?: boolean }) {
   const good = year && seasonMonths(year)
   const current = new Date().getMonth()
   const season = year && bestTime(seasonName(year))
-  const { manager, page, need } = land[area] ?? {}
+  const { manager, page } = land[area] ?? {}
   if (!year && !manager) return null
   const light = sunTimes(area)
   return (
@@ -95,7 +95,6 @@ export function About({ area, guide }: { area: string; guide?: boolean }) {
             ) : (
               manager
             )}
-            {need && <small>{need}</small>}
           </span>
         </p>
       )}

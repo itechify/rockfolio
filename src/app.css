@@ -1501,9 +1501,7 @@ iframe {
   .sort .toggle,
   .search button,
   .reset,
-  .grade-filter .popover :is(.chips, .grade-head) button,
-  .guide-chart .guide-scales button,
-  .guide-chart .grade-plot button {
+  .grade-filter .popover :is(.chips, .grade-head) button {
     min-width: 44px;
     min-height: 44px;
   }
@@ -2118,10 +2116,6 @@ iframe {
   padding: 8px 0 10px;
   min-height: 0;
   line-height: 1.35;
-}
-.about .manager small {
-  display: block;
-  margin-top: 2px;
 }
 .about .manager a {
   gap: 4px;

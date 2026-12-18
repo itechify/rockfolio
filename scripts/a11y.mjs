@@ -1,7 +1,7 @@
 // Reuse the published suite's build, browser and preview server.
 import assert from 'node:assert/strict'
 import axe from 'axe-core'
-import { localOnly } from './local.mjs'
+import { localOnly, openGuide } from './local.mjs'
 import { service, weather } from './weather.mjs'
 
 export async function accessibility(browser, base) {
@@ -92,8 +92,9 @@ export async function accessibility(browser, base) {
     await compare.press('Enter')
     await modal('Weekend shortlist', '.short-column', compare)
     await page.locator('.area').filter({ hasText: 'Joshua Tree' }).first().click()
-    if (phone) await page.locator('.guide-toggle').click()
-    await scan('Area', '.grade-plot')
+    await scan('Area', '.guide-toggle')
+    await openGuide(page)
+    await scan('Area guide', '.area-guide .about')
     const checks = page.locator('.area-guide .departure-button')
     await checks.press('Enter')
     const trip = button('Download details')
@@ -134,7 +135,10 @@ export async function accessibility(browser, base) {
       ]) {
         await page.setViewportSize(viewport)
         await page.goto(base + '?channel=jaredsartini&area=Tramway')
-        if (viewport.width === 390) await button('Shortlist Tramway').tap()
+        if (viewport.width === 390) {
+          await openGuide(page)
+          await button('Shortlist Tramway').tap()
+        }
         await button('Map options').tap()
         await button('Tour').tap()
         await button('Pause tour').tap()

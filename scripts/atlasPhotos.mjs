@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { localOnly } from './local.mjs'
+import { localOnly, openGuide } from './local.mjs'
 import { service, weather } from './weather.mjs'
 
 const tramway = '?channel=jaredsartini&area=Tramway'
@@ -25,6 +25,7 @@ export async function photoIndex(browser, base) {
       }
     }
     await check()
+    await openGuide(page)
     await page.getByRole('button', { name: 'Plan for a group' }).click()
     await page.getByRole('button', { name: 'Tramway', exact: true }).click()
     await check()
@@ -61,7 +62,6 @@ export async function offlinePhotos(browser, base) {
     await page.waitForURL(base + tramway)
     await hint.waitFor()
     await page.locator('.pin .missing-photo').first().waitFor()
-    await page.locator('.guide-photos .missing-photo:visible').waitFor()
     assert.ok(await page.locator('.pin-label').first().innerText())
     assert.match(await page.locator('.pin .count').first().innerText(), /\d/)
     await page.locator('.grip').tap()
@@ -92,7 +92,7 @@ export async function offlinePhotos(browser, base) {
     await page.evaluate(() => dispatchEvent(new Event('online')))
     await hint.waitFor({ state: 'detached' })
     await page.locator('.missing-photo').first().waitFor({ state: 'detached' })
-    for (const selector of ['.pin', '.guide-photos', '.thumbnail']) {
+    for (const selector of ['.pin', '.thumbnail']) {
       await page.waitForFunction((s) => document.querySelector(s + ' img')?.naturalWidth > 0, selector)
     }
     await first.evaluate((el) => el.scrollIntoView({ block: 'center' }))

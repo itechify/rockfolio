@@ -137,16 +137,6 @@
 }
 /* Leave room for the first action above the fold in the half-height sheet. */
 @media (max-width: 780px) {
-  main:not(.full-list) .area-guide:has(.rescue) .guide-toggle[aria-expanded='false'] {
-    padding-block: 4px;
-  }
-  main:not(.full-list) .area-guide:has(.rescue) [aria-expanded='false'] .guide-photos {
-    width: 64px;
-    height: 44px;
-  }
-  main:not(.full-list) .area-guide:has(.rescue) [aria-expanded='false'] .guide-rock {
-    display: none;
-  }
   main:not(.full-list) .area-guide .empty:has(.rescue) {
     padding-top: 4px;
   }

@@ -709,18 +709,6 @@ function App() {
                   <Settled text={counted + correction} typed={view.q} heard={heard} />
                 </>
               )}
-              {areaItems.length > 0 && count > 0 && (
-                <button
-                  className="show-climbs"
-                  onClick={() => {
-                    const row = list.current?.querySelector<HTMLAnchorElement>('.row')
-                    row?.focus({ preventScroll: true })
-                    row?.scrollIntoView({ block: 'start' })
-                  }}
-                >
-                  Show climbs
-                </button>
-              )}
               {!noneSaved && (
                 <Dropdown
                   kind="sort"
@@ -806,39 +794,9 @@ function App() {
               {player && paired && !filtered && !waiting && (
                 <player.MostFilmed results={results} play={play} />
               )}
-              {tracked && results.length > 0 && (
-                <div className="saved-actions">
-                  {tools && (
-                    <tools.SavedTools {...{ count, say, bring }} list={shareList} marks={shareMarks}>
-                      {waypoints(channel.name, channel.key)}
-                      {exportSheet()}
-                      {waypoints(channel.name, channel.key, true)}
-                      {results.some((c) => noted[c.id]) && exportSheet(true)}
-                    </tools.SavedTools>
-                  )}
-                  <Prepare items={results} compact />
-                </div>
-              )}
               {tools && dayPlan && (
                 <tools.SharedDay key={dayPlan.join('.')} ids={dayPlan} />
               )}
-              {tracked && returnPlan && (
-                <button
-                  className="elsewhere"
-                  onClick={() => {
-                    setByDistance(false)
-                    show(
-                      { ...blank, page: 'Saved', list: returnPlan, plan: true, sort: walking },
-                      'push',
-                    )
-                    toResults()
-                  }}
-                >
-                  <Footprints size={18} />
-                  Back to day plan · {returnPlan.length} {returnPlan.length === 1 ? 'climb' : 'climbs'}
-                </button>
-              )}
-              {tracked && <Storage />}
               {tools && incoming && (dayPlan || results.length > 0) && (
                 <div className="list-tools">
                   <tools.ImportActions
@@ -857,49 +815,80 @@ function App() {
                   {waypoints(channel.name, channel.key)}
                 </div>
               )}
-              {tools && tracked && saved.length > 0 && <tools.Reminder send={shareMarks} />}
-              {guide && inArea && (
-                <guide.AreaGuide
-                  key={inArea}
-                  outing={results}
-                  previewTrip={welcome.demo === 'offline'}
-                  items={areaItems}
-                  recovery={empty}
-                  planGroup={() => {
-                    show({ ...blank, scope, type, circuit: [] }, 'push')
-                    listOnly(true)
-                    setHover('')
-                  }}
-                  {...{ anyGrade, grade }}
-                  choose={(grade) => update({ grade })}
-                  fell={fell[inArea]}
-                >
-                  {week?.[0] && (
-                    <guide.Week
-                      area={inArea}
-                      days={week}
-                      fell={fell[inArea]}
-                      partial={weather.partial?.has(inArea)}
-                      timing={weather.timing?.[inArea]}
-                      sandstone={sandstone(inArea)}
-                      since={since}
-                    />
-                  )}
-                  {count > 0 && <guide.About area={inArea} guide={areaItems.length > 0} />}
-                  {!tracked && count > 0 && (
-                    <div className="list-tools">{waypoints(inArea, slug(inArea))}</div>
-                  )}
-                  {count > 0 && <CatalogStatus status={status} />}
-                  {count > 0 &&
-                    elsewhere.map(({ profile, count, href }) => (
-                      <OnChannel
-                        key={profile.key}
-                        {...{ profile, href }}
-                        text={number(count) + ' more ' + (count === 1 ? 'climb' : 'climbs') + ' here'}
+              <div className={tracked && count > 0 ? 'saved-actions' : undefined}>
+                {tools && tracked && count > 0 && (
+                  <tools.SavedTools {...{ count, say, bring }} list={shareList} marks={shareMarks}>
+                    {waypoints(channel.name, channel.key)}
+                    {exportSheet()}
+                    {waypoints(channel.name, channel.key, true)}
+                    {results.some((c) => noted[c.id]) && exportSheet(true)}
+                  </tools.SavedTools>
+                )}
+                {guide && inArea ? (
+                  <guide.AreaGuide
+                    key={inArea}
+                    area={inArea}
+                    items={areaItems}
+                    outing={results}
+                    recovery={areaItems.length > 0 && empty}
+                    compact={tracked && count > 0}
+                    previewTrip={welcome.demo === 'offline'}
+                    planGroup={() => {
+                      show({ ...blank, scope, type, circuit: [] }, 'push')
+                      listOnly(true)
+                      setHover('')
+                    }}
+                    fell={fell[inArea]}
+                  >
+                    {tracked && <Prepare items={results} />}
+                    {walk && <WalkNote walk={walk} />}
+                    {week?.[0] && (
+                      <guide.Week
+                        area={inArea}
+                        days={week}
+                        fell={fell[inArea]}
+                        partial={weather.partial?.has(inArea)}
+                        timing={weather.timing?.[inArea]}
+                        sandstone={sandstone(inArea)}
+                        since={since}
                       />
-                    ))}
-                </guide.AreaGuide>
+                    )}
+                    {count > 0 && <guide.About area={inArea} guide={areaItems.length > 0} />}
+                    {!tracked && count > 0 && (
+                      <div className="list-tools">{waypoints(inArea, slug(inArea))}</div>
+                    )}
+                    {count > 0 && <CatalogStatus status={status} />}
+                    {count > 0 &&
+                      elsewhere.map(({ profile, count, href }) => (
+                        <OnChannel
+                          key={profile.key}
+                          {...{ profile, href }}
+                          text={number(count) + ' more ' + (count === 1 ? 'climb' : 'climbs') + ' here'}
+                        />
+                      ))}
+                  </guide.AreaGuide>
+                ) : (
+                  tracked && <Prepare items={results} compact />
+                )}
+              </div>
+              {tracked && returnPlan && (
+                <button
+                  className="elsewhere"
+                  onClick={() => {
+                    setByDistance(false)
+                    show(
+                      { ...blank, page: 'Saved', list: returnPlan, plan: true, sort: walking },
+                      'push',
+                    )
+                    toResults()
+                  }}
+                >
+                  <Footprints size={18} />
+                  Back to day plan · {returnPlan.length} {returnPlan.length === 1 ? 'climb' : 'climbs'}
+                </button>
               )}
+              {tracked && <Storage />}
+              {tools && tracked && saved.length > 0 && <tools.Reminder send={shareMarks} />}
               {news.count > 0 && page === 'Explore' && !filtered && (
                 <button
                   className="elsewhere"
@@ -918,7 +907,7 @@ function App() {
                   <ChevronRight size={16} />
                 </button>
               )}
-              {walk && <WalkNote walk={walk} />}
+              {walk && !inArea && <WalkNote walk={walk} />}
               {!areaItems.length && empty}
               {isAreas && guide ? (
                 <guide.AreaList
