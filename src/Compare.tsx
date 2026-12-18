@@ -21,7 +21,7 @@ import {
 } from 'lucide-react'
 import { allBeta, channel, duration, locationName, type Beta, type Climb } from './catalog'
 import { gradeText, OfflinePoster } from './ui'
-import { lineUp, linedUp } from './address'
+import { choosePartner, lineUp, linedUp } from './address'
 import { useOnline } from './here'
 import { controlled, forgetPlayers, loadPlayers } from './players'
 import { compareLink, follow, pairLink, share, sharesNatively, youtube } from './share'
@@ -124,6 +124,7 @@ export function Compare(props: Props & { others: Beta[] }) {
   // The address brought these, from a link or a reload. A step to the next pair leaves it behind.
   useEffect(() => {
     if (lining) lineUp(c, other, starts(c, other.climb))
+    if (named()) choosePartner(c, other)
   }, [])
   return (
     <Comparison
@@ -135,6 +136,7 @@ export function Compare(props: Props & { others: Beta[] }) {
         const marks = linedUp(c, next) ?? [first ?? c.start, next.climb.start]
         const address = ['#compare', c.id, ...marks, next.channel.key].join('/')
         history.replaceState(history.state, '', address)
+        choosePartner(c, next)
         choose(next)
         setChosen(true)
       }}

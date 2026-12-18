@@ -74,7 +74,11 @@ export function useElsewhere(
   ) =>
     '?channel=' +
     profile.key +
-    writeView({ ...abroad(profile), ...extra, q: query }, '').replace('?', '&')
+    writeView(
+      // An area that this channel hasn't been to stays in the address, which says so on opening.
+      { ...abroad(profile), ...(scope?.kind === 'area' && { scope }), ...extra, q: query },
+      '',
+    ).replace('?', '&')
   const checkOthers =
     page !== 'Saved' && !paired && (!results.length || (!isAreas && scope?.kind === 'area'))
   const totalsOnly =
@@ -96,7 +100,8 @@ export function useElsewhere(
               to.scope = null
               count = filterClimbs(portfolios[profile.key], to).length
             }
-            const outside = scope?.kind === 'region' && !to.scope ? scope.label : undefined
+            // Without the place, these are from everywhere.
+            const outside = scope && scope.kind !== 'climb' && !to.scope ? scope.label : undefined
             return count ? [{ profile, count, outside, href: across(profile, typed, to) }] : []
           }),
     [results, filterKey, status, waiting],

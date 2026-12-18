@@ -1307,6 +1307,88 @@ try {
     assert.deepEqual(await rows.evaluateAll((all) => all.map((el) => el.dataset.id)), order)
     assert.doesNotMatch(await page.locator('.shared-day').innerText(), /\bleg/)
   })
+  check('a climb asked for by name is the first in the list', {}, async ({ page }) => {
+    for (const [key, q] of [
+      ['adistefano91', 'joe’s stone'],
+      ['jaredsartini', 'rat poison'],
+      ['boulderinggems', 'the fin'],
+    ]) {
+      await page.goto(base + '?channel=' + key + '&q=' + encodeURIComponent(q))
+      await page.locator('article[data-id]').first().waitFor()
+      const id = await page.locator('article[data-id]').first().getAttribute('data-id')
+      const plain = (name) => name.toLowerCase().replace(/[’']/g, '')
+      assert.equal(plain(portfolios[key].find((c) => c.id === id).name), plain(q))
+    }
+  })
+  check('a comma in a search only separates its words', {}, async ({ page, btn }) => {
+    const total = async (q) => {
+      await page.goto(base + '?channel=jaredsartini&q=' + encodeURIComponent(q))
+      return page.locator('aside h1').innerText()
+    }
+    const plain = await total('joshua tree v3')
+    assert.match(plain, /^\d+ climbs$/)
+    assert.equal(await total('joshua tree, v3'), plain)
+    // Areas in the search of all channels take it as well.
+    await page.keyboard.press('Control+k')
+    await page.getByRole('combobox').fill('joshua tree, ca')
+    await page
+      .getByRole('option', { name: /^Joshua Tree/ })
+      .first()
+      .waitFor()
+  })
+  check('other channels say when they haven’t been to the area', {}, async ({ page, btn }) => {
+    await page.goto(base + '?channel=adistefano91&area=Yosemite%20Valley&q=v3')
+    const lines = page.locator('.rescue .elsewhere')
+    await lines.nth(2).waitFor()
+    const texts = await lines.allInnerTexts()
+    const outside = texts.map((text) => text.startsWith('Outside Yosemite Valley · '))
+    assert.deepEqual(outside, [false, false, true], texts.join(' | '))
+    // Choosing such a channel says why the area is gone.
+    await page.goto(base + '?area=Squamish')
+    await page.locator('.row').first().waitFor()
+    await page.locator('.profile .toggle').click()
+    await page
+      .getByRole('link', { name: /Jared Sartini/ })
+      .first()
+      .click()
+    await page.getByText('Jared Sartini has no climbs in that area.').waitFor()
+  })
+  check('Show more climbs stays in sight by keyboard', {}, async ({ page }) => {
+    await page.goto(base + '?channel=jaredsartini')
+    const rows = page.locator('article[data-id]')
+    await rows.nth(29).waitFor()
+    const more = page.locator('button.more')
+    await page.keyboard.press('Tab')
+    await more.focus()
+    await settled(page)
+    const seen = () =>
+      page.evaluate(() => {
+        const { top, bottom } = document.activeElement.getBoundingClientRect()
+        return top < innerHeight && bottom > 0
+      })
+    assert.ok(await seen())
+    const count = await rows.count()
+    await page.keyboard.press('Enter')
+    await rows.nth(count).waitFor()
+    await page.waitForFunction(() => document.activeElement.matches('.row'))
+    assert.ok(await seen())
+    assert.ok(await rows.nth(count).evaluate((el) => el.contains(document.activeElement)))
+  })
+  check('Compare opens again with the partner chosen before', {}, async ({ page, btn }) => {
+    await page.route(/iframe_api/, standIn())
+    const c = climbs.find((c) => c.timed && allBeta(c).length > 1)
+    const other = allBeta(c)[1].channel
+    await page.goto(base + '#climb/' + c.id)
+    const compare = page.locator('.compare-link')
+    const chosen = page.locator('.partners [aria-pressed=true]')
+    await compare.click()
+    await page.locator('.partners button', { hasText: other.name }).click()
+    await btn('Climb details').click()
+    await compare.click()
+    await chosen.waitFor()
+    assert.equal((await chosen.innerText()).trim(), other.name)
+    assert.match(page.url(), new RegExp('/' + other.key + '$'))
+  })
   check('a study control answers before the player does', {}, async ({ page, btn }) => {
     const held = Promise.withResolvers()
     await page.route(/iframe_api/, async (route) => {

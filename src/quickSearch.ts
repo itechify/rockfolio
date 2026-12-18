@@ -11,7 +11,7 @@ import {
   type Channel,
   type Climb,
 } from './catalog.ts'
-import { pages, searchTest, suggest } from './view.ts'
+import { nameRank, pages, searchTest, suggest, tidy } from './view.ts'
 
 // The catalog already indexes each climb's full search text. Keep its name separately for ranking.
 export type Entry = { channel: Channel; climb: Climb }
@@ -51,18 +51,12 @@ const places = channels
   )
   .sort((a, b) => Number(b.channel === channel) - Number(a.channel === channel) || b.count - a.count)
 
-function rank(name: string, query: string) {
-  if (name === query) return 0
-  if (name.startsWith(query)) return 1
-  if (name.includes(query)) return 2
-  return 3
-}
-
 export function lookup(text: string, ready = channels, selected = '') {
-  const query = normalize(text)
-  const words = query ? query.split(/\s+/) : []
+  const query = tidy(text)
+  const words = query ? query.split(' ') : []
   const test = searchTest(query)
-  const byName = (a: { name: string }, b: { name: string }) => rank(a.name, query) - rank(b.name, query)
+  const byName = (a: { name: string }, b: { name: string }) =>
+    nameRank(a.name, query) - nameRank(b.name, query)
   if (indexed !== ready) {
     indexed = ready
     rest = index(ready.filter((p) => p !== channel))

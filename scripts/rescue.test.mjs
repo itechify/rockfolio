@@ -6,6 +6,7 @@ import { neighbours, ranked, rescue } from '../src/rescue.ts'
 import { blank, filterClimbs } from '../src/view.ts'
 
 const climb = (grade, patch = {}) => ({
+  name: 'Unnamed',
   grade,
   filters: gradeFilters(grade),
   area: 'Tramway',

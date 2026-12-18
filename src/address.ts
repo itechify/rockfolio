@@ -92,6 +92,11 @@ export const pairLink = () => location.hash === '#compare' || location.hash.star
 const lined = new Map<string, Pair>()
 const pairOf = (c: Climb, other: Beta) => c.id + '/' + other.climb.id
 export const linedUp = (c: Climb, other: Beta) => lined.get(pairOf(c, other))
+/** The channel last chosen to compare a climb with, until the tab closes. */
+const partners = new Map<string, string>()
+export const partnerOf = (c: Climb, others: Beta[]): Beta | undefined =>
+  others.find((other) => other.channel.key === partners.get(c.id)) ?? others[0]
+export const choosePartner = (c: Climb, other: Beta) => partners.set(c.id, other.channel.key)
 export function lineUp(c: Climb, other: Beta, starts?: Pair) {
   if (starts) lined.set(pairOf(c, other), starts)
   else lined.delete(pairOf(c, other))

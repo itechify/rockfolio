@@ -111,15 +111,30 @@ export function extendGrade(current: string, next: string) {
   return ends.join('-')
 }
 
+/** A search as typed, without what only separates its words, as in "Bishop, V 3". */
+export const tidy = (q: string) =>
+  normalize(q)
+    .replace(/[,;\s]+/g, ' ')
+    .replace(/\bv (?=\d)/g, 'v')
+    .trim()
 /** A search in words, where "v3 to v5" is one of them and "near" is none. */
 function wordsOf(q: string) {
-  const words = normalize(q)
+  const words = tidy(q)
     .replace(/\b(v\d+|vb)\s*(?:-|–|\bto\b)\s*(v?\d+)\b/g, '$1-$2')
     .split(/\s+/)
     .filter(Boolean)
   const found = words.filter((word) => word !== 'near')
   return found.length ? found : words
 }
+/** How well a climb's own name answers a search: exactly, from its start, somewhere or not at all. */
+export function nameRank(name: string, query: string) {
+  if (name === query) return 0
+  if (name.startsWith(query)) return 1
+  if (name.includes(query)) return 2
+  return 3
+}
+/** "v4+" means V4 and up, which includes climbs graded V4+. */
+const andUp = /^v(\d+)\+$/
 function vGrade(word: string) {
   if (word === 'vb') return 'V-Easy'
   const easy = word.match(/^vb-v?(\d+)$/)
@@ -133,7 +148,9 @@ function vGrade(word: string) {
 export function comparisonFilters({ q, grade, type, rating }: View) {
   const word = wordsOf(q).join(' ')
   const v = vGrade(word)
-  const query = v || (europeanTest(word) || /^5\.\d+[a-d]?[+-]?$/i.test(q.trim()) ? q.trim() : '')
+  const query =
+    v ||
+    (europeanTest(word) || andUp.test(word) || /^5\.\d+[a-d]?[+-]?$/i.test(q.trim()) ? q.trim() : '')
   return {
     filters: { ...blank, type, rating, grade: grade || v, q: v && (!grade || grade === v) ? '' : query },
     omitted: !!word && !query,
@@ -144,6 +161,8 @@ export function comparisonFilters({ q, grade, type, rating }: View) {
 function wordTest(word: string): (c: Climb) => boolean {
   const grade = vGrade(word)
   if (grade) return (c) => matchesGrade(c, grade)
+  const [, from] = word.match(andUp) ?? []
+  if (from) return (c) => matchesGrade(c, 'V' + from + '-V99')
   return europeanTest(word) ?? ((c) => c.search.includes(word))
 }
 export function searchTest(q: string) {
@@ -226,16 +245,36 @@ function vocabulary(list: Climb[]) {
   }
   return words
 }
+const solid = (text: string) => text.replace(/[^\p{L}\d]/gu, '')
+const names = new WeakMap<Climb[], Map<string, string>>()
+/** The names of climbs and areas, found by their letters alone. */
+function nameIndex(list: Climb[]) {
+  let index = names.get(list)
+  if (!index) {
+    index = new Map(
+      list.flatMap((c) => [c.name, c.area]).map((name) => [solid(normalize(name)), tidy(name)]),
+    )
+    names.set(list, index)
+  }
+  return index
+}
 /** A nearby spelling that has results, for a query that has none. */
 export function suggest(q: string, list: Climb[]) {
   const words = vocabulary(list)
-  const fixed = normalize(q)
-    .split(/\s+/)
+  const named = nameIndex(list)
+  const typed = tidy(q)
+  // Only the spaces are different, as in "redrock" or "white fl ight".
+  const whole = named.get(solid(typed))
+  if (whole && whole !== typed && list.some(searchTest(whole))) return whole
+  const fixed = typed
+    .split(' ')
     .filter(Boolean)
     .map((word) => {
       // Ratings have a filter of their own, and no search finds them.
       if (word.length < 4 || /^stars?$/.test(word) || list.some((c) => c.search.includes(word)))
         return word
+      const apart = named.get(word)
+      if (apart) return apart
       const limit = word.length < 8 ? 1 : 2
       let best = word
       let score = Infinity
@@ -250,7 +289,7 @@ export function suggest(q: string, list: Climb[]) {
       return best
     })
     .join(' ')
-  return fixed !== normalize(q) && list.some(searchTest(fixed)) ? fixed : ''
+  return fixed !== typed && list.some(searchTest(fixed)) ? fixed : ''
 }
 
 // Addresses round coordinates, so a climb on the very edge needs a meter of slack.

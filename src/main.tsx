@@ -31,6 +31,7 @@ import {
   groupBy,
   sandstone,
   slug,
+  normalize,
 } from './catalog'
 import { awayLabel, legLabel, nearestOrder, planWalk, waysOf, type Cluster } from './geo'
 import { circuit } from './circuit'
@@ -46,7 +47,9 @@ import {
   searchableMarks,
   scopeItems,
   scopeOf,
+  nameRank,
   sorts,
+  tidy,
   walking,
   writeView,
   type Page,
@@ -276,8 +279,13 @@ function App() {
       return [...listed].sort((a, b) => at.get(b.id)! - at.get(a.id)!)
     }
     const by = sorts[sort] ?? sorts[blank.sort]
-    return [...listed].sort((a, b) => by(a, b) || a.rank - b.rank)
-  }, [listed, sort, nearest, onSaved, here])
+    const query = sort === blank.sort && tidy(typed)
+    // Featured has no say over a climb asked for by name.
+    const named = query && new Map(listed.map((c) => [c, nameRank(normalize(c.name), query)]))
+    return [...listed].sort(
+      (a, b) => (named ? named.get(a)! - named.get(b)! : 0) || by(a, b) || a.rank - b.rank,
+    )
+  }, [listed, sort, nearest, onSaved, here, typed])
   const planning = onFoot && !nearest
   /** The part of a walk that a climb belongs to: its area, or its sector within one area. */
   const stretch = (c?: Climb) => {

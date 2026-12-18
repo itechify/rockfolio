@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { allBeta, otherBeta, type Climb } from './catalog'
-import { address, hidden, leave, linedUp, remember, savedQuery } from './address'
+import { address, hidden, leave, linedUp, partnerOf, remember, savedQuery } from './address'
 import { playback } from './features'
 import { waitFor } from './Waiting'
 import { morph } from './motion'
@@ -90,11 +90,15 @@ export function usePlayer({
   ) {
     const loading = playback.wait()
     if (!replace) arrived.current = 0
-    const [other] = allBeta(c)
-    const starts = pair && other && linedUp(c, other)
-    const hash = crux
-      ? cruxHash(c.id, crux)
-      : [pair ? '#compare' : '#climb', c.id, ...(starts || [])].join('/')
+    const others = allBeta(c)
+    const other = pair ? partnerOf(c, others) : undefined
+    const starts = other && linedUp(c, other)
+    // Any partner but the first is named after the starts.
+    const tail =
+      other && other !== others[0]
+        ? [...(starts ?? [c.start, other.climb.start]), other.channel.key]
+        : (starts ?? [])
+    const hash = crux ? cruxHash(c.id, crux) : [pair ? '#compare' : '#climb', c.id, ...tail].join('/')
     const over = pair && !comparing && now
     if (replace) remember('replace', hash, { ...history.state, ...(!pair && { below: undefined }) })
     else {

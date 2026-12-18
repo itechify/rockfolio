@@ -191,7 +191,9 @@ export function useRows(
       // In a short window the filters scroll away with the list. Elsewhere this does nothing.
       const panel = el.parentElement!
       if (el.scrollTop > panel.scrollTop) panel.scrollTop = el.scrollTop
-      if (limit < results.length && el.scrollHeight - el.scrollTop - el.clientHeight < 1500)
+      // By keyboard, reaching the button for more scrolls to it. New rows would push it out of sight.
+      const asking = !!document.activeElement?.matches('.more:focus-visible')
+      if (!asking && limit < results.length && el.scrollHeight - el.scrollTop - el.clientHeight < 1500)
         draw(limit + slice)
       if (!from) return
       // A jump into the empty stretch draws every row from there on.
