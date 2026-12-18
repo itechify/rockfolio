@@ -49,7 +49,7 @@ test('only missing files cost data and a shared tile survives until the last tri
   assert.deepEqual(unshared([tile], []), [tile])
 })
 
-test('coverage follows actual files, catalog and weekend even without an exact trip record', () => {
+test('coverage follows actual files and the catalog even without an exact trip record', () => {
   const area = portfolios.betabyj.filter((c) => c.area === 'Joshua Tree')
   const whole = planTrip(area, base, [])
   const subset = planTrip(
@@ -59,11 +59,9 @@ test('coverage follows actual files, catalog and weekend even without an exact t
   )
   const pinned = new Set(whole.files)
   const have = new Set([...pinned, ...subset.map.filter((key) => key.endsWith('/planet'))])
-  const weather = new Set(whole.weather)
-  const state = { pinned, have, catalog: true, weather }
+  const state = { pinned, have, catalog: true }
   assert.equal(coverage(subset, state), 'pinned')
   assert.equal(coverage(subset, { ...state, catalog: false }), 'missing')
-  assert.equal(coverage(subset, { ...state, weather: new Set() }), 'missing')
   for (const file of [subset.approach[0], subset.map[0], subset.photos[0]]) {
     pinned.delete(file)
     assert.equal(coverage(subset, state), 'cached')

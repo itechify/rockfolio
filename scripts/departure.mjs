@@ -298,3 +298,153 @@ export async function closedDownload(browser, base, shots) {
     await context.close()
   }
 }
+
+const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' }
+const relief = 'https://s3.amazonaws.com/elevation-tiles-prod/**'
+
+/** A trip is its files. A forecast that never came, or that no longer reaches the weekend, is said
+ * on its own line, and neither makes the download unfinished. */
+export async function forecastApart(browser, base) {
+  const context = await browser.newContext(phone)
+  const page = await context.newPage()
+  page.setDefaultTimeout(15000)
+  const badge = page.locator('.area-guide .departure-button')
+  const dialog = page.locator('dialog.departure')
+  const row = (name) => dialog.locator('li', { hasText: name })
+  const included = page.getByRole('dialog', { name: 'Ready offline' })
+  const forecast = included.locator('li', { hasText: 'Weekend forecast' })
+  const open = async () => {
+    await openGuide(page)
+    await badge.tap()
+  }
+  const look = () => dialog.getByRole('button', { name: 'What’s included' }).tap()
+  try {
+    await localOnly(context)
+    const friday = Date.parse('2026-12-18T12:00:00Z')
+    await page.clock.setFixedTime(new Date(friday))
+    await page.goto(base + '?area=Tramway&grade=V4')
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated')
+    await open()
+    await dialog.getByRole('button', { name: /^Download for offline/ }).tap()
+    await row('Photos, walking map, trails and catalog saved.').getByText('Ready').waitFor()
+    await row('Weather').getByText('Forecast missing').waitFor()
+    assert.equal(await dialog.getByRole('alert').count(), 0)
+    await look()
+    await forecast.getByText('Not up to date').waitFor()
+    await page.keyboard.press('Escape')
+    await included.waitFor({ state: 'detached' })
+    await dialog.getByRole('button', { name: 'Done' }).tap()
+    // Only finished trips are marked, and only they bring their trails to the map of saved climbs.
+    const marked = page.locator('.area', { hasText: 'Tramway' }).locator('.on-device')
+    await page.goto(base + '?page=areas')
+    await marked.waitFor()
+    // With the service back, opening the list is enough to get the forecast.
+    await context.route(service, weather({ from: friday }))
+    await page.goto(base + '?area=Tramway&grade=V4')
+    await open()
+    await look()
+    await forecast.getByText('Ready').waitFor()
+    // On the Sunday of the trip the next Saturday is past the end of Friday's forecast.
+    await page.clock.setFixedTime(new Date(friday + 2 * 864e5))
+    await context.route(/^https:/, (route) => route.abort())
+    await context.setOffline(true)
+    await page.goto(base + '?area=Tramway&grade=V4')
+    await openGuide(page)
+    await badge.getByText('Ready offline · 5 climbs').waitFor()
+    await badge.tap()
+    await row('Photos, walking map, trails and catalog saved.').getByText('Ready').waitFor()
+    await row('Weather').getByText('Saved forecast').waitFor()
+    assert.match(await row('Weather').innerText(), /Forecast from 48 h ago/)
+    assert.doesNotMatch(await dialog.innerText(), /before you lose signal|Still to save/)
+    await look()
+    await forecast.getByText('Not up to date').waitFor()
+    assert.doesNotMatch(await included.innerText(), /Reconnect|Resume/)
+  } finally {
+    await context.close()
+  }
+}
+
+/** Two tabs share one set of files. Each knows what the other is doing to them. */
+export async function otherTab(browser, base) {
+  const context = await browser.newContext(phone)
+  const gate = Promise.withResolvers()
+  try {
+    await localOnly(context)
+    await context.route(service, weather())
+    await context.route(relief, async (route) => {
+      await gate.promise
+      await route.fallback().catch(() => {})
+    })
+    const open = async (query) => {
+      const page = await context.newPage()
+      page.setDefaultTimeout(15000)
+      await page.goto(base + query)
+      await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated')
+      return page
+    }
+    const start = async (page) => {
+      await openGuide(page)
+      await page.locator('.area-guide .departure-button').tap()
+      await page
+        .locator('dialog.departure')
+        .getByRole('button', { name: /^Download for offline/ })
+        .tap()
+    }
+    // Opened first, so it has to hear of the download rather than find it.
+    const second = await open('?page=saved')
+    const first = await open('?area=Tramway&grade=V4')
+    await start(first)
+    const listed = second.locator('main .trip-storage')
+    await listed.locator('summary').tap()
+    await listed.getByText(/^Downloading in another tab/).waitFor()
+    const remove = second.getByRole('button', { name: 'Remove Tramway from this device' })
+    assert.ok(await remove.isDisabled())
+    await listed.getByText(/can be removed when the download/).waitFor()
+
+    // A second download waits for the first and says so. Giving up on it isn't a pause.
+    const third = await open('?area=Joshua+Tree&grade=V4')
+    await start(third)
+    const waiting = third.locator('dialog.departure')
+    await waiting.getByText(/Starts when the other download finishes/).waitFor()
+    await waiting.getByRole('button', { name: 'Cancel download' }).tap()
+    const again = waiting.getByRole('button', { name: /^Download for offline/ })
+    await again.waitFor()
+    assert.equal(await waiting.getByRole('alert').count(), 0)
+    await again.tap()
+    await waiting.getByRole('button', { name: 'Done' }).tap()
+    await third.locator('.area-guide .departure-button', { hasText: /^.*Waiting to download/ }).waitFor()
+
+    gate.resolve()
+    const saved = first.locator('dialog.departure li', { hasText: 'Offline' }).first()
+    await saved.getByText('Ready').waitFor()
+    await third.locator('.area-guide .departure-button', { hasText: 'Ready offline' }).waitFor()
+    await listed.locator('summary', { hasText: 'Offline trips · 2' }).waitFor()
+    await remove.and(second.locator(':enabled')).waitFor()
+
+    // Removing asks first, and leaves the keyboard somewhere.
+    let answer = false
+    const questions = []
+    second.on('dialog', (asked) => {
+      questions.push(asked.message())
+      return answer ? asked.accept() : asked.dismiss()
+    })
+    await remove.tap()
+    assert.match(questions[0], /Remove Tramway from this device\? You’ll need a signal/)
+    await listed.locator('summary', { hasText: 'Offline trips · 2' }).waitFor()
+    answer = true
+    await remove.focus()
+    await second.keyboard.press('Enter')
+    await listed.locator('summary', { hasText: 'Offline trips · 1' }).waitFor()
+    await second.waitForFunction(() => document.activeElement?.matches('.trip-storage summary'))
+    // The checklist still open in the first tab no longer calls it ready. Joshua Tree shares a few
+    // wide map tiles with it, which stay.
+    await saved.getByText(/Still to save · photos/).waitFor()
+    await second.getByRole('button', { name: 'Remove Joshua Tree from this device' }).focus()
+    await second.keyboard.press('Enter')
+    await listed.waitFor({ state: 'detached' })
+    await second.waitForFunction(() => document.activeElement?.matches('main h1'))
+  } finally {
+    gate.resolve()
+    await context.close()
+  }
+}

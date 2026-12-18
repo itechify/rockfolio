@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { climbs } from '../src/catalog.ts'
+import { climbs, portfolios } from '../src/catalog.ts'
 import { planTrip } from '../src/trip.ts'
 import { trailFinder } from '../src/trails.ts'
 import {
@@ -36,7 +36,8 @@ test('a protected subset is complete only for that outing, even if the rest was 
   assert.equal(downloadCheck({ ...check, plan: whole }).action, 'Finish download')
   assert.equal(downloadCheck({ ...fresh, started: true }).action, 'Resume download')
   assert.equal(downloadCheck({ ...check, plan: whole }, true).issue, 'Downloading')
-  assert.match(downloadCheck({ ...check, weather: new Set() }).detail, /forecast/)
+  // The forecast goes out of date by itself, and has its own row.
+  assert.equal(downloadCheck({ ...check, weather: new Set() }).issue, undefined)
   for (const [file, label] of [
     [plan.photos[0], 'photos'],
     [plan.map[0], 'walking map'],
@@ -88,6 +89,10 @@ test('Tramway directions lead to parking and the walk starts at the top, never a
   const start = parkingCheck(tramway, find)
   assert.match(start.link, /destination=33.83936,-116.61341$/)
   assert.match(start.detail, /from the top/)
+  assert.doesNotMatch(start.detail, /First stop/)
+  // One car park isn't the parking for a day with drives in it.
+  const bishop = portfolios.jaredsartini.filter((c) => c.area === 'Bishop')
+  assert.match(parkingCheck(bishop, find).detail, /^First stop · /)
   const unknown = parkingCheck([{ ...tramway[0], precise: false }], find)
   assert.equal(unknown.link, undefined)
   assert.equal(unknown.issue, 'Find parking')
@@ -107,6 +112,16 @@ test('use the selected day, retain old forecasts and flag missing data and wet s
   assert.equal(old.issue, 'Refresh forecast')
   assert.match(old.detail, /Clear.*55°/)
   assert.match(old.detail, /2 h ago/)
+  // Without a signal there is nothing to refresh, so its age is shown and not counted.
+  const away = (days, age) => weatherCheck(area, clear.date, days, 0, age, false, false)
+  const saved = away([clear], 7200000)
+  assert.equal(saved.issue, null)
+  assert.equal(saved.note, 'Saved forecast')
+  assert.match(saved.detail, /2 h ago/)
+  assert.doesNotMatch(saved.detail, /refresh/)
+  assert.equal(away([clear], 0).issue, undefined)
+  assert.match(away([rain, clear], 7200000).issue, /wet sandstone/)
+  assert.match(away([], 7200000).issue, /missing/)
 })
 
 test('access hours stay advisory, while a date and access point match makes the document required', () => {
@@ -156,6 +171,7 @@ test('a download never counts as complete while it runs, and says nothing once i
   assert.equal(at([]), 'Downloading 0%')
   assert.equal(at(plan.files), 'Downloading 99%')
   assert.equal(progressOf({ message: 'Paused' }), '')
+  assert.equal(progressOf({ control, waiting: true, message: '' }), 'Waiting to download')
   assert.equal(selectionOf(['b', 'a']), selectionOf(['a', 'b']))
 })
 

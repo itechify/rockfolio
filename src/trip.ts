@@ -85,16 +85,12 @@ export function covers(files: string[], pinned: Set<string>) {
   return files.every((file) => pinned.has(file) || file.startsWith('https://tiles.openfreemap.org/'))
 }
 
+/** The forecast has a line of its own. It goes out of date without taking the files along. */
 export function coverage(
   plan: ReturnType<typeof planTrip>,
-  {
-    catalog,
-    weather,
-    pinned,
-    have,
-  }: { catalog: boolean; weather: Set<string>; pinned: Set<string>; have: Set<string> },
+  { catalog, pinned, have }: { catalog: boolean; pinned: Set<string>; have: Set<string> },
 ) {
-  if (!catalog || !plan.weather.every((name) => weather.has(name))) return 'missing'
+  if (!catalog) return 'missing'
   if (covers(plan.files, pinned)) return 'pinned'
   return covers(plan.files, have) ? 'cached' : 'missing'
 }

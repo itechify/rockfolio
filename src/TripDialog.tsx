@@ -14,6 +14,7 @@ import {
 import { featuredPhotos } from './area'
 import { channel, climbs, type Climb } from './catalog'
 import { inspect, startTrip, type Check as Inventory } from './downloadTrip'
+import { useForecast } from './forecast'
 import { useOnline } from './here'
 import { canKeep, selectionOf, setDownload, useDownload, useTrips } from './offline'
 import { sizeLabel, Storage } from './Offline'
@@ -38,6 +39,7 @@ function Checklist({ check, busy }: { check: Inventory; busy: boolean }) {
       detail: (plan.weather.every((name) => weather.has(name)) && check.weekend) || 'Weather snapshot',
       files: plan.weather,
       stored: weather,
+      absent: 'Not up to date',
     },
     {
       icon: BookOpen,
@@ -49,7 +51,7 @@ function Checklist({ check, busy }: { check: Inventory; busy: boolean }) {
   ]
   return (
     <ul>
-      {rows.map(({ icon: Icon, title, detail, files, stored = have }) => {
+      {rows.map(({ icon: Icon, title, detail, files, stored = have, absent }) => {
         const total = files.length
         const count = files.filter((file) => stored.has(file)).length
         const ready = count === total
@@ -71,7 +73,7 @@ function Checklist({ check, busy }: { check: Inventory; busy: boolean }) {
               ) : busy ? (
                 'Downloading'
               ) : (
-                'Missing · ' + (total - count)
+                (absent ?? 'Missing · ' + (total - count))
               )}
             </span>
             {!!total && <progress aria-label={title} max={total} value={count} />}
@@ -82,6 +84,7 @@ function Checklist({ check, busy }: { check: Inventory; busy: boolean }) {
   )
 }
 
+export const queued = 'Starts when the other download finishes. Keep Rockfolio open until then.'
 export const goesOn =
   'Close this and keep browsing if you like. Leaving Rockfolio or switching channels pauses it.'
 
@@ -124,6 +127,7 @@ export function useTrip(items: Climb[], forecastTime?: number) {
     check,
     message: download?.message || problem,
     control,
+    waiting: !!download?.waiting,
     busy,
     online,
     saver,
@@ -137,7 +141,12 @@ export function useTrip(items: Climb[], forecastTime?: number) {
 
 export function TripDialog({ items, close }: { items: Climb[]; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
-  const { check, message, control, busy, online, saver, start, leave } = useTrip(items)
+  // The same reading as everywhere else, so one the download couldn't get is asked for again here.
+  const { reading } = useForecast(true)
+  const { check, message, control, waiting, busy, online, saver, start, leave } = useTrip(
+    items,
+    reading?.time,
+  )
   const photos = useMemo(() => featuredPhotos(items), [items])
   useLayoutEffect(() => {
     const el = ref.current!
@@ -163,7 +172,7 @@ export function TripDialog({ items, close }: { items: Climb[]; close: () => void
   const size = check && estimate(check.plan.files, check.have)
   const warning = !canKeep
     ? 'Offline downloads aren’t available in this browser or preview.'
-    : !check?.catalog
+    : check && !check.catalog
       ? 'Waiting for the offline catalog. Reload if it doesn’t finish.'
       : !online
         ? 'Reconnect to download missing items.'
@@ -213,7 +222,7 @@ export function TripDialog({ items, close }: { items: Climb[]; close: () => void
       )}
       <div className="trip-bottom">
         <p className="sr" role="status">
-          {busy ? 'Downloading for offline' : began && ready ? 'Ready offline' : ''}
+          {waiting ? queued : busy ? 'Downloading for offline' : began && ready ? 'Ready offline' : ''}
         </p>
         {ready && !busy && separate && (
           <p className="trip-source" role="status">
@@ -239,8 +248,14 @@ export function TripDialog({ items, close }: { items: Climb[]; close: () => void
           </button>
         ) : control ? (
           <button onClick={() => control.abort()}>
-            Pause download · {check?.plan.files.filter((key) => check.pinned.has(key)).length} /{' '}
-            {check?.plan.files.length}
+            {waiting ? (
+              'Cancel download'
+            ) : (
+              <>
+                Pause download · {check?.plan.files.filter((key) => check.pinned.has(key)).length} /{' '}
+                {check?.plan.files.length}
+              </>
+            )}
           </button>
         ) : (
           <button onClick={start} disabled={!online || !check?.catalog}>
@@ -249,7 +264,7 @@ export function TripDialog({ items, close }: { items: Climb[]; close: () => void
             {size ? ' · about ' + sizeLabel(size) : ''}
           </button>
         )}
-        {busy && <p>{goesOn}</p>}
+        {busy && <p>{waiting ? queued : goesOn}</p>}
         {!ready && !busy && canKeep && typeof navigator.storage?.persist === 'function' && (
           <p>We’ll ask your browser to keep this trip even when space runs low.</p>
         )}

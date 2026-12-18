@@ -53,13 +53,12 @@ export function accessCheck(area: string, confirmed: boolean, date = '', point =
 export function downloadCheck(check?: Check, busy = false) {
   const title = 'Offline'
   if (!check) return { title, detail: 'Checking this device…', issue: 'Checking download' }
-  const { plan, pinned, catalog, weather, have } = check
+  const { plan, pinned, catalog, have } = check
   const missing = [
     !catalog && 'catalog',
     !covers(plan.photos, pinned) && 'photos',
     !covers(plan.map, pinned) && 'walking map',
     !covers(plan.approach, pinned) && 'trails',
-    plan.weather.some((name) => !weather.has(name)) && 'forecast',
   ].filter(Boolean)
   const saved = plan.files.some((file) => pinned.has(file))
   const issue = !missing.length
@@ -97,11 +96,13 @@ export function parkingCheck(items: Climb[], find: Finder, meeting?: Climb): Ite
   }
   const point = lot.park ?? lot.at
   const way = find(lot.at, first.point, first.area)
+  const drives = [...walk.legs.values()].some((leg) => leg.drive)
   return {
     title,
     point: lot.name,
     link: directions(point),
     detail:
+      (drives ? 'First stop · ' : '') +
       (lot.name || 'Mapped parking') +
       '\n' +
       point[1] +
@@ -123,6 +124,7 @@ export function weatherCheck(
   fell?: number,
   age?: number,
   partial?: boolean,
+  online = true,
 ): Item {
   const title = 'Weather'
   const day = days.find((d) => d.date === date)
@@ -143,7 +145,8 @@ export function weatherCheck(
           .filter(Boolean)
           .join(' · ')
       : 'No forecast for this day.',
-    age !== undefined && 'Forecast from ' + when + (stale ? ' — refresh before you lose signal.' : ''),
+    age !== undefined &&
+      'Forecast from ' + when + (stale && online ? ' — refresh before you lose signal.' : ''),
     recent ? 'Rain or snow in the last 3 days.' : fell == null && 'Recent rain unknown.',
     partial && 'Some readings missing.',
     day && forecast && 'Rain or snow possible before arrival.',
@@ -155,13 +158,15 @@ export function weatherCheck(
     ? 'Check wet sandstone'
     : !day
       ? 'Forecast missing'
-      : stale
+      : stale && online
         ? 'Refresh forecast'
         : precipitation(day)
           ? 'Check rain or snow'
           : day.rain == null || incomplete || (sandstone(area) && fell == null)
             ? 'Check rain risk'
             : undefined
+  // Without a signal there is nothing to do about its age.
+  if (!issue && stale) return { title, detail, issue: null, note: 'Saved forecast' }
   return { title, detail, issue }
 }
 

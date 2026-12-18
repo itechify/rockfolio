@@ -334,7 +334,4 @@ export function storedWeekends() {
 
 export const refreshForecast = () => load(true)
 
-export async function keepWeekend(signal: AbortSignal) {
-  await load(true, signal)
-  return storedWeekends().weather
-}
+export const keepWeekend = (signal: AbortSignal) => load(true, signal)

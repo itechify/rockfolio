@@ -1,8 +1,16 @@
-import { useEffect, useState } from 'react'
-import { ArrowDownToLine, HardDrive, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowDownToLine, CircleCheck, HardDrive, Trash2 } from 'lucide-react'
 import { climbs, type Climb } from './catalog'
 import { useOnline } from './here'
-import { progressOf, selectionOf, useDownload, useRunning, useTrips, type Trip } from './offline'
+import {
+  progressOf,
+  selectionOf,
+  useDownload,
+  useElsewhere,
+  useRunning,
+  useTrips,
+  type Trip,
+} from './offline'
 import './offline.css'
 
 export const sizeLabel = (bytes: number) =>
@@ -82,6 +90,7 @@ export function Prepare({
   const [open, setOpen] = useState<{ ui: typeof import('./TripDialog'); items: Climb[] }>()
   const [failed, fail] = useState(false)
   const download = useDownload(selectionOf(items.map((c) => c.id)))
+  const trips = useTrips()
   async function check() {
     try {
       setOpen({ ui: await import('./TripDialog'), items })
@@ -93,14 +102,18 @@ export function Prepare({
   const progress = download && progressOf(download)
   const stopped = download && !progress && !trip
   const state = quiet ? '' : progress || (stopped ? 'Download stopped' : '')
+  const stored = new Set(compact ? trips.flatMap((t) => (t.ready ? t.ids : [])) : [])
+  const kept = !!compact && items.every((c) => stored.has(c.id))
   const label = failed
     ? 'Retry offline check'
     : custom
       ? custom + (state && ' · ' + state)
       : state
         ? state + (stopped ? ' · Resume' : '')
-        : 'Get ready offline'
-  const action = progress || (trip?.ready && !trip.expired) ? 'Review' : 'Resume'
+        : kept
+          ? 'Ready offline'
+          : 'Get ready offline'
+  const action = progress || trip?.ready || trip?.elsewhere ? 'Review' : 'Resume'
   return (
     <>
       <button
@@ -114,12 +127,15 @@ export function Prepare({
           trip ? action + ' ' + trip.names.join(', ') + ' offline trip' : compact ? label : undefined
         }
       >
-        {!quiet && <ArrowDownToLine size={18} />}
+        {!quiet &&
+          (kept && !state && !failed ? <CircleCheck size={18} /> : <ArrowDownToLine size={18} />)}
         {compact
           ? failed
             ? 'Retry'
             : progress
-              ? progress.split(' ')[1]
+              ? download.waiting
+                ? 'Waiting'
+                : progress.split(' ')[1]
               : stopped
                 ? 'Resume'
                 : 'Offline'
@@ -139,24 +155,41 @@ function TripState({ trip: t }: { trip: Trip }) {
   return t.legacy
     ? 'Earlier download'
     : progress ||
-        (t.expired ? 'Refresh forecast' : t.ready ? date(t.time) : 'Paused') +
-          ' · About ' +
-          sizeLabel(t.bytes)
+        (t.elsewhere
+          ? 'Downloading in another tab'
+          : (t.ready ? date(t.time) : 'Paused') + ' · About ' + sizeLabel(t.bytes))
 }
 
 /** @param inside In a checklist, which can remove trips but doesn't open another one. */
 export function Storage({ inside }: { inside?: boolean }) {
   const trips = useTrips()
-  const busy = useRunning() > 0
+  const elsewhere = useElsewhere()
+  const busy = useRunning() > 0 || elsewhere
+  const ref = useRef<HTMLDetailsElement>(null)
   const [error, setError] = useState(false)
   const [removing, setRemoving] = useState(false)
   if (!trips.length) return null
   async function remove(t: Trip) {
+    if (
+      !window.confirm(
+        'Remove ' + t.names.join(', ') + ' from this device? You’ll need a signal to download it again.',
+      )
+    )
+      return
     setError(false)
     setRemoving(true)
     try {
       const { removeTrip } = await import('./downloadTrip')
+      // The button goes with its trip, and the whole list with the last one.
+      const next = ref.current?.querySelector('summary')
+      const last = ref.current?.closest('dialog') ?? document.querySelector<HTMLElement>('main h1')
       await removeTrip(t)
+      requestAnimationFrame(() => {
+        if (document.activeElement && document.activeElement !== document.body) return
+        if (next?.isConnected) return next.focus()
+        if (last && !last.matches('[tabindex]')) last.tabIndex = -1
+        last?.focus()
+      })
     } catch {
       setError(true)
     } finally {
@@ -164,7 +197,7 @@ export function Storage({ inside }: { inside?: boolean }) {
     }
   }
   return (
-    <details className="trip-storage">
+    <details className="trip-storage" ref={ref}>
       <summary>
         <HardDrive size={16} /> Offline trips · {trips.length}
       </summary>
@@ -192,6 +225,7 @@ export function Storage({ inside }: { inside?: boolean }) {
           </div>
         )
       })}
+      {elsewhere && <p>Trips can be removed when the download in the other tab has finished.</p>}
       {error && <p role="alert">Couldn’t remove this trip. Try again.</p>}
     </details>
   )

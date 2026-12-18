@@ -1,5 +1,5 @@
 import { checkAngles } from './angles.mjs'
-import { closedDownload, offlineDeparture } from './departure.mjs'
+import { closedDownload, forecastApart, offlineDeparture, otherTab } from './departure.mjs'
 import { offlineMeetings } from './meeting.mjs'
 // Checks on the built site: link previews and browsing without a connection.
 import assert from 'node:assert/strict'
@@ -321,17 +321,20 @@ async function tripReadiness(base) {
   await localOnly(context)
   const page = await context.newPage()
   const btn = (name) => page.getByRole('button', { name, exact: typeof name === 'string' })
+  page.on('dialog', (asked) => asked.accept())
   const ready = page.getByRole('dialog', { name: 'Ready offline' })
   const open = (query) => page.goto(base + '?channel=betabyj&' + query)
   try {
-    // Leave the weather blocked until the only saved climb is taken off the list.
+    // Leave the relief blocked until the only saved climb is taken off the list.
+    const relief = 'https://s3.amazonaws.com/elevation-tiles-prod/**'
+    await context.route(relief, (route) => route.abort())
     await open('q=White+Flight')
     await page.waitForFunction(() => navigator.serviceWorker.controller)
     await page.locator('article', { hasText: 'White Flight' }).locator('.save').tap()
     await open('page=saved')
     await btn('Get ready offline').tap()
     await btn(/Download for offline/).tap()
-    await btn('Resume download').waitFor()
+    await btn(/^Resume download/).waitFor()
     await btn('Close offline checklist').tap()
     await btn('Save White Flight').tap()
     await page.reload()
@@ -340,8 +343,9 @@ async function tripReadiness(base) {
     assert.equal(await btn('Get ready offline').count(), 0)
     await btn('Resume Tramway offline trip').tap()
     await page.locator('.trip-place', { hasText: 'Tramway · 1 climb on this walk' }).waitFor()
+    await context.unroute(relief)
     await context.route(service, weather())
-    await btn('Resume download').tap()
+    await btn(/^Resume download/).tap()
     await ready.waitFor()
     await btn('Done').tap()
     await btn('Review Tramway offline trip').tap()
@@ -373,7 +377,8 @@ async function tripReadiness(base) {
     await context.route(/^https:/, (route) => route.abort())
     await context.setOffline(true)
     await open('page=saved')
-    const prepare = () => btn('Get ready offline').tap()
+    // The button already says that these climbs are here.
+    const prepare = () => btn('Ready offline').tap()
     await prepare()
     await ready.waitFor()
     assert.equal(await ready.locator('.trip-place').innerText(), 'Joshua Tree · 6 on this walk')
@@ -452,6 +457,7 @@ async function trip(base) {
   const file = (name) => sheet.getByRole('button', { name })
   const caught = []
   tab.on('pageerror', (e) => caught.push(e.message))
+  tab.on('dialog', (asked) => asked.accept())
   try {
     await tab.goto(site + '?channel=jaredsartini&area=Joshua Tree')
     await tab.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
@@ -941,6 +947,8 @@ try {
   checks.add('checkAngles', () => checkAngles(browser, base, { published: true }))
   checks.add('offlineDeparture', () => offlineDeparture(browser, base))
   checks.add('closedDownload', () => closedDownload(browser, base))
+  checks.add('forecastApart', () => forecastApart(browser, base))
+  checks.add('otherTab', () => otherTab(browser, base))
   checks.add('tripReadiness', () => tripReadiness(base))
   checks.add('updateDuringTrip', () => updateDuringTrip(base))
   checks.add('fullDuringTrip', () => fullDuringTrip(base))

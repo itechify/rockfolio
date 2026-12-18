@@ -4,10 +4,12 @@ import {
   canKeep,
   downloadOf,
   indexCache,
+  lock,
   records,
   refreshTrips,
   selectionOf,
   setDownload,
+  tellTabs,
   tripCache,
   type Trip,
 } from './offline'
@@ -44,7 +46,7 @@ export async function inspect(items: Climb[]) {
         break
       }
   const { weather, dates: weekend } = storedWeekends()
-  const status = coverage(plan, { catalog, weather, pinned, have })
+  const status = coverage(plan, { catalog, pinned, have })
   const owns = (trip: Trip) => covers(plan.files, new Set(trip.files))
   const independent = !!prior && owns(prior)
   const owner =
@@ -114,8 +116,21 @@ async function giveBack(keys: string[]) {
 }
 
 // Serialize changes to the shared files and their owners, even across tabs.
-const exclusive = (work: () => Promise<void>, signal?: AbortSignal) =>
-  navigator.locks ? navigator.locks.request(tripCache, { signal }, work) : work()
+async function exclusive(work: () => Promise<void>, signal?: AbortSignal) {
+  async function run() {
+    lock.mine = true
+    try {
+      await work()
+    } finally {
+      lock.mine = false
+    }
+  }
+  try {
+    await (navigator.locks ? navigator.locks.request(tripCache, { signal }, run) : run())
+  } finally {
+    tellTabs()
+  }
+}
 export const removeTrip = (trip: Trip) =>
   exclusive(async () => {
     // Forget why it stopped, unless it was resumed while this waited.
@@ -146,6 +161,13 @@ export async function startTrip(items: Climb[]) {
   const control = new AbortController()
   setDownload(key, { control, message: '' })
   let message = ''
+  let begun = false
+  const wait = window.setTimeout(() => setDownload(key, { control, waiting: true, message }), 200)
+  const begin = () => {
+    begun = true
+    clearTimeout(wait)
+    if (downloadOf(key)?.waiting) setDownload(key, { control, message })
+  }
   // Hundreds of small files can arrive in a second. Drawing each would hold up the button that pauses.
   let timer = 0
   const show = (check: Check) => {
@@ -156,20 +178,29 @@ export async function startTrip(items: Climb[]) {
   }
   try {
     navigator.storage?.persist?.().catch(() => {})
-    await downloadTrip(items, control.signal, show)
+    await downloadTrip(items, control.signal, begin, show)
   } catch (e) {
     message = control.signal.aborted
-      ? 'Paused. Resume here to finish what’s missing.'
+      ? begun
+        ? 'Paused. Resume here to finish what’s missing.'
+        : ''
       : e instanceof DOMException && e.name === 'QuotaExceededError'
         ? 'Not enough space. Remove an offline trip or free up storage and try again.'
         : 'Download interrupted. Check your connection and resume here.'
   }
+  clearTimeout(wait)
   clearTimeout(timer)
   setDownload(key, message ? { message } : undefined)
 }
 
-const downloadTrip = (items: Climb[], signal: AbortSignal, update: (check: Check) => void) =>
+const downloadTrip = (
+  items: Climb[],
+  signal: AbortSignal,
+  begin: () => void,
+  update: (check: Check) => void,
+) =>
   exclusive(async () => {
+    begin()
     const check = await inspect(items)
     const { plan, ids, key, pinned, have } = check
     if (check.status === 'pinned' && check.independent) return
@@ -196,6 +227,7 @@ const downloadTrip = (items: Climb[], signal: AbortSignal, update: (check: Check
     try {
       // List it at once, since the checklist can close and its climbs can change.
       await refreshTrips().catch(() => {})
+      tellTabs()
       update(check)
       signal.throwIfAborted()
       await backfill(pending, signal, (file) => {
@@ -204,11 +236,11 @@ const downloadTrip = (items: Climb[], signal: AbortSignal, update: (check: Check
         update({ ...check })
       })
       signal.throwIfAborted()
-      if (plan.weather.some((name) => !check.weather.has(name)))
-        check.weather = await keepWeekend(signal)
-      signal.throwIfAborted()
       trip.ready = coverage(plan, check) === 'pinned'
       if (!trip.ready) throw new Error('Incomplete trip')
+      // The files are what a trip can't do without. The checklist says when the forecast is missing.
+      if (plan.weather.some((name) => !check.weather.has(name)))
+        await keepWeekend(signal).catch(() => {})
     } finally {
       trip.bytes = estimate(plan.files.filter((file) => pinned.has(file)))
       // Storage that ran out can refuse even this small update. The record saved above still

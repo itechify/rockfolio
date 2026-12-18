@@ -3,8 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Check } from './downloadTrip.ts'
 import { covers } from './trip.ts'
-import { storedWeekends } from './forecast.ts'
-import { areas, channel, climbs, loadAllIds, slug } from './catalog.ts'
+import { channel, climbs, loadAllIds, slug } from './catalog.ts'
 
 const most = 100
 let timer = 0
@@ -119,7 +118,8 @@ export type Trip = {
   bytes: number
   ready: boolean
   legacy?: string
-  expired?: boolean
+  /** Another tab is downloading it. */
+  elsewhere?: boolean
 }
 
 export const tripCache = 'rockfolio-trips'
@@ -129,6 +129,14 @@ let trips: Trip[] = []
 let kept: Record<string, number> = {}
 const listeners = new Set<() => void>()
 let looked = false
+let elsewhere = false
+let waits = false
+let reads = 0
+/** The lock on the files, named after their cache, can be held by this page or by another tab. */
+export const lock = { mine: false }
+const tabs = canKeep && 'BroadcastChannel' in globalThis ? new BroadcastChannel(tripCache) : undefined
+/** Other tabs list the same trips, and can be in view while this one changes them. */
+export const tellTabs = () => tabs?.postMessage('')
 
 /** Read across channels for reference counting, but show only this channel's trips. */
 export async function records(): Promise<Trip[]> {
@@ -137,15 +145,21 @@ export async function records(): Promise<Trip[]> {
   return Promise.all((await index.matchAll()).map((response) => response.json()))
 }
 export async function refreshTrips() {
+  const turn = ++reads
   const found = (await records()).filter((t) => t.channel === channel.key)
   if (found.length) {
-    const { weather } = storedWeekends()
     const files = new Set((await (await caches.open(tripCache)).keys()).map((r) => r.url))
-    for (const trip of found) {
-      trip.expired = trip.names.some((name) => areas[name]?.center && !weather.has(name))
-      // Browsing can restore the last missing forecast after a paused download.
-      trip.ready = (trip.ready || !trip.expired) && covers(trip.files, files)
-    }
+    for (const trip of found) trip.ready = covers(trip.files, files)
+  }
+  const { held = [] } = (await navigator.locks?.query()) ?? {}
+  const busy = !lock.mine && held.some(({ name, mode }) => name === tripCache && mode === 'exclusive')
+  // Look again once the files are free, even if that tab was closed and can't say so.
+  if (busy && !waits) {
+    waits = true
+    void navigator.locks
+      .request(tripCache, { mode: 'shared' }, () => void (waits = false))
+      .then(refreshTrips)
+      .catch(() => {})
   }
   // Pre-checklist downloads are still served by the worker and can be removed here.
   const legacy = (await caches.keys()).filter((name) => name.startsWith(prefix))
@@ -167,7 +181,12 @@ export async function refreshTrips() {
         files,
       })
     }
+  // A later read has newer answers, and can finish first.
+  if (turn !== reads) return
+  elsewhere = busy
   trips = found.sort((a, b) => b.time - a.time)
+  // Only one trip downloads at a time, so it is the last to have started.
+  if (elsewhere && trips[0] && !trips[0].ready) trips[0].elsewhere = true
   kept = {}
   for (const trip of trips) if (trip.ready) for (const name of trip.names) kept[name] = 1
   for (const changed of listeners) changed()
@@ -180,17 +199,25 @@ function watch(changed: () => void) {
     const read = () => refreshTrips().catch(() => {})
     read()
     window.addEventListener('focus', read)
+    tabs?.addEventListener('message', read)
   }
   return () => void listeners.delete(changed)
 }
 export const useKept = () => useSyncExternalStore(watch, () => kept)
 export const useTrips = () => useSyncExternalStore(watch, () => trips)
+/** Whether another tab is changing the files. */
+export const useElsewhere = () => useSyncExternalStore(watch, () => elsewhere)
 
 /**
  * A download outlives the checklist that started it, so the page holds it for whatever shows those
- * climbs. Without a control it has stopped, and the message says why.
+ * climbs. Without a control it has stopped, and the message says why. It waits while another has the files.
  */
-export type Download = { control?: AbortController; check?: Check; message: string }
+export type Download = {
+  control?: AbortController
+  waiting?: boolean
+  check?: Check
+  message: string
+}
 export const selectionOf = (ids: string[]) => [...ids].sort().join()
 const downloads = new Map<string, Download>()
 let running = 0
@@ -205,8 +232,9 @@ export const useDownload = (key: string) => useSyncExternalStore(watch, () => do
 /** How many downloads are running. */
 export const useRunning = () => useSyncExternalStore(watch, () => running)
 /** "Downloading 34%". The forecast follows the files, so only the finished trip is complete. */
-export function progressOf({ control, check }: Download) {
+export function progressOf({ control, waiting, check }: Download) {
   if (!control) return ''
+  if (waiting) return 'Waiting to download'
   const files = check?.plan.files ?? []
   const done = files.filter((file) => check!.pinned.has(file)).length
   return 'Downloading ' + Math.min(99, Math.floor((100 * done) / (files.length || 1))) + '%'

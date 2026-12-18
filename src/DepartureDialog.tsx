@@ -34,7 +34,7 @@ import { sharesNatively } from './share'
 import { trailFinder } from './trails'
 import { useBack } from './useBack'
 import { useTrails } from './useTrails'
-import { goesOn, useTrip } from './TripDialog'
+import { goesOn, queued, useTrip } from './TripDialog'
 import './departure.css'
 
 function Row({ item, children }: { item: Item; children?: ReactNode }) {
@@ -83,7 +83,7 @@ export function Departure({
   const ref = useRef<HTMLDialogElement>(null)
   const area = list[0].area
   const { reading, forecasts, fell, partial, pending } = useForecast(true)
-  const { check, online, start, control, message, saver, leave } = useTrip(list, reading?.time)
+  const { check, online, start, control, waiting, message, saver, leave } = useTrip(list, reading?.time)
   const trails = useTrails([area])
   const stop = stops?.[meet - 1]
   const parking = useMemo(() => {
@@ -105,6 +105,7 @@ export function Departure({
     fell[area],
     reading ? Math.max(0, now - reading.time) : undefined,
     partial?.has(area),
+    online,
   )
   const url = group && stop ? groupLink(area, group, meet) : ''
   const meeting = 'Meet at stop ' + meet + ' · ' + stop?.name
@@ -229,8 +230,14 @@ export function Departure({
             <>
               {control ? (
                 <button className="secondary" onClick={() => control.abort()}>
-                  Pause download · {check?.plan.files.filter((f) => check.pinned.has(f)).length} /{' '}
-                  {check?.plan.files.length}
+                  {waiting ? (
+                    'Cancel download'
+                  ) : (
+                    <>
+                      Pause download · {check?.plan.files.filter((f) => check.pinned.has(f)).length} /{' '}
+                      {check?.plan.files.length}
+                    </>
+                  )}
                 </button>
               ) : (
                 <button className="secondary" disabled={!online || !check?.catalog} onClick={start}>
@@ -238,7 +245,7 @@ export function Departure({
                   {offline.bytes ? ' · ~' + sizeLabel(offline.bytes) : ''}
                 </button>
               )}
-              {control && <p>{goesOn}</p>}
+              {control && <p>{waiting ? queued : goesOn}</p>}
               {message && <p role="alert">{message}</p>}
               {!canKeep ? (
                 <p>Offline downloads aren’t available in this browser or preview.</p>
