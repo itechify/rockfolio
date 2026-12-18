@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { portfolios } from '../src/catalog.ts'
 import { localOnly, ownClipboard } from './local.mjs'
 import { service, weather } from './weather.mjs'
 
@@ -52,6 +53,11 @@ export async function savedSearch(browser, base, capture = async () => {}) {
       }
 
       const jared = base + '?channel=jaredsartini'
+      // Saved has a search only once there are climbs to choose from.
+      await page.evaluate(
+        (id) => localStorage.setItem('rockfolio:@jaredsartini', JSON.stringify([id])),
+        portfolios.jaredsartini.find((c) => c.name !== 'Angel Dyno').id,
+      )
       await page.goto(jared + '&q=Angel+Dyno')
       const row = page.locator('article .row', { hasText: 'Angel Dyno' })
       const note = page.getByLabel('Your note')
