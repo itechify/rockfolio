@@ -926,6 +926,8 @@ article.over .thumbnail img {
 }
 dialog {
   border: 0;
+  /* The window itself can hold the focus, and a ring around all of it points at nothing. */
+  outline: 0;
   padding: 0;
   border-radius: 18px;
   box-shadow: 0 15px 90px #0005;
