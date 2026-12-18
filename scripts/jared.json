@@ -13239,7 +13239,8 @@
         ],
         "guide": "https://openbeta.io/climb/fcfa3260-cd13-5dff-8422-74bdf14631a2",
         "crag": "Cap Rock",
-        "sector": "Cap Rock"
+        "sector": "Cap Rock",
+        "start": 0
       },
       {
         "point": [
@@ -13248,7 +13249,8 @@
         ],
         "guide": "https://openbeta.io/climb/f3684e08-ca35-57af-8441-6780084244a2",
         "crag": "Cap Rock",
-        "sector": "Cap Rock"
+        "sector": "Cap Rock",
+        "start": 70
       }
     ]
   },
@@ -13352,7 +13354,8 @@
         "guide": "https://openbeta.io/climb/d69db877-d132-5096-88ac-9ef409d7db9e",
         "crag": "Powell Boulder",
         "grade": "V4",
-        "sector": "Outback"
+        "sector": "Outback",
+        "start": 0
       },
       {
         "point": [
@@ -13362,7 +13365,8 @@
         "guide": "https://openbeta.io/climb/c7dbbd75-b3d8-5e4c-ba63-b4611adb9b82",
         "crag": "Powell Boulder",
         "grade": "V3",
-        "sector": "Outback"
+        "sector": "Outback",
+        "start": 55
       }
     ]
   },
@@ -13681,7 +13685,8 @@
         ],
         "guide": "https://openbeta.io/climb/1cfe1288-a620-533d-9bbc-c3ffb1fed934",
         "crag": "Igneous Boulder",
-        "sector": "Echo Cove"
+        "sector": "Echo Cove",
+        "start": 0
       },
       {
         "point": [
@@ -13690,7 +13695,8 @@
         ],
         "guide": "https://openbeta.io/climb/0edc2ca8-5c6f-557c-be19-49184d7f9987",
         "crag": "Igneous Boulder",
-        "sector": "Echo Cove"
+        "sector": "Echo Cove",
+        "start": 49
       }
     ]
   },

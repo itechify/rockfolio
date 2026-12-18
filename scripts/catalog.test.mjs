@@ -381,12 +381,17 @@ test('climbs inside longer videos have their own entry and start', () => {
   assert.ok(chapters.length >= 130)
   for (const [id, list] of Object.entries(Object.groupBy(chapters, (c) => c.videoId))) {
     const whole = js.find((c) => c.id === id)
-    assert.ok(whole && !whole.chapter && whole.start === 0, id)
+    assert.ok(whole && whole.start === 0, id)
+    // A title can name each of them. Otherwise the whole video is an entry of its own, before them.
+    const titled = list[0] === whole
+    assert.equal(whole.chapter, titled, id)
     for (const [i, c] of list.entries()) {
-      assert.equal(c.id, id + '~' + (i + 2))
+      if (c !== whole) assert.equal(c.id, id + '~' + (i + (titled ? 1 : 2)))
       assert.ok(c.length > 0 && c.start + c.length === (list[i + 1]?.start ?? c.seconds), c.name)
     }
   }
+  const short = chapters.find((c) => c.name === 'Short Crack' && c.videoId === 'hanVUTX72U0')
+  assert.deepEqual([short.start, short.later], [70, false])
   const windows = chapters.find((c) => c.name === 'Power Windows')
   assert.deepEqual([windows.start, windows.grade, windows.rating], [113, 'V6', 4])
   assert.ok(youtube(windows).endsWith('watch?v=tqgVdnYOeO4&t=113s'))
