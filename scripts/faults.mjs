@@ -468,6 +468,9 @@ try {
     await page.getByText('Save your next climb').waitFor()
     const tools = page.locator('.filters, .summary .toggle')
     assert.equal(await tools.count(), 0)
+    // The count stays a heading that can be read and focused, but only one title shows.
+    await page.getByRole('heading', { level: 1, name: '0 saved climbs' }).waitFor()
+    assert.ok((await page.locator('.summary').boundingBox()).height <= 1)
     await page.keyboard.press('/')
     await page.locator('dialog[open] input').waitFor()
     await page.keyboard.press('Escape')

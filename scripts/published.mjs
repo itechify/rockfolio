@@ -1113,6 +1113,6 @@ async function installedShell(base) {
   await tab.locator('.circuit .stop-option').first().waitFor()
   assert.equal(await tab.locator('.circuit li').count(), 4)
   await tab.goto(base + 'area/jaredsartini/moes-valley/')
-  await tab.locator('.reset button').filter({ hasText: "Moe's Valley" }).waitFor()
+  await tab.getByRole('button', { name: "Moe's Valley, leave this place" }).waitFor()
   await context.close()
 }

@@ -693,7 +693,11 @@ function App() {
                 expand={() => listOnly(true)}
               />
             )}
-            <div className={showTools ? 'summary' : undefined} hidden={!showTools}>
+            {/* The empty page has a title of its own. Keep the count for screen readers, and for focus. */}
+            <div
+              className={showTools ? 'summary' + (noneSaved ? ' sr' : '') : undefined}
+              hidden={!showTools}
+            >
               {dayPlan ? (
                 <span>Sort climbs</span>
               ) : (

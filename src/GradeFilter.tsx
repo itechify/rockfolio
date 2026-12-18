@@ -47,7 +47,7 @@ export function GradeFilter({
       label={
         <>
           <BarChart3 />
-          {gradeLabel(grade) || 'Grade'}
+          <span>{gradeLabel(grade) || 'Grade'}</span>
         </>
       }
     >

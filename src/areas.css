@@ -89,7 +89,7 @@
 .area > span.area-outlook {
   grid-column: 1/-1;
   flex-flow: row wrap;
-  gap: 6px 10px;
+  gap: 4px 14px;
   align-items: center;
 }
 .area .area-outlook:empty,
@@ -97,20 +97,22 @@
 .area .weekend:empty {
   display: none;
 }
-.area .season,
-.area .weekend > span {
-  padding: 4px 6px;
+/* Only a good month is marked. The rest of the line stays plain, so that names lead. */
+.area .season.now {
+  padding: 2px 6px;
   border-radius: 6px;
-  background: var(--field);
+  background: var(--land);
   font-weight: 650;
 }
-.area .season.now {
-  background: var(--land);
-}
 .area .weekend {
-  gap: 6px;
   margin: 0;
-  color: var(--ink);
+}
+.area > span > small {
+  display: block;
+}
+.area small .saved-tag {
+  vertical-align: bottom;
+  white-space: nowrap;
 }
 .area .area-stats {
   margin-top: 7px;
@@ -167,13 +169,13 @@
    Nothing in a card draws outside it, including the grade sources it holds. */
 .area-choice .area {
   content-visibility: auto;
-  contain-intrinsic-size: auto 151px;
+  contain-intrinsic-size: auto 145px;
 }
 .area-choice:nth-of-type(-n + 3) .area {
   content-visibility: visible;
 }
 .area-choice:has(.dry-alternative) .area {
-  padding-bottom: 6px;
+  padding-bottom: 4px;
   border: 0;
 }
 .area-choice:has(.dry-alternative) {
@@ -181,27 +183,38 @@
   border-bottom: 1px solid var(--line);
 }
 a.dry-alternative {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-content: center;
   min-height: 44px;
-  gap: 8px;
+  gap: 2px 8px;
   padding: 8px 10px;
   border-radius: 9px;
   text-align: left;
-  justify-content: start;
   background: var(--field);
   font-size: 13px;
   font-weight: 400;
   line-height: 1.4;
   color: var(--ink);
 }
-.dry-alternative svg:last-child {
-  margin-left: auto;
+.dry-alternative svg:last-of-type {
   color: var(--active);
 }
 .dry-alternative small {
-  display: block;
+  grid-column: 2 / -1;
   color: var(--muted);
   font-size: 13px;
+}
+.dry-alternative .grade-sources {
+  display: block;
+}
+/* In the list it is a note on the area above, not a card of its own. */
+.area-choice .dry-alternative {
+  padding: 4px 0;
+  background: none;
+}
+.area-choice .dry-alternative small {
+  font-size: 12.5px;
 }
 @media (hover: hover) {
   .dry-alternative:hover strong {

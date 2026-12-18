@@ -1104,6 +1104,59 @@ try {
       assert.deepEqual(errors, [])
       await page.close()
     })
+  // Filters and the open place share the rows that are always there, so the list never moves down.
+  for (const [width, height, rows] of [
+    [320, 568, 1],
+    [360, 740, 2],
+    [390, 844, 2],
+    [1440, 900, 4],
+  ])
+    checks.add('filters leave the list its room at ' + width + 'x' + height, async () => {
+      const phone = width < 500
+      const page = await browser.newPage({ viewport: { width, height }, hasTouch: phone, isMobile: phone })
+      await localOnly(page.context())
+      const layout = async (query) => {
+        await page.goto(app.resolvedUrls.local[0] + query)
+        await page.locator('.row').first().waitFor()
+        await page.evaluate(() => document.fonts.ready)
+        return page.evaluate(() => {
+          const list = document.querySelector('.results').getBoundingClientRect()
+          return {
+            top: list.top,
+            whole: [...document.querySelectorAll('.results article')].filter(
+              (row) => row.getBoundingClientRect().bottom <= Math.min(list.bottom, innerHeight),
+            ).length,
+            small: [...document.querySelectorAll('.filters button, .summary button')]
+              .filter((el) => el.offsetParent && (el.offsetWidth < 44 || el.offsetHeight < 44))
+              .map((el) => el.className),
+            outside: [...document.querySelectorAll('.filters *, .summary *')]
+              .filter((el) => el.getBoundingClientRect().right > innerWidth)
+              .map((el) => el.className),
+          }
+        })
+      }
+      const plain = await layout('')
+      assert.ok(plain.whole >= rows, JSON.stringify(plain))
+      for (const query of [
+        '?grade=V5',
+        '?grade=V3-V6&rating=4&type=Boulder&place=SoCal',
+        '?pin=' + climbs.toSorted((a, b) => b.name.length - a.name.length)[0].id,
+      ]) {
+        const next = await layout(query)
+        assert.equal(next.top, plain.top, query)
+        assert.deepEqual(next.outside, [], query)
+        if (phone) assert.deepEqual(next.small, [], query)
+        if (query === '?grade=V5') assert.ok(next.whole >= rows, JSON.stringify(next))
+      }
+      // A long place leaves room to type, and can be left from the field.
+      const field = page.getByRole('searchbox')
+      assert.ok((await field.boundingBox()).width >= 100)
+      const leave = page.getByRole('button', { name: /, leave this place$/ })
+      await (phone ? leave.tap() : leave.click())
+      await leave.waitFor({ state: 'detached' })
+      await page.locator('.summary h1:focus').waitFor()
+      await page.close()
+    })
   // Before losing signal, check a whole area and a saved list across areas.
   for (const [width, height] of [
     [1366, 900],

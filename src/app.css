@@ -220,8 +220,7 @@ aside {
   display: none;
 }
 .filters {
-  padding: var(--pad) var(--pad) 20px;
-  border-bottom: 1px solid var(--line);
+  padding: var(--pad) var(--pad) 0;
 }
 .search {
   height: 48px;
@@ -234,10 +233,42 @@ aside {
   border: 1px solid var(--line);
   color: var(--muted);
 }
-.search:focus-within {
+.search:has(input:focus) {
   background: white;
   outline: 2px solid #f57647;
   outline-offset: 1px;
+}
+/* Tall enough to tap, with a smaller chip drawn inside. */
+.within {
+  align-self: stretch;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 48%;
+}
+.within > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: var(--grade);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.within span span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.within svg {
+  flex: none;
+}
+@media (hover: hover) {
+  .within:hover > span {
+    color: var(--active);
+  }
 }
 .search input {
   flex: 1;
@@ -279,7 +310,8 @@ kbd {
   position: relative;
 }
 .buttons .dropdown {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .buttons .toggle {
   width: 100%;
@@ -295,6 +327,13 @@ kbd {
 .buttons .toggle svg:first-child {
   width: 16px;
   height: 16px;
+}
+.buttons .toggle > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.buttons .toggle svg {
+  flex: none;
 }
 .toggle svg:last-child {
   color: #656862;
@@ -374,32 +413,27 @@ kbd {
 .sort .popover {
   right: 0;
 }
+/* Beside the filters it clears, so that choosing one never pushes the list down. */
 .reset {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  font-size: 13px;
-  font-weight: 650;
-}
-.reset button:first-child:not(:last-child) {
-  background: var(--field);
-  border-radius: 9px;
-  padding: 6px 9px;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-.reset button:last-child {
-  margin-left: auto;
-  white-space: nowrap;
+  flex: none;
+  min-width: 44px;
+  font: var(--action);
   color: var(--active);
-  min-height: 26px;
 }
 .summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 21px var(--pad) 4px;
+  padding: 14px var(--pad) 4px;
+}
+.summary.sr {
+  padding: 0;
+}
+/* Its focus ring, for a keyboard, goes around the title that can be seen. */
+.summary.sr:has(h1:focus-visible) ~ .results .empty h2 {
+  outline: 3px solid #db4b1e;
+  outline-offset: 4px;
+  border-radius: 4px;
 }
 .summary h1 {
   font: 800 21px var(--head);
@@ -1215,7 +1249,7 @@ iframe {
     background: #d8dad4;
   }
   .filters {
-    padding: 0 var(--pad) 11px;
+    padding-top: 0;
   }
   .search {
     height: 44px;
@@ -1228,21 +1262,21 @@ iframe {
     display: none;
   }
   .buttons {
-    margin-top: 9px;
+    margin-top: 8px;
   }
   .buttons .toggle {
     min-height: 44px;
     font-size: 13px;
   }
   .summary {
-    padding-top: 3px;
-    padding-bottom: 0;
+    padding-block: 2px 0;
   }
   .summary h1 {
     font-size: 19px;
   }
-  .reset {
-    margin-top: 6px;
+  /* Two whole climbs below the filters, without hiding the map on a short phone. */
+  main:not(.full-list, :has(.tour)) aside {
+    min-height: max(260px, min(60%, 390px));
   }
   /* Leave room for the guide and its actions while the sheet shares the screen with the map. */
   main:not(.full-list, :has(.tour)) aside:has(.area-guide, .shortlist-tray) {
@@ -1279,9 +1313,12 @@ iframe {
   .thumbnail {
     width: min(33%, 130px);
   }
+  .area {
+    padding-block: 13px;
+  }
   .row {
     gap: 13px;
-    padding: 13px 0;
+    padding: 11px 0;
     margin-right: 36px;
     min-height: 98px;
   }
@@ -1413,6 +1450,10 @@ iframe {
   .buttons .toggle.applied svg:first-child {
     display: none;
   }
+  .search {
+    gap: 8px;
+    padding-inline: 11px;
+  }
   .brand {
     font-size: 19px;
   }
@@ -1459,8 +1500,7 @@ iframe {
   nav a,
   .sort .toggle,
   .search button,
-  .reset button,
-  .reset button:last-child,
+  .reset,
   .grade-filter .popover :is(.chips, .grade-head) button,
   .guide-chart .guide-scales button,
   .guide-chart .grade-plot button {
@@ -2189,7 +2229,7 @@ main:not(.full-list) + [role='status'] .toast {
 }
 @media (max-width: 780px) {
   .results article {
-    contain-intrinsic-size: auto 105px;
+    contain-intrinsic-size: auto 101px;
   }
   article :is(.save, .compare-row) {
     width: 44px;

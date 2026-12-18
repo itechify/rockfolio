@@ -61,31 +61,38 @@ export function Filters({
     <div className="filters">
       {paired && (
         <div className="duo">
-          <div>
+          <span>
             {[channel, ...partners].map((profile) => (
               <img key={profile.key} src={profile.avatar} alt="" />
             ))}
-          </div>
-          <div>
-            <strong>Compare beta</strong>
-            <p>
-              {channel.name} and {partners.length === 1 ? partners[0].name : 'other channels'} on the
-              same climb
-            </p>
-          </div>
+          </span>
+          <p>
+            {channel.name} and {partners.length === 1 ? partners[0].name : 'others'} on the same climb
+          </p>
         </div>
       )}
       <div className="search">
         <Search size={20} />
+        {/* The place sits where its name is searched, so that it needs no row above the list. */}
+        {scope && (
+          <button
+            className="within"
+            aria-label={scope.label + ', leave this place'}
+            title="Leave this place"
+            onClick={() => {
+              update({ scope: null })
+              toResults()
+            }}
+          >
+            <span>
+              <span>{scope.label}</span>
+              <X size={14} />
+            </span>
+          </button>
+        )}
         <input
           type="search"
-          placeholder={
-            scope?.kind === 'map'
-              ? 'Search this part of the map'
-              : scope && scope.kind !== 'climb'
-                ? 'Search ' + scope.label
-                : 'Search ' + channel.name
-          }
+          placeholder={scope && scope.kind !== 'climb' ? 'Search here' : 'Search ' + channel.name}
           aria-label={'Search climbs or areas on ' + channel.name}
           value={q}
           ref={input}
@@ -132,7 +139,7 @@ export function Filters({
             label={
               <>
                 <SlidersHorizontal />
-                {applied || 'More filters'}
+                <span>{applied || 'More filters'}</span>
               </>
             }
           >
@@ -169,25 +176,12 @@ export function Filters({
             )}
           </Dropdown>
         )}
+        {isFiltered({ ...view, q: '' }) && (
+          <button className="reset" aria-label="Clear filters" onClick={reset}>
+            Clear
+          </button>
+        )}
       </div>
-      {isFiltered({ ...view, q: '' }) && (
-        <div className="reset">
-          {scope && (
-            <button
-              aria-label={scope.label + ', leave this place'}
-              title="Leave this place"
-              onClick={() => {
-                update({ scope: null })
-                toResults()
-              }}
-            >
-              {scope.label}
-              <X size={14} />
-            </button>
-          )}
-          <button onClick={reset}>Clear filters</button>
-        </div>
-      )}
     </div>
   )
 }

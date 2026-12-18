@@ -93,6 +93,8 @@ Crop results to gently rounded rectangles and pins to circles with a white rim. 
 
 - Give the main action an ink fill. Use a field fill for secondary actions and leave related tools unfilled. In the area guide, pair 18px icons with compact labels for the shortlist and group actions.
 - Keep the shortlist and map return controls below the scrolling index. Use a fine rule above them and leave room for the phone’s safe area.
+- Keep search, filters and the count to one row each. Show the open place as a chip inside the search field and **Clear** beside the filters, so that the list never moves down when one is chosen.
+- On an area card, the name leads, then what there is to climb, then the season and weekend. A drier area nearby is a plain note under it.
 - Underline the current page. Tint applied filters peach and mark selected options with a check.
 - Keep the bookmark separate from playback. Let the title wrap above location, grade and rating.
 - Highlight the matching pin when a result is hovered. Enlarge the focused pin and invert its label. Draw a leader when a pin moves away from its location. Give the pin of climbs without an exact spot a dashed rim.

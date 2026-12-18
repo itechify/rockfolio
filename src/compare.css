@@ -34,15 +34,16 @@
 .duo {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 18px;
+  gap: 8px;
+  margin-bottom: 12px;
 }
-.duo > div:first-child {
+.duo > span {
   display: flex;
+  flex: none;
 }
 .duo img {
-  height: 40px;
-  width: 40px;
+  height: 24px;
+  width: 24px;
   border-radius: 50%;
   object-fit: cover;
   background: white;
@@ -50,16 +51,11 @@
   box-shadow: 0 1px 5px #17150a25;
 }
 .duo img + img {
-  margin-left: -11px;
-}
-.duo strong {
-  font: 800 21px var(--head);
-  letter-spacing: -0.035em;
+  margin-left: -8px;
 }
 .duo p {
   font-size: 13px;
   color: var(--muted);
-  margin-top: 2px;
 }
 .split,
 .pin.dual {
@@ -534,18 +530,7 @@ article.over .split img {
     height: 100px;
   }
   .duo {
-    margin-bottom: 12px;
-    gap: 10px;
-  }
-  .duo img {
-    width: 34px;
-    height: 34px;
-  }
-  .duo strong {
-    font-size: 17px;
-  }
-  .duo p {
-    font-size: 12px;
+    margin-bottom: 8px;
   }
   .compare-row {
     bottom: 5px;

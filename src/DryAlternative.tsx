@@ -16,18 +16,18 @@ export function DryAlternative({ area }: { area: string }) {
   const grades = [filters.grade, filters.q].filter(Boolean).map(gradeLabel).join(' & ')
   return (
     <a className="dry-alternative" href={address(next)} onClick={follow(() => visit(next))}>
-      <CloudSun size={18} />
+      <CloudSun size={16} />
       <span>
         <strong>{pick.area}</strong> · Dry forecast {pick.dates}
-        <small>
-          {pick.items.length} {pick.items.length === 1 ? 'climb' : 'climbs'}{' '}
-          {grades ? 'at ' + grades : 'with similar grades'} · {distanceLabel(pick.meters, metric)} in a
-          straight line
-        </small>
-        {pick.advice && <small>{pick.advice}</small>}
-        {grades && <GradeSources items={pick.items} />}
       </span>
       <ArrowRight size={16} />
+      {/* What backs the suggestion runs on as one quiet paragraph. */}
+      <small>
+        {pick.items.length} {pick.items.length === 1 ? 'climb' : 'climbs'}{' '}
+        {grades ? 'at ' + grades : 'with similar grades'} · {distanceLabel(pick.meters, metric)} in a
+        straight line{pick.advice && ' · ' + pick.advice}
+        {grades && <GradeSources items={pick.items} />}
+      </small>
     </a>
   )
 }

@@ -12,7 +12,7 @@ Play both videos or use their individual controls. Scrub each to a move, choose 
 
 ## Find and plan
 
-- **Grade** shows how many climbs each grade has under the other filters. Choose one grade, or two for a range. Search reads `v3` and `v3-5` as grades and suggests a spelling when nothing matches. Nicknames such as `jtree` and `hp40` find their area. A search stays inside the place you have open and offers **Search everywhere** when that has no match.
+- **Grade** shows how many climbs each grade has under the other filters. Choose one grade, or two for a range. Search reads `v3` and `v3-5` as grades and suggests a spelling when nothing matches. Nicknames such as `jtree` and `hp40` find their area. A search stays inside the place you have open and offers **Search everywhere** when that has no match. The open place shows inside the search field, where its × leaves it. **Clear** beside the filters removes the place, the filters and the search together.
 - An area, or a search without a match, shows how many climbs each other channel has and opens them with the same filters. Grade, rating and type stay set between **Explore**, **Areas** and the channels.
 - When a channel has added climbs since your last visit, **Explore** says how many. Choose that line to list the newest first.
 - The page, filters, sort and place are kept in the address, apart from **Nearest**. Each page remembers its own order. Reload, bookmark or share it, and use Back to return to the previous place. For example, `?area=Bishop&grade=V3-V5&rating=4`.

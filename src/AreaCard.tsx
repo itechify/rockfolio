@@ -21,7 +21,7 @@ const gradeBook = icon(BookOpen, 13, { 'aria-hidden': 'true' })
 const chevron = icon(ChevronRight, 18)
 const calendar = icon(CalendarDays, 14)
 const wet = icon(Droplets, 14)
-const savedIcon = icon(Bookmark, 14, { fill: 'currentColor' })
+const savedIcon = icon(Bookmark, 12, { fill: 'currentColor' })
 
 const AreaGrades = memo(function AreaGrades({ items, range }: { items: Climb[]; range: string }) {
   // Keep one scale per plot. Use YDS when there are no V grades.
@@ -128,6 +128,14 @@ export const AreaCard = memo(function AreaCard({
           ]
             .filter(Boolean)
             .join(' · ')}
+          {saved > 0 && (
+            <>
+              {' · '}
+              <span className="saved-tag">
+                {savedIcon} {saved} saved
+              </span>
+            </>
+          )}
         </small>
         <span className="area-stats">
           <AreaGrades {...{ items, range }} />
@@ -150,11 +158,6 @@ export const AreaCard = memo(function AreaCard({
         {damp && days && timing && (
           <span className="damp">
             {wet} {rainAdvice(days, fell, timing, true)}
-          </span>
-        )}
-        {saved > 0 && (
-          <span className="saved-tag">
-            {savedIcon} {saved} saved
           </span>
         )}
         {kept && <TripBadge items={items} />}
