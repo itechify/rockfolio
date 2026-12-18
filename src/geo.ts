@@ -24,6 +24,9 @@ for (const [area, places] of Object.entries(starts as unknown as Record<string, 
 
 /** Names the pin of climbs known to be somewhere in an area, beside others with an exact spot. */
 export const unplaced = 'Approximate'
+/** Follows the name of the area where pins of several show. */
+const unplacedIn = ', approximate'
+export const isUnplaced = (label: string) => label === unplaced || label.endsWith(unplacedIn)
 export type Cluster = {
   label: string
   items: Climb[]
@@ -60,7 +63,11 @@ function middle(items: Climb[]) {
   }
   return point
 }
-export function clusters(climbs: Climb[], zoom: number) {
+/** How wide a place one pin covers, from a region (3) down to a single area (8). */
+const levels = [3, 5, 6, 7, 8]
+const levelOf = (zoom: number) => (zoom < 4 ? 3 : zoom < 5.5 ? 5 : zoom < 6.9 ? 6 : zoom < 8 ? 7 : 8)
+/** The places that these climbs fall into at one of the levels, by name. */
+export function placesAt(climbs: Climb[], level: number) {
   const mapped = climbs.filter((c) => c.point)
   const bigBear = mapped.some((m) => m.group === 'Big Bear')
   const southernUtah = mapped.some((m) => m.group === 'Southern Utah')
@@ -68,22 +75,10 @@ export function clusters(climbs: Climb[], zoom: number) {
   const flagstaff = new Set(mapped.filter((c) => c.group === 'Flagstaff').map((c) => c.area)).size > 1
   const groupOf = (c: Climb) => (c.group === 'Flagstaff' && !flagstaff ? '' : c.group)
   const inSouthernUtah = (c: Climb) => southernUtah && c.region === 'UT' && c.point![1] < 37.7
-  const perArea = groupBy(mapped, (c) => c.area)
-  // One area alone splits into its sectors as soon as it is opened, however far out that is.
-  const fine = zoom >= 10.5 || perArea.length === 1
-  const located = new Set(mapped.filter((c) => c.precise).map((c) => c.area))
-  const vague = (c: Climb) => !c.precise && located.has(c.area)
-  const groups = groupBy(mapped, (c) => {
-    if (fine) {
-      // These all sit at the center of the area, which is no reason to count them with its climbs.
-      if (vague(c)) return c.area + '-vague'
-      const grid = 360 / (512 * Math.pow(2, Math.floor(zoom)))
-      const [x, y] = c.point!
-      return c.area + '-' + Math.round(x / (grid * 84)) + '-' + Math.round(y / (grid * 66))
-    }
+  return groupBy(mapped, (c) => {
     const region = mapRegion(c)
-    if (zoom < 4) return region
-    if (zoom < 5.5) {
+    if (level < 5) return region
+    if (level < 6) {
       if (region === 'NorCal & Sierra') return 'NorCal & Sierra'
       if (['Southeast', 'Northeast', 'Colorado'].includes(region)) return region
       if (c.region === 'CA') return c.point![1] > 36 ? 'Eastern Sierra' : 'SoCal'
@@ -92,18 +87,43 @@ export function clusters(climbs: Climb[], zoom: number) {
       if (inSouthernUtah(c)) return 'Southern Utah'
       return groupOf(c) === 'Flagstaff' ? 'Flagstaff' : c.area
     }
-    if (zoom < 6.9) {
+    if (level < 7) {
       if (c.group === 'Big Bear' || (c.group === 'Idyllwild' && bigBear)) return 'Inland Empire'
       if (c.group === 'High Sierra') return 'High Sierra'
       if (inSouthernUtah(c)) return 'Southern Utah'
     }
-    return (zoom < 8 && groupOf(c)) || c.area
+    return (level < 8 && groupOf(c)) || c.area
   })
+}
+/** The level that the pins for these climbs are drawn at. One pin for all of them would lead nowhere,
+ * so places split until there are two. */
+export function levelFor(climbs: Climb[], zoom: number) {
+  const from = levelOf(zoom)
+  return levels.find((level) => level >= from && placesAt(climbs, level).length > 1) ?? 8
+}
+export function clusters(climbs: Climb[], zoom: number) {
+  const mapped = climbs.filter((c) => c.point)
+  const perArea = groupBy(mapped, (c) => c.area)
+  // One area alone splits into its sectors as soon as it is opened, however far out that is.
+  const fine = zoom >= 10.5 || perArea.length === 1
+  const located = new Set(mapped.filter((c) => c.precise).map((c) => c.area))
+  const vague = (c: Climb) => !c.precise && located.has(c.area)
+  const groups = fine
+    ? groupBy(mapped, (c) => {
+        // These all sit at the center of the area, which is no reason to count them with its climbs.
+        if (vague(c)) return c.area + '-vague'
+        const grid = 360 / (512 * Math.pow(2, Math.floor(zoom)))
+        const [x, y] = c.point!
+        return c.area + '-' + Math.round(x / (grid * 84)) + '-' + Math.round(y / (grid * 66))
+      })
+    : placesAt(mapped, levelFor(mapped, zoom))
   const sizes = new Map(perArea.map(([area, items]) => [area, items.length]))
   return groups.map(([key, items]): Cluster => {
-    const whole = items.length === sizes.get(items[0].area)
+    const [{ area }] = items
+    const whole = items.length === sizes.get(area)
     const apart = items.length > 1 && vague(items[0])
-    const label = !fine ? key : apart ? unplaced : pinName(items, whole)
+    const nowhere = perArea.length > 1 ? area + unplacedIn : unplaced
+    const label = !fine ? key : apart ? nowhere : pinName(items, whole)
     return { label, items, point: middle(items), vague: fine && !items[0].precise }
   })
 }

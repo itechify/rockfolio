@@ -618,7 +618,9 @@ export function mapRegion(c: Climb) {
   if (['BC', 'WA', 'OR'].includes(c.region)) return 'Pacific Northwest'
   if (c.region === 'British Virgin Islands') return 'Caribbean'
   if (['France', 'Italy', 'Portugal', 'Spain', 'Switzerland'].includes(c.region)) return 'Europe'
-  if (c.region === 'CA' && c.point && c.point[1] > 37.55) return 'NorCal & Sierra'
+  // Mammoth goes with Bishop, which shares its pin.
+  if (c.region === 'CA' && c.point && c.point[1] > 37.55 && c.group !== 'Eastern Sierra')
+    return 'NorCal & Sierra'
   return 'Southwest'
 }
 

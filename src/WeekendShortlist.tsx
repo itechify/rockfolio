@@ -29,7 +29,7 @@ import { ReplyForm, useReplies } from './Replies'
 import { mergeAreas, selectArea } from './areaSelection'
 import { compareAreas } from './shortlist'
 import { Shortlist } from './ShortlistTray'
-import { Grade, GradeCredit, GradeSources } from './ui'
+import { focusNext, Grade, GradeCredit, GradeSources } from './ui'
 import { gradeLabel, writeView, type View } from './view'
 import { address } from './address'
 import { Credit, SkyIcon } from './Weather'
@@ -399,8 +399,9 @@ export default function WeekendShortlist({
                 <button
                   disabled={choosing}
                   aria-label={'Remove ' + area + ' from shortlist'}
-                  onClick={() => {
+                  onClick={(e) => {
                     setCopied('')
+                    focusNext(e.currentTarget, '.short-photo button')
                     remove(area)
                   }}
                 >

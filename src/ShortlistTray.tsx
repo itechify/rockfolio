@@ -21,6 +21,7 @@ import { blank, comparisonFilters, type View } from './view'
 import { icon } from './icons'
 import type { Message } from './Toast'
 import './shortlistTray.css'
+import { focusNext } from './ui'
 
 const Comparison = lazy(() =>
   import('./WeekendShortlist').catch(() => ({
@@ -224,7 +225,10 @@ export function ShortlistTray({
                 <button
                   className="shortlist-remove"
                   key={area}
-                  onClick={() => toggle(area)}
+                  onClick={(e) => {
+                    focusNext(e.currentTarget, '.shortlist-remove')
+                    toggle(area)
+                  }}
                   title={'Remove ' + area + ' from shortlist'}
                 >
                   <img src={c.small} style={{ objectPosition: c.crop }} alt="" />

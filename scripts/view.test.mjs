@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { climbs, difficulty, portfolios } from '../src/catalog.ts'
+import { climbs, difficulty, mapRegion, portfolios } from '../src/catalog.ts'
 import { channelFor } from '../src/channels.ts'
 import { added } from '../src/news.ts'
 import {
@@ -1010,4 +1010,45 @@ test('an import counts the routes without a video and ends with the last one cli
   )
   assert.deepEqual(marksFrom(ticks, climbs, noMarks).saved, [b.id, a.id])
   assert.deepEqual(unfilmed(ticks, [climbs]), { total: 3, missing: 1 })
+})
+
+test('a pin lists what it counts, and never stands alone for several areas', () => {
+  const ids = (list) => list.map((c) => c.id).sort()
+  for (const [channel, list] of Object.entries(portfolios)) {
+    const regions = [...new Set(list.map(mapRegion))].map((label) => ({ kind: 'region', label }))
+    // Every place that can be open, from the first pins to those inside each.
+    const open = [null, ...regions]
+    const seen = new Set(open.map((scope) => JSON.stringify(scope)))
+    for (let i = 0; i < open.length; i++)
+      for (const grade of ['', 'V4']) {
+        const shown = (scope) => filterClimbs(list, { ...blank, scope, grade }).filter((c) => c.point)
+        const here = shown(open[i])
+        for (const zoom of [3, 4.6, 6, 7.2, 9]) {
+          const pins = clusters(here, zoom)
+          for (const pin of pins) {
+            const several = pin.items.some((c) => c.area !== pin.items[0].area)
+            const where = [channel, open[i]?.label, grade, zoom, pin.label].join(' ')
+            if (several) assert.ok(pins.length > 1, where)
+            if (pin.items.length < 2 || pins.length < 2) continue
+            const scope = scopeOf(pin.label, pin.items, here, zoom)
+            assert.deepEqual(ids(shown(scope)), ids(pin.items), where)
+            const key = JSON.stringify(scope)
+            if (scope.kind !== 'place' || seen.has(key)) continue
+            seen.add(key)
+            open.push(scope)
+          }
+        }
+      }
+  }
+})
+test('approximate pins of several areas say which is which', () => {
+  const list = jared.filter((c) => c.group === 'Idyllwild' && c.point)
+  const pins = clusters(list, 11).filter((p) => p.vague && p.items.length > 1)
+  assert.ok(pins.length > 1)
+  assert.equal(new Set(pins.map((p) => p.label)).size, pins.length)
+  for (const pin of pins) {
+    assert.equal(pin.label, pin.items[0].area + ', approximate')
+    const scope = scopeOf(pin.label, pin.items, list, 11)
+    assert.deepEqual(names(scopeItems(scope, jared)).sort(), names(pin.items).sort())
+  }
 })

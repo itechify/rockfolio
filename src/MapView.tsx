@@ -558,7 +558,8 @@ export function MapView({
             findMe((point) => {
               // Among the boulders, show which are close. Elsewhere, show the areas around.
               const near = items.some((c) => c.precise && c.point && distance(point, c.point) < 3000)
-              m?.easeTo({ center: point, zoom: Math.max(near ? 14 : 8.5, m.getZoom()), duration: 650 })
+              const zoom = near ? Math.max(14, m?.getZoom() ?? 0) : 8.5
+              m?.easeTo({ center: point, zoom, duration: 650 })
               setMoved(true)
             })
           }

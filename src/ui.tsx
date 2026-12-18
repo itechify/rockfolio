@@ -281,3 +281,16 @@ export function CruxHint({ c }: { c: Climb }) {
   const count = chapterCues(c, useContext(VideoCruxes)).length
   return count ? <small className="crux-hint">{cruxCount(count)}</small> : null
 }
+
+/** A button that removes its own row or column takes the focus with it. Goes on to the next one, or to
+ * the number of results after the last. */
+export function focusNext(button: Element, selector: string) {
+  const at = [...document.querySelectorAll(selector)].indexOf(button)
+  let frames = 30
+  requestAnimationFrame(function find() {
+    if (button.isConnected && --frames) return void requestAnimationFrame(find)
+    const left = document.querySelectorAll<HTMLElement>(selector)
+    const next = left[Math.min(at, left.length - 1)] ?? document.querySelector('.summary h1')
+    next?.focus({ preventScroll: true })
+  })
+}

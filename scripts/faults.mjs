@@ -349,6 +349,102 @@ try {
     await page.locator('summary', { hasText: 'Export' }).click()
     await btn('GPX · 1 of 2').waitFor()
   })
+  check('a pin of several areas opens into more pins', touchPhone, async ({ page }) => {
+    const pin = (name) =>
+      page.locator('.pin').filter({ has: page.locator('.pin-label', { hasText: name }) })
+    for (const channel of ['boulderinggems', 'jaredsartini', 'adistefano91']) {
+      await page.goto(base + '?channel=' + channel)
+      await page.locator('.row').first().waitFor()
+      await pin(/^SoCal/)
+        .first()
+        .tap()
+      await page.waitForURL(/place=SoCal/)
+      await pin(/^SoCal$/).waitFor({ state: 'detached' })
+      await page.locator('.pin').nth(1).waitFor()
+      assert.equal(await page.locator('dialog.video').count(), 0, channel)
+    }
+  })
+  check('the place and the filters stay on the way to another page', touchPhone, async ({ page }) => {
+    const tab = (name) => page.locator('nav a', { hasText: name }).click()
+    const heading = (text) => page.locator('.summary h1', { hasText: text }).waitFor()
+    await page.goto(base + '?channel=betabyj&page=areas&grade=V4')
+    await page.locator('.area').first().waitFor()
+    const all = await page.locator('.area').count()
+    const pin = page.locator('.pin').filter({ has: page.locator('.pin-label', { hasText: /^SoCal/ }) })
+    await pin.first().click()
+    await page.waitForURL(/place=SoCal/)
+    await page.waitForFunction((all) => document.querySelectorAll('.area').length < all, all)
+    const some = await page.locator('.area').count()
+    assert.ok(some > 1)
+    const address = () => new URL(page.url()).searchParams
+    assert.equal(address().get('page'), 'areas')
+    await tab('Explore')
+    await page.locator('.row').first().waitFor()
+    assert.equal(address().get('place'), 'SoCal')
+    await tab('Areas')
+    await page.waitForFunction((some) => document.querySelectorAll('.area').length === some, some)
+    await tab('Compare')
+    await heading(/pair/)
+    assert.equal(address().get('grade'), 'V4')
+    assert.equal(address().get('place'), null)
+    await tab('Explore')
+    await heading(/climb/)
+    assert.equal(address().get('grade'), 'V4')
+    // Saves are a list of their own.
+    await tab('Saved')
+    await page.waitForURL(/page=saved/)
+    assert.equal(address().get('grade'), null)
+  })
+  check('focus goes on when its button leaves the map or the shortlist', {}, async ({ page, btn }) => {
+    await page.goto(base)
+    await page.evaluate(() =>
+      localStorage.setItem('rockfolio:@BetaByJ:shortlist', '["Joshua Tree","Red Rock","Bishop"]'),
+    )
+    await page.goto(base + '?page=areas')
+    const tray = page.locator('.shortlist-remove')
+    await tray.nth(2).focus()
+    await page.keyboard.press('Enter')
+    await tray.nth(2).waitFor({ state: 'detached' })
+    await page.locator('.shortlist-remove:nth-of-type(2):focus').waitFor()
+    await page.evaluate(() =>
+      localStorage.setItem('rockfolio:@BetaByJ:shortlist', '["Joshua Tree","Red Rock","Bishop"]'),
+    )
+    await page.reload()
+    await btn('Compare areas').click()
+    const columns = page.locator('.short-photo button')
+    await columns.first().focus()
+    await page.keyboard.press('Enter')
+    await columns.nth(2).waitFor({ state: 'detached' })
+    await page.locator('.short-photo button:focus').waitFor()
+    await page.goto(base)
+    await page.locator('.pin').first().waitFor()
+    await btn('Zoom in').click()
+    await btn('Search this area').focus()
+    await page.keyboard.press('Enter')
+    await btn('Search this area').waitFor({ state: 'detached' })
+    await page.locator('.summary h1:focus').waitFor()
+  })
+  check(
+    'your location shows with the areas around it',
+    { permissions: ['geolocation'], geolocation: { latitude: 32.95, longitude: -117.18 } },
+    async ({ page, btn }) => {
+      await page.goto(base + '?channel=jaredsartini&area=Mission+Gorge')
+      await page.locator('.pin').first().waitFor()
+      await btn('Show my location').click()
+      await page.locator('.located').waitFor()
+      await page.waitForFunction(() => {
+        const map = document.querySelector('.map').getBoundingClientRect()
+        const dot = document.querySelector('.me, .here')?.getBoundingClientRect()
+        const shown = [...document.querySelectorAll('.pin')].some((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect()
+          const [a, b] = [x + width / 2, y + height / 2]
+          return a > map.left && a < map.right && b > map.top && b < map.bottom
+        })
+        const centered = dot && Math.abs(dot.x + dot.width / 2 - (map.left + map.width / 2)) < 12
+        return shown && centered
+      })
+    },
+  )
   check('a note begun by accident takes its save back', {}, async ({ page }) => {
     const { id } = climbs[0]
     const note = page.getByRole('textbox', { name: 'Your note' })

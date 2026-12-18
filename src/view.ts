@@ -3,7 +3,7 @@
 import { groupBy, mapRegion, normalize, slug, type Climb } from './catalog.ts'
 import { chapterCues, transferred, type Cruxes } from './crux.ts'
 import { europeanTest } from './grades.ts'
-import { clusters, unplaced, type Box } from './geo.ts'
+import { isUnplaced, levelFor, placesAt, type Box } from './geo.ts'
 import { noMarks, type Marks, type Notes } from './marks.ts'
 
 export const pages = ['Explore', 'Areas', 'Compare', 'Saved'] as const
@@ -266,15 +266,15 @@ export function scopeItems(scope: Scope, list: Climb[]): Climb[] {
   if (scope.kind === 'map') return list.filter((c) => c.point && inside(c.point, scope.box))
   if (scope.kind === 'spot') {
     // Climbs without a spot of their own sit at the center of the area, under a pin of their own.
-    const vague = scope.label === unplaced
+    const vague = isUnplaced(scope.label)
     return list.filter(
       (c) => c.area === scope.area && c.point && c.precise === !vague && inside(c.point, scope.box),
     )
   }
   // Some names cover more ground when zoomed out, so start at the level where the pin was drawn.
   for (const level of [scope.level, 7, 6, 5, 3]) {
-    const match = clusters(list, level).find((p) => p.label === scope.label)
-    if (match) return match.items
+    const match = placesAt(list, level).find(([name]) => name === scope.label)
+    if (match) return match[1]
   }
   return []
 }
@@ -284,8 +284,7 @@ export function scopeItems(scope: Scope, list: Climb[]): Climb[] {
  */
 export function scopeOf(label: string, items: Climb[], listed: Climb[], zoom: number): Scope {
   const { area } = items[0]
-  if (items.some((c) => c.area !== area))
-    return { kind: 'place', label, level: zoom < 4 ? 3 : zoom < 5.5 ? 5 : zoom < 6.9 ? 6 : 7 }
+  if (items.some((c) => c.area !== area)) return { kind: 'place', label, level: levelFor(listed, zoom) }
   if (listed.filter((c) => c.area === area && c.point).length === items.length)
     return { kind: 'area', label: area }
   const points = items.flatMap((c) => (c.point ? [c.point] : []))

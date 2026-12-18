@@ -221,11 +221,13 @@ function App() {
     if (turned.current !== page) listOnly(opensFull(view))
     turned.current = page
   }, [page])
-  /** Keep the chosen region and climbing filters when switching between the list and its areas. */
-  const along = (to: Page): Partial<View> =>
-    to !== page && [to, page].every((p) => p === 'Explore' || p === 'Areas')
-      ? { grade, rating, type, scope: scope?.kind === 'region' ? scope : null }
-      : {}
+  /** Keep the climbing filters when switching pages, and the place between the list and its areas. One
+   * area or climb would leave nothing to choose between there. */
+  function along(to: Page): Partial<View> {
+    if (to === page || [to, page].includes('Saved')) return {}
+    const wide = scope && ['region', 'place', 'map'].includes(scope.kind)
+    return { grade, rating, type, scope: wide && ![to, page].includes('Compare') ? scope : null }
+  }
   const filtered = isFiltered(view)
   // Keep typing responsive on a large catalog. The list and map catch up between keystrokes.
   // Never carry a deferred Saved search into another page's links.
@@ -456,10 +458,13 @@ function App() {
       play(group.items[0], false, paired, 'pin')
       return
     }
+    const { area } = group.items[0]
+    const one = group.items.every((c) => c.area === area)
     show(
       {
         ...view,
-        ...(isAreas && { page: 'Explore', sort: orderOf('Explore') }),
+        // Several areas are still something to choose from.
+        ...(isAreas && one && { page: 'Explore', sort: orderOf('Explore') }),
         circuit: undefined,
         scope: scopeOf(group.label, group.items, listed, zoom),
       },
@@ -1103,6 +1108,8 @@ function App() {
                   )
                   expand(false)
                   setHover('')
+                  // The button goes away.
+                  toResults()
                 }}
                 box={scope?.kind === 'map' ? scope.box : null}
                 here={here}

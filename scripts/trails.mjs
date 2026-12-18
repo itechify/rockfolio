@@ -30,9 +30,10 @@ const near = {
 const far = { zoom: 13, reach: 6000, places: 0, roads: ['highway', 'major_road'] }
 /** What to show besides the ways, and how far apart two of a kind have to be, in meters. */
 const apart = { parking: 120, toilets: 150, drinking_water: 150, camp_site: 400, trailhead: 150 }
-/** Parking that isn't for climbers, by its name, and a lot that closed in 2026. */
+/** Parking that isn't for climbers, by its name, a lot that closed in 2026, and a ranch behind a locked
+ * gate that only guided tours pass (https://www.nps.gov/jotr/planyourvisit/ranchtour.htm). */
 const closed =
-  /\b(staff|student|employee|handicap|disabled|only|registration|library|school|church|drop.?off|garage|structure|golf|park and ride|moe.s valley climbing)\b/i
+  /\b(staff|student|employee|handicap|disabled|only|registration|library|school|church|drop.?off|garage|structure|golf|park and ride|moe.s valley climbing|desert queen ranch)\b/i
 /** Single pitches and lots have numbers or letters for names. */
 const spoken = (name) => (/[a-z]{3}/i.test(name ?? '') ? name : '')
 const named = ({ name = '' }) => Number(!!spoken(name)) + Number(/camp|park|trail/i.test(name))

@@ -209,7 +209,9 @@ function Pin({
             ) : (
               <>
                 {group.items.length}
-                <span className="sr">{group.items.length === 1 ? ' climb' : ' climbs'}</span>
+                <span className="sr">
+                  {(paired ? ' pair' : ' climb') + (group.items.length === 1 ? '' : 's')}
+                </span>
               </>
             )}
           </span>
