@@ -833,7 +833,7 @@ async function coldSearch(browser, base) {
     assert.match(await tab.title(), /Jared Sartini/)
 
     for (const early of [true, false]) {
-      const other = /\/assets\/(jaredsartini|adistefano91|boulderinggems)-/
+      const other = /\/assets\/(jaredsartini|adistefano91|boulderinggems|rockclimbingaddict11)-/
       const gate = Promise.withResolvers()
       await tab.route(other, async (r) => {
         await gate.promise
@@ -842,7 +842,8 @@ async function coldSearch(browser, base) {
       await tab.goto(base + '?channel=betabyj')
       await ready()
       await tab.keyboard.press('Control+k')
-      for (let i = 0; i < 5; i++) await search.press('ArrowUp')
+      // Past every channel.
+      for (let i = 0; i < 6; i++) await search.press('ArrowUp')
       assert.equal(await active.innerText(), 'Go to Saved')
       if (!early) {
         gate.resolve()
