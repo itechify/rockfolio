@@ -35,7 +35,7 @@ function listIn(text: string) {
  * Open a list that was copied elsewhere. An app on an iPhone's Home Screen needs this, since links
  * open in Safari, which keeps separate saves.
  */
-export async function pasteLink(say: (text: string) => void) {
+async function pasteLink(say: (text: string) => void) {
   let list = ''
   try {
     list = listIn(await navigator.clipboard.readText())

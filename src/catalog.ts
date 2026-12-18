@@ -686,7 +686,7 @@ function publish() {
   state = snapshot()
   listeners.forEach((listener) => listener())
 }
-/** Only a problem page verifies an ascent. Shared guide pages can cover several variants,
+/** A guide's page for one problem tells which videos show it. Shared guide pages can cover several variants,
  * so compare the video names (not a common guide alias) as well. */
 export function problemKey({ guide, name, type, id }: Climb) {
   const route = guide.match(/^https?:\/\/(?:www\.)?mountainproject\.com\/route\/(\d+)\b/)?.[1]

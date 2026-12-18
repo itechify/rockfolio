@@ -7,7 +7,7 @@ import { xml as escaped, youtube } from './share.ts'
 type Cell = string | number | { link: string }
 const fieldsOfClimb: [title: string, width: number, value: (c: Climb, marks: Marks) => Cell][] = [
   ['Climb', 28, (c) => c.name],
-  ['Grade', 9, (c) => c.grade ?? ''],
+  ['Grade', 9, (c) => c.grade],
   ['Grade source', 20, (c) => c.gradeFrom],
   ['Rating', 12, (c) => (c.rating === null ? '' : ratingName(c.rating))],
   ['Type', 10, (c) => c.type],
@@ -15,7 +15,7 @@ const fieldsOfClimb: [title: string, width: number, value: (c: Climb, marks: Mar
   ['Boulder or sector', 24, (c) => c.crag || c.sector || ''],
   ['Note', 40, (c, marks) => marks.notes[c.id] ?? ''],
   ['Video', 30, (c) => ({ link: youtube(c) })],
-  ['Guide', 30, (c) => ({ link: c.guide ?? '' })],
+  ['Guide', 30, (c) => ({ link: c.guide })],
   // Only where they point at the climb itself.
   ['Latitude', 11, (c) => (c.precise && c.point ? c.point[1] : '')],
   ['Longitude', 11, (c) => (c.precise && c.point ? c.point[0] : '')],

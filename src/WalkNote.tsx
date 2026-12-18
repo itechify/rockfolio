@@ -73,7 +73,7 @@ export function Drive({ leg: { drive, back } }: { leg: Leg }) {
 /** The last way back, below the last climb. */
 export const Home = ({ meters }: { meters: number }) =>
   meters > 160 && (
-    <p className="walk-note home">
+    <p className="walk-note">
       <CarFront size={16} />
       <span>{distanceLabel(meters, metric)} back to the car</span>
     </p>

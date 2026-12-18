@@ -10,7 +10,7 @@ import type { Page, View } from './view'
 import './empty.css'
 
 /** A line that leads to another channel. */
-export function OnChannel({
+function OnChannel({
   profile,
   href,
   text,
@@ -34,7 +34,7 @@ export function OnChannel({
 /** What other channels have for the same search. */
 export type Elsewhere = { profile: Channel; count: number; href: string; outside?: string }[]
 /** Each channel has its own saved climbs, which are easily taken for lost on another. */
-export function SavedThere() {
+function SavedThere() {
   return channels
     .filter((profile) => profile !== channel && savedFrom(profile) > 0)
     .map((profile) => {

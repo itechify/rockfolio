@@ -116,7 +116,7 @@ function climbed(heights: number[]) {
   return up
 }
 /** The way between two places, along trails as far as they help. */
-export function route(trails: Trails, from: Point, to: Point): Way {
+function route(trails: Trails, from: Point, to: Point): Way {
   const { x, y, z, heights, wide, links } = trails
   const [ax, ay, bx, by] = [from[0] * wide, from[1] * high, to[0] * wide, to[1] * high]
   const left = (node: number) => Math.hypot(x[node] - bx, y[node] - by)

@@ -209,10 +209,7 @@ export function ShortlistTray({
               aria-label="Back to comparison"
               onClick={() => history.back()}
             >
-              <ArrowLeft size={16} />{' '}
-              <span>
-                Back<span className="comparison-label"> to comparison</span>
-              </span>
+              <ArrowLeft size={16} /> <span>Back to comparison</span>
             </button>
           ) : (
             <button

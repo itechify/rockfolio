@@ -14,7 +14,7 @@ export const dateLabel = (date: string) =>
 function areaDate(area: string, now: number) {
   return new Date(now).toLocaleDateString('sv', { timeZone: zones[areas[area]?.region] })
 }
-export function nextDate(first: string, days = 1) {
+export function nextDate(first: string, days: number) {
   return new Date(Date.parse(first) + days * 86400000).toISOString().slice(0, 10)
 }
 
