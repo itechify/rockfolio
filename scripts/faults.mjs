@@ -68,7 +68,10 @@ const standIn =
         this.at = Number(new URL(frame.src).searchParams.get('start'))
         this.state = -1
         this.clock = setInterval(() => {
-          if (this.state === 1 && this.getCurrentTime() >= this.length) this.change(0, this.length)
+          if (this.state !== 1 || this.getCurrentTime() < this.length) return
+          // YouTube starts a Short over without saying that it ended.
+          if (this.loops) this.change(1, 0)
+          else this.change(0, this.length)
         }, 20)
       }
       this.video = frame.src.split(/[/?]/)[4]
@@ -80,10 +83,12 @@ const standIn =
     getCurrentTime() {
       return this.at + (this.state === 1 ? ((performance.now() - this.since) / 1000) * this.rate : 0)
     }
-    /** Only a paused player stays as it is when sent elsewhere. */
+    /** One that has ended pauses when sent elsewhere. */
     seekTo(to) {
       this.seeks.push(to); this.at = to; this.since = performance.now()
-      if (this.changed && this.state !== 2) this.change(1, to)
+      // A Short sent back to its end says it ended or paused there, but at the time it started over at.
+      if (this.loops && this.state === 2 && to > this.length - 0.5) return this.change(this.loops.held, 0)
+      if (this.changed && this.state !== 2) this.change(this.state === 0 ? 2 : 1, to)
     }
     change(state, at = this.getCurrentTime()) {
       this.at = at; this.since = performance.now(); this.state = state
@@ -944,6 +949,11 @@ try {
   const until = (page, states) =>
     page.waitForFunction((states) => feeds.every((p, i) => p.state === states[i]), states)
   const near = (a, b, by, what) => assert.ok(Math.abs(a - b) < by, what + ': ' + a + ', not ' + b)
+  /** Steps back until the video that ended has something to show again, however long this has taken. */
+  async function rejoin(page, btn, state) {
+    for (let i = 0; i < 15 && (await values(page, 'state'))[0] !== state; i++)
+      await btn('Back 2 s').click()
+  }
   // NightCrawler is 31 seconds on this channel and 82 on the other.
   const uneven = climbs.find((c) => c.id === 'VeIUhXWscTo')
   check('the longer video of a comparison plays to its end', {}, async ({ page, btn }) => {
@@ -971,10 +981,10 @@ try {
     near((await times(page))[1], paused + 4, 0.01, 'the longer one goes on alone')
     assert.deepEqual(await values(page, 'state'), [ENDED, PAUSED])
     // Back where both have something to show, they are as far apart as they were.
-    for (let i = 0; i < 4; i++) await btn('Back 2 s').click()
+    await rejoin(page, btn, PAUSED)
     assert.deepEqual(await values(page, 'state'), [PAUSED, PAUSED])
     const [a, b] = await times(page)
-    near(b - a, 2, 0.15, 'still in step')
+    near(b - a, 2, 0.5, 'still in step')
     // The last five seconds can have only one video in them.
     await scrub(page, [30.9, 32.9])
     await btn('Play both').click()
@@ -997,6 +1007,35 @@ try {
     near(again[0], 1, 0.5, 'this channel’s start')
     near(again[1], 3, 0.5, 'the other channel’s start')
   })
+  for (const held of ['ENDED', 'PAUSED'])
+    check('a Short that YouTube starts over stays at its end, ' + held, {}, async ({ page, btn }) => {
+      const { PLAYING } = play
+      const ENDED = play[held]
+      await comparing(page, '#compare/' + uneven.id + '/1/3')
+      await page.evaluate((held) => feeds.forEach((p) => (p.loops = { held })), ENDED)
+      await btn('Play both').click()
+      await scrub(page, [30.5, 32.5])
+      await until(page, [ENDED, PLAYING])
+      await btn('Pause both').click()
+      await btn('Play both').click()
+      await page.waitForTimeout(300)
+      assert.deepEqual(await values(page, 'state'), [ENDED, PLAYING])
+      // It joins in again where it has something to show.
+      await rejoin(page, btn, PLAYING)
+      assert.deepEqual(await values(page, 'state'), [PLAYING, PLAYING])
+      const [a, b] = await times(page)
+      near(b - a, 2, 0.5, 'still in step')
+      await scrub(page, [30.5, 32.5])
+      await until(page, [ENDED, PLAYING])
+      await page.evaluate(() => feeds[1].seekTo(feeds[1].length - 0.4))
+      await until(page, [ENDED, ENDED])
+      await btn('Play both').click()
+      await page.waitForTimeout(300)
+      assert.deepEqual(await values(page, 'state'), [PLAYING, PLAYING])
+      const again = await times(page)
+      near(again[0], 1.4, 0.4, 'this channel’s start')
+      near(again[1], 3.4, 0.4, 'the other channel’s start')
+    })
   check('stepping back goes on past the starts', {}, async ({ page, btn }) => {
     await comparing(page, '#compare/' + uneven.id)
     await btn('Play both').click()

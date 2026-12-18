@@ -12,22 +12,33 @@ export function useTransport(starts: Pair, lengths: Pair, enabled: boolean) {
   const pending = useRef<{ at: Pair; until: number } | null>(null)
   /** The video that ended first, and how far ahead of it the other one was. */
   const first = useRef<{ side: number; lead: number } | null>(null)
+  /** Where both were a moment ago, and when the controls last sent one to its beginning. */
+  const seen = useRef<Pair | null>(null)
+  const restarted = useRef(-Infinity)
+  /** Where each ends. The lengths are in whole seconds, so the players correct them. */
+  const ends = useRef<Pair>([...lengths])
 
-  const ended = (p: YT.Player) => p.getPlayerState() === YT.PlayerState.ENDED
+  /** Held at its end, where the player can say that it paused at its beginning. */
+  const held = useRef([false, false])
+
+  const ended = (i: number) => {
+    const state = players.current[i].getPlayerState()
+    return state === YT.PlayerState.ENDED || (held.current[i] && state === YT.PlayerState.PAUSED)
+  }
+  const ending = (i: number, time: number) => time > lengths[i] - 1.2
   /** Sending a video that ended past its end would play it again. */
-  const stays = (p: YT.Player, to: number) => ended(p) && to >= p.getCurrentTime()
+  const stays = (i: number, to: number) => ended(i) && to >= ends.current[i]
   const over = () => {
     const early = first.current
-    return early && ended(players.current[early.side]) ? early : null
+    return early && ended(early.side) ? early : null
   }
   /** The time of the video that ended first goes on with the other one, so that they stay in step. */
   function positions(): Pair {
     if (pending.current && performance.now() < pending.current.until) return pending.current.at
     const at = players.current.map((p, i) => {
       const state = p.getPlayerState()
-      return state === YT.PlayerState.UNSTARTED || state === YT.PlayerState.CUED
-        ? starts[i]
-        : p.getCurrentTime()
+      if (state === YT.PlayerState.UNSTARTED || state === YT.PlayerState.CUED) return starts[i]
+      return ended(i) ? ends.current[i] : p.getCurrentTime()
     }) as Pair
     const early = over()
     if (early) at[early.side] = Math.max(at[early.side], at[1 - early.side] - early.lead)
@@ -38,8 +49,11 @@ export function useTransport(starts: Pair, lengths: Pair, enabled: boolean) {
   function seek(at: Pair, side?: number) {
     clearInterval(alignTimer.current)
     pending.current = { at, until: performance.now() + 700 }
+    if (Math.min(...at) < 1) restarted.current = performance.now()
     players.current.forEach((p, i) => {
-      if ((side === undefined || side === i) && !stays(p, at[i])) p.seekTo(at[i], true)
+      if ((side !== undefined && side !== i) || stays(i, at[i])) return
+      held.current[i] = false
+      p.seekTo(at[i], true)
     })
   }
   function pause() {
@@ -53,7 +67,7 @@ export function useTransport(starts: Pair, lengths: Pair, enabled: boolean) {
   function play(target?: Pair) {
     const feeds = players.current
     const from = target ?? positions()
-    const rest = feeds.map((p, i) => (target ? stays(p, target[i]) : ended(p)))
+    const rest = feeds.map((_, i) => (target ? stays(i, target[i]) : ended(i)))
     if (target) seek(target)
     else
       feeds.forEach((p, i) => {
@@ -85,21 +99,53 @@ export function useTransport(starts: Pair, lengths: Pair, enabled: boolean) {
     const active = state === YT.PlayerState.PLAYING || state === YT.PlayerState.BUFFERING
     setPlaying((prev) => prev.map((p, index) => (index === i ? active : p)))
     if (!enabled || state !== YT.PlayerState.ENDED) return
-    clearInterval(alignTimer.current)
-    if (ended(players.current[1 - i])) return
-    first.current = null
-    const at = positions()
-    first.current = { side: i, lead: at[1 - i] - at[i] }
+    const time = players.current[i].getCurrentTime()
+    // A Short held at its end says it is at its beginning.
+    if (!ending(i, time)) return
+    ends.current[i] = time
+    if (!ended(1 - i)) first.current = null
+    finish(i, positions())
   })
+  function finish(i: number, at: Pair) {
+    clearInterval(alignTimer.current)
+    if (!ended(1 - i)) first.current = { side: i, lead: at[1 - i] - at[i] }
+  }
+  /** YouTube can start a Short over without saying that it ended. Hold it at its end instead. */
+  const look = useEffectEvent(() => {
+    const before = seen.current
+    const at = players.current.map((p) => p.getCurrentTime()) as Pair
+    seen.current = at
+    // Anywhere else, its own controls have moved it.
+    at.forEach((t, i) => t >= 1 && !ending(i, t) && (held.current[i] = false))
+    if (!before || performance.now() - restarted.current < 1500) return
+    const i = at.findIndex((t, i) => t < 1 && ending(i, before[i]))
+    if (i < 0) return
+    ends.current[i] = before[i]
+    finish(i, before)
+    held.current[i] = true
+    // Until the player has paused.
+    pending.current = { at: before, until: performance.now() + 300 }
+    players.current[i].pauseVideo()
+    players.current[i].seekTo(before[i], true)
+  })
+  useEffect(() => {
+    if (!enabled || !running) return
+    seen.current = null
+    const timer = setInterval(look, 100)
+    return () => clearInterval(timer)
+  }, [enabled, running])
   function toggle() {
     if (running) pause()
-    else play(players.current.every(ended) ? (loop?.from ?? starts) : undefined)
+    else play([0, 1].every(ended) ? (loop?.from ?? starts) : undefined)
   }
   function move(by: number) {
     setLoop(null)
-    seek(shiftPair(positions(), by, [0, 0], limits()))
+    const to = shiftPair(positions(), by, [0, 0], limits())
+    const back = players.current.filter((_, i) => ended(i) && !stays(i, to[i]))
+    seek(to)
     // Fine steps are for inspecting a paused frame.
     if (!running || Math.abs(by) < 1) pause()
+    else back.forEach((p) => p.playVideo())
   }
   function replay() {
     setLoop(null)
@@ -113,9 +159,10 @@ export function useTransport(starts: Pair, lengths: Pair, enabled: boolean) {
   }
   const checkLoop = useEffectEvent(() => {
     if (!loop) return
+    look()
     const at = positions()
     if (at.some((t, i) => t < loop.from[i] - 1.5 || t > loop.to[i] + 1.5)) setLoop(null)
-    else if (players.current.every(ended) || (running && at.some((t, i) => t >= loop.to[i]))) {
+    else if ([0, 1].every(ended) || (running && at.some((t, i) => t >= loop.to[i]))) {
       play(loop.from)
       return true
     }
