@@ -26,6 +26,14 @@ function check(name, options, run) {
 }
 async function isolated(options, run) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, ...options })
+  // A page left open by a failure would go on drawing its map, and slow the checks after it.
+  try {
+    await inside(context, run)
+  } finally {
+    await context.close()
+  }
+}
+async function inside(context, run) {
   await localOnly(context)
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
@@ -37,7 +45,6 @@ async function isolated(options, run) {
   const focused = () => page.evaluate(() => document.activeElement?.outerHTML.slice(0, 300) ?? '')
   await run({ page, btn, focused })
   assert.deepEqual(errors, [])
-  await context.close()
 }
 const rowOf = (page, c) => page.locator('article[data-id="' + c.id + '"]')
 const stored = (page, suffix = '') =>
@@ -1393,25 +1400,29 @@ try {
     ['a desktop', desktop],
     ['a phone', touchPhone],
   ])
-    check('every Show me reaches what it shows on ' + name, size, async ({ page, btn }) => {
-      await page.route(/iframe_api/, standIn())
-      const shown = ['Map tour', 'Weekend shortlist', 'Cruxes', 'Get ready offline', 'Smarter search']
-      if (size === desktop) shown.push('Keyboard shortcuts')
-      await page.goto(base)
-      await page.locator('.row').first().waitFor()
-      await page.evaluate(() => localStorage.setItem('rockfolio:welcome', '1'))
-      for (const feature of shown) {
+    check(
+      'every Show me reaches what it shows on ' + name,
+      { ...size, reducedMotion: 'reduce' },
+      async ({ page, btn }) => {
+        await page.route(/iframe_api/, standIn())
+        const shown = ['Map tour', 'Weekend shortlist', 'Cruxes', 'Get ready offline', 'Smarter search']
+        if (size === desktop) shown.push('Keyboard shortcuts')
         await page.goto(base)
-        await page.locator('.profile .toggle').click()
-        await page.getByRole('button', { name: /^What’s new/ }).click()
-        await btn('Show me ' + feature).click()
-        await page.locator('.coach').waitFor()
-        const target = page.locator('[aria-describedby="feature-tip"]')
-        // Anything but the shortcuts, which are a list to read, is ready to press.
-        if (feature !== 'Keyboard shortcuts')
-          assert.ok(await target.evaluate((el) => el === document.activeElement), feature)
-      }
-    })
+        await page.locator('.row').first().waitFor()
+        await page.evaluate(() => localStorage.setItem('rockfolio:welcome', '1'))
+        for (const feature of shown) {
+          await page.goto(base)
+          await page.locator('.profile .toggle').click()
+          await page.getByRole('button', { name: /^What’s new/ }).click()
+          await btn('Show me ' + feature).click()
+          await page.locator('.coach').waitFor()
+          const target = page.locator('[aria-describedby="feature-tip"]')
+          // Anything but the shortcuts, which are a list to read, is ready to press.
+          if (feature !== 'Keyboard shortcuts')
+            assert.ok(await target.evaluate((el) => el === document.activeElement), feature)
+        }
+      },
+    )
   check(
     'new units keep the order, the forecast and the focus',
     { permissions: ['geolocation'], geolocation: { latitude: 32.95, longitude: -117.18 } },
