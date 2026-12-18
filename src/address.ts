@@ -1,5 +1,14 @@
 // How the app and the address bar keep in step.
-import { channel, channels, climbs, isUnnamed, idsOf, rememberChannel, type Climb } from './catalog.ts'
+import {
+  channel,
+  channels,
+  climbs,
+  isUnnamed,
+  idsOf,
+  loadAllIds,
+  rememberChannel,
+  type Climb,
+} from './catalog.ts'
 import { parseCrux } from './crux.ts'
 import { fold, folded, readView, writeView, type View } from './view.ts'
 
@@ -51,7 +60,12 @@ export function rightChannel() {
   const [, id] = location.hash.split('/')
   if (!id || climbs.some((c) => c.id === id)) return true
   const owner = channels.find((profile) => idsOf(profile)?.has(id))
-  if (!owner) return true
+  if (!owner) {
+    // The other channels' climbs follow the first view, which a link can be ahead of.
+    const known = () => channels.every(idsOf)
+    if (!known()) void loadAllIds().then(() => known() && rightChannel())
+    return true
+  }
   // One new address is announced twice, and asking again would start the page over.
   if (leaving !== id) location.replace('?channel=' + owner.key + location.hash)
   leaving = id

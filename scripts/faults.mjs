@@ -480,6 +480,21 @@ try {
     await page.goto(base + '?channel=betabyj#climb/' + jared[0].id)
     await page.locator('dialog.video').waitFor()
     assert.match(page.url(), /channel=jaredsartini/)
+    // Nor is one lost that arrives in an open page before the list has.
+    await page.evaluate(() => localStorage.clear())
+    let arrive
+    const arrived = new Promise((resolve) => (arrive = resolve))
+    await page.route(list, async (route) => {
+      await arrived
+      await route.continue()
+    })
+    await page.goto(base + '?channel=betabyj')
+    await page.locator('.row').first().waitFor()
+    await page.evaluate((id) => (location.hash = '#climb/' + id), jared[0].id)
+    await page.waitForFunction((id) => location.hash.endsWith(id), jared[0].id)
+    arrive()
+    await page.waitForURL(/channel=jaredsartini/)
+    await page.locator('dialog.video').waitFor()
   })
   check('saves from a newer version survive', {}, async ({ page, btn }) => {
     await page.goto(base)
