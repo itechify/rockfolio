@@ -1,12 +1,10 @@
 // Climbs far above or below the point that their area's forecast and season are for.
-import { climbs, type Climb } from './catalog.ts'
-import heights from './heights.json' with { type: 'json' }
+import { climbs, facts, type Climb } from './catalog.ts'
 import { celsius, metric, number } from './here.ts'
 import { years } from './season.ts'
 
-const known: Record<string, number> = heights
 /** In meters, or 0 for a climb that shares its area's weather. */
-export const heightOf = (c: Climb) => (c.precise && c.point && known[c.point.join()]) || 0
+export const heightOf = (c: Climb) => (c.precise && c.point && facts.heights[c.point.join()]) || 0
 /** What climbs that lie together have in common, or 0 if they don't. */
 export function sharedHeight(items: Climb[]) {
   const all = items.map(heightOf)

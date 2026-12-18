@@ -5,6 +5,11 @@ import alex from '../scripts/alex.json' with { type: 'json' }
 import bailey from '../scripts/bailey.json' with { type: 'json' }
 import gems from '../scripts/gems.json' with { type: 'json' }
 import jared from '../scripts/jared.json' with { type: 'json' }
+import access from './access.json' with { type: 'json' }
+import climate from './climate.json' with { type: 'json' }
+import heights from './heights.json' with { type: 'json' }
+import parking from './parking.json' with { type: 'json' }
+import starts from './starts.json' with { type: 'json' }
 import type { Climb, Video } from './catalog.ts'
 
 export const uploads = {
@@ -14,6 +19,15 @@ export const uploads = {
   adistefano91: alex,
   rockclimbingaddict11: bailey,
 }
+/** What is known about places. All by area, except for heights, which are by position. */
+export const facts = {
+  access: access as Record<string, object>,
+  climate: climate as Record<string, object>,
+  heights: heights as Record<string, number>,
+  parking: parking as Record<string, unknown[]>,
+  starts: starts as Record<string, object[]>,
+}
+export type Facts = typeof facts
 export type Partner = Pick<
   Climb,
   | 'id'
@@ -45,8 +59,11 @@ export type Directory = Record<
   }
 >
 export const directory: Directory | undefined = undefined
-export async function load(key: string): Promise<{ videos: Video[]; partners?: Partners }> {
-  return { videos: uploads[key as keyof typeof uploads] }
+/** In the browser, a channel brings the facts about its own areas only. */
+export async function load(
+  key: string,
+): Promise<{ videos: Video[]; partners?: Partners; facts: Facts }> {
+  return { videos: uploads[key as keyof typeof uploads], facts }
 }
 /** Every climb's ID by channel. They hardly compress, and a first visit can do without them. */
 export async function loadIds(): Promise<Record<string, string[]>> {

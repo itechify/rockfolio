@@ -1,10 +1,9 @@
 // When an area is usually pleasant to climb in, and what its land manager asks of visitors.
-import access from './access.json' with { type: 'json' }
-import climate from './climate.json' with { type: 'json' }
+import { facts } from './catalog.ts'
 
 /** Highs in °F and the share of days with rain or snow, January first. Elevation in meters. */
 type Year = { elevation: number; high: number[]; wet: number[] }
-export const years: Record<string, Year> = climate
+export const years: Record<string, Year> = facts.climate as Record<string, Year>
 type Access = {
   /** Who looks after the land, with their own page about it. */
   manager: string
@@ -24,7 +23,7 @@ type Access = {
     point?: string
   }
 }
-export const land: Record<string, Access> = access
+export const land: Record<string, Access> = facts.access as Record<string, Access>
 
 export const months = [
   ...['January', 'February', 'March', 'April', 'May', 'June', 'July'],

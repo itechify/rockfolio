@@ -6,6 +6,8 @@ import { clusters, distance } from '../src/geo.ts'
 import { groundFile } from '../src/ground.ts'
 import { land, years } from '../src/season.ts'
 import { youtube } from '../src/share.ts'
+import { facts } from '../src/uploads.ts'
+import { factsOf } from './catalogs.ts'
 test('ratings use the channel scale including Classic and no stars', () => {
   for (const [n, mark] of ['', '⭐', '⭐⭐', '⭐⭐⭐', '🌟'].entries()) {
     assert.equal(parseTitle('Arete (V5) ' + mark + ' - Bishop, CA').rating, n)
@@ -399,4 +401,20 @@ test('area previews show both ends of split grades and include V-Easy', () => {
   // Routes get a range of their own, on their own scale.
   const routes = [['5.10a'], ['5.9'], ['5.12b']].map((filters) => ({ filters, type: 'Route' }))
   assert.equal(areaInfo(routes).routes, '5.9–5.12b')
+})
+test('each channel brings every fact about its own climbs, and no others', () => {
+  for (const channel of channels) {
+    const own = factsOf(channel)
+    const list = portfolios[channel.key]
+    for (const c of list) {
+      for (const kind of ['access', 'climate', 'parking', 'starts'])
+        assert.deepEqual(own[kind][c.area], facts[kind][c.area], channel.key + ' ' + kind + ' ' + c.area)
+      assert.equal(own.heights[c.point?.join()], facts.heights[c.point?.join()])
+    }
+    const used = new Set(list.map((c) => c.area))
+    assert.deepEqual(
+      Object.keys(own.climate).filter((area) => !used.has(area)),
+      [],
+    )
+  }
 })

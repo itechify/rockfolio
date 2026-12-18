@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { betaBeyond, catalogInfo, channels, portfolios, type Channel } from '../src/catalog.ts'
-import { uploads, type Partners } from '../src/uploads.ts'
+import { facts, uploads, type Facts, type Partners } from '../src/uploads.ts'
 
 function partnersOf(home: Channel) {
   const beyond = betaBeyond(home)
@@ -18,6 +18,21 @@ function partnersOf(home: Channel) {
       })
   }
   return partners
+}
+
+/** Only what a channel's own climbs can ask for. The rest would be read on every visit for nothing. */
+export function factsOf({ key }: Channel): Facts {
+  const areas = new Set(portfolios[key].map((c) => c.area))
+  const points = new Set(portfolios[key].map((c) => c.point?.join()))
+  const pick = <T>(all: Record<string, T>, names: Set<string | undefined>) =>
+    Object.fromEntries(Object.entries(all).filter(([name]) => names.has(name)))
+  return {
+    access: pick(facts.access, areas),
+    climate: pick(facts.climate, areas),
+    heights: pick(facts.heights, points),
+    parking: pick(facts.parking, areas),
+    starts: pick(facts.starts, areas),
+  }
 }
 
 // Generate these modules in memory in development and on every build. Vite hashes the
@@ -76,7 +91,8 @@ export function catalogs(): Plugin {
       const profile = channels.find(({ key }) => id === '\0' + prefix + key + '.js')!
       const videos = uploads[profile.key as keyof typeof uploads]
       return `export const videos = ${JSON.stringify(videos)}
-      export const partners = ${JSON.stringify(partnersOf(profile))}`
+      export const partners = ${JSON.stringify(partnersOf(profile))}
+      export const facts = ${JSON.stringify(factsOf(profile))}`
     },
   }
 }

@@ -1,4 +1,4 @@
-import { directory, load, loadIds, type Directory, type Partner } from './uploads.ts'
+import { directory, load, loadIds, type Directory, type Facts, type Partner } from './uploads.ts'
 import { parseAlexTitle } from './alex.ts'
 import { parseBaileyTitle } from './bailey.ts'
 import { parseGemsTitle } from './gems.ts'
@@ -650,6 +650,8 @@ const parse: Record<string, (videos: Video[]) => Climb[]> = {
   rockclimbingaddict11: (videos) => catalogOf(videos, parseBaileyTitle),
 }
 export const portfolios: Record<string, Climb[]> = {}
+/** About the areas of the channel on the page. */
+export let facts: Facts
 const pending = new Map<string, Promise<void>>()
 const found = new Map<string, Beta[]>()
 const failed = new Set<Channel>()
@@ -688,8 +690,9 @@ function read(profile: Channel) {
     pending.set(
       key,
       load(key)
-        .then(({ videos, partners }) => {
+        .then(({ videos, partners, facts: own }) => {
           portfolios[key] = parse[key](videos)
+          if (profile === channel) facts = own
           if (profile === channel && partners) {
             for (const [id, entries] of Object.entries(partners))
               found.set(

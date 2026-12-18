@@ -1,9 +1,7 @@
-import { groupBy, mapRegion, type Climb, type Point } from './catalog.ts'
+import { facts, groupBy, mapRegion, type Climb, type Point } from './catalog.ts'
 import { pinSize, type Obstacle } from './mapGeometry.ts'
 import { heightLabel } from './heights.ts'
 import { number } from './here.ts'
-import parking from './parking.json' with { type: 'json' }
-import starts from './starts.json' with { type: 'json' }
 
 /** Meters in a straight line that few would walk between climbs. */
 const drive = 2500
@@ -17,9 +15,11 @@ type Lot = {
 }
 /** Places to start from around each area. Those from OpenStreetMap can have no name. */
 export const lots: Record<string, Lot[]> = {}
-for (const [area, places] of Object.entries(parking))
+for (const [area, places] of Object.entries(
+  facts.parking as Record<string, [number, number, string?][]>,
+))
   lots[area] = places.map(([x, y, name]) => ({ at: [x, y] as Point, name: String(name), reach: drive }))
-for (const [area, places] of Object.entries(starts as unknown as Record<string, Omit<Lot, 'reach'>[]>))
+for (const [area, places] of Object.entries(facts.starts as Record<string, Omit<Lot, 'reach'>[]>))
   lots[area] = [...places.map((place) => ({ ...place, reach: 2 * drive })), ...(lots[area] ?? [])]
 
 /** Names the pin of climbs known to be somewhere in an area, beside others with an exact spot. */
