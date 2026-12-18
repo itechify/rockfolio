@@ -286,7 +286,7 @@ function App() {
   const focus = useMemo(() => {
     if (center && listed.includes(center)) return [center]
     if (scope?.kind === 'map') return null
-    // Nothing left to do somewhere is no reason to leave it.
+    // A filter that matches nothing is no reason to leave the place.
     if (!listed.length) return scope ? scopeItems(scope, climbs) : framed.current
     if (scope || page === 'Saved' || (filtered && new Set(listed.map((c) => c.area)).size <= 4))
       return listed
