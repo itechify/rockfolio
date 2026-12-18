@@ -1031,7 +1031,9 @@ async function installedShell(base) {
   )
   await tab.goto(base + 'compare/' + pair.id + '/#2/4')
   await tab.waitForURL('**/?channel=betabyj#compare/' + pair.id + '/2/4')
-  assert.equal(await tab.locator('.credit small').last().innerText(), '0:04')
+  // YouTube is blocked here, so the marks are in the page but not on screen.
+  assert.equal(await tab.locator('.credit small').last().textContent(), '0:04')
+  assert.match(await tab.locator('dialog iframe').last().getAttribute('src'), /start=4/)
   await tab.goto(base)
   await tab.locator('.row').first().waitFor()
   // A climb without its channel opens in the right one.
