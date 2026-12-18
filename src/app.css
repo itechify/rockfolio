@@ -1026,12 +1026,14 @@ iframe {
   gap: 12px;
   margin-bottom: 12px;
   border-block: 1px solid var(--line);
+  /* With large text Save gets a row of its own, above the location to stay in view. */
+  flex-wrap: wrap-reverse;
 }
 .details .location {
   padding: 12px 0;
   min-height: 52px;
   min-width: 0;
-  flex: 1;
+  flex: 999 1 9em;
   overflow-wrap: anywhere;
   text-align: left;
   font-size: 15px;
@@ -1094,7 +1096,7 @@ iframe {
   }
 }
 .place-save .save {
-  flex: none;
+  flex: 1 0 auto;
   /* Saving doesn't nudge the location beside it. */
   min-width: 92px;
   padding: 10px;
@@ -1119,6 +1121,19 @@ iframe {
   .place-save > .save {
     flex: 1 0 100%;
   }
+  /* Zoomed in, less space around the name leaves Save in view. */
+  @media (max-height: 500px) {
+    .author {
+      padding-top: 22px;
+    }
+    .details h1 {
+      margin-top: 4px;
+      font-size: 23px;
+    }
+    .details .meta {
+      margin: 8px 0 12px;
+    }
+  }
 }
 .details a:not(.author) {
   margin: 8px 0;
@@ -1141,6 +1156,10 @@ iframe {
 }
 .next button {
   padding: 8px 0 14px;
+}
+/* Keeps its side when large text takes a second row. */
+.next > button:not(:first-child) {
+  margin-left: auto;
 }
 .next .autoplay {
   min-height: 30px;

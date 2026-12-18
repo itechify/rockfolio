@@ -100,6 +100,8 @@ function starts(first: Climb, second: Beta['climb']): Pair {
     /^\d+(?:\.\d)?$/.test(s) && Number(s) < c.seconds ? Number(s) : c.start
   return [valid(a, first), valid(b, second)]
 }
+const differ = (marks: Pair, first: Climb, second: Beta['climb']) =>
+  marks[0] !== first.start || marks[1] !== second.start
 type Props = {
   c: Climb
   close: () => void
@@ -116,11 +118,13 @@ export function Compare(props: Props & { others: Beta[] }) {
   const { c, others } = props
   const [other, choose] = useState(() => others.find((o) => o.channel.key === named()) ?? others[0])
   const [chosen, setChosen] = useState(false)
+  /** The start controls are only in the way once the videos line up. A link that brings starts shows them. */
+  const [lining, setLining] = useState(() => differ(starts(c, other.climb), c, other.climb))
   return (
     <Comparison
       key={other.channel.key}
       {...props}
-      {...{ other, chosen }}
+      {...{ other, chosen, lining, setLining }}
       choose={(next) => {
         const [, , first] = location.hash.split('/')
         const marks = [first ?? c.start, next.climb.start, next.channel.key]
@@ -143,6 +147,8 @@ function Comparison({
   other,
   chosen,
   choose,
+  lining,
+  setLining,
 }: Props & {
   /** Every channel with this climb, and the one to compare with. */
   others: Beta[]
@@ -150,10 +156,14 @@ function Comparison({
   /** The visitor picked the other channel here, so its button keeps focus. */
   chosen: boolean
   choose: (other: Beta) => void
+  /** The controls for each start are out. */
+  lining: boolean
+  setLining: (on: boolean) => void
 }) {
   const pair = [{ channel, climb: c }, other]
   const ref = useRef<HTMLDialogElement>(null)
   const pressed = useRef<EventTarget | null>(null)
+  const startsButton = useRef<HTMLButtonElement>(null)
   const [ready, setReady] = useState(0)
   const [error, setError] = useState(false)
   const [marks, setMarks] = useState(() => starts(c, other.climb))
@@ -322,67 +332,76 @@ function Comparison({
         e.preventDefault()
       }}
     >
-      <div className={'screening' + (apart ? ' apart' : enabled ? '' : ' waiting')}>
-        <div className="comparison-title">
-          <div>
-            <h1>{c.name}</h1>
-            <p>
-              <MapPin size={14} />
-              {locationName(c)}
-            </p>
+      <div
+        className={
+          'screening' + (apart ? ' apart' : enabled ? '' : ' waiting') + (lining ? ' lining' : '')
+        }
+      >
+        {/* On phones and in short windows this fills what the controls below it leave. */}
+        <div className="viewing">
+          <div className="comparison-title">
+            <div>
+              <h1>{c.name}</h1>
+              <p>
+                <MapPin size={14} />
+                {locationName(c)}
+              </p>
+            </div>
+            <button
+              className="copy-pair"
+              aria-label={
+                shared
+                  ? 'Copied link'
+                  : (sharesNatively() ? 'Share' : 'Copy link') + ' to this comparison'
+              }
+              onClick={copy}
+            >
+              {shared ? <Check size={18} /> : <Link2 size={18} />}
+              <span>{shared ? 'Copied' : sharesNatively() ? 'Share' : 'Copy link'}</span>
+            </button>
+            <button className="dismiss" onClick={close} aria-label="Close comparison">
+              <X size={21} />
+            </button>
           </div>
-          <button
-            className="copy-pair"
-            aria-label={
-              shared ? 'Copied link' : (sharesNatively() ? 'Share' : 'Copy link') + ' to this comparison'
-            }
-            onClick={copy}
-          >
-            {shared ? <Check size={18} /> : <Link2 size={18} />}
-            <span>{shared ? 'Copied' : sharesNatively() ? 'Share' : 'Copy link'}</span>
-          </button>
-          <button className="dismiss" onClick={close} aria-label="Close comparison">
-            <X size={21} />
-          </button>
-        </div>
-        {manual && (
-          <input
-            readOnly
-            aria-label="Comparison link"
-            value={pairLink()}
-            onFocus={(e) => e.target.select()}
-          />
-        )}
-        {others.length > 1 && (
-          <div className="partners" role="group" aria-label="Compare with">
-            {others.map((o) => (
-              <button
-                key={o.channel.key}
-                aria-pressed={o === other}
-                onClick={() => o !== other && choose(o)}
-              >
-                <img src={o.channel.avatar} alt="" />
-                {o.channel.name}
-                {o === other && <Check size={14} />}
-              </button>
-            ))}
-          </div>
-        )}
-        <div className={'angles ' + (pair.every((p) => !p.climb.short) ? 'horizontal' : '')}>
-          {pair.map(({ channel: profile, climb }, i) => (
-            <div className="angle" key={profile.key}>
-              <div className="credit">
-                <a href={youtube(climb)} target="_blank" rel="noreferrer">
-                  <img src={profile.avatar} alt="" />
-                  {profile.name}
-                  <ArrowUpRight size={13} />
-                </a>
-                {climb.grade && (
-                  <span>
-                    {gradeText(climb.grade)}
-                    {climb.gradeFrom && ' from ' + climb.gradeFrom}
-                  </span>
-                )}
+          {manual && (
+            <input
+              readOnly
+              aria-label="Comparison link"
+              value={pairLink()}
+              onFocus={(e) => e.target.select()}
+            />
+          )}
+          {others.length > 1 && (
+            <div className="partners" role="group" aria-label="Compare with">
+              {others.map((o) => (
+                <button
+                  key={o.channel.key}
+                  aria-pressed={o === other}
+                  onClick={() => o !== other && choose(o)}
+                >
+                  <img src={o.channel.avatar} alt="" />
+                  {o.channel.name}
+                  {o === other && <Check size={14} />}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className={'angles ' + (pair.every((p) => !p.climb.short) ? 'horizontal' : '')}>
+            {pair.map(({ channel: profile, climb }, i) => (
+              <div className="angle" key={profile.key}>
+                <div className="credit">
+                  <a href={youtube(climb)} target="_blank" rel="noreferrer">
+                    <img src={profile.avatar} alt="" />
+                    {profile.name}
+                    <ArrowUpRight size={13} />
+                  </a>
+                  {climb.grade && (
+                    <span>
+                      {gradeText(climb.grade)}
+                      {climb.gradeFrom && ' from ' + climb.gradeFrom}
+                    </span>
+                  )}
+                </div>
                 {!playable ? (
                   <div className="pair-poster">
                     <OfflinePoster climb={climb} alt="" />
@@ -409,35 +428,37 @@ function Comparison({
                     }}
                   />
                 )}
-                <div className="alignment" role="group" aria-label={profile.name + ' start'}>
-                  <Flag size={14} /> Start
-                  <button
-                    disabled={!enabled || marks[i] <= 0}
-                    aria-label="Start 0.1 seconds earlier"
-                    title="Start 0.1 seconds earlier"
-                    onClick={() => adjust(i, -1)}
-                  >
-                    <Minus size={16} />
-                  </button>
-                  <small>
-                    {duration(Math.floor(marks[i]))}
-                    {marks[i] % 1 !== 0 && '.' + Math.round((marks[i] % 1) * 10)}
-                  </small>
-                  <button
-                    disabled={!enabled || marks[i] >= lengths[i] - 0.1}
-                    aria-label="Start 0.1 seconds later"
-                    title="Start 0.1 seconds later"
-                    onClick={() => adjust(i, 1)}
-                  >
-                    <Plus size={16} />
-                  </button>
-                  <button disabled={!enabled} onClick={() => adjust(i)}>
-                    Set start here
-                  </button>
-                </div>
+                {lining && (
+                  <div className="alignment" role="group" aria-label={profile.name + ' start'}>
+                    <Flag size={14} /> Start
+                    <button
+                      disabled={!enabled || marks[i] <= 0}
+                      aria-label="Start 0.1 seconds earlier"
+                      title="Start 0.1 seconds earlier"
+                      onClick={() => adjust(i, -1)}
+                    >
+                      <Minus size={16} />
+                    </button>
+                    <small>
+                      {duration(Math.floor(marks[i]))}
+                      {marks[i] % 1 !== 0 && '.' + Math.round((marks[i] % 1) * 10)}
+                    </small>
+                    <button
+                      disabled={!enabled || marks[i] >= lengths[i] - 0.1}
+                      aria-label="Start 0.1 seconds later"
+                      title="Start 0.1 seconds later"
+                      onClick={() => adjust(i, 1)}
+                    >
+                      <Plus size={16} />
+                    </button>
+                    <button disabled={!enabled} onClick={() => adjust(i)}>
+                      Set start here
+                    </button>
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
         <div className="transport" hidden={apart} role="group" aria-label="Control both videos">
           <button disabled={!enabled} onClick={() => move(-2)} aria-label="Back 2 s">
@@ -481,11 +502,19 @@ function Comparison({
             <Repeat size={17} /> Repeat last 5 s
           </button>
           <button
+            ref={startsButton}
             disabled={!enabled}
-            onClick={() => mark(positions().map((at, i) => startAt(at, lengths[i])) as Pair)}
-            title="Use the current position of each video as its start"
+            onClick={() => {
+              if (!lining) mark(positions().map((at, i) => startAt(at, lengths[i])) as Pair)
+              setLining(!lining)
+            }}
+            title={
+              lining
+                ? 'Put the start controls away and keep the starts'
+                : 'Use the current position of each video as its start'
+            }
           >
-            <Flag size={16} /> Set starts
+            {lining ? <Check size={16} /> : <Flag size={16} />} {lining ? 'Hide starts' : 'Set starts'}
           </button>
           <label className="rate">
             <select
@@ -510,9 +539,22 @@ function Comparison({
             'These two can’t be controlled together right now. Play each one here, or open it on YouTube above.'
           ) : !enabled ? (
             'Connecting both players…'
-          ) : marked || marks.some((at, i) => at !== pair[i].climb.start) ? (
+          ) : marked || differ(marks, c, other.climb) ? (
             <>
-              Replay and shared links use these starts.{' '}
+              Replay and shared links use {lining ? 'these' : 'your'} starts.{' '}
+              {!lining && (
+                <>
+                  <button
+                    onClick={() => {
+                      setLining(true)
+                      // This button goes away, and that one puts the controls back.
+                      startsButton.current?.focus()
+                    }}
+                  >
+                    Adjust
+                  </button>{' '}
+                </>
+              )}
               <button onClick={() => mark([c.start, other.climb.start], { reset: true })}>Reset</button>
             </>
           ) : (

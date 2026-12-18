@@ -169,7 +169,8 @@
     scroll-margin-top: 60px;
   }
 }
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 950px) and (pointer: coarse) {
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 950px) and (pointer: coarse),
+  (max-height: 500px) and (min-width: 560px) and (max-width: 650px) {
   .video .watch .stage:has(.crux-timeline) .player {
     height: calc(100dvh - 30px);
   }

@@ -1122,7 +1122,11 @@ try {
   ])
     checks.add('filters leave the list its room at ' + width + 'x' + height, async () => {
       const phone = width < 500
-      const page = await browser.newPage({ viewport: { width, height }, hasTouch: phone, isMobile: phone })
+      const page = await browser.newPage({
+        viewport: { width, height },
+        hasTouch: phone,
+        isMobile: phone,
+      })
       await localOnly(page.context())
       const layout = async (query) => {
         await page.goto(app.resolvedUrls.local[0] + query)
@@ -1554,7 +1558,8 @@ try {
       await page.evaluate(() => feeds[1].ready())
       await dialog.locator('.start-pair:enabled').waitFor()
       assert.equal(await dialog.locator('.transport button:visible').count(), 9)
-      assert.equal(await dialog.locator('.alignment button:visible').count(), 6)
+      // The controls for each start wait until Set starts.
+      assert.equal(await dialog.locator('.alignment').count(), 0)
       assert.deepEqual(await values('muted'), [true, true])
       const hash = page.url()
       if (width < 500) {
@@ -1587,9 +1592,19 @@ try {
       assert.equal(await btn('Half speed').getAttribute('aria-pressed'), 'true')
       await btn('Half speed').click()
       assert.deepEqual(await values('rate'), [1, 1])
+      await btn('Set starts').click()
+      assert.equal(await dialog.locator('.alignment button:visible').count(), 6)
+      assert.ok(await btn('Hide starts').evaluate((el) => el === document.activeElement))
       await btn('Forward 2 s').click()
       await btn('Start 0.1 seconds later').first().click()
       await btn('Set start here').last().click()
+      assert.match(page.url(), /\/0\.1\/2$/)
+      // Putting them away, or getting them back to adjust, leaves the starts alone.
+      await btn('Hide starts').click()
+      assert.equal(await dialog.locator('.alignment').count(), 0)
+      await btn('Adjust').click()
+      assert.deepEqual(await dialog.locator('.alignment small').allTextContents(), ['0:00.1', '0:02'])
+      assert.ok(await btn('Hide starts').evaluate((el) => el === document.activeElement))
       assert.match(page.url(), /\/0\.1\/2$/)
       await btn('Replay').click()
       assert.deepEqual(await values('at'), [0.1, 2])
@@ -1622,6 +1637,236 @@ try {
       assert.deepEqual(errors, [])
       await page.close()
     })
+  /** The page with every text at twice its size, as a phone's setting makes it. */
+  const doubleText = (page) =>
+    page.evaluate(() => {
+      const sizes = [...document.querySelectorAll('body, body *')].map((el) => [
+        el,
+        parseFloat(getComputedStyle(el).fontSize),
+      ])
+      for (const [el, size] of sizes) el.style.setProperty('font-size', size * 2 + 'px', 'important')
+    })
+  // 720x450 and 640x400 are desktop windows zoomed to 200%.
+  for (const [width, height] of [
+    [360, 740],
+    [390, 844],
+    [844, 390],
+    [720, 450],
+    [640, 400],
+  ])
+    checks.add('Compare shows both videos whole at ' + width + 'x' + height, async () => {
+      const phone = width < 400 || height === 390
+      const page = await browser.newPage({
+        viewport: { width, height },
+        hasTouch: phone,
+        isMobile: phone,
+        reducedMotion: 'reduce',
+      })
+      await localOnly(page.context())
+      await players(page)
+      const btn = (name) => page.getByRole('button', { name, exact: true })
+      // Everything between the top of the screen and the bar of controls, and the bar on the screen.
+      const whole = async (name) => {
+        const cut = await page.evaluate(() => {
+          const box = (el) => el.getBoundingClientRect()
+          const bar = box(document.querySelector('.transport'))
+          const above = [...document.querySelectorAll('.dismiss, .angle iframe, .alignment')]
+            .filter((el) => box(el).top < 0 || box(el).bottom > bar.top)
+            .map((el) => el.className || el.title)
+          return bar.bottom > innerHeight ? [...above, 'controls'] : above
+        })
+        assert.deepEqual(cut, [], name)
+        if (phone)
+          assert.ok(
+            await page
+              .locator('.comparison')
+              .locator('button, select')
+              .evaluateAll((all) => all.every((el) => el.offsetWidth >= 44 && el.offsetHeight >= 44)),
+            name + ' has small targets',
+          )
+      }
+      // Wide with one other channel, then with two, upright with three, and a name that takes two lines.
+      for (const id of ['8mhLiVyk0Xs', '9TWqTNhgS6k', 'Jh5e19kSAFY', 'alvPbtkEo2M']) {
+        await page.goto('about:blank')
+        await page.goto(app.resolvedUrls.local[0] + '?channel=betabyj#compare/' + id)
+        await page.waitForFunction(() => window.feeds?.length === 2)
+        await page.evaluate(() => feeds[1].ready())
+        await page.locator('.start-pair:enabled').waitFor()
+        await page.evaluate(() => document.fonts.ready)
+        await whole(id)
+        await btn('Play both').click()
+        await btn('Pause both').waitFor()
+        await whole(id + ' playing')
+        await btn('Set starts').click()
+        await page.locator('.alignment').first().waitFor()
+        await whole(id + ' lining up')
+        await btn('Hide starts').click()
+        await page.locator('.alignment').first().waitFor({ state: 'detached' })
+        await whole(id + ' lined up')
+      }
+      // A link that brings starts shows them, and one that only names the channel does not.
+      for (const [hash, shown] of [
+        ['#compare/9TWqTNhgS6k/1.2/2.4', 2],
+        ['#compare/9TWqTNhgS6k/0/0/boulderinggems', 0],
+      ]) {
+        await page.goto('about:blank')
+        await page.goto(app.resolvedUrls.local[0] + '?channel=betabyj' + hash)
+        await page.locator('.comparison').waitFor()
+        assert.equal(await page.locator('.alignment').count(), shown, hash)
+      }
+      await page.close()
+    })
+  for (const [width, height, large] of [
+    [390, 844, true],
+    [844, 390],
+    [720, 450],
+    [640, 400],
+  ])
+    checks.add(
+      'closing, saving and moving on stay in reach at ' +
+        width +
+        'x' +
+        height +
+        (large ? ', large text' : ''),
+      async () => {
+        const phone = large || height === 390
+        const page = await browser.newPage({
+          viewport: { width, height },
+          hasTouch: phone,
+          isMobile: phone,
+          reducedMotion: 'reduce',
+        })
+        await localOnly(page.context())
+        await players(page)
+        const open = async (hash) => {
+          await page.goto('about:blank')
+          await page.goto(app.resolvedUrls.local[0] + '?channel=betabyj' + hash)
+          // The list behind has to be there too, since large text in it widens the page.
+          await page.locator('.row').first().waitFor({ state: 'attached' })
+          await page.evaluate(() => document.fonts.ready)
+        }
+        const reach = async (name, selectors) => {
+          const outside = await page.evaluate(
+            ({ selectors, width, height }) =>
+              selectors.filter((selector) => {
+                const el = document.querySelector(selector)
+                const { left, top, right, bottom } = el.getBoundingClientRect()
+                const over = document.elementFromPoint((left + right) / 2, (top + bottom) / 2)
+                return left < 0 || top < 0 || right > width || bottom > height || !el.contains(over)
+              }),
+            { selectors, width, height },
+          )
+          assert.deepEqual(outside, [], name)
+          assert.ok(
+            await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth),
+            name + ' scrolls sideways',
+          )
+        }
+        const controls = ['.close', '.place-save .save', '.next > :first-child', '.next > :last-child']
+        // An upright video, then a wide one.
+        for (const id of ['R_T7qO2kdZo', '8mhLiVyk0Xs']) {
+          await open('#climb/' + id)
+          await page.locator('dialog iframe.loaded').waitFor()
+          if (large) await doubleText(page)
+          await reach(id, controls)
+          await page.locator('.scout-toggle').click()
+          await page.locator('.scout-photo').waitFor()
+          await page.locator('.watch-scroll').evaluate((el) => (el.scrollTop = 0))
+          await reach(id + ' scout only', controls)
+          await page.getByRole('button', { name: 'Close video' }).click()
+          await page.locator('dialog').waitFor({ state: 'detached' })
+          await page.evaluate(() => localStorage.clear())
+        }
+        await open('#compare/Jh5e19kSAFY')
+        await page.waitForFunction(() => window.feeds?.length === 2)
+        await page.evaluate(() => feeds[1].ready())
+        await page.locator('.start-pair:enabled').waitFor()
+        if (large) await doubleText(page)
+        await reach('Compare', ['.copy-pair', '.dismiss', '.start-pair', '.transport > :last-child'])
+        // No label runs into the next button.
+        assert.deepEqual(
+          await page
+            .locator('.transport button')
+            .evaluateAll((all) =>
+              all.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.innerText),
+            ),
+          [],
+        )
+        // Large text leaves the emulated phone looking at another part of the wider page, where a click
+        // would miss. Look for what is on top instead.
+        const clear = await page.locator('.pair-nav > :last-child').evaluate((el) => {
+          el.scrollIntoView({ block: 'center' })
+          const { x, y, width, height } = el.getBoundingClientRect()
+          const over = document.elementFromPoint(x + width / 2, y + height / 2)
+          el.click()
+          return el.contains(over)
+        })
+        assert.ok(clear, 'Next pair is covered')
+        await page.waitForFunction(() => !location.hash.includes('Jh5e19kSAFY'))
+        await page.close()
+      },
+    )
+  // The hint is for someone who has not found another way on.
+  checks.add('the swipe hint goes once another video is open', async () => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: 'reduce',
+    })
+    await localOnly(context)
+    const hint = (page) => page.getByRole('button', { name: 'Dismiss swipe hint “Swipe here”' })
+    const start = async (storage = true) => {
+      const page = await context.newPage()
+      await players(page)
+      if (!storage)
+        await page.addInitScript(() => {
+          const refuse = () => {
+            throw new DOMException('Off', 'SecurityError')
+          }
+          const { getItem, setItem } = Storage.prototype
+          Storage.prototype.getItem = function (key) {
+            return key === 'rockfolio:swipe' ? refuse() : getItem.call(this, key)
+          }
+          Storage.prototype.setItem = function (key, value) {
+            return key === 'rockfolio:swipe' ? refuse() : setItem.call(this, key, value)
+          }
+        })
+      await page.goto(app.resolvedUrls.local[0])
+      await page.locator('.row').first().tap()
+      await hint(page).waitFor()
+      return page
+    }
+    const close = async (page) => {
+      await page.getByRole('button', { name: 'Close video' }).tap()
+      await page.locator('dialog').waitFor({ state: 'detached' })
+    }
+    for (const storage of [true, false]) {
+      const page = await start(storage)
+      // The same video again is no sign of it.
+      await close(page)
+      await page.locator('.row').first().tap()
+      await hint(page).waitFor()
+      await page.getByRole('button', { name: 'Next climb' }).tap()
+      await page.locator('.swipe-bar').filter({ hasText: /^2 of/ }).waitFor()
+      assert.equal(await hint(page).count(), 0)
+      await close(page)
+      await page.locator('.row').first().tap()
+      await page.locator('.swipe-cue').waitFor()
+      assert.equal(await hint(page).count(), 0)
+      await page.evaluate(() => localStorage.removeItem('rockfolio:swipe'))
+      await page.close()
+    }
+    // So does opening another one from the list.
+    const page = await start()
+    await close(page)
+    await page.locator('.row').nth(1).tap()
+    await page.locator('.swipe-cue').waitFor()
+    assert.equal(await hint(page).count(), 0)
+    await page.reload()
+    await page.locator('.swipe-cue').waitFor()
+    await context.close()
+  })
   for (const reducedMotion of ['no-preference', 'reduce'])
     checks.add('viewer morphs, motion=' + reducedMotion, async () => {
       const page = await browser.newPage({ reducedMotion })
@@ -2096,7 +2341,7 @@ try {
         await loc('dialog').waitFor({ state: 'detached' })
         await page.goto(firstPair + '/2.5/4')
         await loc('dialog iframe').nth(1).waitFor()
-        assert.equal(await loc('.credit small').first().textContent(), '0:02.5')
+        assert.equal(await loc('.alignment small').first().textContent(), '0:02.5')
         assert.match(await loc('dialog iframe').nth(1).getAttribute('src'), /start=4/)
         await btn('Close comparison').click()
         await tab('Explore').click()

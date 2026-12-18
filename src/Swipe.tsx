@@ -8,6 +8,11 @@ const phoneLayout =
   '(max-width: 650px), (max-width: 950px) and (max-height: 500px) and (pointer: coarse)'
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/** The video the hint was first shown on. Opening any other one shows that the visitor gets around. */
+let hintedOn = ''
+/** Holds for this visit even where storage is off. */
+let retired = false
+
 type Drag = {
   id: number
   x: number
@@ -32,7 +37,7 @@ export function useSwipe(
     const phone = matchMedia(phoneLayout)
     function offer() {
       setSwiping(phone.matches)
-      if (!phone.matches || total < 2) return
+      if (!phone.matches || total < 2 || retired) return
       try {
         if (localStorage.getItem('rockfolio:swipe')) return
       } catch {
@@ -59,12 +64,18 @@ export function useSwipe(
 
   function retireHint() {
     setHint(false)
+    retired = true
     try {
       localStorage.setItem('rockfolio:swipe', '1')
     } catch {
-      // The hint still stays dismissed for this viewer.
+      // The hint still stays away until the app is loaded again.
     }
   }
+  useLayoutEffect(() => {
+    if (!hint) return
+    if (hintedOn && hintedOn !== c.id) retireHint()
+    else hintedOn = c.id
+  }, [c, hint])
 
   function finish(e?: PointerEvent) {
     const d = drag.current
@@ -76,6 +87,7 @@ export function useSwipe(
       : 0
     const done = () => {
       if (!action) return
+      // Closing is a swipe too, and leaves no other video to retire it.
       if (hint) retireHint()
       if (action === 'close') close()
       else step(action)
