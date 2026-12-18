@@ -730,7 +730,7 @@ try {
     await search.fill('private heel')
     const there = page.locator('.empty .elsewhere')
     await there.waitFor()
-    assert.equal(await there.innerText(), '4 saved climbs by Jared Sartini')
+    assert.equal(await there.innerText(), '4 saved climbs on Jared Sartini')
     for (const href of await page.locator('a').evaluateAll((links) => links.map((a) => a.href)))
       assert.doesNotMatch(href, /private|heel/)
     await there.click()
@@ -842,7 +842,7 @@ try {
   })
   check('saves on other channels outlast a lost list of climbs', {}, async ({ page }) => {
     const list = /virtual:catalog\/ids\.js/
-    const theirs = page.getByRole('link', { name: '1 saved climb by Beta by J' })
+    const theirs = page.getByRole('link', { name: '1 saved climb on Beta by J' })
     await page.goto(base)
     await page.locator('.row').first().waitFor()
     await store(page, [climbs[0].id, 'not-yet-kno'])
@@ -2375,7 +2375,7 @@ try {
     await page.goto(base + '?page=saved')
     await page.locator('.empty').waitFor()
     assert.match(page.url(), /channel=jaredsartini/)
-    await page.getByRole('link', { name: '1 saved climb by Beta by J' }).click()
+    await page.getByRole('link', { name: '1 saved climb on Beta by J' }).click()
     await rowOf(page, climbs[0]).waitFor()
     // An address that could be anyone's says whose it is.
     await page.goto(base + '?channel=betabyj')
