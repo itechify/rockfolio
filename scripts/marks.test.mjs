@@ -8,6 +8,7 @@ import {
   importPreview,
   joinMarks,
   noMarks,
+  restoreSaved,
   shelfOf,
   takeBack,
   toggleSaved,
@@ -33,6 +34,24 @@ function storage(entries = {}) {
     removeItem: (key) => items.delete(key),
   }
 }
+
+test('Undo returns each climb to its place, whatever another tab did since', () => {
+  const marks = (...saved) => ({ ...noMarks, saved })
+  // Two tabs took one off each, and undo it in turn.
+  const first = restoreSaved(marks('0', '3', '4'), ['1'], ['0', '1', '2', '3', '4'])
+  assert.deepEqual(first.saved, ['0', '1', '3', '4'])
+  assert.deepEqual(restoreSaved(first, ['2'], ['0', '2', '3', '4']).saved, ['0', '1', '2', '3', '4'])
+  // Several at once, the last one, and one that came back already.
+  assert.deepEqual(restoreSaved(marks('c'), ['a', 'b', 'd'], ['a', 'b', 'c', 'd']).saved, [
+    'a',
+    'b',
+    'c',
+    'd',
+  ])
+  assert.deepEqual(restoreSaved(marks('a', 'new'), ['b'], ['a', 'b']).saved, ['a', 'b', 'new'])
+  assert.deepEqual(restoreSaved(marks(), ['b', 'a'], ['a', 'b']).saved, ['a', 'b'])
+  assert.deepEqual(restoreSaved(marks('a'), ['a'], ['a']).saved, ['a'])
+})
 
 test('guide identities ignore slugs and camera angle labels but preserve variants and channels', () => {
   assert.equal(rose.length, 2)

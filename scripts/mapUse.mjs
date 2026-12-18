@@ -1,5 +1,6 @@
 // Checks that the map stays where the visitor takes it, and answers wherever they touch it.
 import assert from 'node:assert/strict'
+import { portfolios } from '../src/catalog.ts'
 import { service, weather } from './weather.mjs'
 
 /** Where each pin stands on the screen, once the map and its pins are at rest. */
@@ -166,6 +167,48 @@ export function checkMapUse(check, base) {
     await page.locator('.show-map').tap()
     await page.locator('main:not(.full-list)').waitFor()
     assert.ok(!alike(taken, await pinsAt(page)))
+  })
+
+  check('taking a climb off Saved leaves the map where it was', still, async ({ page, btn }) => {
+    const saved = ['Joshua Tree', 'Bishop', 'Red Rock'].flatMap((area) =>
+      portfolios.jaredsartini.filter((c) => c.area === area && c.precise).slice(0, 4),
+    )
+    await page.goto(base + '?channel=jaredsartini')
+    await page.locator('.row').first().waitFor()
+    await page.evaluate(
+      (ids) => localStorage.setItem('rockfolio:@jaredsartini', JSON.stringify(ids)),
+      saved.map((c) => c.id),
+    )
+    await page.goto(base + '?channel=jaredsartini&page=saved')
+    await page.locator('.pin').first().waitFor()
+    await pinsAt(page)
+    await btn('Zoom out').click()
+    // The pin that loses a climb can move to the middle of the others.
+    const places = async () => {
+      const { 'Red Rock': _, ...others } = await page.evaluate(
+        (at) =>
+          Object.fromEntries(
+            Array.from(document.querySelectorAll('.pin'), (el) => [
+              el.querySelector('.pin-label').textContent.replace(/\W*\d+$/, ''),
+              at[el.dataset.id],
+            ]),
+          ),
+        await pinsAt(page),
+      )
+      return others
+    }
+    const taken = await places()
+    assert.deepEqual(Object.keys(taken).sort(), ['Eastern Sierra', 'SoCal'])
+    await page.locator('.results article', { hasText: 'Red Rock' }).nth(1).locator('.save').click()
+    await page.locator('.summary h1', { hasText: '11 saved' }).waitFor()
+    same(taken, await places(), 'After a removal')
+    await btn('Undo').click()
+    await page.locator('.summary h1', { hasText: '12 saved' }).waitFor()
+    same(taken, await places(), 'After Undo')
+    // Another list is framed anew.
+    await page.getByRole('searchbox').fill('Bishop')
+    await page.locator('.summary h1', { hasText: '4 saved' }).waitFor()
+    assert.ok(!alike(taken, await places()))
   })
 
   check('on Areas a place with one climb opens, rather than its video', still, async ({ page, btn }) => {

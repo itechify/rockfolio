@@ -15,6 +15,7 @@ import {
   searchText,
 } from './catalog'
 import { blank, filterClimbs, isFiltered, scopeItems, searchTest, writeView, type View } from './view'
+import { savedFrom } from './marks'
 import { useCatalogs } from './useCatalogs'
 import type { Elsewhere } from './Empty'
 
@@ -75,14 +76,14 @@ export function useElsewhere(
       : { scope: scope.kind === 'spot' ? { kind: 'area', label: scope.area } : scope }
   // Use the current input even if the deferred list is still catching up. Saved searches
   // may contain private notes and must never appear on another channel's links.
-  const across = (
-    profile: Channel,
-    query = page === 'Explore' || isAreas ? q : '',
-    extra: Partial<View> = {},
-  ) =>
-    '?channel=' +
-    profile.key +
-    writeView({ ...abroad(profile), ...same, ...extra, q: query }, '').replace('?', '&')
+  const across = (profile: Channel, query?: string, extra: Partial<View> = {}) => {
+    const there = '?channel=' + profile.key
+    // From your saves here to your saves there, where there are any.
+    if (query === undefined && page === 'Saved' && !view.list && savedFrom(profile))
+      return there + '&page=saved'
+    query ??= page === 'Explore' || isAreas ? q : ''
+    return there + writeView({ ...abroad(profile), ...same, ...extra, q: query }, '').replace('?', '&')
+  }
   const checkOthers =
     page !== 'Saved' && !paired && (!results.length || (!isAreas && scope?.kind === 'area'))
   const totalsOnly =

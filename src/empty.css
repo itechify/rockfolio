@@ -146,6 +146,25 @@
   flex: 1;
   min-width: 0;
 }
+.summary > div:has(.saved-on) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 5px;
+}
+.saved-on {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.saved-on + .saved-here {
+  flex-basis: 100%;
+}
 .saved-here {
   display: flex;
   align-items: center;
@@ -160,7 +179,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* With several channels only their counts show, and those always fit. */
 .saved-here > span:has(+ a:last-child) {
   flex-shrink: 0;
 }

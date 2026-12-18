@@ -1,7 +1,16 @@
 // A visitor's saved climbs, their notes and timed cues, kept on this device for each channel.
 import { joinCruxes, overlaps, readCruxes, cruxCount, type Crux, type Cruxes } from './crux.ts'
 import { createContext, useEffect, useRef, useState } from 'react'
-import { channel, chaptersOf, climbs, groupBy, idsOf, type Climb, type Channel } from './catalog.ts'
+import {
+  channel,
+  channels,
+  chaptersOf,
+  climbs,
+  groupBy,
+  idsOf,
+  type Climb,
+  type Channel,
+} from './catalog.ts'
 
 export type Notes = Record<string, string>
 export type Marks = {
@@ -20,9 +29,22 @@ export function toggleSaved(marks: Marks, id: string): Marks {
 }
 /** Saves these climbs again, each where it was in the order before. */
 export function restoreSaved(marks: Marks, ids: string[], before: string[]): Marks {
-  const saved = new Set([...marks.saved, ...ids])
-  const old = before.filter((id) => saved.has(id))
-  return { ...marks, saved: [...new Set([...old, ...saved])] }
+  const saved = marks.saved.slice()
+  const missing = new Set(ids.filter((id) => !saved.includes(id)))
+  // From the last one back, so that each finds the climb that came after it. Another tab can have
+  // changed the rest since, which stays as it is.
+  for (const id of [...missing].sort((a, b) => before.indexOf(b) - before.indexOf(a))) {
+    const at = before.indexOf(id)
+    const next = before.slice(at + 1).find((other) => saved.includes(other))
+    const last = before
+      .slice(0, Math.max(0, at))
+      .reverse()
+      .find((other) => saved.includes(other))
+    if (at >= 0 && next) saved.splice(saved.indexOf(next), 0, id)
+    else if (at >= 0) saved.splice(last ? saved.indexOf(last) + 1 : 0, 0, id)
+    else saved.push(id)
+  }
+  return { ...marks, saved }
 }
 /** The date on the visitor's own calendar. */
 export function today(now = new Date()) {
@@ -298,6 +320,7 @@ let asked = false
 export function useMarks() {
   const [marks, setMarks] = useState(own.read)
   const [temporary, setTemporary] = useState(false)
+  const [, recount] = useState(0)
   /** Holds the marks once this device refuses to store them. */
   const unstored = useRef<{ marks: Marks; base: Marks } | null>(null)
   useEffect(() => {
@@ -306,6 +329,8 @@ export function useMarks() {
     }
     const changed = (e: StorageEvent) => {
       if (own.keys.includes(e.key ?? '')) refresh()
+      // Saved counts the climbs kept from the other channels.
+      else if (channels.some((other) => shelfOf(other).keys[0] === e.key)) recount((n) => n + 1)
     }
     // A page returned to with Back has missed what other tabs stored since.
     const returned = (e: PageTransitionEvent) => e.persisted && refresh()

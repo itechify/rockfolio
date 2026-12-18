@@ -83,7 +83,7 @@ import {
   rightChannel,
   listOf,
 } from './address'
-import { Empty, MoreHere, SavedHere } from './Empty'
+import { Empty, MoreHere, savedElsewhere, SavedHere } from './Empty'
 import { rescue } from './rescue'
 import { Filters, grades } from './Filters'
 import { Header, mac } from './Header'
@@ -350,7 +350,13 @@ function App() {
     return groups
   }, [grouped, nearest, busiest, savedSet, seasonal, month, driest, forecasts, online, kept])
   const framed = useRef<Climb[] | null>(null)
+  const framedFor = useRef<unknown[]>([])
+  const frameKey = [filterKey, center, home]
   const focus = useMemo(() => {
+    // Taking a climb off your saves, and Undo, leave the map where you put it.
+    const before = framed.current
+    if (tracked && before && frameKey.every((part, i) => part === framedFor.current[i]))
+      if ((center && before[0] === center) || listed.every((c) => before.includes(c))) return before
     if (center && listed.includes(center)) return [center]
     if (scope?.kind === 'map') return null
     // A filter that matches nothing is no reason to leave the place.
@@ -358,8 +364,9 @@ function App() {
     if (scope || page === 'Saved' || (filtered && new Set(listed.map((c) => c.area)).size <= 4))
       return listed
     return null
-  }, [listed, center, scope?.kind, !listed.length && scope?.label])
+  }, [listed, center, home, scope?.kind, !listed.length && scope?.label])
   framed.current = focus
+  framedFor.current = frameKey
   const suggestions = useMemo(
     () => (results.length ? null : rescue(climbs, filter, searchable, metric)),
     [results, filterKey, onSaved],
@@ -698,6 +705,7 @@ function App() {
         (shared ? 'shared ' : tracked ? 'saved ' : '') +
         name +
         (count === 1 && areaItems.length <= 1 ? '' : 's')
+  const savedThere = tracked && !noneSaved ? savedElsewhere() : []
   const correction = suggestions?.correction ? '. Did you mean ' + suggestions.correction + '?' : ''
   return (
     <VideoCruxes value={shared && !cruxes ? undefined : searchable.cruxes}>
@@ -825,10 +833,18 @@ function App() {
                 <>
                   <div>
                     <h1 ref={heard} tabIndex={-1}>
-                      {counted}
+                      {/* The channel's name needs the room when several have saves. */}
+                      {savedThere.length > 1 ? (
+                        <>
+                          {counted.replace(/ climbs?$/, '')}
+                          <span className="sr">{counted.match(/ climbs?$/)}</span>
+                        </>
+                      ) : (
+                        counted
+                      )}
                       {correction && <span className="sr">{correction}</span>}
                     </h1>
-                    {tracked && !noneSaved && <SavedHere />}
+                    {tracked && !noneSaved && <SavedHere others={savedThere} />}
                   </div>
                   <Settled text={counted + correction} typed={view.q} heard={heard} />
                 </>
@@ -1213,7 +1229,7 @@ function App() {
               ready={start}
             />
           ))}
-        <Toast {...{ toast, setToast, toResults }} />
+        <Toast {...{ toast, setToast, toResults }} onSaved={tracked} />
         <Waiting />
         <div className="sr" role="status">
           {spoken}

@@ -255,9 +255,63 @@ export function checkAcross(checks, browser, base) {
           assert.ok(width >= 44 && height >= 44)
         }
     }
+    // With saves on every channel, the line still says whose these are.
+    await save([some(4, 3)])
+    for (const { key, name } of channels) {
+      await open('?channel=' + key + '&page=saved')
+      assert.equal(await line.locator('a').count(), 4)
+      await fits(true)
+      const on = page.locator('.saved-on')
+      assert.equal(await on.innerText(), 'on ' + name)
+      assert.ok(await on.evaluate((el) => el.scrollWidth <= el.clientWidth), name + ' is cut short')
+    }
+    // A change in another tab counts at once. A frame of its own stands in for the tab.
+    await page.evaluate(
+      ([handle, ids]) => {
+        const frame = document.body.appendChild(document.createElement('iframe'))
+        frame.contentWindow.localStorage.setItem('rockfolio:' + handle, JSON.stringify(ids))
+      },
+      some(2, 4),
+    )
+    await page.getByRole('link', { name: '4 saved climbs on BoulderingGems', exact: true }).waitFor()
+    // The channel menu leads from saves to saves as well.
+    await page.locator('.profile .toggle').click()
+    await page.locator('.channels a', { hasText: 'Alex Di Stefano' }).click()
+    await page.waitForURL('**/?channel=adistefano91&page=saved')
     await two.click()
     await page.waitForURL('**/?channel=jaredsartini&page=saved')
     await page.locator('.summary h1', { hasText: '2 saved climbs' }).waitFor()
+  })
+
+  add('Undo from another page leaves its list alone', async ({ page, open }) => {
+    await open('?channel=jaredsartini')
+    // Explore has these rows drawn, so focus could follow the climb there.
+    const ids = await page
+      .locator('.results article')
+      .evaluateAll((rows) => rows.slice(0, 5).map((row) => row.dataset.id))
+    await page.evaluate(
+      (ids) => localStorage.setItem('rockfolio:@jaredsartini', JSON.stringify(ids)),
+      ids,
+    )
+    await open('?channel=jaredsartini&page=saved')
+    await page.locator('.results .save').first().click()
+    const undo = page.getByRole('button', { name: 'Undo', exact: true })
+    await undo.waitFor()
+    await page.locator('nav a', { hasText: 'Explore' }).click()
+    await page.locator('.summary h1', { hasText: '1,' }).waitFor()
+    const results = page.locator('.results')
+    await results.evaluate((el) => el.scrollTo(0, 900))
+    const at = await results.evaluate((el) => el.scrollTop)
+    assert.ok(at > 500)
+    await undo.click()
+    await undo.waitFor({ state: 'detached' })
+    // Focus moves within the next frames.
+    await page.evaluate(async () => {
+      for (let i = 0; i < 15; i++) await new Promise(requestAnimationFrame)
+    })
+    assert.equal(await results.evaluate((el) => el.scrollTop), at)
+    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('rockfolio:@jaredsartini')))
+    assert.deepEqual(kept, ids)
   })
 
   checks.add('every page counts climbs and areas alike', async () => {

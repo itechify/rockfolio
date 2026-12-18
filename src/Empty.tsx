@@ -50,39 +50,46 @@ export function SavedThere() {
       )
     })
 }
+/** How many climbs are saved on each of the other channels that have any. */
+export const savedElsewhere = () =>
+  channels
+    .filter((profile) => profile !== channel)
+    .map((profile) => ({ profile, count: savedFrom(profile) }))
+    .filter(({ count }) => count > 0)
 /**
  * Whose saved climbs the count is about, and how many wait on other channels. One line below the
  * count, beside the sort menu, so that the first climb stays where it is.
  */
-export function SavedHere() {
-  const others = channels
-    .filter((profile) => profile !== channel)
-    .map((profile) => ({ profile, count: savedFrom(profile) }))
-    .filter(({ count }) => count > 0)
+export function SavedHere({ others }: { others: ReturnType<typeof savedElsewhere> }) {
+  const several = others.length > 1
   return (
-    <p className="saved-here">
-      <span>{(others.length > 1 ? '' : 'On ') + channel.name}</span>
-      {others.map(({ profile, count }) => (
-        <a
-          key={profile.key}
-          href={'?channel=' + profile.key + '&page=saved'}
-          title={number(count) + ' saved on ' + profile.name}
-        >
-          <img src={profile.avatar} alt="" />
-          {/* The same mark as on a saved climb says what is counted where there is no room for words. */}
-          {others.length > 1 && <Bookmark size={12} fill="currentColor" />}
-          <span>
-            {number(count)}
-            <span className="sr"> saved {count === 1 ? 'climb' : 'climbs'}</span>
-            {others.length === 1 ? (
-              ' on ' + profile.name
-            ) : (
-              <span className="sr"> on {profile.name}</span>
-            )}
-          </span>
-        </a>
-      ))}
-    </p>
+    <>
+      {/* The counts of several channels take the whole line, so the name goes beside the title. */}
+      {several && <span className="saved-on">on {channel.name}</span>}
+      <p className="saved-here">
+        {!several && <span>On {channel.name}</span>}
+        {others.map(({ profile, count }) => (
+          <a
+            key={profile.key}
+            href={'?channel=' + profile.key + '&page=saved'}
+            title={number(count) + ' saved on ' + profile.name}
+          >
+            <img src={profile.avatar} alt="" />
+            {/* The same mark as on a saved climb says what is counted, as long as there is room for it. */}
+            {several && others.length < 4 && <Bookmark size={12} fill="currentColor" />}
+            <span>
+              {number(count)}
+              <span className="sr"> saved {count === 1 ? 'climb' : 'climbs'}</span>
+              {others.length === 1 ? (
+                ' on ' + profile.name
+              ) : (
+                <span className="sr"> on {profile.name}</span>
+              )}
+            </span>
+          </a>
+        ))}
+      </p>
+    </>
   )
 }
 /** More climbs in the open area, after the last one on this channel. */

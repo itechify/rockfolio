@@ -14,10 +14,13 @@ export function Toast({
   toast,
   setToast,
   toResults,
+  onSaved,
 }: {
   toast: Message | null
   setToast: (toast: Message | null) => void
   toResults: () => void
+  /** Your own saves are listed, so Undo brings a row back. */
+  onSaved: boolean
 }) {
   // Undo stays for as long as the keyboard or the mouse is on it.
   const [held, hold] = useState(false)
@@ -29,7 +32,7 @@ export function Toast({
   function dismiss(restored?: string) {
     hold(false)
     setToast(null)
-    if (!restored) return toResults()
+    if (!restored || !onSaved) return toResults()
     // Back to the row that Undo returned, once the list has drawn it.
     let frames = 10
     requestAnimationFrame(function find() {
