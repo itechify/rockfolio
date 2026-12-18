@@ -46,6 +46,12 @@
   color: var(--muted);
   font-weight: 400;
 }
+.trip-storage > p {
+  margin: 8px 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
 .trip-storage button {
   min-height: 44px;
   flex-shrink: 0;

@@ -50,7 +50,8 @@ export function accessCheck(area: string, confirmed: boolean, date = '', point =
   }
 }
 
-export function downloadCheck(check?: Check, busy = false) {
+/** @param busy What a download that hasn't finished is doing. */
+export function downloadCheck(check?: Check, busy = '') {
   const title = 'Offline'
   if (!check) return { title, detail: 'Checking this device…', issue: 'Checking download' }
   const { plan, pinned, catalog, have } = check
@@ -61,13 +62,7 @@ export function downloadCheck(check?: Check, busy = false) {
     !covers(plan.approach, pinned) && 'trails',
   ].filter(Boolean)
   const saved = plan.files.some((file) => pinned.has(file))
-  const issue = !missing.length
-    ? undefined
-    : busy
-      ? 'Downloading'
-      : saved
-        ? 'Partially saved'
-        : 'Not saved offline'
+  const issue = !missing.length ? undefined : busy || (saved ? 'Partially saved' : 'Not saved offline')
   const detail = !issue
     ? plan.map.length
       ? 'Photos, walking map, trails and catalog saved.'

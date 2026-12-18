@@ -406,6 +406,7 @@ export async function otherTab(browser, base) {
     await start(third)
     const waiting = third.locator('dialog.departure')
     await waiting.getByText(/Starts when the other download finishes/).waitFor()
+    await waiting.getByText('Waiting', { exact: true }).waitFor()
     await waiting.getByRole('button', { name: 'Cancel download' }).tap()
     const again = waiting.getByRole('button', { name: /^Download for offline/ })
     await again.waitFor()

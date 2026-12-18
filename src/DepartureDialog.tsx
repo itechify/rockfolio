@@ -97,7 +97,7 @@ export function Departure({
   const key = 'rockfolio:access:' + area + ':' + date + ':' + checkAccess(false).action
   const confirmed = acknowledged(key)
   const access = checkAccess(confirmed)
-  const offline = downloadCheck(check, !!control)
+  const offline = downloadCheck(check, waiting ? 'Waiting' : control ? 'Downloading' : '')
   const weather = weatherCheck(
     area,
     date,

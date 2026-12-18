@@ -35,7 +35,7 @@ test('a protected subset is complete only for that outing, even if the rest was 
   assert.equal(downloadCheck(fresh).issue, 'Not saved offline')
   assert.equal(downloadCheck({ ...check, plan: whole }).action, 'Finish download')
   assert.equal(downloadCheck({ ...fresh, started: true }).action, 'Resume download')
-  assert.equal(downloadCheck({ ...check, plan: whole }, true).issue, 'Downloading')
+  assert.equal(downloadCheck({ ...check, plan: whole }, 'Downloading').issue, 'Downloading')
   // The forecast goes out of date by itself, and has its own row.
   assert.equal(downloadCheck({ ...check, weather: new Set() }).issue, undefined)
   for (const [file, label] of [
