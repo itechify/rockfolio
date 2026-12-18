@@ -52,7 +52,9 @@ export const MapPins = memo(function MapPins(props: Props) {
         bottom: rect.bottom - origin.top + 4,
       }
     })
-    return { groups, pins: arrange(nearby, (p) => map.project(p), zoom, small, measure, controls), zoom }
+    const size = { width, height }
+    const pins = arrange(nearby, (p) => map.project(p), zoom, small, measure, controls, size)
+    return { groups, pins, zoom }
   }, [map, items, stops, small, revision, width, height])
   const target = hovered.replace(/^(?:pin|area)-/, '')
   const current = target ? groups.find((g) => g.items.some((c) => c.id === target)) : undefined

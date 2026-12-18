@@ -110,6 +110,7 @@ export function arrange(
   small: boolean,
   measure: (name: string) => number,
   controls: Obstacle[] = [],
+  frame = { width: Infinity, height: Infinity },
 ) {
   const placed = controls.slice()
   const gap = small ? 69 : 102
@@ -154,11 +155,14 @@ export function arrange(
         )
       if (overlaps(left, top)) {
         const [fromX, fromY] = [left, top]
+        // A spot past the edge of the map would hide part of the pin, so it's the last resort.
+        const hidden = (a: number, b: number) =>
+          a < half || a > frame.width - half || b < above || b > frame.height - below ? 1e4 : 0
         let best = Infinity
         const rows = [fromY, ...placed.flatMap((p) => [p.top - below, p.bottom + above])]
         for (const a of [fromX, ...placed.flatMap((p) => [p.left - half, p.right + half])])
           for (const b of rows) {
-            const far = Math.hypot(a - fromX, b - fromY)
+            const far = Math.hypot(a - fromX, b - fromY) + hidden(a, b)
             if (far >= best || overlaps(a, b)) continue
             best = far
             left = a

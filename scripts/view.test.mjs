@@ -312,6 +312,29 @@ test('crowded pins move to the nearest free spot', () => {
   const few = find('few')
   assert.deepEqual([few.top, few.left < 190, 190 - few.left < 110], [200, true, true])
 })
+test('a crowded pin stays on the map while there is room', () => {
+  const pins = [5, 1].map((count, i) => ({
+    label: String(i),
+    items: Array(count).fill(climbs[0]),
+    point: [200, 60 - i * 20],
+  }))
+  const place = (frame) =>
+    arrange(
+      pins,
+      ([x, y]) => ({ x, y }),
+      5,
+      true,
+      () => 60,
+      [{ left: 0, right: 400, top: 130, bottom: 170 }],
+      frame,
+    )[1]
+  const size = { width: 400, height: 400 }
+  const { left, top } = place(size)
+  assert.ok(left >= 39 && left <= 361 && top >= 27 && top <= 352, left + ', ' + top)
+  // With no room left on the map, it still gets a spot.
+  const past = place({ width: 80, height: 60 })
+  assert.ok(Number.isFinite(past.left) && Number.isFinite(past.top))
+})
 test('distances and nearby climbs use verified points only', () => {
   const bishop = [-118.39, 37.36]
   const vegas = [-115.14, 36.17]
