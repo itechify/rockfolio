@@ -12,57 +12,73 @@ export type Item = {
   detail: string
   // No issue means ready. Null means the check doesn't apply to this outing.
   issue?: string | null
+  /** Heads information that has nothing to confirm, so it is shown but not counted. */
+  note?: string
   link?: string
 }
 
-/** A requirement only for some hours stays advice, since a plan has no arrival time. */
+/**
+ * Ask only about a pass, permit, reservation or closure that applies to this day and parking. With
+ * either unknown, it might. A requirement for some hours doesn't say that you need the document, since
+ * a plan has no arrival time.
+ */
 export function accessCheck(area: string, confirmed: boolean, date = '', point = '') {
   const access = land[area]
   const need = access?.need
   const rule = access?.requirement
-  const applies =
+  const month = Number(date.slice(5, 7))
+  const possible =
     rule &&
-    (!rule.months || rule.months.includes(Number(date.slice(5, 7)))) &&
-    !rule.from &&
-    !rule.until &&
-    (!rule.point || point === rule.point)
+    (!rule.months || !month || rule.months.includes(month)) &&
+    (!rule.point || !point || point === rule.point)
+  const applies =
+    possible && (!rule.months || !!month) && !rule.from && !rule.until && (!rule.point || !!point)
+  const ask = !!need && (access.restricted || (rule ? possible : !access.advice))
   return {
     title: 'Access',
     detail: need || (access ? 'No special requirements listed.' : 'No access notes. Check locally.'),
-    issue:
-      access && !need
-        ? null
-        : confirmed
-          ? undefined
-          : applies
-            ? rule.document + ' not confirmed'
-            : 'Check access',
+    issue: !ask
+      ? null
+      : confirmed
+        ? undefined
+        : applies
+          ? rule.document + ' not confirmed'
+          : 'Check access',
+    ...(!ask && (need || !access) && { note: need ? 'Good to know' : 'Check locally' }),
     action: applies ? 'I have it' : 'I checked',
     link: access?.page,
   }
 }
 
-export function downloadCheck(check?: Check) {
+export function downloadCheck(check?: Check, busy = false) {
   const title = 'Offline'
   if (!check) return { title, detail: 'Checking this device…', issue: 'Checking download' }
   const { plan, pinned, catalog, weather, have } = check
   const missing = [
     !catalog && 'catalog',
     !covers(plan.photos, pinned) && 'photos',
-    !covers(plan.map, pinned) && 'topo',
+    !covers(plan.map, pinned) && 'walking map',
     !covers(plan.approach, pinned) && 'trails',
     plan.weather.some((name) => !weather.has(name)) && 'forecast',
   ].filter(Boolean)
   const saved = plan.files.some((file) => pinned.has(file))
-  const issue = !missing.length ? undefined : saved ? 'Partially saved' : 'Download incomplete'
+  const issue = !missing.length
+    ? undefined
+    : busy
+      ? 'Downloading'
+      : saved
+        ? 'Partially saved'
+        : 'Not saved offline'
   const detail = !issue
     ? plan.map.length
-      ? 'Photos, topo, trails and catalog saved.'
+      ? 'Photos, walking map, trails and catalog saved.'
       : 'Photos and catalog saved. No mapped approach.'
     : (check.status === 'cached' ? 'Browsing cache only. ' : '') +
       'Still to save · ' +
       missing.join(', ')
-  return { title, issue, detail, bytes: estimate(plan.files, have) }
+  // Files can be here from another trip, before this one has started.
+  const action = check.started ? 'Resume download' : saved ? 'Finish download' : 'Download for offline'
+  return { title, issue, detail, action, bytes: estimate(plan.files, have) }
 }
 
 /** Use circuit anchors in the same order as the planner, including meet-only stops. */
@@ -175,11 +191,17 @@ export function checklist(place: string, rows: Item[]) {
   const text = [
     'Before you leave · ' + place,
     summary + '\nCheck access and downloads on your own device too.',
-    ...applicable.map(({ title, issue, detail, link }) =>
-      [(issue ? '[ ] ' : '[x] ') + title + (issue ? ' · ' + issue : ''), detail, link]
-        .filter(Boolean)
-        .join('\n'),
-    ),
+    ...rows
+      .filter((row) => row.issue !== null || row.note)
+      .map(({ title, issue, note, detail, link }) =>
+        [
+          (note ? '' : issue ? '[ ] ' : '[x] ') + title + (note || issue ? ' · ' + (note || issue) : ''),
+          detail,
+          link,
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      ),
   ].join('\n\n')
   return { summary, text }
 }

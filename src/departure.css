@@ -100,6 +100,12 @@ dialog.departure {
 .departure-actions {
   flex-wrap: wrap;
 }
+/* A long area name with its progress takes a second line. */
+.departure-actions .prepare {
+  flex-shrink: 1;
+  white-space: normal;
+  text-align: left;
+}
 .departure li .primary,
 .departure li .secondary {
   margin-block: 4px;

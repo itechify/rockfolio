@@ -52,6 +52,7 @@
   "Malibu Creek": {
     "manager": "Malibu Creek State Park",
     "page": "https://www.parks.ca.gov/?page_id=614",
+    "advice": true,
     "need": "Parking in the park has a fee."
   },
   "Corona Del Mar": {
@@ -65,16 +66,19 @@
   "Castle Rock": {
     "manager": "Castle Rock State Park",
     "page": "https://www.parks.ca.gov/?page_id=538",
+    "advice": true,
     "need": "Parking in the park has a fee."
   },
   "Cottonwood Lakes": {
     "manager": "Inyo National Forest",
     "page": "https://www.fs.usda.gov/r05/inyo/recreation/trails/cottonwood-lakes-trail",
+    "advice": true,
     "need": "Staying overnight needs a wilderness permit all year."
   },
   "South Fork Lakes": {
     "manager": "Inyo National Forest",
     "page": "https://www.fs.usda.gov/r05/inyo/recreation/trails/cottonwood-lakes-trail",
+    "advice": true,
     "need": "Staying overnight needs a wilderness permit all year."
   },
   "Whitney Portal": {
@@ -169,6 +173,7 @@
   "Mesa Rim Mission Valley": {
     "manager": "Mesa Rim Mission Valley",
     "page": "https://mesarim.com/missionvalley/first-visit/",
+    "advice": true,
     "need": "Every visitor completes a waiver."
   },
   "Red Rock": {
@@ -190,21 +195,25 @@
   "Horse Pens 40": {
     "manager": "Horse Pens 40, private park",
     "page": "https://www.seclimbers.org/project/horse-pens-40/",
+    "advice": true,
     "need": "Sign in and pay the day fee at the camp store."
   },
   "Stone Fort": {
     "manager": "Stone Fort, private land",
     "page": "https://www.seclimbers.org/project/stone-fort/",
+    "advice": true,
     "need": "Check in at the field house to pay and sign a waiver."
   },
   "Bishop": {
     "manager": "Inyo National Forest and BLM Bishop Field Office",
     "page": "https://www.fs.usda.gov/r05/inyo/recreation/opportunities/climbing-and-caving",
+    "advice": true,
     "need": "At the Buttermilks, camping is allowed only on national forest land."
   },
   "Mt. Woodson": {
     "manager": "City of San Diego, with Poway and San Diego County",
     "page": "https://www.sdparks.org/content/sdparks/en/park-pages/MtWoodsonGatewayCountyPreserve.html",
+    "advice": true,
     "need": "The county lot on Highway 67 costs $5 and is open from sunrise to sunset."
   },
   "Idyllwild": {
@@ -215,6 +224,7 @@
   "Big Rock": {
     "manager": "Naturaland Trust",
     "page": "https://carolinaclimbers.org/climbing-areas/big-rock.html",
+    "advice": true,
     "need": "Park only in the lot, never on the road."
   },
   "Moe's Valley": {
@@ -259,11 +269,13 @@
   "Simpson Park": {
     "manager": "City of Hemet",
     "page": "https://www.hemetca.gov/616/Simpson-Park",
+    "advice": true,
     "need": "The gates close at 8 p.m."
   },
   "Lake Perris": {
     "manager": "California State Parks",
     "page": "https://www.parks.ca.gov/?page_id=651",
+    "advice": true,
     "need": "Entering the park has a fee."
   },
   "Snow Valley": {
@@ -359,6 +371,7 @@
   "Little Cottonwood Canyon": {
     "manager": "Uinta-Wasatch-Cache National Forest",
     "page": "https://www.fs.usda.gov/r04/uinta-wasatch-cache/recreation/little-cottonwood-canyon-scenic-byway",
+    "advice": true,
     "need": "The canyon supplies drinking water, so dogs aren't allowed."
   },
   "Joe's Valley": {
@@ -407,6 +420,7 @@
   "McKenzie Pond": {
     "manager": "New York State DEC",
     "page": "https://dec.ny.gov/places/saranac-lakes-wild-forest",
+    "advice": true,
     "need": "Park in the small signed pull-off on McKenzie Pond Road."
   },
   "Crane Mountain": {
@@ -439,6 +453,7 @@
   "Virgin Gorda": {
     "manager": "National Parks Trust of the Virgin Islands",
     "page": "https://www.bvinationalparkstrust.org/",
+    "advice": true,
     "need": "The Baths charges an entry fee."
   },
   "Fontainebleau": {

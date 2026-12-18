@@ -8,6 +8,7 @@ import {
   CircleCheck,
   CircleMinus,
   Copy,
+  Info,
   RefreshCw,
   Share2,
   X,
@@ -31,19 +32,26 @@ import { Prepare, sizeLabel } from './Offline'
 import { land } from './season'
 import { sharesNatively } from './share'
 import { trailFinder } from './trails'
+import { useBack } from './useBack'
 import { useTrails } from './useTrails'
-import { useTrip } from './TripDialog'
+import { goesOn, useTrip } from './TripDialog'
 import './departure.css'
 
 function Row({ item, children }: { item: Item; children?: ReactNode }) {
-  const Icon = item.issue === null ? CircleMinus : item.issue ? CircleAlert : CircleCheck
+  const Icon = item.note
+    ? Info
+    : item.issue === null
+      ? CircleMinus
+      : item.issue
+        ? CircleAlert
+        : CircleCheck
   return (
     <li>
       <Icon size={19} aria-hidden="true" />
       <div>
         <div className="departure-label">
           <h3>{item.title}</h3>
-          <span>{item.issue === null ? 'Not applicable' : item.issue || 'Ready'}</span>
+          <span>{item.note ?? (item.issue === null ? 'Not applicable' : item.issue || 'Ready')}</span>
         </div>
         <p>{item.detail}</p>
         {children}
@@ -75,26 +83,21 @@ export function Departure({
   const ref = useRef<HTMLDialogElement>(null)
   const area = list[0].area
   const { reading, forecasts, fell, partial, pending } = useForecast(true)
-  const { check, online, start, control, message, saver } = useTrip(list, reading?.time)
+  const { check, online, start, control, message, saver, leave } = useTrip(list, reading?.time)
   const trails = useTrails([area])
   const stop = stops?.[meet - 1]
   const parking = useMemo(() => {
     const anchors = stops?.map((s) => list.find((c) => c.id === (s.anchor ?? s.ids[0]))!)
-    return parkingCheck(
-      anchors ?? list,
-      trailFinder(trails),
-      meet > 1 ? anchors?.[meet - 1] : undefined,
-    )
+    return parkingCheck(anchors ?? list, trailFinder(trails), meet > 1 ? anchors?.[meet - 1] : undefined)
   }, [list, stops, meet, trails])
   const { first, date, select } = useOutingDate(area, list, group, planned)
   const [now, tick] = useState(Date.now)
   const [, redraw] = useState(0)
-  const checkAccess = (confirmed: boolean) =>
-    accessCheck(area, confirmed, date, parking.point)
+  const checkAccess = (confirmed: boolean) => accessCheck(area, confirmed, date, parking.point)
   const key = 'rockfolio:access:' + area + ':' + date + ':' + checkAccess(false).action
   const confirmed = acknowledged(key)
   const access = checkAccess(confirmed)
-  const offline = downloadCheck(check)
+  const offline = downloadCheck(check, !!control)
   const weather = weatherCheck(
     area,
     date,
@@ -166,10 +169,11 @@ export function Departure({
     }
   }
   function exit() {
-    control?.abort()
+    leave()
     copy('')
     close()
   }
+  useBack(exit)
   return createPortal(
     <dialog
       className="departure"
@@ -230,10 +234,11 @@ export function Departure({
                 </button>
               ) : (
                 <button className="secondary" disabled={!online || !check?.catalog} onClick={start}>
-                  <ArrowDownToLine size={16} /> Finish download
+                  <ArrowDownToLine size={16} /> {offline.action ?? 'Download for offline'}
                   {offline.bytes ? ' · ~' + sizeLabel(offline.bytes) : ''}
                 </button>
               )}
+              {control && <p>{goesOn}</p>}
               {message && <p role="alert">{message}</p>}
               {!canKeep ? (
                 <p>Offline downloads aren’t available in this browser or preview.</p>
@@ -245,7 +250,7 @@ export function Departure({
             </>
           )}
           <div className="departure-actions">
-            <Prepare items={list} label="Download details" disabled={!!control} />
+            <Prepare items={list} label="What’s included" quiet />
             {entire && entire.length > list.length && (
               <Prepare
                 items={entire}

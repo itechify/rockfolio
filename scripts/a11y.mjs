@@ -97,7 +97,7 @@ export async function accessibility(browser, base) {
     await scan('Area guide', '.area-guide .about')
     const checks = page.locator('.area-guide .departure-button')
     await checks.press('Enter')
-    const trip = button('Download details')
+    const trip = button('What’s included')
     await trip.press('Enter')
     await modal('Trip', '.trip-place', trip)
     await modal('Departure', '.departure-heading', checks)

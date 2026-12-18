@@ -43,24 +43,27 @@ export async function checkDeparture(browser, base, shots) {
       await shot('guide')
       await press('Before you leave')
       await dialog.getByText(/Forecast from/).waitFor()
-      await dialog.getByText('Download incomplete', { exact: true }).waitFor()
+      await dialog.getByText('Not saved offline', { exact: true }).waitFor()
       assert.match(await summary.innerText(), /2 of 4 ready · Permit not confirmed/)
       assert.match(await dialog.innerText(), /Tramway · 5 climbs/)
-      assert.match(await dialog.innerText(), /Finish download · ~\d+ MB/)
+      assert.match(await dialog.innerText(), /Download for offline · ~\d+ MB/)
       assert.match(
         await dialog.getByRole('link', { name: 'Open in maps' }).getAttribute('href'),
         /destination=33.83936,-116.61341$/,
       )
+      // One button starts the download. The other opens the list of files.
+      assert.equal(await dialog.getByRole('button', { name: /download/i }).count(), 1)
+      await button('What’s included').waitFor()
       assert.ok(await dialog.evaluate((el) => el.scrollWidth === el.clientWidth))
       await shot('departure')
       await press('Copy checklist')
       await button('Checklist copied').waitFor()
       const text = await page.evaluate(() => window.copied)
       assert.match(text, /Permit not confirmed/)
-      assert.match(text, /Download incomplete/)
+      assert.match(text, /\[ \] Offline · Not saved offline/)
       assert.match(text, /Palm Springs Aerial Tramway/)
       await press('I have it')
-      assert.match(await summary.innerText(), /3 of 4 ready · Download incomplete/)
+      assert.match(await summary.innerText(), /3 of 4 ready · Not saved offline/)
       await page.getByLabel('Plan date').selectOption({ index: 1 })
       assert.match(await summary.innerText(), /Permit not confirmed/)
       await page.keyboard.press('Escape')
@@ -69,7 +72,7 @@ export async function checkDeparture(browser, base, shots) {
       await page.reload()
       await openGuide(page)
       await press('Before you leave')
-      await dialog.getByText('Download incomplete', { exact: true }).waitFor()
+      await dialog.getByText('Not saved offline', { exact: true }).waitFor()
       assert.equal(await page.getByLabel('Plan date').inputValue(), '2026-12-18')
       assert.equal(await button('I have it').getAttribute('aria-pressed'), 'false')
       await page.getByLabel('Plan date').selectOption({ index: 0 })
@@ -84,6 +87,23 @@ export async function checkDeparture(browser, base, shots) {
       const again = page.waitForRequest(service)
       await press('Refresh forecast')
       await again
+      await press('Done')
+      // A rule about camping asks nothing of a day visitor, so it is shown but not counted.
+      await page.goto(base + '?channel=jaredsartini&area=Bishop')
+      await openGuide(page)
+      await press('Before you leave')
+      await dialog.getByText(/Forecast from/).waitFor()
+      await dialog.getByText('Good to know', { exact: true }).waitFor()
+      await dialog.getByText('Not saved offline', { exact: true }).waitFor()
+      assert.match(await dialog.innerText(), /At the Buttermilks, camping is allowed only/)
+      assert.match(await summary.innerText(), /2 of 3 ready · Not saved offline/)
+      assert.equal(await button('I checked').count(), 0)
+      await shot('bishop')
+      await press('Copy checklist')
+      assert.match(
+        await page.evaluate(() => window.copied),
+        /\nAccess · Good to know\nAt the Buttermilks/,
+      )
       await press('Done')
       await page.goto(base + '?channel=jaredsartini&area=Horse+Flats&circuit=V1~V3,V4~V6&meet=3')
       if (phone) await page.locator('.grip').tap()
@@ -140,8 +160,7 @@ export async function offlineDeparture(browser, base, shots) {
     }
     await open()
     await dialog.getByRole('button', { name: 'I have it' }).tap()
-    const finish = dialog.getByRole('button', { name: /Finish download/ })
-    await finish.tap()
+    await dialog.getByRole('button', { name: /^Download for offline/ }).tap()
     await dialog.getByText('4 of 4 ready').waitFor()
     await dialog.getByRole('button', { name: 'Done' }).tap()
     const badge = page.locator('.area-guide .departure-button')
@@ -149,7 +168,7 @@ export async function offlineDeparture(browser, base, shots) {
     await context.setOffline(true)
     await page.goto(base + '?area=Tramway&grade=V5')
     await openGuide(page)
-    await badge.getByText('Other trip saved · Check 5 climbs').waitFor()
+    await badge.getByText('Not saved offline · 5 climbs').waitFor()
     if (shots) await page.screenshot({ path: shots + '/other-390.png' })
     await open()
     await dialog.getByText(/Still to save · photos/).waitFor()
@@ -168,10 +187,11 @@ export async function offlineDeparture(browser, base, shots) {
     await dialog.getByText('3 of 4 ready · Partially saved').waitFor()
     assert.match(await dialog.innerText(), /Still to save · photos/)
     assert.match(await dialog.innerText(), /Forecast from/)
-    assert.ok(await finish.isDisabled())
+    const resume = dialog.getByRole('button', { name: /^Resume download/ })
+    assert.ok(await resume.isDisabled())
     if (shots) await page.screenshot({ path: shots + '/partial-390.png' })
     await context.setOffline(false)
-    await finish.tap()
+    await resume.tap()
     await dialog.getByText('4 of 4 ready').waitFor()
     await dialog.getByRole('button', { name: 'Done' }).tap()
     await page.evaluate(async () => {
@@ -184,6 +204,97 @@ export async function offlineDeparture(browser, base, shots) {
     await open()
     await dialog.getByText(/Still to save · catalog/).waitFor()
   } finally {
+    await context.close()
+  }
+}
+
+/** Closing a checklist leaves its download running, with the progress where the checklist opens.
+ * Nothing says "Ready offline" before everything is there, and a download that stops says so. */
+export async function closedDownload(browser, base, shots) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  })
+  page.setDefaultTimeout(15000)
+  const context = page.context()
+  // Relief tiles wait here, so a download stays unfinished for as long as a step needs.
+  let gate = Promise.withResolvers()
+  let failing = false
+  const btn = (name) => page.getByRole('button', { name, exact: typeof name === 'string' })
+  const shot = async (name) => {
+    if (shots) await page.screenshot({ path: shots + '/' + name + '-390.png' })
+  }
+  try {
+    await localOnly(context)
+    await context.route(service, weather())
+    await context.route('https://s3.amazonaws.com/elevation-tiles-prod/**', async (route) => {
+      await gate.promise
+      // A paused download has already given up on its tiles.
+      await (failing ? route.abort() : route.fallback()).catch(() => {})
+    })
+    await page.goto(base + '?area=Tramway&grade=V4')
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated')
+    await openGuide(page)
+    const badge = page.locator('.area-guide .departure-button')
+    const dialog = page.locator('dialog.departure')
+    const pause = dialog.getByRole('button', { name: /^Pause download · [1-9]/ })
+    const done = async () => {
+      await dialog.getByRole('button', { name: 'Done' }).tap()
+      await dialog.waitFor({ state: 'detached' })
+    }
+    await badge.tap()
+    await dialog.getByRole('button', { name: /^Download for offline · ~/ }).tap()
+    await pause.waitFor()
+    await shot('downloading')
+    await done()
+    await badge.getByText(/^Downloading \d+% · 5 climbs$/).waitFor()
+    await shot('closed')
+    // Reading other pages meanwhile doesn't stop it either, and the Saved page lists it.
+    await page.locator('nav a').last().tap()
+    await page.locator('main .trip-storage summary').tap()
+    await page.locator('.trip-storage small', { hasText: /^Downloading \d+%/ }).waitFor()
+    assert.ok(await btn('Remove Tramway from this device').isDisabled())
+    await shot('storage')
+    await page.goBack()
+    await openGuide(page)
+    await badge.getByText(/^Downloading \d+%/).waitFor()
+    // It can still be paused, and then says that it isn't finished.
+    await badge.tap()
+    await pause.tap()
+    await dialog.getByRole('button', { name: /^Resume download/ }).waitFor()
+    await done()
+    await badge.getByText('Download not finished · 5 climbs').waitFor()
+    await shot('paused')
+    await badge.tap()
+    await dialog.getByRole('button', { name: /^Resume download/ }).tap()
+    await pause.waitFor()
+    await page.goBack()
+    await dialog.waitFor({ state: 'detached' })
+    await badge.getByText(/^Downloading \d+%/).waitFor()
+    gate.resolve()
+    await badge.getByText('Ready offline · 5 climbs').waitFor()
+    // Part of the area is here, which is neither all of it nor another trip.
+    await page.goto(base + '?area=Tramway')
+    await openGuide(page)
+    await badge.getByText('5 of 20 climbs saved offline').waitFor()
+    await shot('part')
+    // A download that fails behind a closed checklist says so, and the checklist says why.
+    gate = Promise.withResolvers()
+    await badge.tap()
+    await dialog.getByRole('button', { name: /^Finish download · ~/ }).tap()
+    await pause.waitFor()
+    await done()
+    await badge.getByText(/^Downloading \d+%/).waitFor()
+    failing = true
+    gate.resolve()
+    await badge.getByText('Download stopped · 20 climbs').waitFor()
+    await shot('stopped')
+    await badge.tap()
+    await dialog.getByRole('alert').filter({ hasText: 'Download interrupted' }).waitFor()
+    await dialog.getByRole('button', { name: /^Resume download/ }).waitFor()
+  } finally {
+    gate.resolve()
     await context.close()
   }
 }

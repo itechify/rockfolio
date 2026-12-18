@@ -105,8 +105,8 @@ export async function offlineMeetings(browser, base) {
     for (const { page, context, press, click, open } of [a, b]) {
       await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated')
       await press(page.getByRole('button', { name: /^Before you leave/ }))
-      await click('Download details')
-      await click(/^Download for offline/)
+      await click('What’s included')
+      await press(page.locator('dialog.trip').getByRole('button', { name: /^Download for offline/ }))
       await page.getByRole('dialog', { name: 'Ready offline' }).waitFor()
       await page.locator('dialog.trip').getByRole('button', { name: 'Done' }).tap()
       await context.route(/^https:/, (route) => route.abort())

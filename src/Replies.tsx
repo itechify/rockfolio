@@ -14,6 +14,7 @@ import {
   type Reply,
 } from './replies'
 import { pageLink, share, sharesNatively } from './share'
+import { useBack } from './useBack'
 import { fold, gradeLabel, writeView, type Band, type View } from './view'
 import './replies.css'
 
@@ -129,6 +130,7 @@ export function ReplyForm({
     el.showModal()
     return () => el.close()
   }, [])
+  useBack(close)
   async function send() {
     // A random ID per sender, plan and weekend lets two devices reply under the same name.
     const key = prefix + ':replies:' + comparisonKey(plan, weekend) + ':sender:' + name.trim()
