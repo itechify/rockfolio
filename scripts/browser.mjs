@@ -1846,6 +1846,8 @@ try {
       await localOnly(page.context())
       await page.addInitScript(
         (ids) => {
+          // Drawing the map takes most of the time, and it has checks of its own.
+          HTMLCanvasElement.prototype.getContext = () => null
           localStorage.setItem('rockfolio:@BetaByJ', JSON.stringify(ids))
           localStorage.setItem('rockfolio:@BetaByJ:shortlist', '["Joshua Tree","Red Rock","Bishop"]')
         },
