@@ -137,8 +137,8 @@ function Pin({
   }, [map, point, x, y, left, top])
   const active = target ? group.items.find((c) => c.id === target) : undefined
   const item = active ?? group.items[0]
-  const named = !number && target === hovered && active
-  const [label, more] = named || number ? [active?.name ?? group.label, 0] : nameParts(group.label)
+  const name = number ? group.label : target === hovered && active?.name
+  const [label, more] = name ? [name, 0] : nameParts(group.label)
   const second = paired ? otherBeta(item)?.climb : null
   const preview = !number && active && hovered.startsWith('pin-')
   const leave = useRef<number>(undefined)
