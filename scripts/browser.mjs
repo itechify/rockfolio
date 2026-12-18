@@ -368,6 +368,29 @@ try {
       await tip.filter({ hasText: 'tap its time to loop it' }).waitFor()
       await page.close()
     })
+  checks.add('a likely washout is never a best bet', async () => {
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    await localOnly(page.context())
+    const wet = { weather_code: 61, precipitation_probability_max: 80, precipitation_sum: 0 }
+    // The first area asked for.
+    let dry = 0
+    await page.route(service, weather({ day: (place) => (place === dry ? {} : wet) }))
+    const bets = page.getByRole('region', { name: /^Best bets (this|next) weekend/ })
+    const known = bets.getByRole('status').filter({ hasText: 'Weekend forecasts available' })
+    const areas = app.resolvedUrls.local[0] + '?channel=betabyj&page=areas'
+    await page.goto(areas)
+    await known.waitFor()
+    for (const pick of await bets.getByRole('link').allInnerTexts())
+      assert.doesNotMatch(pick, /[5-9]\d% rain or snow/)
+    // With nowhere left to suggest, it says why.
+    dry = -1
+    await page.evaluate(() => localStorage.clear())
+    await page.goto(areas + '&region=California')
+    await known.waitFor()
+    await bets.getByText('None here. Rain or snow is likely').waitFor()
+    assert.equal(await bets.getByRole('link').count(), 0)
+    await page.close()
+  })
   checks.add('typical monthly weather without forecast', async () => {
     const page = await browser.newPage({ reducedMotion: 'reduce' })
     await localOnly(page.context())

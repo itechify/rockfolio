@@ -15,6 +15,9 @@ export function weekendScore(seasonal: boolean, wet: number, climbs: number, sav
   return (seasonal ? 40 : 0) + 40 * (1 - wet / 100) + Math.min(10, climbs / 5) + Math.min(10, 2 * saved)
 }
 
+/** More likely wet than dry on its wetter day. No season or number of saves makes that a best bet. */
+export const washedOut = (days?: Day[]) => (weekendChance(days) ?? 0) >= 50
+
 export function bestBets(groups: AreaSummary[], month: number) {
   return groups
     .flatMap(({ area, items, days, fell, saved }) => {

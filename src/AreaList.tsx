@@ -2,7 +2,7 @@ import { useCallback, useRef } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import type { Climb, Point } from './catalog'
 import { weekendTitle, type useForecast } from './forecast'
-import { bestBets, type AreaSummary } from './bestBets'
+import { bestBets, washedOut, type AreaSummary } from './bestBets'
 import { areaLink, follow } from './share'
 import { DryAlternative } from './DryAlternative'
 import { AreaCard } from './AreaCard'
@@ -27,20 +27,29 @@ function BestBets({
   pending: boolean
   since: number
 }) {
-  const picks = bestBets(groups, month)
-  if (!picks.length) return null
+  const picks = bestBets(
+    groups.filter((g) => !washedOut(g.days)),
+    month,
+  )
+  // Say that the weather rules everything out, rather than leave out the section without a word.
+  const rainedOff = !picks.length && groups.some((g) => washedOut(g.days))
+  if (!picks.length && !rainedOff) return null
   return (
     <section className="best-bets" aria-labelledby="best-heading">
       <h2 id="best-heading">Best bets {weekendTitle(groups.find((g) => g.days?.length)?.days)}</h2>
-      <details>
-        <summary>
-          Why these? <ChevronDown size={15} />
-        </summary>
-        <p>
-          These have the best mix of good season, dry weather, climbs to watch and climbs you saved,
-          leaving out sandstone that may be wet.
-        </p>
-      </details>
+      {rainedOff ? (
+        <p>None here. Rain or snow is likely, or sandstone may be wet.</p>
+      ) : (
+        <details>
+          <summary>
+            Why these? <ChevronDown size={15} />
+          </summary>
+          <p>
+            These have the best mix of good season, dry weather, climbs to watch and climbs you saved,
+            leaving out likely rain or snow and sandstone that may be wet.
+          </p>
+        </details>
+      )}
       {since > 0 && (
         <small>
           Forecast from{' '}
@@ -89,7 +98,7 @@ function BestBets({
       <span role="status" className="sr">
         {pending
           ? 'Checking weekend forecasts'
-          : picks.every((p) => p.rain === undefined)
+          : !rainedOff && picks.every((p) => p.rain === undefined)
             ? 'Using typical monthly weather'
             : 'Weekend forecasts available'}
       </span>

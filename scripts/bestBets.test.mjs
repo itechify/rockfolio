@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bestBets, weekendScore } from '../src/bestBets.ts'
+import { bestBets, washedOut, weekendScore } from '../src/bestBets.ts'
 import { years } from '../src/season.ts'
 
 test('conditions dominate the capped bonuses for more climbs and unfinished saves', () => {
@@ -63,4 +63,12 @@ test('a dry weekend does not outweigh Friday rain on sandstone', () => {
   )
   rock.days = [{ ...friday, rain: 0, code: 0, fell: 0 }, ...weekend(0)]
   assert.equal(bestBets([rock], 11)[0].rain, 0)
+})
+
+test('a weekend is washed out once its wetter day is more likely wet than dry', () => {
+  assert.equal(washedOut(weekend(49)), false)
+  assert.equal(washedOut(weekend(50)), true)
+  // A day without a forecast, or no forecast at all, rules nothing out.
+  assert.equal(washedOut(weekend(null)), false)
+  assert.equal(washedOut(undefined), false)
 })
