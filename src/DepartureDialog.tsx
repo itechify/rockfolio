@@ -33,7 +33,7 @@ import { sharesNatively } from './share'
 import { trailFinder } from './trails'
 import { useBack } from './useBack'
 import { useTrails } from './useTrails'
-import { useTrip } from './TripDialog'
+import { goesOn, useTrip } from './TripDialog'
 import './departure.css'
 
 function Row({ item, children }: { item: Item; children?: ReactNode }) {
@@ -76,22 +76,17 @@ export function Departure({
   const ref = useRef<HTMLDialogElement>(null)
   const area = list[0].area
   const { reading, forecasts, fell, partial, pending } = useForecast(true)
-  const { check, online, start, control, message, saver } = useTrip(list, reading?.time)
+  const { check, online, start, control, message, saver, leave } = useTrip(list, reading?.time)
   const trails = useTrails([area])
   const stop = stops?.[meet - 1]
   const parking = useMemo(() => {
     const anchors = stops?.map((s) => list.find((c) => c.id === (s.anchor ?? s.ids[0]))!)
-    return parkingCheck(
-      anchors ?? list,
-      trailFinder(trails),
-      meet > 1 ? anchors?.[meet - 1] : undefined,
-    )
+    return parkingCheck(anchors ?? list, trailFinder(trails), meet > 1 ? anchors?.[meet - 1] : undefined)
   }, [list, stops, meet, trails])
   const { first, date, select } = useOutingDate(area, list, group, planned)
   const [now, tick] = useState(Date.now)
   const [, redraw] = useState(0)
-  const checkAccess = (confirmed: boolean) =>
-    accessCheck(area, confirmed, date, parking.point)
+  const checkAccess = (confirmed: boolean) => accessCheck(area, confirmed, date, parking.point)
   const key = 'rockfolio:access:' + area + ':' + date + ':' + checkAccess(false).action
   const confirmed = acknowledged(key)
   const access = checkAccess(confirmed)
@@ -167,7 +162,7 @@ export function Departure({
     }
   }
   function exit() {
-    control?.abort()
+    leave()
     copy('')
     close()
   }
@@ -236,6 +231,7 @@ export function Departure({
                   {offline.bytes ? ' · ~' + sizeLabel(offline.bytes) : ''}
                 </button>
               )}
+              {control && <p>{goesOn}</p>}
               {message && <p role="alert">{message}</p>}
               {!canKeep ? (
                 <p>Offline downloads aren’t available in this browser or preview.</p>
@@ -247,7 +243,7 @@ export function Departure({
             </>
           )}
           <div className="departure-actions">
-            <Prepare items={list} label="Download details" disabled={!!control} />
+            <Prepare items={list} label="Download details" quiet />
             {entire && entire.length > list.length && (
               <Prepare
                 items={entire}

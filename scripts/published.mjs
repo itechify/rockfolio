@@ -1,5 +1,5 @@
 import { checkAngles } from './angles.mjs'
-import { offlineDeparture } from './departure.mjs'
+import { closedDownload, offlineDeparture } from './departure.mjs'
 import { offlineMeetings } from './meeting.mjs'
 // Checks on the built site: link previews and browsing without a connection.
 import assert from 'node:assert/strict'
@@ -927,6 +927,7 @@ try {
   checks.add('savedSearch', () => savedSearch(browser, base))
   checks.add('checkAngles', () => checkAngles(browser, base, { published: true }))
   checks.add('offlineDeparture', () => offlineDeparture(browser, base))
+  checks.add('closedDownload', () => closedDownload(browser, base))
   checks.add('tripReadiness', () => tripReadiness(base))
   checks.add('updateDuringTrip', () => updateDuringTrip(base))
   checks.add('fullDuringTrip', () => fullDuringTrip(base))

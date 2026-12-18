@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowDownToLine, HardDrive, Trash2 } from 'lucide-react'
 import { climbs, type Climb } from './catalog'
 import { useOnline } from './here'
-import { useTrips, type Trip } from './offline'
+import { progressOf, selectionOf, useDownload, useRunning, useTrips, type Trip } from './offline'
 import './offline.css'
 
 export const sizeLabel = (bytes: number) =>
@@ -14,10 +14,8 @@ const date = (time: number) =>
 export function TripBadge({ items }: { items: Climb[] }) {
   const trips = useTrips()
   const online = useOnline()
-  const key = items
-    .map((c) => c.id)
-    .sort()
-    .join(',')
+  const key = selectionOf(items.map((c) => c.id))
+  const download = useDownload(key)
   const [result, setResult] = useState<{ key: string; trips: Trip[]; online: boolean; label: string }>()
   const area = items[0].area
   const stored = trips.some((t) => t.names.includes(area))
@@ -30,13 +28,18 @@ export function TripBadge({ items }: { items: Climb[] }) {
       try {
         const { inspect } = await import('./downloadTrip')
         const check = await inspect(items)
-        const other = trips.some((t) => t.ready && t.names.includes(area) && t.key !== check.key)
+        const ids = new Set(trips.flatMap((t) => (t.ready ? t.ids : [])))
+        const saved = items.filter((c) => ids.has(c.id)).length
         label =
           check.status === 'pinned'
             ? 'Ready offline'
-            : !check.started && other
-              ? 'Other trip saved'
-              : 'Offline incomplete'
+            : check.started
+              ? 'Download not finished'
+              : !saved
+                ? 'Not saved offline'
+                : saved < items.length
+                  ? saved + ' of ' + count + ' saved offline'
+                  : 'Offline incomplete'
       } catch {
         // A missing chunk or inaccessible cache cannot establish readiness.
       }
@@ -47,14 +50,15 @@ export function TripBadge({ items }: { items: Climb[] }) {
       current = false
     }
   }, [key, trips, online, stored])
-  const status = !stored
-    ? 'Not saved offline'
-    : result?.key === key && result.trips === trips && result.online === online
-      ? result.label
-      : 'Checking offline…'
+  const known = result?.key === key && result.trips === trips && result.online === online
+  const label = known ? result.label : 'Checking offline…'
+  const status =
+    (download && progressOf(download)) ||
+    (download && label !== 'Ready offline' ? 'Download stopped' : stored ? label : 'Not saved offline')
   return (
-    <span className={stored ? 'on-device' : undefined}>
-      {status} · {status === 'Other trip saved' ? 'Check ' + count : count}
+    <span className={stored || download ? 'on-device' : undefined}>
+      {status}
+      {!status.includes(count) && ' · ' + count}
     </span>
   )
 }
@@ -65,15 +69,19 @@ export function Prepare({
   disabled,
   trip,
   compact,
+  quiet,
 }: {
   items: Climb[]
   label?: string
   disabled?: boolean
   trip?: Trip
   compact?: boolean
+  /** Leaves the progress to the checklist around it. */
+  quiet?: boolean
 }) {
   const [open, setOpen] = useState<{ ui: typeof import('./TripDialog'); items: Climb[] }>()
   const [failed, fail] = useState(false)
+  const download = useDownload(selectionOf(items.map((c) => c.id)))
   async function check() {
     try {
       setOpen({ ui: await import('./TripDialog'), items })
@@ -82,8 +90,17 @@ export function Prepare({
     }
   }
   if (!items.length) return null
-  const label = failed ? 'Retry offline check' : (custom ?? 'Get ready offline')
-  const action = trip?.ready && !trip.expired ? 'Review' : 'Resume'
+  const progress = download && progressOf(download)
+  const stopped = download && !progress && !trip
+  const state = quiet ? '' : progress || (stopped ? 'Download stopped' : '')
+  const label = failed
+    ? 'Retry offline check'
+    : custom
+      ? custom + (state && ' · ' + state)
+      : state
+        ? state + (stopped ? ' · Resume' : '')
+        : 'Get ready offline'
+  const action = progress || (trip?.ready && !trip.expired) ? 'Review' : 'Resume'
   return (
     <>
       <button
@@ -98,17 +115,39 @@ export function Prepare({
         }
       >
         <ArrowDownToLine size={18} />
-        {compact ? (failed ? 'Retry' : 'Offline') : failed || !trip ? label : action}
+        {compact
+          ? failed
+            ? 'Retry'
+            : progress
+              ? progress.split(' ')[1]
+              : stopped
+                ? 'Resume'
+                : 'Offline'
+          : failed || !trip
+            ? label
+            : action}
       </button>
-      {open && (
-        <open.ui.TripDialog items={open.items} close={() => setOpen(undefined)} />
-      )}
+      {open && <open.ui.TripDialog items={open.items} close={() => setOpen(undefined)} />}
     </>
   )
 }
 
-export function Storage({ busy }: { busy?: boolean }) {
+/** A trip on this device. A running download shows how far it is, and can be opened to pause it. */
+function TripState({ trip: t }: { trip: Trip }) {
+  const download = useDownload(selectionOf(t.ids))
+  const progress = download && progressOf(download)
+  return t.legacy
+    ? 'Earlier download'
+    : progress ||
+        (t.expired ? 'Refresh forecast' : t.ready ? date(t.time) : 'Paused') +
+          ' · About ' +
+          sizeLabel(t.bytes)
+}
+
+/** @param inside In a checklist, which can remove trips but doesn't open another one. */
+export function Storage({ inside }: { inside?: boolean }) {
   const trips = useTrips()
+  const busy = useRunning() > 0
   const [error, setError] = useState(false)
   const [removing, setRemoving] = useState(false)
   if (!trips.length) return null
@@ -131,18 +170,13 @@ export function Storage({ busy }: { busy?: boolean }) {
       </summary>
       {trips.map((t) => {
         const title = t.names.join(', ')
-        // Inside a checklist, keep removal available without nesting another dialog.
-        const items = busy === undefined && !t.legacy ? climbs.filter((c) => t.ids.includes(c.id)) : []
+        const items = !inside && !t.legacy ? climbs.filter((c) => t.ids.includes(c.id)) : []
         return (
           <div key={t.key}>
             <span>
               {title}
               <small>
-                {t.legacy
-                  ? 'Earlier download'
-                  : (t.expired ? 'Refresh forecast' : t.ready ? date(t.time) : 'Paused') +
-                    ' · About ' +
-                    sizeLabel(t.bytes)}
+                <TripState trip={t} />
                 {' · '}
                 {t.ids.length} {t.ids.length === 1 ? 'climb' : 'climbs'}
               </small>

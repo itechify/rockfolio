@@ -1,6 +1,16 @@
 import { channel, type Climb } from './catalog'
 import { keepWeekend, storedWeekends } from './forecast'
-import { canKeep, indexCache, records, refreshTrips, tripCache, type Trip } from './offline'
+import {
+  canKeep,
+  downloadOf,
+  indexCache,
+  records,
+  refreshTrips,
+  selectionOf,
+  setDownload,
+  tripCache,
+  type Trip,
+} from './offline'
 import { coverage, covers, estimate, planTrip, unshared } from './trip'
 
 const movedCache = 'rockfolio-moved'
@@ -104,10 +114,13 @@ async function giveBack(keys: string[]) {
 }
 
 // Serialize changes to the shared files and their owners, even across tabs.
-const exclusive = (work: () => Promise<void>) =>
-  navigator.locks ? navigator.locks.request(tripCache, work) : work()
+const exclusive = (work: () => Promise<void>, signal?: AbortSignal) =>
+  navigator.locks ? navigator.locks.request(tripCache, { signal }, work) : work()
 export const removeTrip = (trip: Trip) =>
   exclusive(async () => {
+    // Forget why it stopped, unless it was resumed while this waited.
+    const key = selectionOf(trip.ids)
+    if (!downloadOf(key)?.control) setDownload(key)
     if (trip.legacy) await caches.delete(trip.legacy)
     else {
       const others = (await records()).filter((t) => t.key !== trip.key)
@@ -126,7 +139,36 @@ export const removeTrip = (trip: Trip) =>
     await refreshTrips()
   })
 
-export const downloadTrip = (items: Climb[], signal: AbortSignal, update: (check: Check) => void) =>
+/** Downloads a trip until it is complete, paused or interrupted, whether or not its checklist is open. */
+export async function startTrip(items: Climb[]) {
+  const key = selectionOf(items.map((c) => c.id))
+  if (downloadOf(key)?.control) return
+  const control = new AbortController()
+  setDownload(key, { control, message: '' })
+  let message = ''
+  // Hundreds of small files can arrive in a second. Drawing each would hold up the button that pauses.
+  let timer = 0
+  const show = (check: Check) => {
+    timer ||= window.setTimeout(() => {
+      timer = 0
+      setDownload(key, { control, check, message })
+    }, 200)
+  }
+  try {
+    navigator.storage?.persist?.().catch(() => {})
+    await downloadTrip(items, control.signal, show)
+  } catch (e) {
+    message = control.signal.aborted
+      ? 'Paused. Resume here to finish what’s missing.'
+      : e instanceof DOMException && e.name === 'QuotaExceededError'
+        ? 'Not enough space. Remove an offline trip or free up storage and try again.'
+        : 'Download interrupted. Check your connection and resume here.'
+  }
+  clearTimeout(timer)
+  setDownload(key, message ? { message } : undefined)
+}
+
+const downloadTrip = (items: Climb[], signal: AbortSignal, update: (check: Check) => void) =>
   exclusive(async () => {
     const check = await inspect(items)
     const { plan, ids, key, pinned, have } = check
@@ -152,6 +194,9 @@ export const downloadTrip = (items: Climb[], signal: AbortSignal, update: (check
     // Register ownership first, so even an interrupted download can be removed or resumed.
     await save()
     try {
+      // List it at once, since the checklist can close and its climbs can change.
+      await refreshTrips().catch(() => {})
+      update(check)
       signal.throwIfAborted()
       await backfill(pending, signal, (file) => {
         have.add(file)
@@ -170,4 +215,4 @@ export const downloadTrip = (items: Climb[], signal: AbortSignal, update: (check
       // lists the trip as unfinished, so show it either way.
       await save().finally(refreshTrips)
     }
-  })
+  }, signal)

@@ -1,6 +1,7 @@
 // What this device keeps for places without a signal: photographs of saved climbs, and whole
 // areas a visitor asks for before a trip.
 import { useSyncExternalStore } from 'react'
+import type { Check } from './downloadTrip.ts'
 import { covers } from './trip.ts'
 import { storedWeekends } from './forecast.ts'
 import { areas, channel, climbs, loadAllIds, slug } from './catalog.ts'
@@ -184,3 +185,29 @@ function watch(changed: () => void) {
 }
 export const useKept = () => useSyncExternalStore(watch, () => kept)
 export const useTrips = () => useSyncExternalStore(watch, () => trips)
+
+/**
+ * A download outlives the checklist that started it, so the page holds it for whatever shows those
+ * climbs. Without a control it has stopped, and the message says why.
+ */
+export type Download = { control?: AbortController; check?: Check; message: string }
+export const selectionOf = (ids: string[]) => [...ids].sort().join()
+const downloads = new Map<string, Download>()
+let running = 0
+export function setDownload(key: string, next?: Download) {
+  if (next) downloads.set(key, next)
+  else downloads.delete(key)
+  running = [...downloads.values()].filter((d) => d.control).length
+  for (const changed of listeners) changed()
+}
+export const downloadOf = (key: string) => downloads.get(key)
+export const useDownload = (key: string) => useSyncExternalStore(watch, () => downloads.get(key))
+/** How many downloads are running. */
+export const useRunning = () => useSyncExternalStore(watch, () => running)
+/** "Downloading 34%". The forecast follows the files, so only the finished trip is complete. */
+export function progressOf({ control, check }: Download) {
+  if (!control) return ''
+  const files = check?.plan.files ?? []
+  const done = files.filter((file) => check!.pinned.has(file)).length
+  return 'Downloading ' + Math.min(99, Math.floor((100 * done) / (files.length || 1))) + '%'
+}

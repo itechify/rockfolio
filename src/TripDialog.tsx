@@ -13,9 +13,9 @@ import {
 } from 'lucide-react'
 import { featuredPhotos } from './area'
 import { channel, climbs, type Climb } from './catalog'
-import { downloadTrip, inspect, type Check as Inventory } from './downloadTrip'
+import { inspect, startTrip, type Check as Inventory } from './downloadTrip'
 import { useOnline } from './here'
-import { canKeep, useTrips } from './offline'
+import { canKeep, selectionOf, setDownload, useDownload, useTrips } from './offline'
 import { sizeLabel, Storage } from './Offline'
 import { estimate } from './trip'
 import { useBack } from './useBack'
@@ -82,15 +82,22 @@ function Checklist({ check, busy }: { check: Inventory; busy: boolean }) {
   )
 }
 
+export const goesOn =
+  'Close this and keep browsing if you like. Leaving Rockfolio or switching channels pauses it.'
+
 export function useTrip(items: Climb[], forecastTime?: number) {
   const [check, setCheck] = useState<Inventory>()
-  const [message, say] = useState('')
-  const [control, setControl] = useState<AbortController>()
+  const [problem, say] = useState('')
+  const key = selectionOf(items.map((c) => c.id))
+  const download = useDownload(key)
+  const control = download?.control
   const busy = !!control
   const trips = useTrips()
   const online = useOnline()
   const saver = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData
-  useEffect(() => () => control?.abort(), [control])
+  useEffect(() => {
+    if (download?.check) setCheck(download.check)
+  }, [download?.check])
   useEffect(() => {
     if (control) return
     let current = true
@@ -113,31 +120,24 @@ export function useTrip(items: Climb[], forecastTime?: number) {
       navigator.serviceWorker?.removeEventListener('controllerchange', read)
     }
   }, [items, control, trips, online, forecastTime])
-  async function start() {
-    const next = new AbortController()
-    setControl(next)
-    say('')
-    try {
-      navigator.storage?.persist?.().catch(() => {})
-      await downloadTrip(items, next.signal, setCheck)
-    } catch (e) {
-      if (!next.signal.aborted)
-        say(
-          e instanceof DOMException && e.name === 'QuotaExceededError'
-            ? 'Not enough space. Remove an offline trip or free up storage and try again.'
-            : 'Download interrupted. Check your connection and resume here.',
-        )
-    } finally {
-      if (next.signal.aborted) say('Paused. Resume here to finish what’s missing.')
-      setControl(undefined)
-    }
+  return {
+    check,
+    message: download?.message || problem,
+    control,
+    busy,
+    online,
+    saver,
+    start: () => void startTrip(items),
+    /** Closes the checklist. A running download goes on, and what it said once it stopped is read. */
+    leave() {
+      if (!busy) setDownload(key)
+    },
   }
-  return { check, message, control, busy, online, saver, start }
 }
 
 export function TripDialog({ items, close }: { items: Climb[]; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
-  const { check, message, control, busy, online, saver, start } = useTrip(items)
+  const { check, message, control, busy, online, saver, start, leave } = useTrip(items)
   const photos = useMemo(() => featuredPhotos(items), [items])
   useLayoutEffect(() => {
     const el = ref.current!
@@ -145,7 +145,7 @@ export function TripDialog({ items, close }: { items: Climb[]; close: () => void
     return () => el.close()
   }, [])
   const exit = () => {
-    control?.abort()
+    leave()
     close()
   }
   useBack(exit)
@@ -208,7 +208,7 @@ export function TripDialog({ items, close }: { items: Climb[]; close: () => void
           <p>
             The walking map includes extra detail where you’ve browsed. YouTube videos need a signal.
           </p>
-          <Storage busy={busy} />
+          <Storage inside />
         </>
       )}
       <div className="trip-bottom">
@@ -249,7 +249,8 @@ export function TripDialog({ items, close }: { items: Climb[]; close: () => void
             {size ? ' · about ' + sizeLabel(size) : ''}
           </button>
         )}
-        {!ready && canKeep && typeof navigator.storage?.persist === 'function' && (
+        {busy && <p>{goesOn}</p>}
+        {!ready && !busy && canKeep && typeof navigator.storage?.persist === 'function' && (
           <p>We’ll ask your browser to keep this trip even when space runs low.</p>
         )}
       </div>
