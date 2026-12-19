@@ -149,7 +149,6 @@ header {
   background: white;
 }
 .brand {
-  gap: 8px;
   font: 800 28px/1.17 var(--head);
   letter-spacing: -0.03em;
 }
@@ -173,7 +172,6 @@ nav a {
   color: var(--muted);
   font-size: 15px;
   font-weight: 600;
-  gap: 8px;
   padding: 2px 3px 0;
 }
 nav a[aria-current] {
@@ -260,7 +258,6 @@ aside {
 /* Tall enough to tap, with a smaller chip drawn inside. */
 .within {
   align-self: stretch;
-  flex: 0 1 auto;
   min-width: 0;
   max-width: 48%;
 }
@@ -280,9 +277,6 @@ aside {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.within svg {
-  flex: none;
 }
 @media (hover: hover) {
   .within:hover > span {
@@ -351,9 +345,6 @@ kbd {
 .buttons .toggle > span {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.buttons .toggle svg {
-  flex: none;
 }
 .toggle svg:last-child {
   color: #656862;
@@ -477,26 +468,22 @@ kbd {
 .results article,
 .area {
   position: relative;
-  border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
-  width: 100%;
-  text-align: left;
 }
 /* Rows out of sight skip layout, which otherwise slows every tap once the list is long. Their photographs
    wait as well, until the row is close. Nothing shows outside such a box, so it holds the buttons too. */
 .results article {
-  width: auto;
   margin: 0 -8px;
   padding: 0 8px;
-  border: 0;
   content-visibility: auto;
   contain-intrinsic-size: auto 115px;
 }
 .results article:nth-of-type(-n + 3) {
   content-visibility: visible;
 }
-.results .row {
+.results .row,
+.area {
   border-bottom: 1px solid var(--line);
 }
 .results article :focus-visible {
@@ -504,13 +491,10 @@ kbd {
 }
 .row,
 .area {
-  display: flex;
   width: 100%;
-  text-align: left;
   gap: 16px;
   justify-content: flex-start;
   padding: 17px 0;
-  color: inherit;
 }
 .row {
   padding-right: 25px;
@@ -668,10 +652,7 @@ article.over .thumbnail img {
 }
 .area img {
   width: 80px;
-  height: 68px;
-}
-.area > svg {
-  margin-left: auto;
+  height: 82px;
 }
 .empty,
 .notice {
@@ -767,7 +748,6 @@ article.over .thumbnail img {
   box-shadow: 0 2px 4px #2d291c29;
 }
 .pin-label {
-  display: block;
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -1014,9 +994,6 @@ iframe {
   align-items: flex-start;
   min-width: 0;
 }
-.details:nth-last-child(2) {
-  padding-bottom: 60px;
-}
 /* The bar below covers the end of whatever comes last. */
 .related {
   grid-area: 2 / 2;
@@ -1043,7 +1020,9 @@ iframe {
   height: 31px;
 }
 .details h1 {
+  width: 100%;
   margin-top: 17px;
+  overflow-wrap: break-word;
   font: 800 28px/1.17 var(--head);
   letter-spacing: -0.03em;
 }
@@ -1236,14 +1215,6 @@ iframe {
     --pad: 18px;
     --header: 65px;
   }
-  header {
-    padding: 0 18px;
-    gap: 18px;
-  }
-  nav {
-    margin-left: 12px;
-    gap: 18px;
-  }
   .profile {
     padding-left: 14px;
   }
@@ -1269,10 +1240,6 @@ iframe {
     --header: 60px;
     --pad: 16px;
   }
-  header {
-    padding: 0 14px;
-    gap: 13px;
-  }
   .brand {
     gap: 5px;
     font-size: 21px;
@@ -1280,21 +1247,9 @@ iframe {
   .brand img {
     width: 31px;
   }
-  .profile {
-    padding: 0;
-    border: 0;
-  }
-  .profile strong,
-  .profile .toggle svg {
-    display: none;
-  }
   .profile img {
     width: 30px;
     height: 30px;
-  }
-  nav {
-    gap: 12px;
-    margin-left: 3px;
   }
   nav a {
     font-size: 13px;
@@ -1324,6 +1279,7 @@ iframe {
     width: 100%;
     display: flex;
     flex-shrink: 0;
+    touch-action: none;
   }
   .grip span {
     width: 42px;
@@ -1406,7 +1362,9 @@ iframe {
   }
   .full-list .map {
     visibility: hidden;
-    flex: 0;
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(47% + 16px);
     margin: 0;
   }
   /* The library shows its credits even where the map around them is hidden. */
@@ -1435,9 +1393,6 @@ iframe {
   .meta {
     margin-top: 7px;
   }
-  .info strong {
-    font-size: 16px;
-  }
   .place {
     font-size: 13px;
   }
@@ -1454,7 +1409,7 @@ iframe {
   }
   .map-tools {
     gap: 8px;
-    bottom: 51px;
+    bottom: 57px;
   }
   .zoom button,
   .floating {
@@ -1492,23 +1447,14 @@ iframe {
   }
 }
 @media (max-width: 650px) {
-  nav {
-    margin-left: auto;
-    gap: 3px;
-  }
   nav a {
     font-size: 12px;
     flex-direction: column;
     gap: 3px;
     padding: 0;
-    width: 46px;
   }
   nav small {
     display: none;
-  }
-  header {
-    gap: 8px;
-    padding: 0 11px;
   }
   .profile .popover {
     top: calc(100% + 18px);
@@ -1517,22 +1463,12 @@ iframe {
     width: min(94vw, 460px);
     border-radius: 14px;
   }
-  .watch {
-    display: block;
-  }
   .short .player,
   .landscape .player {
     width: 100%;
-    height: 52dvh;
+  }
+  .short .player {
     aspect-ratio: auto;
-  }
-  .landscape .player {
-    height: auto;
-    aspect-ratio: 16/9;
-  }
-  .details,
-  .details:nth-last-child(2) {
-    padding: 18px 20px 6px;
   }
   .related {
     padding: 0 20px;
@@ -1554,15 +1490,6 @@ iframe {
   .beta-tools {
     margin-bottom: 8px;
   }
-  .next {
-    padding: 10px 20px 6px;
-  }
-  .close {
-    display: flex;
-    top: 9px;
-    /* Takes no height, so the video starts at the top. */
-    margin: 9px 9px -43px auto;
-  }
 }
 @media (max-width: 400px) {
   .buttons .toggle {
@@ -1574,15 +1501,6 @@ iframe {
   .search {
     gap: 8px;
     padding-inline: 11px;
-  }
-  .brand {
-    font-size: 19px;
-  }
-  .brand img {
-    width: 28px;
-  }
-  nav a {
-    width: 40px;
   }
   .profile img {
     width: 27px;
@@ -1609,9 +1527,6 @@ iframe {
     animation: none !important;
     transition: none !important;
   }
-}
-.grip {
-  touch-action: none;
 }
 .maplibregl-ctrl-attrib:not(.maplibregl-compact-show) .maplibregl-ctrl-attrib-inner {
   display: none;
@@ -1644,9 +1559,6 @@ iframe {
   .grade-filter .popover .bars button {
     height: auto;
     min-height: 72px;
-  }
-  .grade-filter .popover {
-    padding: 8px 14px 14px;
   }
   .grade-filter .popover .grade-head {
     align-items: center;
@@ -1685,16 +1597,6 @@ iframe {
     width: max-content;
     max-width: 70%;
     text-align: center;
-  }
-  .map .map-tools {
-    bottom: 57px;
-  }
-}
-@media (max-width: 780px) {
-  .full-list .map {
-    position: absolute;
-    inset: 0 0 auto;
-    height: calc(47% + 16px);
   }
 }
 .profile .popover {
@@ -1940,7 +1842,6 @@ iframe {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 10px var(--pad) 12px;
 }
 .list-tools:empty {
   display: none;
@@ -2011,9 +1912,6 @@ iframe {
 .saved-actions .moves {
   position: static;
 }
-.list-tools > .prepare {
-  margin: 0;
-}
 .saved-actions > .prepare {
   margin: 0 -12px 0 auto;
 }
@@ -2039,20 +1937,22 @@ iframe {
 .saved-tag {
   color: #be3b14;
 }
-.chapters {
+.chapters,
+.neighbors {
   width: 100%;
   margin-top: 4px;
   padding-top: 17px;
   border-top: 1px solid var(--line);
 }
-.chapters h2 {
+.chapters h2,
+.neighbors h2 {
   margin-bottom: 7px;
   font: 800 15px var(--head);
   letter-spacing: -0.02em;
 }
-.chapters a {
+.chapters a,
+.neighbors a {
   width: calc(100% + 16px);
-  min-height: 38px;
   margin: 0 -8px;
   padding: 6px 8px;
   gap: 11px;
@@ -2061,9 +1961,13 @@ iframe {
   border-radius: 9px;
 }
 @media (hover: hover) {
-  .chapters a:hover {
+  .chapters a:hover,
+  .neighbors a:hover {
     background: var(--field);
   }
+}
+.chapters a {
+  min-height: 38px;
 }
 .chapters [aria-current] {
   background: #f1f2ee;
@@ -2081,12 +1985,6 @@ iframe {
 .chapters small {
   font-size: 13px;
   font-weight: 650;
-}
-.neighbors {
-  width: 100%;
-  margin-top: 4px;
-  padding-top: 17px;
-  border-top: 1px solid var(--line);
 }
 .chapters + .neighbors {
   margin-top: 16px;
@@ -2113,25 +2011,6 @@ iframe {
   .landscape .details {
     grid-area: 1 / 2 / -1;
     padding-bottom: 60px;
-  }
-}
-.neighbors h2 {
-  margin-bottom: 7px;
-  font: 800 15px var(--head);
-  letter-spacing: -0.02em;
-}
-.neighbors a {
-  width: calc(100% + 16px);
-  margin: 0 -8px;
-  padding: 6px 8px;
-  gap: 11px;
-  justify-content: flex-start;
-  text-align: left;
-  border-radius: 9px;
-}
-@media (hover: hover) {
-  .neighbors a:hover {
-    background: var(--field);
   }
 }
 .neighbors img {
@@ -2238,7 +2117,6 @@ iframe {
   flex-wrap: wrap;
   gap: 2px 14px;
   min-height: 18px;
-  margin-top: 9px;
   font-size: 13px;
   font-weight: 600;
   color: #4d524b;
@@ -2255,7 +2133,7 @@ iframe {
   font-weight: 700;
 }
 .week {
-  padding: 12px 0 14px;
+  padding: 10px 0;
   border-bottom: 1px solid var(--line);
 }
 .week ol {
@@ -2274,7 +2152,7 @@ iframe {
   font-variant-numeric: tabular-nums;
 }
 .week li svg {
-  margin: 6px 0 5px;
+  margin: 3px 0;
   color: var(--muted);
 }
 .week li > span {
@@ -2301,7 +2179,6 @@ iframe {
   line-height: 1.4;
 }
 .fell svg {
-  flex: none;
   margin-top: 1px;
   color: #1c66b0;
 }
@@ -2333,7 +2210,7 @@ iframe {
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 36px;
+  min-height: 30px;
 }
 .about summary {
   cursor: pointer;
@@ -2357,9 +2234,6 @@ iframe {
 .about [open] summary::after {
   margin-top: 4px;
   transform: rotate(225deg);
-}
-.about svg {
-  flex-shrink: 0;
 }
 .about small {
   color: var(--muted);
@@ -2574,7 +2448,6 @@ main:not(.full-list) + [role='status'] .toast {
   /* Two fill a line, however wide. */
   flex: 1 0 45%;
   min-height: 38px;
-  gap: 8px;
   padding: 0 10px;
   border: 1px solid transparent;
   border-radius: 9px;
@@ -2738,7 +2611,6 @@ body:has(.page) {
   color: var(--active);
 }
 .note svg {
-  flex: none;
   margin-top: 4px;
   color: var(--muted);
 }
@@ -2829,7 +2701,6 @@ body:has(.page) {
   background: none;
   color: var(--ink);
   font-weight: 600;
-  gap: 8px;
   padding: 9px 11px;
 }
 @media (hover: hover) {
@@ -2841,7 +2712,6 @@ body:has(.page) {
   align-items: flex-start;
 }
 .moves .popover button svg {
-  flex: none;
   margin-top: 1px;
 }
 .moves .popover small {
@@ -2871,8 +2741,8 @@ body:has(.page) {
   font-size: 13.5px;
   line-height: 1.4;
 }
-.walk-note svg {
-  flex: none;
+.walk-note svg,
+.height svg {
   margin-top: 1px;
   color: var(--muted);
 }
@@ -2998,11 +2868,6 @@ body:has(.page) {
   margin-top: 12px;
   font-size: 13.5px;
   line-height: 1.4;
-}
-.height svg {
-  flex: none;
-  margin-top: 1px;
-  color: var(--muted);
 }
 
 .startup {
@@ -3223,19 +3088,6 @@ body:has(.page) {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-.viewer-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-}
-.viewer-title h1 {
-  flex: 1 1 min-content;
-  min-width: 0;
-  overflow-wrap: break-word;
 }
 
 .crux-hint,

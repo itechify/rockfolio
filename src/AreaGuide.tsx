@@ -88,7 +88,7 @@ export function AreaGuide({
       <div id="guide-details" hidden={!open}>
         {items.length > 0 && (
           <>
-            <div className="trip-launch guide-actions">
+            <div className="guide-actions">
               <ShortlistToggle area={area} />
               <button className="tertiary" aria-label="Plan for a group" onClick={planGroup}>
                 <Users size={18} /> Group

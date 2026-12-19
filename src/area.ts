@@ -20,8 +20,6 @@ export function gradeBuckets(items: Climb[]) {
       grade,
       count: list.length,
       sources: [...new Set(list.map((c) => c.gradeFrom).filter(Boolean))],
-      /** Some grades are the channel's own, from its titles. */
-      own: list.some((c) => c.grade && !c.gradeFrom),
     }
   })
 }

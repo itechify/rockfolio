@@ -122,19 +122,12 @@
   background: var(--land);
   font-weight: 650;
 }
-.area .weekend {
-  margin: 0;
-}
 .area > span > small {
   display: block;
 }
 .area small .saved-tag {
   vertical-align: bottom;
   white-space: nowrap;
-}
-.area .area-stats {
-  margin-top: 7px;
-  gap: 6px 8px;
 }
 .area-grades,
 .area-bars {

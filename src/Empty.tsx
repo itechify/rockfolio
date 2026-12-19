@@ -41,20 +41,15 @@ export type Elsewhere = {
 }[]
 /** Each channel has its own saved climbs, which are easily taken for lost on another. */
 function SavedThere() {
-  return channels
-    .filter((profile) => profile !== channel && savedFrom(profile) > 0)
-    .map((profile) => {
-      const count = savedFrom(profile)
-      return (
-        <OnChannel
-          key={profile.key}
-          profile={profile}
-          href={'?channel=' + profile.key + '&page=saved'}
-          text={number(count) + ' saved ' + (count === 1 ? 'climb' : 'climbs')}
-          preposition="on"
-        />
-      )
-    })
+  return savedElsewhere().map(({ profile, count }) => (
+    <OnChannel
+      key={profile.key}
+      profile={profile}
+      href={'?channel=' + profile.key + '&page=saved'}
+      text={number(count) + ' saved ' + (count === 1 ? 'climb' : 'climbs')}
+      preposition="on"
+    />
+  ))
 }
 /** How many climbs are saved on each of the other channels that have any. */
 export const savedElsewhere = () =>

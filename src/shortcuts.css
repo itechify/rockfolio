@@ -28,7 +28,6 @@
 .shortcut-title h2 {
   font: 800 21px var(--head);
   letter-spacing: -0.035em;
-  margin: 0;
 }
 .shortcut-title button {
   width: 40px;
@@ -66,14 +65,8 @@
   font-size: 13px;
 }
 .shortcuts kbd {
-  background: white;
-  border: 1px solid var(--line);
   box-shadow: 0 1px var(--line);
-  border-radius: 6px;
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 650;
-  width: auto;
   min-width: 26px;
   padding: 0 7px;
   min-height: 25px;

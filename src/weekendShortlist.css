@@ -289,8 +289,6 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
 @media (pointer: coarse) {
   .short-name a,
   .short-access a {
-    display: inline-flex;
-    align-items: center;
     min-height: 44px;
   }
 }
@@ -341,7 +339,6 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
     scroll-snap-type: x mandatory;
     scroll-padding-inline: 16px;
     gap: 0 12px;
-    padding: 0 16px;
     scrollbar-width: none;
   }
   .short-labels {
@@ -407,7 +404,6 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
   gap: 3px;
 }
 .short-name h2 svg {
-  flex: none;
   color: var(--accent);
 }
 .short-photo a {
@@ -512,7 +508,6 @@ dialog.short-compare[open]:has(.short-column:nth-child(3):last-child) {
   }
   .short-cell > div {
     flex: none;
-    width: 100%;
   }
   .short-field {
     width: auto;

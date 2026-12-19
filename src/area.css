@@ -46,7 +46,6 @@
   line-height: 1.35;
 }
 .guide-notice svg {
-  flex: none;
   margin-top: 1px;
 }
 .guide-notice.wet {
@@ -92,9 +91,6 @@
   padding: 9px 0;
   border-bottom: 1px solid var(--line);
 }
-.area-guide .week {
-  padding: 10px 0;
-}
 .no-forecast {
   display: flex;
   gap: 9px;
@@ -102,7 +98,6 @@
   line-height: 1.4;
 }
 .no-forecast svg {
-  flex: none;
   margin-top: 2px;
 }
 .no-forecast strong {
@@ -113,14 +108,8 @@
   display: block;
   font-size: 13px;
 }
-.area-guide .week li svg {
-  margin: 3px 0;
-}
 .area-guide .credit-weather {
   margin-top: 6px;
-}
-.area-guide .about .light {
-  min-height: 30px;
 }
 .area-guide .about summary {
   flex-wrap: wrap;
@@ -172,12 +161,14 @@
   }
 }
 
-.trip-launch.guide-actions {
+.guide-actions {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
+  align-items: center;
   gap: 8px;
   padding: 8px 0 12px;
+  border-bottom: 1px solid var(--line);
 }
 .guide-actions .tertiary {
   flex-direction: column;
@@ -191,7 +182,7 @@
   height: 18px;
 }
 @media (max-width: 360px) {
-  .trip-launch.guide-actions {
+  .guide-actions {
     gap: 4px;
   }
 }

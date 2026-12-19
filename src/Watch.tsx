@@ -326,9 +326,7 @@ export function Watch({
               <img src={channel.avatar} alt="" />
               {channel.name}
             </a>
-            <div className="viewer-title">
-              <h1 aria-live="polite">{c.name}</h1>
-            </div>
+            <h1 aria-live="polite">{c.name}</h1>
             <div className="meta">
               {c.grade && <Grade grade={c.grade} from={c.gradeFrom} />}
               <Rating value={c.rating} />
